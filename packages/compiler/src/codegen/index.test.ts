@@ -762,3 +762,242 @@ test("should propagate early returns from a nested for-expression", () => {
   );
   expect(output).toContain("if (_loop_outer.__samReturn) return _loop_outer.value;");
 });
+
+test("should generate sam.mapParallel with WorkerOutcome and signal propagation", () => {
+  const code = `
+    schema ItemOut {
+      ok: boolean
+    }
+
+    agent WorkerAgent {
+      runner: mock
+      workspace: "."
+    }
+
+    flow ProcessParallel(items: string[]) {
+      let out = for item in items with { parallel: 3, ordered: false } {
+        if (item == "skip") {
+          continue
+        }
+        if (item == "stop") {
+          return "early-stop"
+        }
+        let res = use WorkerAgent<ItemOut>(item)
+        yield res
+      }
+      return out
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain(
+    "const _res_out = await sam.mapParallel(items, { parallel: 3, ordered: false }, async (item, signal) => {",
+  );
+  expect(output).toContain('return { kind: "continue" };');
+  expect(output).toContain('return { kind: "return", value: "early-stop" };');
+  expect(output).toContain(
+    'const res = await sam.use("WorkerAgent", item, ItemOutSchema, { signal: signal });',
+  );
+  expect(output).toContain('return { kind: "yield", value: res };');
+  expect(output).toContain('if (_res_out.kind === "return") return _res_out.value;');
+  expect(output).toContain("const out = _res_out.values;");
+});
+
+test("should propagate parent worker signal into nested parallel loops", () => {
+  const code = `
+    flow NestedParallel(groups: string[][]) {
+      for group in groups with { parallel: 2 } {
+        let sub = for entry in group with { parallel: 2 } {
+          yield entry
+        }
+      }
+      return "ok"
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain(
+    "await sam.mapParallel(groups, { parallel: 2, ordered: true }, async (group, signal) => {",
+  );
+  expect(output).toContain(
+    "await sam.mapParallel(group, { parallel: 2, ordered: true, signal: signal }, async (entry, signal_2) => {",
+  );
+});
+
+test("should emit ordered true by default and ordered false when explicitly set", () => {
+  const code = `
+    flow OrderModes(items: string[]) {
+      let defaultOrdered = for item in items with { parallel: 2 } {
+        yield item
+      }
+      let unordered = for item in items with { parallel: 2, ordered: false } {
+        yield item
+      }
+      return unordered
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain(
+    "const _res_defaultOrdered = await sam.mapParallel(items, { parallel: 2, ordered: true }, async (item, signal) => {",
+  );
+  expect(output).toContain(
+    "const _res_unordered = await sam.mapParallel(items, { parallel: 2, ordered: false }, async (item, signal_2) => {",
+  );
+});
+
+test("should support dynamic concurrency expressions in parallel loops", () => {
+  const code = `
+    flow DynamicPool(items: string[], workers: number) {
+      let out = for item in items with { parallel: workers, ordered: true } {
+        yield item
+      }
+      return out
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain(
+    "const _res_out = await sam.mapParallel(items, { parallel: workers, ordered: true }, async (item, signal) => {",
+  );
+});
+
+test("should pass signal to sam.use and sam.useUnsafe inside a parallel worker", () => {
+  const code = `
+    schema ParsedItem {
+      ok: boolean
+    }
+
+    agent SafeWorker {
+      runner: mock
+      workspace: "."
+    }
+
+    agent RawWorker {
+      runner: mock
+      workspace: "."
+    }
+
+    flow UseWithSignal(items: string[]) {
+      let out = for item in items with { parallel: 2 } {
+        let safeRes = use SafeWorker<ParsedItem>(item)
+        let rawRes = use unsafe RawWorker(item)
+        yield safeRes
+      }
+      return out
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain(
+    'const safeRes = await sam.use("SafeWorker", item, ParsedItemSchema, { signal: signal });',
+  );
+  expect(output).toContain(
+    'const rawRes = await sam.useUnsafe("RawWorker", item, { signal: signal });',
+  );
+});
+
+test("should propagate signal into nested parallel loops and agent calls inside inner workers", () => {
+  const code = `
+    schema LeafResult {
+      done: boolean
+    }
+
+    agent LeafAgent {
+      runner: mock
+      workspace: "."
+    }
+
+    flow DeepParallel(matrix: string[][]) {
+      for row in matrix with { parallel: 2, ordered: true } {
+        let rowOut = for cell in row with { parallel: 4, ordered: false } {
+          let res = use LeafAgent<LeafResult>(cell)
+          yield res
+        }
+      }
+      return "done"
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain(
+    "await sam.mapParallel(matrix, { parallel: 2, ordered: true }, async (row, signal) => {",
+  );
+  expect(output).toContain(
+    "const _res_rowOut = await sam.mapParallel(row, { parallel: 4, ordered: false, signal: signal }, async (cell, signal_2) => {",
+  );
+  expect(output).toContain(
+    'const res = await sam.use("LeafAgent", cell, LeafResultSchema, { signal: signal_2 });',
+  );
+});
+test("should give sibling parallel loops distinct result variables", () => {
+  const code = `
+    flow SiblingParallel(items: string[]) {
+      for first in items with { parallel: 2 } {
+        continue
+      }
+      for second in items with { parallel: 2 } {
+        continue
+      }
+      return "ok"
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain(
+    "const _res = await sam.mapParallel(items, { parallel: 2, ordered: true }, async (first, signal) => {",
+  );
+  expect(output).toContain(
+    "const _res_2 = await sam.mapParallel(items, { parallel: 2, ordered: true }, async (second, signal_2) => {",
+  );
+  expect(output.match(/const _res =/g)).toHaveLength(1);
+  expect(output.match(/const _res_2 =/g)).toHaveLength(1);
+});
+
+test("should route continue to a nested sequential loop inside a worker", () => {
+  const code = `
+    flow NestedContinue(items: string[]) {
+      for group in items with { parallel: 2 } {
+        for entry in group {
+          if (entry == "skip") {
+            continue
+          }
+        }
+      }
+      return "ok"
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain("continue;");
+  // Only the implicit end-of-worker outcome should remain.
+  expect(output.match(/return \{ kind: "continue" \};/g)).toHaveLength(1);
+});
+
+test("should keep yield bound to a nested for-expression inside a worker", () => {
+  const code = `
+    flow NestedYield(groups: string[][]) {
+      let out = for group in groups with { parallel: 2 } {
+        let inner = for entry in group {
+          yield entry
+        }
+        yield inner
+      }
+      return out
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain("_acc.push(entry);");
+  expect(output).toContain('return { kind: "yield", value: inner };');
+  expect(output).not.toContain('return { kind: "yield", value: entry };');
+});

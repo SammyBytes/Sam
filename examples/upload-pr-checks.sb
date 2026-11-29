@@ -1,0 +1,27 @@
+edition "2026"
+
+schema FileGateResult {
+  path: string,
+  has_blocker: boolean,
+  reason: string
+}
+
+agent DiffInspector {
+  runner: opencode,
+  workspace: env("REPO_WORKSPACE"),
+  model: env("OPENCODE_MODEL"),
+  system_prompt: "Inspect the file for blockers, secrets, or broken exports and return FileGateResult JSON.",
+  timeout: 60
+}
+flow VerifyFilesBeforeUpload(changedFiles: string[]) {
+  for filePath in changedFiles with { parallel: 3, ordered: false } {
+    let check = use DiffInspector<FileGateResult>(`Check file before upload: ${filePath}`)
+    if (!check.ok) {
+      continue
+    }
+    if (check.value.has_blocker) {
+      return check.value
+    }
+  }
+  return "ready_to_upload"
+}

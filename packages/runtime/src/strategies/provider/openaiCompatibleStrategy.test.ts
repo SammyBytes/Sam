@@ -153,3 +153,18 @@ describe("OpenAICompatibleStrategy.buildRequest", () => {
     expect(spec.headers.Authorization).toBe("Bearer sk-test");
   });
 });
+
+describe("OpenAICompatibleStrategy signal propagation", () => {
+  test("carries the abort signal into the request spec", () => {
+    const controller = new AbortController();
+    const spec = strategy.buildRequest(
+      provider,
+      agent,
+      "Review this change",
+      undefined,
+      { signal: controller.signal },
+    );
+
+    expect(spec.options?.signal).toBe(controller.signal);
+  });
+});
