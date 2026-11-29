@@ -107,6 +107,12 @@ export async function executeAgent(
     });
   }
 
-  const spec = strategy.buildRequest(provider, agent, inputPrompt, schema);
+  const spec = strategy.buildRequest(
+    provider,
+    agent,
+    inputPrompt,
+    schema,
+    options,
+  );
   return providerExecute(provider, agent, strategy, spec);
 }

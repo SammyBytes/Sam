@@ -35,6 +35,49 @@ function parseRetryAfterMs(headerValue: string | null): number | null {
   return null;
 }
 
+function combineSignals(
+  signals: Array<AbortSignal | undefined>,
+): AbortSignal | undefined {
+  const active = signals.filter(
+    (signal): signal is AbortSignal => signal !== undefined,
+  );
+
+  if (active.length === 0) return undefined;
+  if (active.length === 1) return active[0];
+
+  const controller = new AbortController();
+  const subscriptions: Array<{
+    signal: AbortSignal;
+    listener: () => void;
+  }> = [];
+
+  const cleanup = (): void => {
+    for (const { signal, listener } of subscriptions) {
+      signal.removeEventListener("abort", listener);
+    }
+    subscriptions.length = 0;
+  };
+
+  for (const signal of active) {
+    if (signal.aborted) {
+      controller.abort(signal.reason);
+      break;
+    }
+
+    const listener = (): void => {
+      cleanup();
+      if (!controller.signal.aborted) {
+        controller.abort(signal.reason);
+      }
+    };
+
+    subscriptions.push({ signal, listener });
+    signal.addEventListener("abort", listener, { once: true });
+  }
+
+  return controller.signal;
+}
+
 function computeBackoffMs(
   attempt: number,
   retryAfterHeader: string | null,
@@ -64,9 +107,10 @@ export async function providerExecute(
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      const signal =
-        spec.options?.signal ??
-        (agent.timeout ? AbortSignal.timeout(agent.timeout) : undefined);
+      const signal = combineSignals([
+        spec.options?.signal,
+        agent.timeout ? AbortSignal.timeout(agent.timeout) : undefined,
+      ]);
 
       const response = await fetch(spec.url, {
         method: "POST",
@@ -132,6 +176,18 @@ export async function providerExecute(
 
       return ok(content);
     } catch (error) {
+      if (spec.options?.signal?.aborted) {
+        return err({
+          code: "PROVIDER_HTTP_ERROR",
+          agentName: agent.name,
+          providerName: provider.name,
+          message: redactSecret(
+            `HTTP request to provider '${provider.name}' was aborted for agent '${agent.name}'.`,
+            provider.apiKey,
+          ),
+        });
+      }
+
       if (error instanceof Error && error.name === "TimeoutError") {
         return err({
           code: "TIMEOUT_ERROR",

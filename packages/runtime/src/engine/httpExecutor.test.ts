@@ -3,6 +3,7 @@ import type { ProviderAgentConfig } from "./agents/agentConfig";
 import { MAX_RETRIES, providerExecute } from "./httpExecutor";
 import type { ProviderConfig } from "./provider/providerConfig";
 import { OpenAICompatibleStrategy } from "../strategies/provider/openaiCompatibleStrategy";
+import { executeAgent } from "./agentAction";
 
 const strategy = new OpenAICompatibleStrategy();
 
@@ -65,6 +66,9 @@ beforeAll(() => {
         case "slow":
           await Bun.sleep(150);
           return reply();
+        case "hang":
+          await Bun.sleep(200);
+          return reply();
         default:
           return reply();
       }
@@ -93,6 +97,7 @@ function run(
     timeout?: number;
     baseUrlOverride?: string;
     apiKeyOverride?: string;
+    signal?: AbortSignal;
   } = {},
 ) {
   const agent: ProviderAgentConfig = {
@@ -120,7 +125,13 @@ function run(
       resolvedProvider,
       agent,
       strategy,
-      strategy.buildRequest(resolvedProvider, agent, "ping"),
+      strategy.buildRequest(
+        resolvedProvider,
+        agent,
+        "ping",
+        undefined,
+        options.signal ? { signal: options.signal } : undefined,
+      ),
       sleeper,
     ),
   };
@@ -245,5 +256,70 @@ describe("providerExecute retries", () => {
     expect(outcome.ok).toBe(false);
     if (!outcome.ok) expect(outcome.error.code).toBe("PROVIDER_HTTP_ERROR");
     expect(delays).toHaveLength(1);
+  });
+});
+
+describe("providerExecute cancellation", () => {
+  test("does not issue a request when the pool signal is already aborted", async () => {
+    const controller = new AbortController();
+    controller.abort();
+
+    const { result, delays } = run("slow", {
+      retries: 3,
+      signal: controller.signal,
+    });
+    const outcome = await result;
+
+    expect(outcome.ok).toBe(false);
+    expect(countFor("slow")).toBe(0);
+    expect(delays).toHaveLength(0);
+  });
+
+  test("executeAgent forwards the pool signal to the provider request", async () => {
+    const controller = new AbortController();
+    controller.abort();
+
+    const agent: ProviderAgentConfig = {
+      name: "AbortedAgent",
+      provider: provider.name,
+      model: "slow",
+      retries: 3,
+    };
+
+    const outcome = await executeAgent(
+      agent,
+      new Map([[provider.name, { ...provider, baseUrl }]]),
+      "ping",
+      undefined,
+      { signal: controller.signal },
+    );
+
+    expect(outcome.ok).toBe(false);
+    expect(countFor("slow")).toBe(0);
+  });
+
+  test("executeAgent aborts an in-flight provider request", async () => {
+    const controller = new AbortController();
+
+    const agent: ProviderAgentConfig = {
+      name: "HangAgent",
+      provider: provider.name,
+      model: "hang",
+      retries: 3,
+    };
+
+    const pending = executeAgent(
+      agent,
+      new Map([[provider.name, { ...provider, baseUrl }]]),
+      "ping",
+      undefined,
+      { signal: controller.signal },
+    );
+
+    setTimeout(() => controller.abort(), 20);
+    const outcome = await pending;
+
+    expect(outcome.ok).toBe(false);
+    expect(countFor("hang")).toBe(1);
   });
 });

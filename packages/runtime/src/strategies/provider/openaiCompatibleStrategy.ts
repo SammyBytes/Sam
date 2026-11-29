@@ -9,6 +9,7 @@ export class OpenAICompatibleStrategy implements IProviderStrategy {
     agent: ProviderAgentConfig,
     inputPrompt: string,
     schema?: z.ZodTypeAny,
+    options?: { signal?: AbortSignal },
   ): HttpRequestSpec {
     const normalizedBaseUrl = provider.baseUrl.replace(/\/$/, "");
     const url = `${normalizedBaseUrl}/chat/completions`;
@@ -84,6 +85,7 @@ export class OpenAICompatibleStrategy implements IProviderStrategy {
       url,
       headers,
       body: body,
+      ...(options ? { options } : {}),
     };
   }
   extractContent(responseBody: unknown): string | null {
