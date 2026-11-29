@@ -1,6 +1,6 @@
 # Sam (`.sb`)
 
-[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](https://github.com/SammyBytes/Sam/releases)
+[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](https://github.com/SammyBytes/Sam/releases)
 [![Runtime](https://img.shields.io/badge/runtime-Bun-000000.svg?logo=bun&logoColor=white)](https://bun.sh)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](./LICENSE-MIT)
 
@@ -209,7 +209,7 @@ mkdir -p ~/.local/bin
 cp dist/sam ~/.local/bin/sam
 
 sam --version
-# 0.6.0
+# 0.7.0
 
 ```
 
@@ -660,7 +660,7 @@ gh attestation verify sam-linux-x64 --repo SammyBytes/Sam
 * **v0.4.0 — Direct Execution** *(Done)*: `sam run` with positional arguments and stdin pipelines, smart entry point resolution, standalone compiled binaries for Linux/macOS/Windows, tag-driven releases, and guaranteed temporary-file cleanup.
 * **v0.5.0 — Providers** *(Done)*: top-level `provider` declarations, OpenAI-compatible HTTP execution, `env()` expansion, `strict_schema` structured outputs, native `retries` with `Retry-After` backoff, `max_tokens` limits, `reasoning_effort` budgets, and full backward compatibility with local `opencode` and `mock` runners.
 * **v0.6.0 — Chunking & Sequential Iteration** *(Done)*: `max_input` context safeguards, native `chunk(text, maxChars)` splitting builtin in `@sam-lang/runtime`, and sequential `for <item> in <iterable>` loops with `break`, `continue`, and loop-scope validation.
-* **v0.7.0 — Immutable Collection & Bounded Concurrency** *(In progress)*: **Milestone 1 (immutable collections) is done** — `for` expressions with `yield` (`let results = for ...`). **Milestone 2 (bounded concurrency)** is next: ordered `for ... parallel(N)` with optional `unordered` mode, plus structured fan-out `parallel { ... }` blocks.
+* **v0.7.0 — Immutable Collection & Bounded Concurrency** *(Done)*: immutable `for` expressions with `yield` (`let results = for ...`) and bounded concurrency on loops via `with { parallel: N, ordered: boolean }`, including abort-signal propagation to HTTP providers and local runners, ordered/unordered collection, and nested pools. Structured fan-out `parallel { ... }` blocks are pending review for a later release.
 * **v0.8.0 — Integrations & Analyzer** *(Planned)*: additional provider protocols, richer `model` configuration, webhook triggers, contract validation loops, a compiler-level `sam check` analyzer for best-practice warnings, and a repository-level technical whitepaper.
 * **Claude Code runner hardening** *(Planned, v0.8.0)*: the `claude` runner (`runner: claude`, branch `feat/claude-code-runner`) is functional for structured and `use unsafe` calls on Windows, but needs three follow-ups tracked as issues: [#18](https://github.com/SammyBytes/Sam/issues/18) a `RunnerPool` that reuses and cleans up processes, [#19](https://github.com/SammyBytes/Sam/issues/19) explicit DSL timeout units, and [#20](https://github.com/SammyBytes/Sam/issues/20) an explicit permissions block for models, workspace writes and authentication. A small cost benchmark found about $0.08 of fixed overhead per separate `claude -p` call; batching six reviews into one call cost about one fifth of six separate calls, while `haiku` was not cheaper per call than `sonnet` in that run.
 * **v0.9.0 — Deeper Analysis** *(Planned)*: analyzer output as JSON, project-level rule configuration, inline suppressions (which require comment syntax in the lexer), an extensible model capability table, editor/CI integrations, and a website edition of the whitepaper maintained as the project's long-form history. Warnings stay non-blocking by default; `sam check --strict` promotes them to errors.
