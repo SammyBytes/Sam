@@ -1,6 +1,6 @@
 # @sam-lang/compiler
 
-The **bootstrap TypeScript compiler** for the Sam (`.sb`) DSL, version `0.6.0`.
+The **bootstrap TypeScript compiler** for the Sam (`.sb`) DSL, version `0.7.0`.
 
 > **Temporary toolchain:** this package is a bootstrap implementation used to
 > develop Sam while the language is young. It will be **deprecated and retired
@@ -45,7 +45,7 @@ Check the CLI version:
 
 ```bash
 bun run sam --version
-# 0.6.0
+# 0.7.0
 ```
 
 Or import the API programmatically:
@@ -69,8 +69,8 @@ bun test
 
 ## Status
 
-Version `0.6.0` is the current bootstrap release candidate. It covers providers, schemas,
-agents, flows, `let` / `if` / `else` / `return`, `for` / `break` / `continue`,
+Version `0.7.0` is the current bootstrap release candidate. It covers providers, schemas,
+agents, flows, `let` / `if` / `else` / `return`, `for` / `break` / `continue`, bounded concurrency with `with { parallel, ordered }`,
 template literals, array types and literals, the `chunk()` runtime builtin,
 `max_input_chars` prompt limits, safe and unsafe agent invocation, `env()`
 expansion across provider and agent properties, sanitized `system_prompt_file`

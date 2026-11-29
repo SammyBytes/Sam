@@ -4,6 +4,72 @@ All notable changes to Sam are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-11-28
+
+**In plain terms:** until now a Sam program had to work through a long job one
+piece at a time. This release lets it handle several pieces at once, with a cap
+on how many run together, and it can keep the answers in their original order
+or collect them as they finish. Stopping a job early now also stops the work
+already in progress instead of leaving requests running in the background.
+
+### Added
+
+- Immutable `for` expressions with `yield` (`let results = for item in items
+  { yield ... }`) in flows.
+- Bounded concurrency for both `for` statements and for-expressions with
+  `with { parallel: N, ordered: boolean }`. `ordered` defaults to `true`;
+  `ordered: false` collects values as workers finish.
+- `sam.mapParallel` in `@sam-lang/runtime`: a worker pool that owns scheduling,
+  ordering, iterator closing, early-return cancellation, and straggler
+  handling.
+- Abort-signal propagation from the pool to `sam.use`, `sam.useUnsafe`, HTTP
+  provider requests, local runner processes, and nested parallel pools.
+- Compile-time validation for literal `parallel` limits and `ordered`, plus
+  runtime `RangeError` for invalid dynamic `parallel` values.
+- Semantic validation: `break` is rejected when its nearest loop is parallel,
+  `ordered` requires `parallel` and must be a boolean literal, and a
+  for-expression may contain at most one `yield` statement.
+- Parallel examples for release-note extraction, batch triage, and pre-upload
+  file checks.
+
+### Changed
+
+- Bumped the root package, `@sam-lang/cli`, `@sam-lang/compiler`,
+  `@sam-lang/runtime`, and the CLI/runtime version constants to `0.7.0`.
+- `executeAgent` and `executeRunner` are exported from the runtime so signal
+  plumbing is exercised directly.
+- Provider requests combine the pool signal with the per-agent timeout instead
+  of choosing one over the other.
+- Updated the v0.7.0 design document and roadmap to reflect the shipped
+  `with { parallel, ordered }` syntax. The heterogeneous `parallel { ... }`
+  block (M2.2) is marked as pending review.
+
+### Fixed
+
+- Generated helper variables now use deterministic, collision-free names
+  (`_res`, `_res_2`, `_loop_x`, `_acc`, `signal`, `signal_2`, ...), so sibling
+  parallel loops no longer redeclare `_res`.
+- Control flow inside workers is routed to the correct target: `continue` and
+  `yield` bind to the nearest loop or for-expression, while `return` still
+  leaves the flow through the right worker or `__samReturn` envelope.
+- Nested parallel pools no longer shadow the parent worker signal, so aborting
+  an outer pool cancels inner pools as well.
+- HTTP provider requests are aborted by the pool signal immediately and are not
+  retried after cancellation.
+
+### Tests
+
+- `bun run typecheck` and `bun run build` pass.
+- `bun test` passes with 243 tests passing and 1 skipped across 19 files.
+- New regression tests cover sibling parallel loops, nested sequential
+  `continue`/`yield`, nested pool signal propagation, `buildRequest` signal
+  forwarding, pre-aborted provider requests, and aborting an in-flight
+  `executeAgent` request.
+- Manually verified the previously failing flows end to end with `sam run`:
+  two sibling parallel loops, a nested sequential `continue`, a nested
+  for-expression `yield`, and an early `return` from inside a nested
+  for-expression.
+
 ## [0.6.0] - 2026-11-25
 
 **In plain terms:** long documents are often too big to send to an AI agent in
