@@ -1,0 +1,37 @@
+edition "2026"
+
+provider Groq {
+  protocol: "openai-compatible",
+  base_url: env("GROQ_BASE_URL"),
+  api_key: env("GROQ_API_KEY"),
+  strict_schema: true
+}
+
+schema ReleaseNoteDigest {
+  module: string,
+  highlight: string,
+  breaking: boolean
+}
+
+agent ReleaseExtractor {
+  provider: Groq,
+  model: env("GROQ_MODEL"),
+  system_prompt: "Extract module, one main highlight, and breaking flag as JSON.",
+  temperature: 0.1,
+  max_tokens: 350,
+  reasoning_effort: "low",
+  timeout: 45,
+  retries: 2
+}
+
+flow FetchAndSummarizeChangelog(rawChangelog: string, concurrency: number) {
+  let sections = chunk(rawChangelog, 800)
+  let digests = for section in sections with { parallel: concurrency, ordered: true } {
+    let parsed = use ReleaseExtractor<ReleaseNoteDigest>(`Extract release note from:\n${section}`)
+    if (!parsed.ok) {
+      continue
+    }
+    yield parsed.value
+  }
+  return digests
+}
