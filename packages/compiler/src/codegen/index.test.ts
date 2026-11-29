@@ -822,7 +822,7 @@ test("should propagate parent worker signal into nested parallel loops", () => {
     "await sam.mapParallel(groups, { parallel: 2, ordered: true }, async (group, signal) => {",
   );
   expect(output).toContain(
-    "await sam.mapParallel(group, { parallel: 2, ordered: true, signal: signal }, async (entry, signal) => {",
+    "await sam.mapParallel(group, { parallel: 2, ordered: true, signal: signal }, async (entry, signal_2) => {",
   );
 });
 
@@ -845,7 +845,7 @@ test("should emit ordered true by default and ordered false when explicitly set"
     "const _res_defaultOrdered = await sam.mapParallel(items, { parallel: 2, ordered: true }, async (item, signal) => {",
   );
   expect(output).toContain(
-    "const _res_unordered = await sam.mapParallel(items, { parallel: 2, ordered: false }, async (item, signal) => {",
+    "const _res_unordered = await sam.mapParallel(items, { parallel: 2, ordered: false }, async (item, signal_2) => {",
   );
 });
 
@@ -930,9 +930,74 @@ test("should propagate signal into nested parallel loops and agent calls inside 
     "await sam.mapParallel(matrix, { parallel: 2, ordered: true }, async (row, signal) => {",
   );
   expect(output).toContain(
-    "const _res_rowOut = await sam.mapParallel(row, { parallel: 4, ordered: false, signal: signal }, async (cell, signal) => {",
+    "const _res_rowOut = await sam.mapParallel(row, { parallel: 4, ordered: false, signal: signal }, async (cell, signal_2) => {",
   );
   expect(output).toContain(
-    'const res = await sam.use("LeafAgent", cell, LeafResultSchema, { signal: signal });',
+    'const res = await sam.use("LeafAgent", cell, LeafResultSchema, { signal: signal_2 });',
   );
+});
+test("should give sibling parallel loops distinct result variables", () => {
+  const code = `
+    flow SiblingParallel(items: string[]) {
+      for first in items with { parallel: 2 } {
+        continue
+      }
+      for second in items with { parallel: 2 } {
+        continue
+      }
+      return "ok"
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain(
+    "const _res = await sam.mapParallel(items, { parallel: 2, ordered: true }, async (first, signal) => {",
+  );
+  expect(output).toContain(
+    "const _res_2 = await sam.mapParallel(items, { parallel: 2, ordered: true }, async (second, signal_2) => {",
+  );
+  expect(output.match(/const _res =/g)).toHaveLength(1);
+  expect(output.match(/const _res_2 =/g)).toHaveLength(1);
+});
+
+test("should route continue to a nested sequential loop inside a worker", () => {
+  const code = `
+    flow NestedContinue(items: string[]) {
+      for group in items with { parallel: 2 } {
+        for entry in group {
+          if (entry == "skip") {
+            continue
+          }
+        }
+      }
+      return "ok"
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain("continue;");
+  // Only the implicit end-of-worker outcome should remain.
+  expect(output.match(/return \{ kind: "continue" \};/g)).toHaveLength(1);
+});
+
+test("should keep yield bound to a nested for-expression inside a worker", () => {
+  const code = `
+    flow NestedYield(groups: string[][]) {
+      let out = for group in groups with { parallel: 2 } {
+        let inner = for entry in group {
+          yield entry
+        }
+        yield inner
+      }
+      return out
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain("_acc.push(entry);");
+  expect(output).toContain('return { kind: "yield", value: inner };');
+  expect(output).not.toContain('return { kind: "yield", value: entry };');
 });

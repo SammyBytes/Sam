@@ -13,6 +13,33 @@ const MAPPING_BINARY_OPERATOR: Record<string, string> = {
   ">": ">",
 };
 
+type LoopKind = "sequential" | "parallel";
+
+/**
+ * How a `return` statement must leave the generated code:
+ * - `flow`: return from the flow function.
+ * - `worker`: return a `WorkerOutcome` consumed by `sam.mapParallel`.
+ * - `forExpression`: return the `__samReturn` envelope consumed by the
+ *   enclosing for-expression IIFE, which in turn applies its own mode.
+ */
+type ReturnMode = "flow" | "worker" | "forExpression";
+
+interface NameAllocator {
+  take(preferred: string): string;
+}
+
+interface GenerateContext {
+  flowNames: Set<string>;
+  temps: NameAllocator;
+  /** Name of the `AbortSignal` of the current parallel worker, if any. */
+  signalName?: string;
+  returnMode: ReturnMode;
+  /** Nearest enclosing loop, used to route `continue` and `yield`. */
+  loopKind?: LoopKind;
+  /** Accumulator of the nearest enclosing for-expression, used by `yield`. */
+  accumulatorName?: string;
+}
+
 function emitTsType(type: TypeAnnotation): string {
   if (type.kind === "ArrayType") {
     return `${emitTsType(type.elementType)}[]`;
@@ -26,6 +53,88 @@ function escapeTemplateChunk(value: string): string {
     .replace(/\\/g, "\\\\")
     .replace(/`/g, "\\`")
     .replace(/\$\{/g, "\\${");
+}
+
+/**
+ * Allocates deterministic, collision-free identifiers for generated helpers.
+ * The preferred name is kept for the first allocation so existing output stays
+ * stable; later allocations get a numeric suffix. User-declared identifiers are
+ * reserved up front so generated temporaries can never shadow them.
+ */
+function createNameAllocator(reserved: Iterable<string>): NameAllocator {
+  const used = new Set(reserved);
+
+  return {
+    take(preferred: string): string {
+      if (!used.has(preferred)) {
+        used.add(preferred);
+        return preferred;
+      }
+
+      let suffix = 2;
+      while (used.has(`${preferred}_${suffix}`)) {
+        suffix++;
+      }
+
+      const name = `${preferred}_${suffix}`;
+      used.add(name);
+      return name;
+    },
+  };
+}
+
+function collectDeclaredNames(flowNode: FlowNode): Set<string> {
+  const names = new Set<string>(["sam", "z", "chunk"]);
+
+  const walkStatements = (statements: StatementNode[]): void => {
+    for (const statement of statements) {
+      switch (statement.type) {
+        case "LetStatement": {
+          const declared = Array.isArray(statement.name)
+            ? statement.name
+            : [statement.name];
+          for (const name of declared) {
+            names.add(name);
+          }
+          if (statement.value.type === "ForStatement") {
+            names.add(statement.value.iterator);
+            walkStatements(statement.value.body);
+          }
+          break;
+        }
+        case "ForStatement":
+          names.add(statement.iterator);
+          walkStatements(statement.body);
+          break;
+        case "IfStatement":
+          walkStatements(statement.thenBranch);
+          if (statement.elseBranch) {
+            walkStatements(statement.elseBranch);
+          }
+          break;
+      }
+    }
+  };
+
+  for (const param of flowNode.params) {
+    names.add(param.name);
+  }
+  walkStatements(flowNode.body);
+
+  return names;
+}
+
+function generateEarlyReturn(
+  resultVar: string,
+  context: GenerateContext,
+): string {
+  if (context.returnMode === "worker") {
+    return `return { kind: "return", value: ${resultVar}.value };`;
+  }
+  if (context.returnMode === "forExpression") {
+    return `return { __samReturn: true as const, value: ${resultVar}.value };`;
+  }
+  return `return ${resultVar}.value;`;
 }
 
 export function generateFlow(
@@ -42,11 +151,17 @@ export function generateFlow(
     })
     .join(", ");
 
+  const context: GenerateContext = {
+    flowNames,
+    temps: createNameAllocator(collectDeclaredNames(flowNode)),
+    returnMode: "flow",
+  };
+
   const functionBody =
     flowNode.body.length === 0
       ? ""
       : flowNode.body
-          .map((statement) => generateStatement(statement, 1, flowNames))
+          .map((statement) => generateStatement(statement, 1, context))
           .join("\n");
 
   return `${!functionIsPrivate ? "export " : ""}async function ${functionName}(${functionParams}) {\n${functionBody}\n}`;
@@ -54,10 +169,8 @@ export function generateFlow(
 
 function generateStatement(
   statement: StatementNode,
-  indentLevel: number = 1,
-  flowNames: Set<string> = new Set(),
-  isInForExpression: boolean = false,
-  workerSignalName?: string,
+  indentLevel: number,
+  context: GenerateContext,
 ): string {
   const indent = "  ".repeat(indentLevel);
 
@@ -69,36 +182,26 @@ function generateStatement(
           String(varName),
           statement.value,
           indentLevel,
-          flowNames,
-          isInForExpression,
-          workerSignalName,
+          context,
         );
       }
 
-      const varValue = generateExpression(
-        statement.value,
-        flowNames,
-        workerSignalName,
-      );
+      const varValue = generateExpression(statement.value, context);
       return `${indent}const ${varName} = ${varValue};`;
     }
     case "ExpressionStatement": {
-      const exprValue = generateExpression(
-        statement.expression,
-        flowNames,
-        workerSignalName,
-      );
+      const exprValue = generateExpression(statement.expression, context);
       return `${indent}${exprValue};`;
     }
     case "ReturnStatement": {
       const returnValue = statement.value
-        ? generateExpression(statement.value, flowNames, workerSignalName)
+        ? generateExpression(statement.value, context)
         : "";
-      if (workerSignalName) {
+      if (context.returnMode === "worker") {
         const retVal = returnValue || "undefined";
         return `${indent}return { kind: "return", value: ${retVal} };`;
       }
-      if (isInForExpression) {
+      if (context.returnMode === "forExpression") {
         const retVal = returnValue || "undefined";
         return `${indent}return { __samReturn: true, value: ${retVal} };`;
       }
@@ -106,45 +209,24 @@ function generateStatement(
       return `${indent}${isEarlyReturn}`;
     }
     case "YieldStatement": {
-      const yieldValue = generateExpression(
-        statement.value,
-        flowNames,
-        workerSignalName,
-      );
-      if (workerSignalName) {
+      const yieldValue = generateExpression(statement.value, context);
+      if (context.loopKind === "parallel") {
         return `${indent}return { kind: "yield", value: ${yieldValue} };`;
       }
-      return `${indent}_acc.push(${yieldValue});`;
+      if (context.accumulatorName) {
+        return `${indent}${context.accumulatorName}.push(${yieldValue});`;
+      }
+      throw new Error("'yield' outside of a for-expression is not supported.");
     }
     case "IfStatement": {
-      const condition = generateExpression(
-        statement.condition,
-        flowNames,
-        workerSignalName,
-      );
+      const condition = generateExpression(statement.condition, context);
       const thenBlock = statement.thenBranch
-        .map((stmt) =>
-          generateStatement(
-            stmt,
-            indentLevel + 1,
-            flowNames,
-            isInForExpression,
-            workerSignalName,
-          ),
-        )
+        .map((stmt) => generateStatement(stmt, indentLevel + 1, context))
         .join("\n");
 
       const elseBlock = statement.elseBranch
         ? statement.elseBranch
-            .map((stmt) =>
-              generateStatement(
-                stmt,
-                indentLevel + 1,
-                flowNames,
-                isInForExpression,
-                workerSignalName,
-              ),
-            )
+            .map((stmt) => generateStatement(stmt, indentLevel + 1, context))
             .join("\n")
         : null;
 
@@ -155,18 +237,12 @@ function generateStatement(
       return ifStatementCode;
     }
     case "ForStatement": {
-      return generateForStatement(
-        statement,
-        indentLevel,
-        flowNames,
-        isInForExpression,
-        workerSignalName,
-      );
+      return generateForStatement(statement, indentLevel, context);
     }
     case "BreakStatement":
       return generateBreakStatement(statement, indentLevel);
     case "ContinueStatement":
-      return generateContinueStatement(statement, indentLevel, workerSignalName);
+      return generateContinueStatement(statement, indentLevel, context);
     default:
       throw new Error(`Unsupported statement type: ${statement}`);
   }
@@ -174,8 +250,7 @@ function generateStatement(
 
 function generateExpression(
   expression: ExpressionNode,
-  flowNames: Set<string> = new Set(),
-  workerSignalName?: string,
+  context: GenerateContext,
 ): string {
   switch (expression.type) {
     case "Literal":
@@ -188,56 +263,34 @@ function generateExpression(
         result += escapeTemplateChunk(quasi.value);
         const interpolated = expression.expressions[index];
         if (interpolated !== undefined) {
-          const exprCode = generateExpression(
-            interpolated,
-            flowNames,
-            workerSignalName,
-          );
+          const exprCode = generateExpression(interpolated, context);
           result += `\${typeof (${exprCode}) === "object" && (${exprCode}) !== null ? JSON.stringify(${exprCode}) : (${exprCode})}`;
         }
       });
       return `${result}\``;
     }
     case "MemberExpression": {
-      const object = generateExpression(
-        expression.object,
-        flowNames,
-        workerSignalName,
-      );
+      const object = generateExpression(expression.object, context);
       return `${object}.${expression.property}`;
     }
     case "BinaryExpression": {
-      const left = generateExpression(
-        expression.left,
-        flowNames,
-        workerSignalName,
-      );
-      const right = generateExpression(
-        expression.right,
-        flowNames,
-        workerSignalName,
-      );
+      const left = generateExpression(expression.left, context);
+      const right = generateExpression(expression.right, context);
       const operator =
         MAPPING_BINARY_OPERATOR[expression.operator] || expression.operator;
       return `${left} ${operator} ${right}`;
     }
     case "UnaryExpression": {
-      const argument = generateExpression(
-        expression.argument,
-        flowNames,
-        workerSignalName,
-      );
+      const argument = generateExpression(expression.argument, context);
       return `${expression.operator}${argument}`;
     }
     case "UseExpression": {
-      const inputPrompt = generateExpression(
-        expression.inputPrompt,
-        flowNames,
-        workerSignalName,
-      );
+      const inputPrompt = generateExpression(expression.inputPrompt, context);
       const name = JSON.stringify(expression.agentName);
       const isSafe = expression.variant === "safe";
-      const optionsArg = workerSignalName ? `, { signal: ${workerSignalName} }` : "";
+      const optionsArg = context.signalName
+        ? `, { signal: ${context.signalName} }`
+        : "";
       if (!isSafe) {
         return `await sam.useUnsafe(${name}, ${inputPrompt}${optionsArg})`;
       }
@@ -245,23 +298,18 @@ function generateExpression(
       return `await sam.use(${name}, ${inputPrompt}, ${schema}${optionsArg})`;
     }
     case "CallExpression": {
-      const callee = generateExpression(
-        expression.callee,
-        flowNames,
-        workerSignalName,
-      );
+      const callee = generateExpression(expression.callee, context);
 
       return generateFlowFunctionCall(
         callee,
         expression.arguments,
-        flowNames,
-        workerSignalName,
+        context,
       );
     }
 
     case "ArrayExpression": {
       const elements = expression.elements
-        .map((el) => generateExpression(el, flowNames, workerSignalName))
+        .map((el) => generateExpression(el, context))
         .join(", ");
       return `[${elements}]`;
     }
@@ -274,73 +322,61 @@ function generateForExpressionLet(
   varName: string,
   forNode: ForStatementNode,
   indentLevel: number,
-  flowNames: Set<string>,
-  isInForExpression: boolean = false,
-  workerSignalName?: string,
+  context: GenerateContext,
 ): string {
   const indent = "  ".repeat(indentLevel);
-  const iterable = generateExpression(
-    forNode.iterable,
-    flowNames,
-    workerSignalName,
-  );
+  const iterable = generateExpression(forNode.iterable, context);
 
   if (forNode.parallel !== undefined) {
-    const parallel = generateExpression(
-      forNode.parallel,
-      flowNames,
-      workerSignalName,
-    );
+    const resultVar = context.temps.take(`_res_${varName}`);
+    const parallel = generateExpression(forNode.parallel, context);
     const ordered = (forNode.ordered ?? true) ? "true" : "false";
-    const signalProp = workerSignalName
-      ? `, signal: ${workerSignalName}`
+    const signalProp = context.signalName
+      ? `, signal: ${context.signalName}`
       : "";
+    const workerSignal = context.temps.take("signal");
+    const workerContext: GenerateContext = {
+      ...context,
+      signalName: workerSignal,
+      returnMode: "worker",
+      loopKind: "parallel",
+      accumulatorName: undefined,
+    };
     const workerBody = forNode.body
-      .map((stmt) =>
-        generateStatement(stmt, indentLevel + 1, flowNames, true, "signal"),
-      )
+      .map((stmt) => generateStatement(stmt, indentLevel + 1, workerContext))
       .join("\n");
-    const earlyReturn = workerSignalName
-      ? `return { kind: "return", value: _res_${varName}.value };`
-      : isInForExpression
-        ? `return { __samReturn: true as const, value: _res_${varName}.value };`
-        : `return _res_${varName}.value;`;
+    const earlyReturn = generateEarlyReturn(resultVar, context);
 
     return [
-      `${indent}const _res_${varName} = await sam.mapParallel(${iterable}, { parallel: ${parallel}, ordered: ${ordered}${signalProp} }, async (${forNode.iterator}, signal) => {`,
+      `${indent}const ${resultVar} = await sam.mapParallel(${iterable}, { parallel: ${parallel}, ordered: ${ordered}${signalProp} }, async (${forNode.iterator}, ${workerSignal}) => {`,
       workerBody,
       `${indent}  return { kind: "continue" };`,
       `${indent}});`,
-      `${indent}if (_res_${varName}.kind === "return") ${earlyReturn}`,
-      `${indent}const ${varName} = _res_${varName}.values;`,
+      `${indent}if (${resultVar}.kind === "return") ${earlyReturn}`,
+      `${indent}const ${varName} = ${resultVar}.values;`,
     ].join("\n");
   }
 
-  const loopVar = `_loop_${varName}`;
+  const loopVar = context.temps.take(`_loop_${varName}`);
+  const accumulatorName = context.temps.take("_acc");
+  const bodyContext: GenerateContext = {
+    ...context,
+    returnMode: "forExpression",
+    loopKind: "sequential",
+    accumulatorName,
+  };
   const body = forNode.body
-    .map((stmt) =>
-      generateStatement(
-        stmt,
-        indentLevel + 2,
-        flowNames,
-        true,
-        workerSignalName,
-      ),
-    )
+    .map((stmt) => generateStatement(stmt, indentLevel + 2, bodyContext))
     .join("\n");
-  const earlyReturn = workerSignalName
-    ? `return { kind: "return", value: ${loopVar}.value };`
-    : isInForExpression
-      ? `return { __samReturn: true as const, value: ${loopVar}.value };`
-      : `return ${loopVar}.value;`;
+  const earlyReturn = generateEarlyReturn(loopVar, context);
 
   return [
     `${indent}const ${loopVar} = await (async () => {`,
-    `${indent}  const _acc: any[] = [];`,
+    `${indent}  const ${accumulatorName}: any[] = [];`,
     `${indent}  for (const ${forNode.iterator} of ${iterable}) {`,
     body,
     `${indent}  }`,
-    `${indent}  return { __samReturn: false as const, value: _acc };`,
+    `${indent}  return { __samReturn: false as const, value: ${accumulatorName} };`,
     `${indent}})();`,
     `${indent}if (${loopVar}.__samReturn) ${earlyReturn}`,
     `${indent}const ${varName} = ${loopVar}.value;`,
@@ -350,9 +386,7 @@ function generateForExpressionLet(
 function generateForStatement(
   statement: StatementNode,
   indentLevel: number,
-  flowNames: Set<string>,
-  isInForExpression: boolean = false,
-  workerSignalName?: string,
+  context: GenerateContext,
 ): string {
   if (statement.type !== "ForStatement") {
     throw new Error("Expected a ForStatement node");
@@ -360,54 +394,47 @@ function generateForStatement(
 
   const indent = "  ".repeat(indentLevel);
   const iterator = statement.iterator;
-  const iterable = generateExpression(
-    statement.iterable,
-    flowNames,
-    workerSignalName,
-  );
+  const iterable = generateExpression(statement.iterable, context);
 
   if (statement.parallel === undefined) {
+    const bodyContext: GenerateContext = {
+      ...context,
+      loopKind: "sequential",
+    };
     const body = statement.body
-      .map((stmt) =>
-        generateStatement(
-          stmt,
-          indentLevel + 1,
-          flowNames,
-          isInForExpression,
-          workerSignalName,
-        ),
-      )
+      .map((stmt) => generateStatement(stmt, indentLevel + 1, bodyContext))
       .join("\n");
 
     return `${indent}for (const ${iterator} of ${iterable}) {\n${body}\n${indent}}`;
   }
 
-  const parallel = generateExpression(
-    statement.parallel,
-    flowNames,
-    workerSignalName,
-  );
+  const resultVar = context.temps.take("_res");
+  const parallel = generateExpression(statement.parallel, context);
   const ordered = (statement.ordered ?? true) ? "true" : "false";
-  const signalProp = workerSignalName ? `, signal: ${workerSignalName}` : "";
+  const signalProp = context.signalName
+    ? `, signal: ${context.signalName}`
+    : "";
+  const workerSignal = context.temps.take("signal");
+  const workerContext: GenerateContext = {
+    ...context,
+    signalName: workerSignal,
+    returnMode: "worker",
+    loopKind: "parallel",
+    accumulatorName: undefined,
+  };
   const workerBody = statement.body
-    .map((stmt) =>
-      generateStatement(stmt, indentLevel + 1, flowNames, isInForExpression, "signal"),
-    )
+    .map((stmt) => generateStatement(stmt, indentLevel + 1, workerContext))
     .join("\n");
 
-  const earlyReturn = workerSignalName
-    ? `${indent}  return { kind: "return", value: _res.value };`
-    : isInForExpression
-      ? `${indent}  return { __samReturn: true as const, value: _res.value };`
-      : `${indent}  return _res.value;`;
+  const earlyReturn = generateEarlyReturn(resultVar, context);
 
   return [
-    `${indent}const _res = await sam.mapParallel(${iterable}, { parallel: ${parallel}, ordered: ${ordered}${signalProp} }, async (${iterator}, signal) => {`,
+    `${indent}const ${resultVar} = await sam.mapParallel(${iterable}, { parallel: ${parallel}, ordered: ${ordered}${signalProp} }, async (${iterator}, ${workerSignal}) => {`,
     workerBody,
     `${indent}  return { kind: "continue" };`,
     `${indent}});`,
-    `${indent}if (_res.kind === "return") {`,
-    earlyReturn,
+    `${indent}if (${resultVar}.kind === "return") {`,
+    `${indent}  ${earlyReturn}`,
     `${indent}}`,
   ].join("\n");
 }
@@ -427,14 +454,14 @@ function generateBreakStatement(
 function generateContinueStatement(
   statement: StatementNode,
   indentLevel: number,
-  workerSignalName?: string,
+  context: GenerateContext,
 ): string {
   if (statement.type !== "ContinueStatement") {
     throw new Error("Expected a ContinueStatement node");
   }
 
   const indent = "  ".repeat(indentLevel);
-  if (workerSignalName) {
+  if (context.loopKind === "parallel") {
     return `${indent}return { kind: "continue" };`;
   }
   return `${indent}continue;`;
@@ -443,14 +470,13 @@ function generateContinueStatement(
 function generateFlowFunctionCall(
   flowName: string,
   args: ExpressionNode[],
-  flowNames: Set<string> = new Set(),
-  workerSignalName?: string,
+  context: GenerateContext,
 ): string {
   const argsCode = args
-    .map((arg) => generateExpression(arg, flowNames, workerSignalName))
+    .map((arg) => generateExpression(arg, context))
     .join(", ");
 
-  const isFlowCall = flowNames.has(flowName);
+  const isFlowCall = context.flowNames.has(flowName);
   return isFlowCall
     ? `(await ${flowName}(${argsCode}))`
     : `${flowName}(${argsCode})`;
