@@ -103,6 +103,12 @@ export type AgentError =
       code: "WORKTREE_REMOVAL_FAILED";
       agentName: string;
       message: string;
+    }
+  | {
+      code: "GITHUB_APP_AUTH_FAILED";
+      agentName?: string;
+      statusCode?: number;
+      message: string;
     };
 
 const listContextLimitErrors = [
