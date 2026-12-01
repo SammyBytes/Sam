@@ -314,10 +314,13 @@ async function main(): Promise<number> {
         } catch (error) {
           const message =
             error instanceof Error ? error.message : String(error);
+          console.error(`Manifest conversion failed: ${message}`);
           response.writeHead(500, {
             "content-type": "text/plain; charset=utf-8",
           });
-          response.end(message);
+          response.end(
+            "Could not create the GitHub App. Check the terminal for details.",
+          );
           settle({ ok: false, error: message });
         }
       })();
