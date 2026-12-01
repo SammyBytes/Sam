@@ -83,8 +83,25 @@ OPENCODE_CONFIG_CONTENT='{"permission":{"edit":"allow","bash":"allow"}}' \
 
 This flow opened [#42](https://github.com/SammyBytes/Sam/pull/42) from an
 isolated worktree based on `main`; the PR contained only the four issue files.
-Push and branch protection are still prompt-level guardrails, not enforced
-policies, so enable them only where that is acceptable.
+
+**This is a demo, not the intended design.** Keep these limits in mind:
+
+- `isolate` already created a `sam/agent-*` branch. The agent renames it, so
+  `WorktreeManager` still tracks the old name and the flow only knows the branch
+  the agent reports.
+- `branch` and `pr_url` come from the agent's JSON. Sam does not verify them,
+  and a run that commits but fails to open the PR still returns the fields the
+  agent chose.
+- `Never push to main, never force-push` and the rest of the git workflow are
+  prose in `system_prompt`, enforced by nothing. The agent runs with
+  `bash: allow`.
+- The real fix is for the runtime to own publish: deterministic branch names,
+  `publish: commit | pr`, a configurable base, and policies that reject
+  force-pushes or pushes to protected branches. That lands on the follow-up
+  policy branch.
+
+Until then, only run this flow from a checkout you can afford to publish from,
+and treat the returned `pr_url` as a claim to verify.
 
 ## Fan out over many tickets
 
