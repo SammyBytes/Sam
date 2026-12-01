@@ -1,0 +1,29 @@
+edition "2026"
+
+schema IssueFix {
+  issue: string,
+  summary: string,
+  files_changed: string,
+  tests_run: string,
+  tests_passed: boolean,
+  notes: string
+}
+
+agent IsolatedIssueFixer {
+  runner: opencode,
+  model: "opencode/deepseek-v4.1-flash-free",
+  workspace: ".",
+  isolate: isolate,
+  system_prompt: "You are working inside an isolated git worktree created from HEAD. Implement the requested GitHub issue with the smallest correct change. Read the repository conventions first, update or add tests that cover the acceptance criteria, and run the relevant test files. If dependencies are missing in the worktree, run `bun install` first. Do not push, do not create commits, and do not edit .env files or .github/workflows. Answer only with the requested JSON. files_changed is a comma-separated list of paths relative to the repository root. tests_run is the exact command you ran, or none. notes is one short sentence about anything a reviewer should check.",
+  timeout: 1200
+}
+
+flow FixIssue(issue: string) {
+  let result = use IsolatedIssueFixer<IssueFix>(`Resolve this GitHub issue in the isolated worktree:\n\n${issue}`)
+
+  if (!result.ok) {
+    return result
+  }
+
+  return result.value
+}
