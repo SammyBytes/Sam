@@ -203,6 +203,10 @@ function validateExecutionTarget(
       );
     }
 
+    // `isolate` is a brand-new property in this change. Before it existed,
+    // provider agents using it already failed with "Unknown property
+    // 'isolate'", so this targeted message does not reject any program that
+    // compiled under edition 2026; it only explains the same rejection better.
     if (present.has("isolate")) {
       throw new Error(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'isolate' is not allowed when using an HTTP 'provider'.`,
