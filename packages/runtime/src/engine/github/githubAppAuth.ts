@@ -21,9 +21,11 @@ export interface GithubAppCredentials {
 export interface GithubAppIdentity {
   appId: string;
   slug: string;
+  /** Numeric GitHub user id of `<slug>[bot]`, not the App ID. */
+  userId: string;
   /** e.g. `sam[bot]` */
   login: string;
-  /** e.g. `123456+sam[bot]@users.noreply.github.com` */
+  /** e.g. `363373233+sam[bot]@users.noreply.github.com` */
   email: string;
 }
 
@@ -262,6 +264,42 @@ async function resolveSlug(
 }
 
 /**
+ * The commit noreply address uses the bot user's numeric id, not the App ID.
+ * Looking it up avoids commits that push fine but are never linked to the app.
+ */
+async function resolveBotUserId(
+  slug: string,
+  fetchImpl: FetchLike,
+): Promise<Result<string, AgentError>> {
+  const login = `${slug}[bot]`;
+  // This is a public endpoint; an App JWT is not accepted as a user token.
+  const response = await fetchImpl(
+    `${GITHUB_API}/users/${encodeURIComponent(login)}`,
+    {
+      headers: {
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": API_VERSION,
+        "User-Agent": USER_AGENT,
+      },
+    },
+  );
+
+  if (!response.ok) {
+    return err(await responseError(response, "reading the bot user id"));
+  }
+
+  const body = (await response.json()) as { id?: unknown };
+  if (typeof body.id !== "number") {
+    return err({
+      code: "GITHUB_APP_AUTH_FAILED",
+      message: `GitHub did not return a user id for '${login}'.`,
+    });
+  }
+
+  return ok(String(body.id));
+}
+
+/**
  * Exchanges the app JWT for a one-hour installation token.
  */
 export async function mintInstallationToken(
@@ -279,6 +317,9 @@ export async function mintInstallationToken(
 
   const slug = await resolveSlug(credentials, jwt, fetchImpl);
   if (!slug.ok) return slug;
+
+  const userId = await resolveBotUserId(slug.value, fetchImpl);
+  if (!userId.ok) return userId;
 
   const response = await githubFetch(
     `/app/installations/${installationId.value}/access_tokens`,
@@ -307,8 +348,9 @@ export async function mintInstallationToken(
   return ok({
     appId: credentials.appId,
     slug: slug.value,
+    userId: userId.value,
     login,
-    email: `${credentials.appId}+${login}@users.noreply.github.com`,
+    email: `${userId.value}+${login}@users.noreply.github.com`,
     token: body.token,
     expiresAt:
       typeof body.expires_at === "string" ? body.expires_at : "unknown",

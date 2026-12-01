@@ -5,12 +5,14 @@ By default, anything Sam pushes or opens uses whatever account is logged into
 from a person. A GitHub App gives Sam its own identity instead:
 
 ```text
-sam[bot] <123456+sam[bot]@users.noreply.github.com>
+sam[bot] <363373233+sam[bot]@users.noreply.github.com>
 ```
 
 Commits are authored as `sam[bot]` and pull requests show `sam[bot]` as the
-author. The app never stores a long-lived token: Sam signs a short JWT with the
-app private key and exchanges it for a one-hour installation token at run time.
+author. The number before the login is the **bot user id**, not the App ID; Sam
+looks it up from `GET /users/<slug>[bot]`. The app never stores a long-lived
+token: Sam signs a short JWT with the app private key and exchanges it for a
+one-hour installation token at run time.
 
 ## 1. Create the app
 
@@ -98,13 +100,17 @@ child environment:
 ```text
 GH_TOKEN                        installation token (used by gh and gh's git helper)
 GIT_AUTHOR_NAME                 sam[bot]
-GIT_AUTHOR_EMAIL                123456+sam[bot]@users.noreply.github.com
+GIT_AUTHOR_EMAIL                <bot-user-id>+sam[bot]@users.noreply.github.com
 GIT_COMMITTER_NAME              sam[bot]
-GIT_COMMITTER_EMAIL             123456+sam[bot]@users.noreply.github.com
+GIT_COMMITTER_EMAIL             <bot-user-id>+sam[bot]@users.noreply.github.com
 GIT_CONFIG_COUNT                one extra entry
 GIT_CONFIG_KEY_n                http.https://github.com/.extraheader
 GIT_CONFIG_VALUE_n              AUTHORIZATION: basic <base64 x-access-token:token>
 ```
+
+The numeric prefix is the bot user's id (`GET /users/<slug>[bot]`), **not** the
+App ID. Using the App ID pushes successfully but leaves the commit unattributed:
+GitHub shows a gray avatar and `author.login` is `null`.
 
 The `extraheader` entry lets plain `git push` authenticate without writing a
 credential helper and without putting the token in a remote URL. Everything is

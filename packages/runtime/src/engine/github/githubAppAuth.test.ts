@@ -129,8 +129,9 @@ describe("githubAppEnv", () => {
   const token: GithubAppToken = {
     appId: "123456",
     slug: "sam",
+    userId: "363373233",
     login: "sam[bot]",
-    email: "123456+sam[bot]@users.noreply.github.com",
+    email: "363373233+sam[bot]@users.noreply.github.com",
     token: "ghs_test",
     expiresAt: "2026-12-01T05:00:00Z",
   };
@@ -141,10 +142,10 @@ describe("githubAppEnv", () => {
     expect(env.GH_TOKEN).toBe("ghs_test");
     expect(env.GIT_AUTHOR_NAME).toBe("sam[bot]");
     expect(env.GIT_AUTHOR_EMAIL).toBe(
-      "123456+sam[bot]@users.noreply.github.com",
+      "363373233+sam[bot]@users.noreply.github.com",
     );
     expect(env.GIT_COMMITTER_EMAIL).toBe(
-      "123456+sam[bot]@users.noreply.github.com",
+      "363373233+sam[bot]@users.noreply.github.com",
     );
     expect(env.GIT_CONFIG_COUNT).toBe("1");
     expect(env.GIT_CONFIG_KEY_0).toBe(
@@ -182,6 +183,11 @@ describe("mintInstallationToken", () => {
       if (url.endsWith("/app")) {
         return new Response(JSON.stringify({ slug: "sam" }), { status: 200 });
       }
+      if (url.endsWith("/users/sam%5Bbot%5D")) {
+        return new Response(JSON.stringify({ id: 363373233 }), {
+          status: 200,
+        });
+      }
       if (url.endsWith("/app/installations/987/access_tokens")) {
         return new Response(
           JSON.stringify({
@@ -208,10 +214,15 @@ describe("mintInstallationToken", () => {
       expect(result.value.token).toBe("ghs_installation");
       expect(result.value.login).toBe("sam[bot]");
       expect(result.value.email).toBe(
-        "123456+sam[bot]@users.noreply.github.com",
+        "363373233+sam[bot]@users.noreply.github.com",
       );
     }
-    expect(calls.map((call) => call.method)).toEqual(["GET", "GET", "POST"]);
+    expect(calls.map((call) => call.method)).toEqual([
+      "GET",
+      "GET",
+      "GET",
+      "POST",
+    ]);
   });
 
   test("surfaces GitHub failures as auth errors", async () => {
@@ -247,6 +258,11 @@ describe("resolveGithubAppEnv", () => {
 
   test("returns environment overrides when the app is configured", async () => {
     const fetchImpl: FetchLike = async (url) => {
+      if (url.endsWith("/users/sam%5Bbot%5D")) {
+        return new Response(JSON.stringify({ id: 363373233 }), {
+          status: 200,
+        });
+      }
       if (url.endsWith("/app/installations/987/access_tokens")) {
         return new Response(
           JSON.stringify({ token: "ghs_run", expires_at: "later" }),
@@ -272,7 +288,7 @@ describe("resolveGithubAppEnv", () => {
     if (result.ok && result.value) {
       expect(result.value.GH_TOKEN).toBe("ghs_run");
       expect(result.value.GIT_AUTHOR_EMAIL).toBe(
-        "123456+sam[bot]@users.noreply.github.com",
+        "363373233+sam[bot]@users.noreply.github.com",
       );
     }
   });
@@ -302,6 +318,11 @@ describe("resolveGithubAppEnv", () => {
   test("reuses the installation token until it is close to expiry", async () => {
     let posts = 0;
     const fetchImpl: FetchLike = async (url) => {
+      if (url.endsWith("/users/sam%5Bbot%5D")) {
+        return new Response(JSON.stringify({ id: 363373233 }), {
+          status: 200,
+        });
+      }
       if (url.endsWith("/app/installations/987/access_tokens")) {
         posts += 1;
         return new Response(
