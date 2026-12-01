@@ -14,6 +14,7 @@ import type { ProviderConfig } from "./provider/providerConfig";
 import { providerExecute } from "./httpExecutor";
 import type { Runtime } from "../types";
 import { createWorktreeManager } from "./worktree/worktreeManager";
+import { resolveGithubAppEnv } from "./github/githubAppAuth";
 
 const strategyRegistry = new Map<string, IAgentStrategy>([
   ["mock", new MockStrategy()],
@@ -52,12 +53,29 @@ export async function executeRunner(
 
   const binary = strategy.getBinaryName();
   const args = strategy.buildArgs(effectiveAgent, inputPrompt, schema);
+
+  const githubEnv = await resolveGithubAppEnv(process.env, {
+    cwd: effectiveAgent.workspace,
+  });
+  if (!githubEnv.ok) {
+    worktreeManager.dispose(false);
+    return err({
+      ...githubEnv.error,
+      agentName: githubEnv.error.agentName ?? agent.name,
+    });
+  }
+
+  const envOverrides: Record<string, string | undefined> = {
+    ...strategy.buildEnv?.(),
+    ...(githubEnv.value ?? {}),
+  };
+
   const result = await agentExecute(
     effectiveAgent,
     binary,
     args,
     options,
-    strategy.buildEnv?.(),
+    envOverrides,
   );
 
   if (!result.ok) {
