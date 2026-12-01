@@ -134,7 +134,9 @@ describe("upsertEnvFile", () => {
     expect(fs.readFileSync(file, "utf8")).toBe(
       "SAM_GITHUB_APP_ID=123\nSAM_GITHUB_APP_SLUG=sam\n",
     );
-    expect(fs.statSync(file).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") {
+      expect(fs.statSync(file).mode & 0o777).toBe(0o600);
+    }
   });
 
   test("keeps existing values and only appends missing keys", () => {
