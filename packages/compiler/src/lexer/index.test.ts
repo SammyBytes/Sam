@@ -201,3 +201,79 @@ test("should tokenize identifiers starting with loop keywords as IDENTIFIER", ()
     "continued",
   ]);
 });
+
+test("should ignore line comments on their own line", () => {
+  const code = `// explain the schema
+schema TestSchema {
+  // the active flag
+  active: true
+}`;
+  const tokens = tokenize(code);
+
+  expect(tokens.map((t) => t.type)).toEqual([
+    "SCHEMA",
+    "IDENTIFIER",
+    "LBRACE",
+    "IDENTIFIER",
+    "COLON",
+    "BOOLEAN",
+    "RBRACE",
+    "EOF",
+  ]);
+});
+
+test("should ignore line comments at the end of a line", () => {
+  const withComments = `schema TestSchema { // open
+  active: true // trailing
+} // close`;
+  const withoutComments = `schema TestSchema {
+  active: true
+}`;
+
+  const commentTokens = tokenize(withComments).map(({ type, value }) => ({
+    type,
+    value,
+  }));
+  const plainTokens = tokenize(withoutComments).map(({ type, value }) => ({
+    type,
+    value,
+  }));
+
+  expect(commentTokens).toEqual(plainTokens);
+});
+
+test("should not treat // inside string literals as a comment", () => {
+  const code = `flow Main() { return "https://example.com/a//b" }`;
+  const tokens = tokenize(code);
+
+  const stringToken = tokens.find((t) => t.type === "STRING");
+  expect(stringToken?.value).toBe("https://example.com/a//b");
+});
+
+test("should not treat // inside template literals as a comment", () => {
+  const code = "flow Main() { return `https://example.com/a//b` }";
+  const tokens = tokenize(code);
+
+  const stringToken = tokens.find((t) => t.type === "STRING");
+  expect(stringToken?.value).toBe("https://example.com/a//b");
+
+  const interpolated = tokenize(
+    "flow Main() { return `see ${url} // not a comment` }",
+  );
+  expect(interpolated.map((t) => t.type)).toEqual([
+    "FLOW",
+    "IDENTIFIER",
+    "LPAREN",
+    "RPAREN",
+    "LBRACE",
+    "RETURN",
+    "TEMPLATE_HEAD",
+    "IDENTIFIER",
+    "TEMPLATE_TAIL",
+    "RBRACE",
+    "EOF",
+  ]);
+  expect(interpolated.find((t) => t.type === "TEMPLATE_TAIL")?.value).toBe(
+    " // not a comment",
+  );
+});

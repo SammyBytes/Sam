@@ -1236,3 +1236,45 @@ test("should reject invalid parallel options, ordered without parallel, or break
   expect(() => new Parser(tokenize(orderedWithoutParallel)).parse()).toThrow(/ordered/);
   expect(() => new Parser(tokenize(breakInParallel)).parse()).toThrow(/break/);
 });
+
+test("should produce the same AST with or without line comments", () => {
+  const withComments = `// Review the incoming diff.
+schema CodeReview {
+  // Whether the change is safe to merge.
+  approved: boolean,
+  risk_level: string, // low, medium, or high
+  summary: string
+}
+
+agent Reviewer {
+  runner: mock, // local deterministic runner
+  workspace: "."
+}
+
+flow main(diff: string) {
+  // Ask the reviewer for a structured verdict.
+  let review = use Reviewer<CodeReview>(diff) // trailing comment
+  return review.value
+}`;
+
+  const withoutComments = `schema CodeReview {
+  approved: boolean,
+  risk_level: string,
+  summary: string
+}
+
+agent Reviewer {
+  runner: mock,
+  workspace: "."
+}
+
+flow main(diff: string) {
+  let review = use Reviewer<CodeReview>(diff)
+  return review.value
+}`;
+
+  const commentedAst = new Parser(tokenize(withComments)).parse();
+  const plainAst = new Parser(tokenize(withoutComments)).parse();
+
+  expect(commentedAst).toEqual(plainAst);
+});
