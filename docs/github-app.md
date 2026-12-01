@@ -14,6 +14,21 @@ app private key and exchanges it for a one-hour installation token at run time.
 
 ## 1. Create the app
 
+You can automate steps 1–3 with the manifest flow:
+
+```bash
+bun run create:github-app --repo SammyBytes/Sam --write-env
+```
+
+It opens GitHub in your browser, creates the app with the permissions below,
+writes the private key to `~/.config/sam/sam-app.pem`, records the environment
+in `~/.config/sam/github-app.env`, appends any missing keys to `./.env` with
+`--write-env`, and then opens the installation page. Use `--no-open` to print
+URLs instead, `--org <login>` to create the app under an organization, and
+`--help` for the rest.
+
+The manual steps are below if you prefer to register the app by hand.
+
 GitHub → **Settings → Developer settings → GitHub Apps → New GitHub App**.
 
 - **Name**: `Sam`
