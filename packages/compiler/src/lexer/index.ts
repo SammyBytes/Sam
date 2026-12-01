@@ -22,6 +22,14 @@ export function tokenize(input: string): Token[] {
       continue;
     }
 
+    // Skip line comments: everything from "//" to the end of the line is ignored.
+    if (char === "/" && scanner.peek(1) === "/") {
+      while (!scanner.isAtEnd && scanner.peek() !== "\n") {
+        scanner.advance();
+      }
+      continue;
+    }
+
     const line = scanner.line;
     const column = scanner.column;
 

@@ -311,6 +311,27 @@ Useful for inspecting parser output before code generation.
 
 ## Language Reference
 
+### Comments
+
+Line comments start with `//` and run to the end of the line. They can appear on
+their own line or after a statement, and Sam ignores them when parsing, so they
+do not change the resulting AST. A `//` inside a string or template literal is
+literal text, not a comment.
+
+```sb
+// Score an incoming ticket before it enters triage.
+flow main(ticket: string) {
+  // Ask the classifier for a structured verdict.
+  let result = use Classifier<TicketScore>(ticket)
+
+  if (!result.ok) {
+    return "unclassified" // keep the ticket in the manual queue
+  }
+
+  return result.value
+}
+```
+
 ### Schema
 
 Schemas define Zod-validated object contracts. Supported field types are `string`, `number`, and `boolean`.
