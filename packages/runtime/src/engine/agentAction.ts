@@ -52,7 +52,13 @@ export async function executeRunner(
 
   const binary = strategy.getBinaryName();
   const args = strategy.buildArgs(effectiveAgent, inputPrompt, schema);
-  const result = await agentExecute(effectiveAgent, binary, args, options);
+  const result = await agentExecute(
+    effectiveAgent,
+    binary,
+    args,
+    options,
+    strategy.buildEnv?.(),
+  );
 
   if (!result.ok) {
     worktreeManager.dispose(false);
