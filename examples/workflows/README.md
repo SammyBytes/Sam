@@ -10,6 +10,8 @@ long model reply.
 | `pr_review_gate.sb` | Reviews a diff and blocks when it finds blocking issues | `"approved"` or `"blocked"` |
 | `iteration_digest.sb` | Writes a short status digest from task lines (uses `use unsafe`, free text) | plain text |
 | `yield_collection.sb` | Summarizes chunks and builds a new array with `for ... yield` (Groq) | `ChunkSummary[]` or `string[]` |
+| `isolated_patch.sb` | Implements a task inside a temporary git worktree (`isolate: isolate`, Claude) | `{ summary, files_changed, tests_run, remaining_risk }` |
+| `isolated_issue_fix.sb` | Resolves a GitHub issue inside a temporary git worktree (`isolate: isolate`, OpenCode) | `{ issue, summary, files_changed, tests_run, tests_passed, notes }` |
 | `run_parallel.sh` | Runs one flow over every file in a folder, in parallel | one JSON file per input |
 
 ## Run one example
@@ -27,6 +29,81 @@ from this repository. Nothing from a private tracker belongs in this folder.
 Copy an example and change `runner: claude` to `runner: mock`. The mock runner
 returns placeholder output that matches the schema, so you can check the flow
 logic first.
+
+## Isolated worktree runs
+
+`isolated_patch.sb` uses `isolate: isolate`. Before the agent starts, Sam creates
+a temporary git worktree and a `sam/agent-*` branch from `HEAD`, then runs the
+agent there. The main working tree is not touched.
+
+```bash
+sam run examples/workflows/isolated_patch.sb --flow=ProposePatch \
+  "Add a test for the empty chunk case"
+```
+
+Current behavior, without the planned policies:
+
+- On success the worktree and branch are **kept**. The flow only receives the
+  structured answer, so inspect `git worktree list` and `git branch` to find
+  them.
+- On failure (including `error_max_budget_usd`) the worktree and branch are
+  **discarded**, including any partial edits.
+- The worktree contains the whole repository, so `isolate` is isolation from
+  your main working tree, not a filesystem sandbox.
+- The base is always `HEAD`; uncommitted changes in the main tree are not
+  carried over.
+
+### End-to-end: resolve a GitHub issue with OpenCode
+
+`isolated_issue_fix.sb` is the real OpenCode variant. It reads an issue, works
+in the isolated worktree, runs the relevant tests, and returns a summary:
+
+```bash
+ISSUE=$(gh issue view 24 --json number,title,body --jq '"#\(.number) \(.title)\n\n\(.body)"')
+
+OPENCODE_CONFIG_CONTENT='{"permission":{"edit":"allow","bash":"allow"}}' \
+  sam run examples/workflows/isolated_issue_fix.sb --flow=FixIssue -- "$ISSUE"
+```
+
+The OpenCode runner runs with `--standalone` and clears the inherited
+`OPENCODE_SESSION_ID` markers, so a nested run cannot attach to the project
+that launched it. The permission config is still needed for unattended edits:
+the runner does not auto-approve tools yet.
+
+Once the tests pass, the agent renames the worktree branch to
+`fix/issue-<number>-<slug>`, commits, pushes it, and opens a pull request
+against `main` with `gh`. For the push to work non-interactively, export a
+token or use the existing `gh` login:
+
+```bash
+GH_TOKEN="$(gh auth token)" \
+OPENCODE_CONFIG_CONTENT='{"permission":{"edit":"allow","bash":"allow"}}' \
+  sam run examples/workflows/isolated_issue_fix.sb --flow=FixIssue -- "$ISSUE"
+```
+
+This flow opened [#42](https://github.com/SammyBytes/Sam/pull/42) from an
+isolated worktree based on `main`; the PR contained only the four issue files.
+
+**This is a demo, not the intended design.** Keep these limits in mind:
+
+- `isolate` already created a `sam/agent-*` branch. The agent renames it, so
+  `WorktreeManager` still tracks the old name and the flow only knows the branch
+  the agent reports.
+- `branch` and `pr_url` come from the agent's JSON. Sam does not verify them,
+  and a run that commits but fails to open the PR still returns the fields the
+  agent chose.
+- `Never push to main, never force-push` and the rest of the git workflow are
+  prose in `system_prompt`, enforced by nothing. The agent runs with
+  `bash: allow`.
+- The real fix is for the runtime to own publish: deterministic branch names,
+  `publish: commit | pr`, a configurable base, and policies that reject
+  force-pushes or pushes to protected branches. The target shape is the
+  composable `git` / `sandbox` capability model in
+  [`docs/agent-capabilities.md`](../../docs/agent-capabilities.md). That lands on
+  the follow-up policy branch.
+
+Until then, only run this flow from a checkout you can afford to publish from,
+and treat the returned `pr_url` as a claim to verify.
 
 ## Fan out over many tickets
 

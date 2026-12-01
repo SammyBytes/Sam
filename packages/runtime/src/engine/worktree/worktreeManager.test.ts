@@ -1,0 +1,139 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import type { LocalAgentConfig } from "../agents/agentConfig";
+import { createWorktreeManager } from "./worktreeManager";
+
+const tempDirs: string[] = [];
+
+function run(cwd: string, args: string[]) {
+  return Bun.spawnSync({
+    cmd: ["git", ...args],
+    cwd,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+}
+
+function makeRepo(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sam-worktree-test-"));
+  tempDirs.push(dir);
+
+  expect(run(dir, ["init", "-b", "main"]).exitCode).toBe(0);
+  expect(run(dir, ["config", "user.email", "test@example.com"]).exitCode).toBe(
+    0,
+  );
+  expect(run(dir, ["config", "user.name", "Test"]).exitCode).toBe(0);
+  fs.writeFileSync(path.join(dir, "README.md"), "# test\n");
+  expect(run(dir, ["add", "README.md"]).exitCode).toBe(0);
+  expect(run(dir, ["commit", "-m", "initial"]).exitCode).toBe(0);
+
+  return dir;
+}
+
+function branchExists(repo: string, branch: string): boolean {
+  return (
+    run(repo, ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`])
+      .exitCode === 0
+  );
+}
+
+function config(
+  workspace: string,
+  isolate?: LocalAgentConfig["isolate"],
+): LocalAgentConfig {
+  return {
+    name: "TestAgent",
+    runner: "mock",
+    workspace,
+    ...(isolate === undefined ? {} : { isolate }),
+  };
+}
+
+afterEach(() => {
+  for (const dir of tempDirs.splice(0)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe("WorktreeManager", () => {
+  test("does not create a worktree when isolate is not enabled", async () => {
+    const repo = makeRepo();
+
+    for (const isolate of [undefined, "none"] as const) {
+      const manager = createWorktreeManager(config(repo, isolate));
+      const result = await manager.prepare();
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value).toBeNull();
+    }
+  });
+
+  test("creates an isolated worktree and branch, then removes both on discard", async () => {
+    const repo = makeRepo();
+    const manager = createWorktreeManager(config(repo, "isolate"));
+
+    const prepared = await manager.prepare();
+    expect(prepared.ok).toBe(true);
+    if (!prepared.ok || !prepared.value) throw new Error("Expected a session");
+
+    const { worktreePath, branch } = prepared.value;
+    expect(fs.existsSync(worktreePath)).toBe(true);
+    expect(branchExists(repo, branch)).toBe(true);
+
+    // The worktree starts at HEAD and can be modified independently.
+    fs.writeFileSync(path.join(worktreePath, "work.txt"), "agent output\n");
+    expect(fs.existsSync(path.join(repo, "work.txt"))).toBe(false);
+
+    const disposed = manager.dispose(false);
+    expect(disposed.ok).toBe(true);
+    expect(fs.existsSync(worktreePath)).toBe(false);
+    expect(branchExists(repo, branch)).toBe(false);
+  });
+
+  test("keeps the worktree and branch when dispose(true) is used", async () => {
+    const repo = makeRepo();
+    const manager = createWorktreeManager(config(repo, "isolate"));
+
+    const prepared = await manager.prepare();
+    if (!prepared.ok || !prepared.value) throw new Error("Expected a session");
+
+    const { worktreePath, branch } = prepared.value;
+
+    const disposed = manager.dispose(true);
+    expect(disposed.ok).toBe(true);
+    expect(fs.existsSync(worktreePath)).toBe(true);
+    expect(branchExists(repo, branch)).toBe(true);
+
+    // Clean up the kept worktree and branch so the temp repo can be deleted.
+    expect(run(repo, ["worktree", "remove", "--force", worktreePath]).exitCode).toBe(
+      0,
+    );
+    expect(run(repo, ["branch", "-D", branch]).exitCode).toBe(0);
+  });
+
+  test("fails when the workspace is not a git repository", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sam-worktree-test-"));
+    tempDirs.push(dir);
+
+    const manager = createWorktreeManager(config(dir, "isolate"));
+    const result = await manager.prepare();
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("WORKSPACE_NOT_GIT_REPO");
+  });
+
+  test("fails when the workspace does not exist", async () => {
+    const manager = createWorktreeManager(
+      config(
+        path.join(os.tmpdir(), `missing-${crypto.randomUUID()}`),
+        "isolate",
+      ),
+    );
+    const result = await manager.prepare();
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("WORKSPACE_NOT_EXIST");
+  });
+});

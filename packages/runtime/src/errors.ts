@@ -73,6 +73,36 @@ export type AgentError =
       statusCode?: number;
       message: string;
       retryable: false;
+    }
+  | {
+      code: "WORKSPACE_NOT_DEFINED";
+      agentName: string;
+      message: string;
+    }
+  | {
+      code: "WORKSPACE_NOT_EXIST";
+      agentName: string;
+      message: string;
+    }
+  | {
+      code: "WORKSPACE_NOT_GIT_REPO";
+      agentName: string;
+      message: string;
+    }
+  | {
+      code: "WORKTREE_CREATION_FAILED";
+      agentName: string;
+      message: string;
+    }
+  | {
+      code: "WORKTREE_DELETION_FAILED";
+      agentName: string;
+      message: string;
+    }
+  | {
+      code: "WORKTREE_REMOVAL_FAILED";
+      agentName: string;
+      message: string;
     };
 
 const listContextLimitErrors = [

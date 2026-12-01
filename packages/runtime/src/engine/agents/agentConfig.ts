@@ -1,4 +1,4 @@
-import type { AgentRunnerKind, ProviderProtocolKind } from "../../types";
+import type { AgentRunnerKind, IsolateAgentRunnerKind, ProviderProtocolKind } from "../../types";
 
 export const CLAUDE_PERMISSION_MODES = [
   "default",
@@ -17,6 +17,7 @@ export type LocalAgentConfig = {
   runner: AgentRunnerKind;
   workspace: string;
   systemPrompt?: string;
+  isolate?: IsolateAgentRunnerKind;
   model?: string;
   /** Milliseconds. Enforced for every runner (process and HTTP). */
   timeout?: number;

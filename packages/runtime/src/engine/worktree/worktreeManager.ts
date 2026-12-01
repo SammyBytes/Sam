@@ -1,0 +1,147 @@
+import type { AgentError } from "../../errors";
+import { err, ok, type Result } from "../../result";
+import fs from "fs";
+import os from "os";
+import type { LocalAgentConfig } from "../agents/agentConfig";
+import path from "path";
+
+export interface WorktreeSession {
+  worktreePath: string;
+  branch: string;
+  repoRoot: string;
+}
+
+/**
+ * Manages a git worktree for an agent's workspace.
+ * This is used to isolate the agent's execution environment when the `isolate` option is enabled.
+ */
+export class WorktreeManager {
+  private session: WorktreeSession | null = null;
+
+  constructor(
+    private config: LocalAgentConfig,
+    private abortSignal?: AbortSignal,
+  ) {}
+
+  async prepare(): Promise<Result<WorktreeSession | null, AgentError>> {
+    const { isolate, workspace, name } = this.config;
+
+    if (isolate === undefined || isolate === "none") {
+      return ok(null);
+    }
+
+    if (!workspace) {
+      return err({
+        code: "WORKSPACE_NOT_DEFINED",
+        agentName: name,
+        message: `Workspace is not defined for agent '${name}'.`,
+      });
+    }
+
+    if (!fs.existsSync(workspace)) {
+      return err({
+        code: "WORKSPACE_NOT_EXIST",
+        agentName: name,
+        message: `Workspace '${workspace}' does not exist for agent '${name}'.`,
+      });
+    }
+
+    const gitCheck = Bun.spawnSync({
+      cmd: ["git", "rev-parse", "--show-toplevel"],
+      cwd: workspace,
+      stdout: "pipe",
+      stderr: "pipe",
+      signal: this.abortSignal,
+    });
+
+    if (gitCheck.exitCode !== 0) {
+      return err({
+        code: "WORKSPACE_NOT_GIT_REPO",
+        agentName: name,
+        message: `Workspace '${workspace}' is not a git repository for agent '${name}'.`,
+      });
+    }
+
+    const repoRoot = gitCheck.stdout.toString().trim();
+    const branchName = `sam/agent-${name}-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
+    const worktreePath = path.join(
+      os.tmpdir(),
+      `sam-worktree-${crypto.randomUUID()}`,
+    );
+
+    const gitWorktreeAdd = Bun.spawnSync({
+      cmd: ["git", "worktree", "add", "-b", branchName, worktreePath, "HEAD"],
+      cwd: repoRoot,
+      stdout: "pipe",
+      stderr: "pipe",
+      signal: this.abortSignal,
+    });
+
+    if (gitWorktreeAdd.exitCode !== 0) {
+      return err({
+        code: "WORKTREE_CREATION_FAILED",
+        agentName: name,
+        message: `Failed to create git worktree for agent '${name}': ${gitWorktreeAdd.stderr.toString()}`,
+      });
+    }
+
+    this.session = {
+      worktreePath,
+      branch: branchName,
+      repoRoot,
+    };
+
+    return ok(this.session);
+  }
+  dispose(keepOnSuccess: boolean = false): Result<void, AgentError> {
+    if (!this.session) {
+      return ok(undefined);
+    }
+
+    const { worktreePath, branch, repoRoot } = this.session;
+
+    this.session = null;
+
+    if (keepOnSuccess) {
+      return ok(undefined);
+    }
+
+    const gitWorktreeRemove = Bun.spawnSync({
+      cmd: ["git", "worktree", "remove", "--force", worktreePath],
+      cwd: repoRoot,
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+
+    if (gitWorktreeRemove.exitCode !== 0) {
+      return err({
+        code: "WORKTREE_REMOVAL_FAILED",
+        agentName: this.config.name,
+        message: `Failed to remove git worktree for agent '${this.config.name}': ${gitWorktreeRemove.stderr.toString()}`,
+      });
+    }
+
+    Bun.spawnSync({
+      cmd: ["git", "branch", "-D", branch],
+      cwd: repoRoot,
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+
+    // Note: We don't check the exit code of branch deletion because it might fail if the branch is already deleted or if there are unmerged changes. We proceed to remove the worktree regardless.
+
+    return ok(undefined);
+  }
+}
+
+/**
+ * Creates a WorktreeManager for the given agent configuration.
+ * @param config The local agent configuration.
+ * @returns A WorktreeManager instance.
+ */
+export function createWorktreeManager(
+  config: LocalAgentConfig,
+  abortSignal?: AbortSignal,
+): WorktreeManager {
+  return new WorktreeManager(config, abortSignal);
+}

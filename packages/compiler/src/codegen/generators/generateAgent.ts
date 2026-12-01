@@ -1,3 +1,4 @@
+import type { IsolateAgentRunnerKind } from "@sam-lang/runtime";
 import type { AgentNode, AgentPropertyNode } from "../../parser/ast";
 import { formatStringOrEnv } from "../helper";
 import {
@@ -75,6 +76,13 @@ export function generateAgent(
       throw new Error(
         `CodegenError: Missing required property 'workspace' in agent '${agentNode.name}'`,
       );
+    }
+    const isolateProp = getPropertyValue<IsolateAgentRunnerKind | undefined>(
+      props.get("isolate"),
+    );
+
+    if (isolateProp !== undefined) {
+      configFields.push(`isolate: ${JSON.stringify(isolateProp)}`);
     }
 
     configFields.push(`runner: ${JSON.stringify(runner)}`);

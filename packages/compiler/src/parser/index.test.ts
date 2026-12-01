@@ -1236,3 +1236,79 @@ test("should reject invalid parallel options, ordered without parallel, or break
   expect(() => new Parser(tokenize(orderedWithoutParallel)).parse()).toThrow(/ordered/);
   expect(() => new Parser(tokenize(breakInParallel)).parse()).toThrow(/break/);
 });
+test("should parse isolate for a local runner agent", () => {
+  const code = `
+    agent IsolatedReviewer {
+      runner: opencode,
+      workspace: ".",
+      isolate: isolate
+    }
+  `;
+
+  const ast = new Parser(tokenize(code)).parse();
+  const agent = ast.body[0];
+  expect(agent.type).toBe("AgentDeclaration");
+
+  if (agent.type === "AgentDeclaration") {
+    const props = new Map(
+      agent.properties.map((prop) => [prop.name, prop.value.value]),
+    );
+    expect(props.get("isolate")).toBe("isolate");
+  }
+});
+
+test("should parse isolate: none for a local runner agent", () => {
+  const code = `
+    agent IsolatedReviewer {
+      runner: opencode,
+      workspace: ".",
+      isolate: none
+    }
+  `;
+
+  const ast = new Parser(tokenize(code)).parse();
+  const agent = ast.body[0];
+
+  if (agent.type === "AgentDeclaration") {
+    const props = new Map(
+      agent.properties.map((prop) => [prop.name, prop.value.value]),
+    );
+    expect(props.get("isolate")).toBe("none");
+  }
+});
+
+test("rejects invalid isolate values", () => {
+  for (const value of [`"isolate"`, "docker", "true"]) {
+    const code = `
+      agent IsolatedReviewer {
+        runner: opencode,
+        workspace: ".",
+        isolate: ${value}
+      }
+    `;
+
+    expect(() => new Parser(tokenize(code)).parse()).toThrow(
+      /Invalid 'isolate'/,
+    );
+  }
+});
+
+test("rejects isolate on provider agents", () => {
+  const code = `
+    provider Groq {
+      protocol: "openai-compatible",
+      base_url: "https://api.groq.com/openai/v1",
+      api_key: "test"
+    }
+
+    agent CloudAgent {
+      provider: Groq,
+      model: "test-model",
+      isolate: isolate
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /'isolate' is not allowed when using an HTTP 'provider'/,
+  );
+});

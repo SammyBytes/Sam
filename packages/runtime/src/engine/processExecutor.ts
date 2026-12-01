@@ -1,6 +1,7 @@
 import type { AgentError } from "../errors";
 import { err, ok, type Result } from "../result";
 import type { AgentConfig, LocalAgentConfig } from "./agents/agentConfig";
+import { resolve } from "node:path";
 
 const stripAnsi = (text: string): string =>
   text.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, "").trim();
@@ -10,11 +11,29 @@ export async function agentExecute(
   binary: string,
   args: string[],
   options?: { signal?: AbortSignal },
+  envOverrides?: Record<string, string | undefined>,
 ): Promise<Result<string, AgentError>> {
   try {
+    const env: Record<string, string | undefined> = {
+      ...process.env,
+      // Some CLIs resolve their project root from PWD instead of cwd. Keep it
+      // in sync with the workspace we spawn in, including isolated worktrees.
+      PWD: resolve(agent.workspace),
+    };
+    if (envOverrides) {
+      for (const [key, value] of Object.entries(envOverrides)) {
+        if (value === undefined) {
+          delete env[key];
+        } else {
+          env[key] = value;
+        }
+      }
+    }
+
     const proc = Bun.spawn({
       cmd: [binary, ...args],
       cwd: agent.workspace,
+      env,
       stdin: "ignore",
       stdout: "pipe",
       stderr: "pipe",
