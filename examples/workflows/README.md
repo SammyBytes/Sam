@@ -10,6 +10,7 @@ long model reply.
 | `pr_review_gate.sb` | Reviews a diff and blocks when it finds blocking issues | `"approved"` or `"blocked"` |
 | `iteration_digest.sb` | Writes a short status digest from task lines (uses `use unsafe`, free text) | plain text |
 | `yield_collection.sb` | Summarizes chunks and builds a new array with `for ... yield` (Groq) | `ChunkSummary[]` or `string[]` |
+| `isolated_patch.sb` | Implements a task inside a temporary git worktree (`isolate: isolate`) | `{ summary, files_changed, tests_run, remaining_risk }` |
 | `run_parallel.sh` | Runs one flow over every file in a folder, in parallel | one JSON file per input |
 
 ## Run one example
@@ -27,6 +28,29 @@ from this repository. Nothing from a private tracker belongs in this folder.
 Copy an example and change `runner: claude` to `runner: mock`. The mock runner
 returns placeholder output that matches the schema, so you can check the flow
 logic first.
+
+## Isolated worktree runs
+
+`isolated_patch.sb` uses `isolate: isolate`. Before the agent starts, Sam creates
+a temporary git worktree and a `sam/agent-*` branch from `HEAD`, then runs the
+agent there. The main working tree is not touched.
+
+```bash
+sam run examples/workflows/isolated_patch.sb --flow=ProposePatch \
+  "Add a test for the empty chunk case"
+```
+
+Current behavior, without the planned policies:
+
+- On success the worktree and branch are **kept**. The flow only receives the
+  structured answer, so inspect `git worktree list` and `git branch` to find
+  them.
+- On failure (including `error_max_budget_usd`) the worktree and branch are
+  **discarded**, including any partial edits.
+- The worktree contains the whole repository, so `isolate` is isolation from
+  your main working tree, not a filesystem sandbox.
+- The base is always `HEAD`; uncommitted changes in the main tree are not
+  carried over.
 
 ## Fan out over many tickets
 
