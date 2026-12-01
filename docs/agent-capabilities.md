@@ -292,6 +292,12 @@ plumbing but gains:
 The branch reported to the flow is the branch the runtime created, not a value
 the agent typed. `pr_url` is the URL `gh` returned, not a value the agent typed.
 
+Publishing identity is part of this capability. When `SAM_GITHUB_APP_*` is
+configured, the runtime mints a GitHub App installation token and injects
+`GH_TOKEN`, `GIT_AUTHOR_*`/`GIT_COMMITTER_*` (`sam[bot]`), and a scoped
+`http.https://github.com/.extraheader` for `git push`. See
+[`docs/github-app.md`](./github-app.md).
+
 ### 7.2 Sandbox capability
 
 No backend yet. A future implementation wraps process spawning so
