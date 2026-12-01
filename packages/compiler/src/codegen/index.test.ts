@@ -1001,3 +1001,48 @@ test("should keep yield bound to a nested for-expression inside a worker", () =>
   expect(output).toContain('return { kind: "yield", value: inner };');
   expect(output).not.toContain('return { kind: "yield", value: entry };');
 });
+
+test("should generate isolate for a local runner agent", () => {
+  const code = `
+    agent LocalReviewer {
+      runner: opencode
+      workspace: "./src"
+      isolate: isolate
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain(
+    '{ name: "LocalReviewer", isolate: "isolate", runner: "opencode", workspace: "./src" }',
+  );
+});
+
+test("should omit isolate when it is not set", () => {
+  const code = `
+    agent LocalReviewer {
+      runner: opencode
+      workspace: "./src"
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).not.toContain("isolate");
+});
+
+test("should generate isolate: none when explicitly disabled", () => {
+  const code = `
+    agent LocalReviewer {
+      runner: opencode
+      workspace: "./src"
+      isolate: none
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain(
+    '{ name: "LocalReviewer", isolate: "none", runner: "opencode", workspace: "./src" }',
+  );
+});

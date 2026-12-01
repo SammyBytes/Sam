@@ -1,8 +1,10 @@
 import {
   AgentRunner,
   CLAUDE_PERMISSION_MODES,
+  IsolateAgentRunner,
   type AgentRunnerKind,
   type ClaudePermissionMode,
+  type IsolateAgentRunnerKind,
 } from "@sam-lang/runtime";
 import type { AgentNode, AgentPropertyNode, AgentPropertyType } from "../ast";
 import type { IParserContext } from "../types";
@@ -34,6 +36,7 @@ const AGENT_PROPERTY_VALIDATORS: Record<string, AgentPropertyValidator> = {
   disallowed_tools: validateStringOrEnv,
   max_budget_usd: validatePositiveNumber,
   bare: validateBoolean,
+  isolate: validateIsolateAgentRunnerKind,
 };
 
 export function parseAgent(context: IParserContext): AgentNode {
@@ -47,7 +50,7 @@ export function parseAgent(context: IParserContext): AgentNode {
   const propertiesNameSet = new Set<string>();
 
   while (!context.isAtEnd() && context.peek().type !== "RBRACE") {
-   const propertyNameToken = consumeAgentPropertyName(context);
+    const propertyNameToken = consumeAgentPropertyName(context);
 
     if (propertiesNameSet.has(propertyNameToken.value)) {
       throw new Error(
@@ -199,6 +202,13 @@ function validateExecutionTarget(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'workspace' is not allowed when using an HTTP 'provider'.`,
       );
     }
+
+    if (present.has("isolate")) {
+      throw new Error(
+        `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'isolate' is not allowed when using an HTTP 'provider'.`,
+      );
+    }
+
     if (!present.has("model")) {
       throw new Error(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'model' is required when using a 'provider'.`,
@@ -206,10 +216,12 @@ function validateExecutionTarget(
     }
   }
 
-  if (hasRunner && !present.has("workspace")) {
-    throw new Error(
-      `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): Missing required property 'workspace' for local runner.`,
-    );
+  if (hasRunner) {
+    if (!present.has("workspace")) {
+      throw new Error(
+        `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): Missing required property 'workspace' for local runner.`,
+      );
+    }
   }
 }
 
@@ -244,6 +256,24 @@ function validateProviderRef(value: AgentPropertyType, token: Token): void {
   }
 }
 
+function validateIsolateAgentRunnerKind(
+  value: AgentPropertyType,
+  token: Token,
+): void {
+  if (
+    value.type !== "Identifier" ||
+    !Object.values(IsolateAgentRunner).includes(
+      value.value as IsolateAgentRunnerKind,
+    )
+  ) {
+    throw new Error(
+      `ValidationError in agent '${token.value}' (line ${token.line}): Invalid 'isolate'. Expected one of: ${Object.values(
+        IsolateAgentRunner,
+      ).join(", ")}`,
+    );
+  }
+}
+
 function validateString(value: AgentPropertyType, token: Token): void {
   if (value.type !== "StringLiteral") {
     throw new Error(
@@ -268,10 +298,7 @@ function validateNumber(value: AgentPropertyType, token: Token): void {
   }
 }
 
-function validatePositiveInteger(
-  value: AgentPropertyType,
-  token: Token,
-): void {
+function validatePositiveInteger(value: AgentPropertyType, token: Token): void {
   if (
     value.type !== "NumberLiteral" ||
     !Number.isInteger(value.value) ||
@@ -283,10 +310,7 @@ function validatePositiveInteger(
   }
 }
 
-function validatePositiveNumber(
-  value: AgentPropertyType,
-  token: Token,
-): void {
+function validatePositiveNumber(value: AgentPropertyType, token: Token): void {
   if (
     value.type !== "NumberLiteral" ||
     !Number.isFinite(value.value) ||
@@ -323,16 +347,15 @@ function validateNonNegativeInteger(
 
 const REASONING_EFFORTS = ["low", "medium", "high"] as const;
 
-function validateReasoningEffort(
-  value: AgentPropertyType,
-  token: Token,
-): void {
+function validateReasoningEffort(value: AgentPropertyType, token: Token): void {
   const isStringOrIdentifier =
     value.type === "StringLiteral" || value.type === "Identifier";
 
   if (
     !isStringOrIdentifier ||
-    !REASONING_EFFORTS.includes(String(value.value) as (typeof REASONING_EFFORTS)[number])
+    !REASONING_EFFORTS.includes(
+      String(value.value) as (typeof REASONING_EFFORTS)[number],
+    )
   ) {
     throw new Error(
       `ValidationError in agent '${token.value}' (line ${token.line}): Invalid 'reasoning_effort'. Expected one of: ${REASONING_EFFORTS.join(", ")}.`,
@@ -340,10 +363,7 @@ function validateReasoningEffort(
   }
 }
 
-function validatePermissionMode(
-  value: AgentPropertyType,
-  token: Token,
-): void {
+function validatePermissionMode(value: AgentPropertyType, token: Token): void {
   const isStringOrIdentifier =
     value.type === "StringLiteral" || value.type === "Identifier";
 
