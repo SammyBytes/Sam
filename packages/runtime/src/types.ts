@@ -40,3 +40,12 @@ export const ProviderProtocol = {
 
 export type ProviderProtocolKind =
   (typeof ProviderProtocol)[keyof typeof ProviderProtocol];
+
+export const IsolateAgentRunner = {
+  ISOLATE: "isolate",
+  NONE: "none",
+};
+
+export type IsolateAgentRunnerKind =
+  (typeof IsolateAgentRunner)[keyof typeof IsolateAgentRunner];
+
