@@ -13,6 +13,7 @@ import { OpenAICompatibleStrategy } from "../strategies/provider/openaiCompatibl
 import type { ProviderConfig } from "./provider/providerConfig";
 import { providerExecute } from "./httpExecutor";
 import type { Runtime } from "../types";
+import { createWorktreeManager } from "./worktree/worktreeManager";
 
 const strategyRegistry = new Map<string, IAgentStrategy>([
   ["mock", new MockStrategy()],
@@ -40,17 +41,35 @@ export async function executeRunner(
     });
   }
 
-  const binary = strategy.getBinaryName();
-  const args = strategy.buildArgs(agent, inputPrompt, schema);
-  const result = await agentExecute(agent, binary, args, options);
+  const worktreeManager = createWorktreeManager(agent, options?.signal);
+  const worktreeResult = await worktreeManager.prepare();
+  if (!worktreeResult.ok) {
+    return worktreeResult;
+  }
+  const effectiveAgent: LocalAgentConfig = worktreeResult.value
+    ? { ...agent, workspace: worktreeResult.value.worktreePath }
+    : agent;
 
-  if (!result.ok || !strategy.extractOutput) {
+  const binary = strategy.getBinaryName();
+  const args = strategy.buildArgs(effectiveAgent, inputPrompt, schema);
+  const result = await agentExecute(effectiveAgent, binary, args, options);
+
+  if (!result.ok) {
+    worktreeManager.dispose(false);
+    return result;
+  }
+
+  if (!strategy.extractOutput) {
+    worktreeManager.dispose(true);
     return result;
   }
 
   try {
-    return ok(strategy.extractOutput(result.value));
+    const output = strategy.extractOutput(result.value);
+    worktreeManager.dispose(true);
+    return ok(output);
   } catch (error) {
+    worktreeManager.dispose(false);
     return err({
       code: "EXECUTION_ERROR",
       agentName: agent.name,
