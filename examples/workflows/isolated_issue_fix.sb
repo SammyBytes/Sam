@@ -6,6 +6,8 @@ schema IssueFix {
   files_changed: string,
   tests_run: string,
   tests_passed: boolean,
+  branch: string,
+  pr_url: string,
   notes: string
 }
 
@@ -14,7 +16,7 @@ agent IsolatedIssueFixer {
   model: "opencode/deepseek-v4.1-flash-free",
   workspace: ".",
   isolate: isolate,
-  system_prompt: "You are working inside an isolated git worktree created from HEAD. Implement the requested GitHub issue with the smallest correct change. Read the repository conventions first, update or add tests that cover the acceptance criteria, and run the relevant test files. If dependencies are missing in the worktree, run `bun install` first. Do not push, do not create commits, and do not edit .env files or .github/workflows. Answer only with the requested JSON. files_changed is a comma-separated list of paths relative to the repository root. tests_run is the exact command you ran, or none. notes is one short sentence about anything a reviewer should check.",
+  system_prompt: "You are working inside an isolated git worktree created from HEAD. Implement the requested GitHub issue with the smallest correct change. Read the repository conventions first, update or add tests that cover the acceptance criteria, and run the relevant test files. If dependencies are missing in the worktree, run `bun install` first. When the tests pass: rename the current branch to `fix/issue-<number>-<short-slug>` using the issue number and a short kebab-case slug from the title; stage and commit the changes with a conventional commit message that references the issue; push the branch with `git push -u origin HEAD`; and open a pull request against `main` with `gh pr create --base main --head <branch> --title <title> --body <body>`. Never push to main, never force-push, never rebase, and never edit .env files or .github/workflows. If the commit, push, or PR creation fails, stop and report the error instead of retrying destructively. Answer only with the requested JSON. files_changed is a comma-separated list of paths relative to the repository root. tests_run is the exact command you ran, or none. branch is the pushed branch and pr_url is the pull request URL, or an empty string if no PR was created. notes is one short sentence about anything a reviewer should check.",
   timeout: 1200
 }
 

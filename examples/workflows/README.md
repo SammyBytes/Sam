@@ -70,6 +70,22 @@ The OpenCode runner runs with `--standalone` and clears the inherited
 that launched it. The permission config is still needed for unattended edits:
 the runner does not auto-approve tools yet.
 
+Once the tests pass, the agent renames the worktree branch to
+`fix/issue-<number>-<slug>`, commits, pushes it, and opens a pull request
+against `main` with `gh`. For the push to work non-interactively, export a
+token or use the existing `gh` login:
+
+```bash
+GH_TOKEN="$(gh auth token)" \
+OPENCODE_CONFIG_CONTENT='{"permission":{"edit":"allow","bash":"allow"}}' \
+  sam run examples/workflows/isolated_issue_fix.sb --flow=FixIssue -- "$ISSUE"
+```
+
+This flow opened [#42](https://github.com/SammyBytes/Sam/pull/42) from an
+isolated worktree based on `main`; the PR contained only the four issue files.
+Push and branch protection are still prompt-level guardrails, not enforced
+policies, so enable them only where that is acceptable.
+
 ## Fan out over many tickets
 
 ```bash
