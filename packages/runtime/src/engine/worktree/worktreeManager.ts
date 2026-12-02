@@ -39,10 +39,12 @@ export class WorktreeManager {
     }
 
     if (!fs.existsSync(workspace)) {
+      const resolvedWorkspace = path.resolve(workspace);
       return err({
-        code: "WORKSPACE_NOT_EXIST",
+        code: "WORKSPACE_NOT_FOUND",
         agentName: name,
-        message: `Workspace '${workspace}' does not exist for agent '${name}'.`,
+        workspace: resolvedWorkspace,
+        message: `Workspace '${resolvedWorkspace}' does not exist for agent '${name}'.`,
       });
     }
 

@@ -80,8 +80,9 @@ export type AgentError =
       message: string;
     }
   | {
-      code: "WORKSPACE_NOT_EXIST";
+      code: "WORKSPACE_NOT_FOUND";
       agentName: string;
+      workspace: string;
       message: string;
     }
   | {
