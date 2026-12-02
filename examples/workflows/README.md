@@ -106,10 +106,11 @@ isolated worktree based on `main`; the PR contained only the four issue files.
   prose in `system_prompt`, enforced by nothing. The agent runs with
   `bash: allow`.
 - The real fix is for the runtime to own publish: deterministic branch names,
-  `publish: commit | pr`, a configurable base, and policies that reject
+  `publish: commit | push | pr`, a configurable base, and policies that reject
   force-pushes or pushes to protected branches. The target shape is the
-  composable `git` / `sandbox` capability model in
-  [`docs/agent-capabilities.md`](../../docs/agent-capabilities.md). That lands on
+  composable `vcs` / `forge` / `sandbox` capability model in
+  [`docs/agent-capabilities.md`](../../docs/agent-capabilities.md), layered as
+  described in [`docs/architecture.md`](../../docs/architecture.md). That lands on
   the follow-up policy branch.
 
 Until then, only run this flow from a checkout you can afford to publish from,
