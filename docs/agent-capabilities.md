@@ -1,72 +1,62 @@
-# Agent capabilities: `git` and `sandbox`
+# Agent capabilities: `vcs`, `forge` and `sandbox`
 
-Status: proposed, not implemented. This document describes the target shape for
-composable agent capabilities and how the current `isolate` option migrates into
-it.
+Status: proposed, not implemented. This document defines the concrete syntax and
+the migration from `isolate`. The layering and the dependency rules live in
+[`architecture.md`](./architecture.md).
 
-## 1. Problem
+## 1. Model
 
-`isolate: isolate` was added as a boolean-like agent option that hard-codes one
-concept (a git worktree) into the agent. That has three problems:
+A capability has three levels:
 
-- It couples the language to a specific technology instead of naming a capability.
-- It has nowhere to grow: base ref, branch naming, commit, push, pull request,
-  retention, and policies all become ad-hoc properties or prompt text.
-- It conflates two orthogonal concerns: where the code comes from and where the
-  process runs.
+| Level | Example | Lives in |
+|---|---|---|
+| Kind | `vcs`, `forge`, `sandbox` | Language grammar and `spec` |
+| Provider | `git`, `github`, `docker` | Runtime registry |
+| Instance | `vcs Main { ... }` | `.sb` declaration |
 
-The issue-fix example already shows the result: the runtime creates a branch,
-then the agent renames it and pushes, all described in `system_prompt`. That is
-prompt-level orchestration, not a feature.
+The language only names kinds. `git`, `github` and `docker` are values of a
+`provider` property, never keywords, so a new backend does not change the
+grammar. See [`architecture.md`](./architecture.md) §3.
 
-## 2. Goals
+## 2. Syntax
 
-- Make isolation and publishing opt-in, composable capabilities.
-- Keep the agent declaration independent from the implementation of each
-  capability.
-- Give the runtime ownership of operations that must be enforced: branch naming,
-  commit, push, pull request, worktree lifecycle.
-- Stay backward compatible for edition `2026`.
-
-## 3. Non-goals
-
-- Implementing sandbox backends in this change.
-- Defining the full policy model (budgets, allowed paths, protected branches).
-  The capability boundary is designed so policies attach to it later.
-- Inline object literals in agent declarations.
-
-## 4. Syntax
-
-Capabilities are declared at the top level and referenced by name, exactly like
-`provider`.
+Capabilities are declared at the top level and referenced by name, like
+`provider`:
 
 ```sb
-git Worktree {
+vcs Main {
+  provider: git,
+  mode: worktree,
   base: "main",
   publish: pr
 }
 
-sandbox Docker {
+forge Origin {
+  provider: github,
+  auth: app
+}
+
+sandbox Box {
+  provider: docker,
   image: "ubuntu:24.04",
-  memory: "2g"
+  network: egress
 }
 
 agent Fixer {
   runner: opencode,
   model: "opencode/deepseek-v4.1-flash-free",
   workspace: ".",
-  git: Worktree,
-  sandbox: Docker
+  capabilities: [Main, Origin, Box]
 }
 ```
 
-Every capability reference is optional and orthogonal:
+Every declaration and every reference is optional and orthogonal:
 
 ```sb
 agent Fixer {
   runner: opencode,
   workspace: ".",
-  git: Worktree
+  capabilities: [Main]
 }
 ```
 
@@ -74,7 +64,7 @@ agent Fixer {
 agent Fixer {
   runner: opencode,
   workspace: ".",
-  sandbox: Docker
+  capabilities: [Box]
 }
 ```
 
@@ -85,251 +75,179 @@ agent Fixer {
 }
 ```
 
-The agent never states that `git` means git worktree, or that `sandbox` means
-Docker. It names a capability declaration, and the runtime resolves it.
+The last form is today's behavior: the agent runs in `workspace`, with no
+isolation and no runtime-provided publishing.
 
-### 4.1 `git` properties
+### 2.1 Why one `capabilities` list
 
-| Property  | Values                        | Default  | Meaning |
-|-----------|-------------------------------|----------|---------|
-| `base`    | string                        | `"HEAD"` | Commit or branch the worktree starts from |
-| `branch`  | string template or `auto`     | `auto`   | Branch name; `auto` derives from the agent name |
-| `publish` | `none`, `commit`, `pr`        | `none`   | What the runtime does after a successful run |
-| `keep`    | `always`, `on-success`, `never` | `on-success` | Whether the worktree survives teardown |
+The agent declares names, not kinds. There is no `vcs:`, `forge:` or `sandbox:`
+property, so the agent does not grow when a kind is added:
 
-`publish: pr` implies `commit`. `pr` needs a remote; the runtime reports a
-capability error instead of guessing.
+- at most one instance per kind is allowed on an agent (two `vcs` is an error),
+- the runtime resolves each name to its kind through the declaration,
+- validation lives in the resolution pass, not in `parseAgent`.
 
-### 4.2 `sandbox` properties
+## 3. Kind reference
 
-Intentionally minimal for now:
+### 3.1 `vcs`
 
-| Property | Values  | Default | Meaning |
-|----------|---------|---------|---------|
-| `image`  | string  | —       | Backend image or template |
-| `memory` | string  | —       | Optional limit |
-| `network`| `none`, `egress`, `full` | `full` | Network policy |
+| Property | Values | Default | Meaning |
+|---|---|---|---|
+| `provider` | `git`, later `svn`, `hg` | required | Backend |
+| `mode` | `in-place`, `worktree` | `in-place` | Run in `workspace` or in an isolated checkout |
+| `base` | string | `"HEAD"` | Commit or branch to check out |
+| `branch` | string template or `auto` | `auto` | Branch name; `auto` derives from the agent name |
+| `publish` | `none`, `commit`, `push`, `pr` | `none` | What the runtime does after a successful run |
+| `keep` | `always`, `on-success`, `never` | `on-success` | Whether the checkout survives teardown |
 
-The exact set is deferred until a sandbox backend exists. The declaration exists
-now so the agent shape does not change again.
+`publish: pr` implies `commit` and `push`, and requires a `forge` instance.
+Without one, the run fails with `CAPABILITY_MISSING`; the runtime does not guess.
 
-### 4.3 Inline shorthand (deferred)
+The branch reported to the flow is the branch the runtime created. `pr_url` is
+the URL the forge returned. Neither is a value the agent typed.
 
-A shorter form is possible but not part of this proposal:
+### 3.2 `forge`
 
-```sb
-agent Fixer {
-  git: { worktree: true, base: "main" }
+| Property | Values | Default | Meaning |
+|---|---|---|---|
+| `provider` | `github`, later `gitlab`, `gitea` | required | Backend |
+| `auth` | `auto`, `app`, `token`, `none` | `auto` | Credential source |
+| `repository` | `owner/repo` | from `origin` | Target repository |
+
+`auth: auto` uses whatever `gh`/`git` already has. `auth: app` enables the
+GitHub App credential adapter, which reads `SAM_GITHUB_APP_*` and injects
+`GH_TOKEN`, `GIT_AUTHOR_*`/`GIT_COMMITTER_*` and the scoped HTTPS auth header.
+The variables are read only because an instance declared `auth: app`.
+
+`auth: none` is useful for dry runs and read-only checks.
+
+### 3.3 `sandbox`
+
+| Property | Values | Default | Meaning |
+|---|---|---|---|
+| `provider` | `local`, later `docker`, `qemu`, `firecracker` | `local` | Backend |
+| `image` | string | — | Image or template, provider-specific |
+| `memory` | string | — | Optional limit |
+| `network` | `none`, `egress`, `full` | `full` | Network policy |
+
+A `local` sandbox is a no-op wrapper: it exists so a flow can require a sandbox
+capability without changing shape later.
+
+## 4. Grammar and AST
+
+### 4.1 Contextual declarations
+
+Kinds are not added to `KEYWORDS` in `packages/compiler/src/lexer/tokens.ts`.
+Reserving `vcs`, `forge` or `sandbox` would break existing programs that use
+those words as identifiers.
+
+At the top level only declarations exist, so the parser accepts
+`IDENT IDENT {` as a capability declaration and validates the first identifier
+against the kind registry from `@sam-lang/spec`. Adding a kind is then a change
+to the spec, not to the grammar.
+
+### 4.2 One AST node
+
+```ts
+export interface CapabilityDeclarationNode {
+  type: "CapabilityDeclaration";
+  kind: CapabilityKind; // "vcs" | "forge" | "sandbox" | (string & {})
+  name: string;
+  provider: string; // property value, not a keyword
+  properties: CapabilityPropertyNode[];
 }
 ```
 
-`AgentPropertyType` currently has no object literal:
+One node keeps the parser and codegen generic. `provider` stays a property so
+the declaration shape matches `provider` declarations and survives new backends.
+
+### 4.3 Agent property
+
+`capabilities` needs a new value type, because `AgentPropertyType` has no list:
 
 ```ts
-export type AgentPropertyType =
-  | { type: "Identifier"; value: ... }
-  | { type: "StringLiteral"; value: string }
-  | { type: "NumberLiteral"; value: number }
-  | { type: "BooleanLiteral"; value: boolean }
-  | { type: "EnvLiteral"; value: string };
+| { type: "CapabilityList"; value: string[] } // [Main, Origin]
 ```
 
-Adding one touches the lexer, parser, AST, and codegen for a feature that only
-pays off once several capabilities are configured inline. Named declarations
-reuse the existing `provider` pattern and stay reusable across agents.
+This is the only agent-side language change. It is strictly additive.
 
-## 5. Grammar and AST
+### 4.4 Resolution pass
 
-### 5.1 Contextual keywords
+`parseAgent` currently validates properties without seeing the other
+declarations. Capability references need a pass after parsing:
 
-`git` and `sandbox` are recognized as contextual identifiers at the top level,
-not added to `KEYWORDS` in `packages/compiler/src/lexer/tokens.ts`. Adding them
-to the global keyword table would reserve those words inside flows and strings
-of existing programs.
+1. Collect `CapabilityDeclarationNode`s by name.
+2. Resolve every `capabilities` entry; unknown names are an error.
+3. Reject two instances of the same kind on one agent.
+4. Validate each declaration against the kind schema, then the provider schema.
 
-The parser's top-level loop (`packages/compiler/src/parser/index.ts`) gains a
-check before the default case:
+Errors name the offending reference:
 
 ```text
-if token is IDENTIFIER "git" and next token is IDENTIFIER -> parseGitDeclaration
-if token is IDENTIFIER "sandbox" and next token is IDENTIFIER -> parseSandboxDeclaration
+ValidationError in agent 'Fixer' (line 12): unknown capability 'Worktree'.
+ValidationError in agent 'Fixer' (line 12): two 'vcs' capabilities ('Main', 'Other').
+ValidationError in vcs 'Main' (line 1): unknown provider 'fossil'.
 ```
 
-At the top level only declarations are valid, so this is unambiguous.
+## 5. Codegen
 
-### 5.2 AST nodes
-
-Mirror `ProviderDeclaration`:
+`createRuntime` grows an optional third registry, keeping existing call sites:
 
 ```ts
-export interface GitPropertyNode {
-  type: "GitProperty";
-  name: string;
-  value: CommonTypes;
-}
-
-export interface GitDeclarationNode {
-  type: "GitDeclaration";
-  name: string;
-  properties: GitPropertyNode[];
-}
-
-export interface SandboxDeclarationNode {
-  type: "SandboxDeclaration";
-  name: string;
-  properties: ProviderPropertyNode[];
-}
+createRuntime(agents, providers, capabilities = [])
 ```
 
-`git: Worktree` and `sandbox: Docker` need no new property value type: they are
-existing `Identifier` values.
-
-### 5.3 Validation
-
-Each declaration validates its own properties, the same way providers do. Agent
-validation only checks that a referenced capability exists.
-
-That requires scope information that `parseAgent` does not have today: it
-validates properties without seeing the other declarations. Add a resolution
-pass after parsing, or register declared capability names in `IParserContext`.
-The resolution pass is preferable because it also catches references from any
-declaration order.
-
-Errors should name the offending reference:
-
-```text
-ValidationError in agent 'Fixer': unknown git capability 'Worktree'.
-```
-
-## 6. Codegen
-
-`createRuntime` currently takes positional registries:
-
-```ts
-createRuntime(agents: AgentConfig[], providers: ProviderConfig[] = []): Runtime
-```
-
-Add a third optional registry, keeping the existing call sites valid:
-
-```ts
-createRuntime(agents, providers, capabilities = { git: [], sandbox: [] })
-```
-
-Each agent config carries resolved capability names:
+Each agent carries resolved capability names; each capability carries its kind,
+provider id and options:
 
 ```ts
 {
   name: "Fixer",
   runner: "opencode",
   workspace: ".",
-  git: "Worktree",
-  sandbox: "Docker"
+  capabilities: ["Main", "Origin", "Box"]
 }
 ```
 
-Emitting names rather than inlined objects keeps the generated file small and
-mirrors how `provider: "Groq"` is emitted today.
+Emitting names rather than inlined objects mirrors `provider: "Groq"` and keeps
+the generated file small.
 
-## 7. Runtime architecture
+## 6. Runtime lifecycle
 
-Replace the direct `createWorktreeManager` call in
-`packages/runtime/src/engine/agentAction.ts` with a capability pipeline.
-
-```ts
-export type CapabilityKind = "git" | "sandbox";
-
-export interface Capability<TConfig, TSession> {
-  kind: CapabilityKind;
-  prepare(
-    config: TConfig,
-    ctx: { workspace: string; signal?: AbortSignal },
-  ): Promise<Result<TSession, AgentError>>;
-  teardown(
-    session: TSession,
-    outcome: "success" | "failure",
-  ): Promise<Result<void, AgentError>>;
-}
-```
-
-`agentAction` becomes:
+`packages/runtime/src/engine/agentAction.ts` stops calling `createWorktreeManager`
+and `resolveGithubAppEnv` directly. It drives a registry:
 
 ```text
 workspace = agent.workspace
-session.git = git.prepare(agent.git)
-workspace = session.git.workspace
-session.sandbox = sandbox.prepare(agent.sandbox, workspace)
-workspace = session.sandbox.workspace
 
-run agent in workspace
+for capability in order of kind (vcs, then sandbox):
+  session = registry.get(kind, provider).prepare(config, { workspace })
+  workspace = session.workspace ?? workspace
 
-always teardown in reverse order
+run the agent in workspace
+
+always teardown in reverse order:
   sandbox.teardown(outcome)
-  git.teardown(outcome)
+  vcs.teardown(outcome)   // publishes on success before deciding keep
 ```
 
-Rules:
+- `forge` has no workspace and no process scope. It is prepared lazily for
+  `vcs.publish` and torn down after.
+- Teardown runs on success, agent failure, abort and validation failure.
+- A teardown error is reported but never hides the original error.
+- `publish: none` keeps the current behavior: no commit, no push, no PR.
 
-- Teardown runs on every path, including abort and validation failure.
-- Teardown order is the reverse of prepare order.
-- A teardown error is reported but does not hide the original agent error.
-- `git.teardown` on success performs `publish` (`commit`, then `pr`) before
-  deciding `keep`. With `publish: none`, it only keeps or discards the worktree.
-- Sandbox sessions never own the repository; they wrap the workspace path.
+Adapters:
 
-### 7.1 Git capability
+- `vcs/git`: the existing `WorktreeManager`, extended with commit, push and
+  branch ownership.
+- `forge/github`: the existing `githubAppAuth`, called only for `auth: app`.
+- `sandbox/local`: a no-op wrapper.
 
-`WorktreeManager` becomes the `git` implementation. It keeps the existing git
-plumbing but gains:
+## 7. Migration from `isolate`
 
-- deterministic branch naming from `config.branch`, with `auto` deriving a
-  slug from the agent name,
-- `git add`/`commit` with a structured message,
-- `git push` only when `publish` is at least `commit` and a remote exists,
-- `gh pr create` only for `publish: pr`, returning the real URL,
-- an explicit `keep` result instead of the current implicit `keepOnSuccess`
-  argument.
-
-The branch reported to the flow is the branch the runtime created, not a value
-the agent typed. `pr_url` is the URL `gh` returned, not a value the agent typed.
-
-Publishing identity is part of this capability. When `SAM_GITHUB_APP_*` is
-configured, the runtime mints a GitHub App installation token and injects
-`GH_TOKEN`, `GIT_AUTHOR_*`/`GIT_COMMITTER_*` (`sam[bot]`), and a scoped
-`http.https://github.com/.extraheader` for `git push`. See
-[`docs/github-app.md`](./github-app.md).
-
-### 7.2 Sandbox capability
-
-No backend yet. A future implementation wraps process spawning so
-`processExecutor` runs the binary inside the sandbox and maps the workspace in.
-The interface is the same; only `prepare` and `teardown` differ.
-
-### 7.3 Policies attach here
-
-The follow-up policy branch can enforce, at capability boundaries:
-
-- `publish: none` for untrusted agents,
-- an allow-list of branch prefixes and a protected-branch deny-list,
-- no force-push, no rebase, no history rewrite,
-- retention and cleanup of worktrees and branches,
-- budgets and allowed paths, independent of git.
-
-## 8. Composition matrix
-
-| `git` | `sandbox` | Result |
-|-------|-----------|--------|
-| none  | none      | Current behavior: run in `workspace` |
-| set   | none      | Worktree isolation, optional commit/push/PR |
-| none  | set       | Sandboxed run in the workspace |
-| set   | set       | Sandboxed run inside a worktree |
-
-## 9. Migration from `isolate`
-
-`isolate: isolate` exists only on the unmerged `feat/isolate-worktree` branch.
-Replacing it now is not a breaking change for edition `2026`; removing it after
-a release would be.
-
-Migration:
+`isolate: isolate` is really "give me an isolated working copy", which is a
+`vcs` concern, not a generic isolation flag.
 
 ```sb
 agent Fixer {
@@ -342,52 +260,58 @@ agent Fixer {
 becomes:
 
 ```sb
-git Worktree {
-  base: "HEAD",
-  publish: none
+vcs Worktree {
+  provider: git,
+  mode: worktree,
+  base: "HEAD"
 }
 
 agent Fixer {
   runner: opencode,
   workspace: ".",
-  git: Worktree
+  capabilities: [Worktree]
 }
 ```
 
-The runtime `LocalAgentConfig.isolate`, the `IsolateAgentRunner` enum, and the
-`isolate` agent validator are deleted. `WorktreeManager` survives as the `git`
-capability implementation behind the new interface.
+Deleted: `LocalAgentConfig.isolate`, `IsolateAgentRunnerKind`, the `isolate`
+agent validator and the `isolate` special cases in the prompt examples.
+`WorktreeManager` survives as the `vcs/git` adapter.
 
-## 10. Backward compatibility
+`isolate` exists only on the current branch and has not shipped in a release, so
+removing it is not a breaking change for edition `2026`.
+
+The issue-fix example loses its prompt-level git instructions. With
+`publish: pr`, the runtime commits, pushes and opens the pull request, and the
+flow receives real values instead of self-reported ones.
+
+## 8. Comparison with the previous proposal
+
+| Previous | Now | Why |
+|---|---|---|
+| `git` kind | `vcs` kind, `git` provider | The language names the capability, not the backend |
+| `sandbox` with Docker implied | `sandbox` kind, `docker` provider | Same rule |
+| GitHub identity in the runtime | `forge` kind, `github` provider | Hosting and identity are not VCS |
+| `git: Worktree` property | `capabilities: [Worktree]` | No per-kind agent properties |
+| Per-kind AST nodes | one `CapabilityDeclaration` | Adding a kind does not touch the parser |
+
+## 9. Compatibility
 
 - No new global keywords, so existing identifiers keep working.
-- New top-level declarations are additive.
-- `createRuntime` keeps its current signature and gains an optional third
-  argument.
-- Edition `2026` programs that do not declare capabilities are unaffected.
-- The capability names in generated config are inert until a matching
-  declaration exists; unknown references fail at parse time.
+- New top-level declarations and one new property value are additive.
+- `createRuntime` keeps its signature and gains an optional argument.
+- Programs without capabilities behave exactly as today.
+- Unknown capability names and provider ids fail at parse time; a provider
+  declared but not registered at runtime fails with
+  `CAPABILITY_PROVIDER_NOT_FOUND`.
 
-## 11. Alternatives considered
+## 10. Open questions
 
-**Inline object literals in the agent.** Rejected for now: new value type across
-the compiler, no reuse across agents, and it buries backend details in the agent.
-
-**Flat prefixed properties (`git_base`, `git_publish`, ...).** Rejected: grows
-the agent namespace and makes capability sets hard to validate and compose.
-
-**A single `isolation` block with `kind: git`.** Viable and slightly more
-decoupled, but there is only one backend today and `git` already names the
-domain clearly. If a second VCS appears, `kind` can be added without changing
-agents that reference a declaration.
-
-## 12. Open questions
-
-- Should `git` and `sandbox` declarations live in the `.sb` file or be
-  injectable from the CLI/config? Declarations in the file match `provider`.
-- What is the default `keep`? Keeping on success is useful for inspection but
+- Should `vcs.publish: pr` accept a title/body template, or only derive them from
+  the flow result? The runtime can start with the agent summary.
+- Should `keep` default to `on-success`? It is useful for inspection but
   accumulates worktrees; the policy branch should revisit it.
-- Should `publish: pr` accept a title/body template derived from the flow result?
-  For now the runtime can use the agent summary.
-- How do capability errors surface in `Result`? A single `CAPABILITY_ERROR` with
-  `kind` and `name` is the simplest addition to the existing error union.
+- Does `sandbox` wrap the `vcs` checkout, or the other way around? The pipeline
+  assumes sandbox prepares on top of the `vcs` workspace. A remote sandbox that
+  cannot mount the checkout may need to clone inside the sandbox instead.
+- Should capability declarations be injectable from the host, or only from the
+  `.sb` file? Declarations in the file match `provider`; host injection can wait.
