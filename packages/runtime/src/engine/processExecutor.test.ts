@@ -32,6 +32,41 @@ test("sets PWD to the workspace that the process runs in", async () => {
   if (result.ok) expect(result.value).toBe(workspace);
 });
 
+test("returns WORKSPACE_NOT_FOUND with the resolved path when the workspace is missing", async () => {
+  const missing = path.join(tempDir(), "missing");
+  const relative = path.relative(process.cwd(), missing);
+
+  const result = await agentExecute(agent(relative), "sh", ["-c", "true"]);
+
+  expect(result.ok).toBe(false);
+  if (!result.ok) {
+    expect(result.error.code).toBe("WORKSPACE_NOT_FOUND");
+    if (result.error.code !== "WORKSPACE_NOT_FOUND") {
+      throw new Error("unreachable");
+    }
+    expect(result.error.workspace).toBe(missing);
+    expect(result.error.message).toContain(missing);
+  }
+});
+
+test("returns an execution error naming a missing binary's resolved path", async () => {
+  const workspace = tempDir();
+  const binary = path.relative(
+    process.cwd(),
+    path.join(workspace, `missing-binary-${crypto.randomUUID()}`),
+  );
+  const resolvedBinary = path.resolve(binary);
+
+  const result = await agentExecute(agent(workspace), binary, []);
+
+  expect(result.ok).toBe(false);
+  if (!result.ok) {
+    expect(result.error.code).toBe("EXECUTION_ERROR");
+    expect(result.error.message).toContain(resolvedBinary);
+    expect(result.error.stderr).toContain(resolvedBinary);
+  }
+});
+
 test("removes environment keys overridden with undefined", async () => {
   process.env.SAM_PROCESS_TEST_SECRET = "leaked";
 

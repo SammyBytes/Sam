@@ -134,6 +134,6 @@ describe("WorktreeManager", () => {
     const result = await manager.prepare();
 
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("WORKSPACE_NOT_EXIST");
+    if (!result.ok) expect(result.error.code).toBe("WORKSPACE_NOT_FOUND");
   });
 });

@@ -86,7 +86,7 @@ There is no DSL `parallel`. To run several agents in parallel, launch separate `
 - **Child process failures** return the full JSON envelope in `stderr`. Read the `subtype` and `errors` fields instead of the whole blob.
 - **Windows `.cmd` shims:** on Windows the npm install of `claude` is a `.cmd`. Sam resolves the native `claude.exe` behind it. If a structured call fails with `cmd.exe special character`, check the `claude` install.
 - **Unknown model names** return `EXECUTION_ERROR` with `unrecognized_model`.
-- **Missing workspace** looks like a missing binary. If a run fails with `ENOENT ... uv_spawn 'bun'` (or `'claude'`), first check that the agent's `workspace` path exists relative to where `sam run` is started. The binary is usually fine.
+- **Missing workspace** returns `WORKSPACE_NOT_FOUND` with the resolved absolute path. Check that the agent's `workspace` path exists relative to where `sam run` is started. A missing binary is reported separately as `EXECUTION_ERROR` and names the binary.
 
 ## Done when
 
