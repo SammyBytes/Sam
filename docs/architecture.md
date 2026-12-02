@@ -69,6 +69,34 @@ values of a `provider` property, validated against the spec registry.
 `publish: pr` requires a `forge` instance; the runtime reports a typed error
 instead of guessing.
 
+### 3.1 What `forge` is for
+
+A **software forge** is the hosting platform around a repository: GitHub,
+GitLab, Gitea, Bitbucket. A version control system knows commits, branches and
+remotes; a forge knows pull requests, reviews, issues, labels, CI status and
+identities. `git push` is transport; opening a pull request is a platform API
+call.
+
+| Operation | `vcs` | `forge` |
+|---|---|---|
+| checkout / worktree | yes | |
+| commit | yes | |
+| push | yes | |
+| open pull request | | yes |
+| reviews and comments | | yes |
+| read issues | | yes |
+| CI status | | yes |
+| identity and credentials | | yes |
+
+That separation is what keeps the GitHub App honest: minting an installation
+token, setting the commit identity and opening a PR are forge concerns. Without
+it, they end up in the runtime core and apply to every agent, which is the leak
+described in §1.
+
+A `forge` instance is only needed when the program asks for a forge operation:
+`publish: pr`, commenting, reading an issue. A local-only run never loads a
+forge adapter and never reads `SAM_GITHUB_APP_*`.
+
 ## 4. Packages and dependency direction
 
 ```
@@ -171,22 +199,52 @@ interface CapabilityPort<TConfig, TSession> {
 `agentAction` depends only on the registry and the ports:
 
 ```
-for capability in agent.capabilities (topological by kind):
+capabilities = sort(agent.capabilities, requires, tie-break: vcs, forge, sandbox)
+
+for capability in capabilities:
   session = port.prepare(config, ctx)
   ctx.workspace = session.workspace ?? ctx.workspace
+
 run the agent in ctx.workspace
-for capability in reverse order:
+
+if the run succeeded:
+  vcs.publish(session, forge)   // commit, push, open PR; no-op for publish: none
+
+for capability in reverse(capabilities):
   port.teardown(session, outcome)
 ```
 
 Rules:
 
-- Prepare order: `vcs` then `sandbox`. Teardown is the reverse.
+- Prepare order is the topological order below, never the order of the list.
+- Teardown is the exact reverse of prepare.
+- Publish is a separate phase between run and teardown, so the forge session is
+  still alive when the pull request is opened.
 - Teardown runs on every path: success, agent failure, abort, validation error.
 - A teardown error is reported but never hides the original error.
-- `vcs.teardown` on success performs `publish` before deciding `keep`.
-- A `forge` port has no workspace; it is used by `vcs.publish` and never wraps
-  the process.
+- `keep` is decided after publish, inside `vcs.teardown`.
+- A `forge` session has no workspace; it is prepared with the others and never
+  wraps the process.
+
+### 6.1 Ordering
+
+The order of the `capabilities` list is not semantic. `[Origin, Main]` and
+`[Main, Origin]` produce the same run; otherwise a cosmetic edit could change
+behavior.
+
+Each kind declares its prerequisites in `spec`:
+
+| Kind | `requires` |
+|---|---|
+| `vcs` | — |
+| `forge` | — |
+| `sandbox` | `vcs` |
+
+The compiler and the runtime sort the instances topologically with a fixed
+tie-break (`vcs`, `forge`, `sandbox`), and codegen emits that canonical order so
+generated files are stable. A cycle in `requires` is a spec bug, caught by a
+unit test in `spec`, not at run time. Because at most one instance per kind is
+allowed, the sort never has to disambiguate two instances of the same kind.
 
 Typed errors: `CAPABILITY_PROVIDER_NOT_FOUND`, `CAPABILITY_CONFIG_INVALID`,
 `CAPABILITY_FAILED`, `CAPABILITY_MISSING` (for example `publish: pr` without a

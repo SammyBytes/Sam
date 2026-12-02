@@ -108,6 +108,11 @@ the URL the forge returned. Neither is a value the agent typed.
 
 ### 3.2 `forge`
 
+A software forge is the hosting platform around the repository: GitHub, GitLab,
+Gitea. It owns what `vcs` does not: pull requests, reviews, issues, CI status
+and identities. `git push` moves objects; opening a pull request is a platform
+API call.
+
 | Property | Values | Default | Meaning |
 |---|---|---|---|
 | `provider` | `github`, later `gitlab`, `gitea` | required | Backend |
@@ -120,6 +125,9 @@ GitHub App credential adapter, which reads `SAM_GITHUB_APP_*` and injects
 The variables are read only because an instance declared `auth: app`.
 
 `auth: none` is useful for dry runs and read-only checks.
+
+A forge instance is only needed for forge operations. `publish: none|commit|push`
+works without one; `publish: pr`, comments and issue reads need it.
 
 ### 3.3 `sandbox`
 
@@ -220,19 +228,30 @@ and `resolveGithubAppEnv` directly. It drives a registry:
 ```text
 workspace = agent.workspace
 
-for capability in order of kind (vcs, then sandbox):
+capabilities = sort(agent.capabilities, by kind requires, tie-break vcs, forge, sandbox)
+
+for capability in capabilities:
   session = registry.get(kind, provider).prepare(config, { workspace })
   workspace = session.workspace ?? workspace
 
 run the agent in workspace
 
+if the run succeeded:
+  vcs.publish(session, forge)   // commit, push, PR; no-op for publish: none
+
 always teardown in reverse order:
   sandbox.teardown(outcome)
-  vcs.teardown(outcome)   // publishes on success before deciding keep
+  forge.teardown(outcome)
+  vcs.teardown(outcome)   // decides keep after publish
 ```
 
-- `forge` has no workspace and no process scope. It is prepared lazily for
-  `vcs.publish` and torn down after.
+- The order of the `capabilities` list is not semantic; the runtime uses the
+  canonical kind order and the `requires` declared in `spec`. See
+  [`architecture.md`](./architecture.md) §6.1.
+- `forge` has no workspace and no process scope; it is prepared with the others
+  and never wraps the process.
+- Publish runs between the agent and teardown, so the forge client is still
+  alive when the pull request is opened.
 - Teardown runs on success, agent failure, abort and validation failure.
 - A teardown error is reported but never hides the original error.
 - `publish: none` keeps the current behavior: no commit, no push, no PR.
