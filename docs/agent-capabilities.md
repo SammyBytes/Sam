@@ -294,7 +294,8 @@ limitation in [`examples/workflows/README.md`](../examples/workflows/README.md).
 Token cost is not the main argument. Driving `git` and `gh` from the prompt
 costs a few tool round trips, but the real problems are that the result is
 unverifiable, auth depends on whatever is in the environment, and a failure
-burns more tokens in retries.
+burns more tokens in retries. The trade-off and how to measure it are in
+[`architecture.md`](./architecture.md) §10 and §11.
 
 ## 7. Migration from `isolate`
 

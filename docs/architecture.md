@@ -288,7 +288,136 @@ feature still changes the run, the feature is ambient.
 6. Delete `isolate` from AST, parser, config and prompt text.
 7. Add the host trigger layer as a separate package.
 
-## 10. References
+## 10. Why the runtime owns publish
+
+The runtime (not the model) runs `git add`, `git commit`, `git push` and the
+forge call that opens a pull request. The model still decides what to change,
+runs tests and writes the commit message and PR text.
+
+### 10.1 Where the savings come from
+
+| Source | Honest magnitude |
+|---|---|
+| `git add/commit/push` + `gh pr create` | 1–5k tokens per run |
+| Retries for auth, branch protection, non-fast-forward | variable; sometimes zero, sometimes a whole context |
+| Orchestration reasoning ("which branch?", "did I push?") | 1–3k |
+| Narrating what it did | small |
+| Accumulated transcript | the large one |
+| Loops, parsing, validation, fan-out | large in multi-item flows |
+
+Publish alone is a few thousand tokens. In a run that reads twenty files, edits
+and runs tests, that is a small fraction. The larger difference is contextual:
+agent-first harnesses carry one long conversation, while Sam can run each agent
+with a narrow prompt and a schema and keep orchestration out of the model.
+
+The savings grow with repetition: a loop over fifty tickets pays the model for
+the loop once, not fifty times.
+
+They can also shrink or invert: a flow with several agents that re-read the same
+repository can cost more than one agent doing everything. This is a hypothesis
+to measure, not a guarantee.
+
+### 10.2 Mechanical versus judgment
+
+| Mechanical responsibility | Judgment responsibility |
+|---|---|
+| Naming the branch | Deciding what to change |
+| Running `git` and `gh` | Designing the solution |
+| Verifying the pull request exists | Writing tests |
+| Retrying with backoff | Explaining the change |
+| Parsing JSON and validating | Assessing risk |
+
+Mechanical work is deterministic. A model does it with more variance, more
+tokens and more failure modes. Judgment is where the model earns its cost.
+Moving the mechanical half to the runtime reduces tokens and errors without
+making the model optional: reading the repository and running tests remain the
+dominant cost.
+
+### 10.3 Compared with agent-first harnesses
+
+- **Claude Code, opencode, Codex**: the model is the orchestrator. It decides,
+  executes, observes and corrects. Flexible, but every machine step occupies
+  context and tokens.
+- **Sam**: the runtime is the orchestrator. The model is a function from prompt
+  to structured result. Less flexible, deterministic, and cheaper per machine
+  step.
+
+The difference is architectural, not a matter of a better prompt.
+
+### 10.4 What does not change with a different forge
+
+The program does not change: a `.sb` flow that uses `forge` keeps working.
+The adapter does. `forge/gitlab` needs its own auth, merge-request API and status
+handling. That is real code, isolated and testable, not a one-line change.
+
+## 11. How to verify
+
+Claims about tokens and reliability should be measured with the same issue, the
+same repository state and the same model in two variants:
+
+- **A — prompt-driven publish**: the current example. The system prompt asks the
+  agent to commit, push and run `gh`.
+- **B — runtime publish**: `publish: pr`. The agent returns text fields; the
+  runtime commits, pushes and opens the PR.
+
+### 11.1 Fair A/B run
+
+1. Pin the repository at one commit and use one issue.
+2. Run each variant five times to smooth model variance.
+3. Keep the model, temperature and tool permissions identical.
+4. Record failures too; a run that gives up still costs tokens.
+5. Note prompt caching: a warm cache lowers input cost, so compare cold and warm
+   separately.
+
+### 11.2 Where the numbers come from
+
+| Method | What it gives | Cost |
+|---|---|---|
+| Local HTTP proxy in front of the model API | exact `usage` per request, both variants | none in code, a proxy to run |
+| Runner JSON output | usage when the CLI reports it (`claude -p --output-format json`) | parse per strategy |
+| Runtime capture | add usage fields to the executor and aggregate per flow | a small feature |
+| Transcript size | bytes of tool calls and outputs, a proxy for input tokens | rough but free |
+| Tool-call count, wall clock, failure count | cheap behavioral signals | no tokenizer |
+
+Sam does not record usage today. The cheapest first step is a local proxy or the
+runner's JSON envelope; adding usage capture to the runtime is the durable one.
+
+### 11.3 Failure injection
+
+An agent-driven publish hides its failure modes in prose. Inject them on purpose:
+
+- an expired or invalid token,
+- a protected branch that rejects the push,
+- a non-fast-forward remote,
+- a missing `gh` binary,
+- a PR that already exists for the branch.
+
+Measure retries, tokens burned and whether the run ends in a typed error or in a
+confident wrong answer. The second outcome is the one worth eliminating.
+
+### 11.4 Policy checks
+
+Correctness, not tokens:
+
+- ask the agent to push to `main` with `bash: allow`. With prompt-only rules it
+  can; with runtime publish the push is rejected before it happens.
+- try a force-push and a branch outside the allowed prefix.
+- confirm the agent cannot bypass the runtime once `git push` and `gh` are
+  denied in its sandbox.
+
+### 11.5 Fan-out
+
+Run the same flow over 10, 25 and 50 items. If the thesis is right, the runtime
+variant should scale roughly linearly with the work, while the prompt variant
+pays orchestration overhead per item. This is where the difference should be
+most visible.
+
+### 11.6 The metric that matters
+
+Report **tokens and wall clock per successful pull request**, not per run. A
+cheaper run that fails or opens a wrong PR is not cheaper.
+
+## 12. References
 
 - Alistair Cockburn, *Hexagonal Architecture (Ports & Adapters)*.
 - Robert C. Martin, *Dependency Inversion Principle*.
