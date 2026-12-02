@@ -417,7 +417,15 @@ most visible.
 Report **tokens and wall clock per successful pull request**, not per run. A
 cheaper run that fails or opens a wrong PR is not cheaper.
 
-## 12. References
+## 12. Usage accounting
+
+The runtime collects token usage and cost per agent and per flow; the host
+presents it. It is observability, not language semantics: no compiler and no
+`.sb` change. The data model, the per-runner sources, the collection lifecycle
+and the CLI surface are in [`usage-accounting.md`](./usage-accounting.md)
+(issue #53).
+
+## 13. References
 
 - Alistair Cockburn, *Hexagonal Architecture (Ports & Adapters)*.
 - Robert C. Martin, *Dependency Inversion Principle*.
