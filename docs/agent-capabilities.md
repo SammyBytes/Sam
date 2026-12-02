@@ -263,6 +263,39 @@ Adapters:
 - `forge/github`: the existing `githubAppAuth`, called only for `auth: app`.
 - `sandbox/local`: a no-op wrapper.
 
+### 6.1 What the agent still produces
+
+The runtime owns the git and forge calls, not the writing. The agent still
+returns, as structured fields:
+
+| Field | Used by |
+|---|---|
+| `summary` | PR body when no template is configured |
+| `commit_message` | `vcs` commit |
+| `pr_title` / `pr_body` | `forge` pull request |
+| `tests_passed` | gate before publish |
+
+The runtime validates them (non-empty message, tests passed when required) and
+refuses to publish otherwise. It never takes a branch name or a PR URL from the
+model.
+
+Two modes are possible:
+
+- **Agent-authored text**: the schema carries `commit_message` and `pr_body`. A
+  few hundred tokens for a better description.
+- **Runtime template**: `publish: pr` derives the title and body from the flow
+  result, so the agent only returns `summary` and `tests_passed`. Cheaper, less
+  specific.
+
+The current example uses neither: its `system_prompt` asks the agent to rename
+the branch, commit, push and run `gh pr create` itself, which is the demo
+limitation in [`examples/workflows/README.md`](../examples/workflows/README.md).
+
+Token cost is not the main argument. Driving `git` and `gh` from the prompt
+costs a few tool round trips, but the real problems are that the result is
+unverifiable, auth depends on whatever is in the environment, and a failure
+burns more tokens in retries.
+
 ## 7. Migration from `isolate`
 
 `isolate: isolate` is really "give me an isolated working copy", which is a
