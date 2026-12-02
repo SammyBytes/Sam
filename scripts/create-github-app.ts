@@ -210,7 +210,6 @@ function writeCredentials(
   const entries: Record<string, string> = {
     SAM_GITHUB_APP_ID: String(conversion.id),
     SAM_GITHUB_APP_PRIVATE_KEY_FILE: options.keyFile,
-    SAM_GITHUB_APP_SLUG: conversion.slug,
     ...(options.repo ? { SAM_GITHUB_APP_REPOSITORY: options.repo } : {}),
   };
 

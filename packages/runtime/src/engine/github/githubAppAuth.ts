@@ -12,8 +12,6 @@ export interface GithubAppCredentials {
   privateKey: string;
   /** Optional: discovered from the repository when omitted. */
   installationId?: string;
-  /** Optional: discovered from the app when omitted. */
-  slug?: string;
   /** Optional: owner/repo used to discover the installation. */
   repository?: string;
 }
@@ -112,7 +110,6 @@ export function readGithubAppCredentials(
     Boolean(env.SAM_GITHUB_APP_PRIVATE_KEY?.trim()) ||
     Boolean(env.SAM_GITHUB_APP_PRIVATE_KEY_FILE?.trim());
   const installationId = env.SAM_GITHUB_APP_INSTALLATION_ID?.trim();
-  const slug = env.SAM_GITHUB_APP_SLUG?.trim();
   const repository = env.SAM_GITHUB_APP_REPOSITORY?.trim();
 
   if (!appId && !hasKey) {
@@ -158,7 +155,6 @@ export function readGithubAppCredentials(
     appId,
     privateKey,
     installationId: installationId || undefined,
-    slug: slug || undefined,
     repository: repository || undefined,
   });
 }
@@ -239,14 +235,11 @@ async function resolveInstallationId(
 }
 
 async function resolveSlug(
-  credentials: GithubAppCredentials,
   jwt: string,
   fetchImpl: FetchLike,
 ): Promise<Result<string, AgentError>> {
-  if (credentials.slug) {
-    return ok(credentials.slug);
-  }
-
+  // Always ask GitHub: a cached or configured slug goes stale when the app is
+  // renamed, and the old value resolves to a bot user that no longer exists.
   const response = await githubFetch("/app", jwt, fetchImpl);
   if (!response.ok) {
     return err(await responseError(response, "reading the app slug"));
@@ -315,7 +308,7 @@ export async function mintInstallationToken(
   );
   if (!installationId.ok) return installationId;
 
-  const slug = await resolveSlug(credentials, jwt, fetchImpl);
+  const slug = await resolveSlug(jwt, fetchImpl);
   if (!slug.ok) return slug;
 
   const userId = await resolveBotUserId(slug.value, fetchImpl);

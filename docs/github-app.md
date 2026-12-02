@@ -77,7 +77,6 @@ Add to `.env` (gitignored) or export in your shell:
 SAM_GITHUB_APP_ID=123456
 SAM_GITHUB_APP_PRIVATE_KEY_FILE=/home/sammy/.config/sam/sam-app.pem
 SAM_GITHUB_APP_INSTALLATION_ID=12345678
-SAM_GITHUB_APP_SLUG=sam
 ```
 
 | Variable | Required | Meaning |
@@ -86,8 +85,11 @@ SAM_GITHUB_APP_SLUG=sam
 | `SAM_GITHUB_APP_PRIVATE_KEY_FILE` | one of | Path to the `.pem` |
 | `SAM_GITHUB_APP_PRIVATE_KEY` | one of | PEM inline; `\n` is expanded |
 | `SAM_GITHUB_APP_INSTALLATION_ID` | no | Discovered from the repo if omitted |
-| `SAM_GITHUB_APP_SLUG` | no | Discovered from `GET /app` if omitted |
 | `SAM_GITHUB_APP_REPOSITORY` | no | `owner/repo`; otherwise read from `origin` |
+
+The app slug is read from `GET /app` on every run, so renaming the app changes
+the bot login (`<slug>[bot]`) without touching the environment. Do not pin the
+slug: a stale value resolves to a bot user that no longer exists.
 
 If none of the `SAM_GITHUB_APP_*` variables are set, Sam behaves exactly as
 before and uses the existing `gh`/`git` credentials.

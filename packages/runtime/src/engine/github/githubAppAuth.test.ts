@@ -236,7 +236,6 @@ describe("mintInstallationToken", () => {
         appId: "123456",
         privateKey: privatePem.toString(),
         installationId: "987",
-        slug: "sam",
       },
       fetchImpl,
     );
@@ -258,6 +257,9 @@ describe("resolveGithubAppEnv", () => {
 
   test("returns environment overrides when the app is configured", async () => {
     const fetchImpl: FetchLike = async (url) => {
+      if (url.endsWith("/app")) {
+        return new Response(JSON.stringify({ slug: "sam" }), { status: 200 });
+      }
       if (url.endsWith("/users/sam%5Bbot%5D")) {
         return new Response(JSON.stringify({ id: 363373233 }), {
           status: 200,
@@ -293,6 +295,46 @@ describe("resolveGithubAppEnv", () => {
     }
   });
 
+  test("ignores a stale configured slug after the app is renamed", async () => {
+    const fetchImpl: FetchLike = async (url) => {
+      if (url.endsWith("/app")) {
+        return new Response(JSON.stringify({ slug: "new-name" }), {
+          status: 200,
+        });
+      }
+      if (url.endsWith("/users/new-name%5Bbot%5D")) {
+        return new Response(JSON.stringify({ id: 424242 }), { status: 200 });
+      }
+      if (url.endsWith("/app/installations/987/access_tokens")) {
+        return new Response(
+          JSON.stringify({ token: "ghs_renamed", expires_at: "later" }),
+          { status: 201 },
+        );
+      }
+      return new Response(JSON.stringify({ message: "not found" }), {
+        status: 404,
+      });
+    };
+
+    const result = await resolveGithubAppEnv(
+      {
+        SAM_GITHUB_APP_ID: "123456",
+        SAM_GITHUB_APP_PRIVATE_KEY: privatePem.toString(),
+        SAM_GITHUB_APP_INSTALLATION_ID: "987",
+        SAM_GITHUB_APP_SLUG: "old-name",
+      },
+      { fetchImpl },
+    );
+
+    expect(result.ok).toBe(true);
+    if (result.ok && result.value) {
+      expect(result.value.GIT_AUTHOR_NAME).toBe("new-name[bot]");
+      expect(result.value.GIT_AUTHOR_EMAIL).toBe(
+        "424242+new-name[bot]@users.noreply.github.com",
+      );
+    }
+  });
+
   test("fails loudly when a configured app cannot authenticate", async () => {
     const result = await resolveGithubAppEnv(
       {
@@ -318,6 +360,9 @@ describe("resolveGithubAppEnv", () => {
   test("reuses the installation token until it is close to expiry", async () => {
     let posts = 0;
     const fetchImpl: FetchLike = async (url) => {
+      if (url.endsWith("/app")) {
+        return new Response(JSON.stringify({ slug: "sam" }), { status: 200 });
+      }
       if (url.endsWith("/users/sam%5Bbot%5D")) {
         return new Response(JSON.stringify({ id: 363373233 }), {
           status: 200,
