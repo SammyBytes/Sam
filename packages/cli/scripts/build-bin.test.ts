@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { randomUUID } from "node:crypto";
 import { closeSync, existsSync, openSync } from "node:fs";
 import { mkdtemp, readFile, rename, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -29,10 +30,13 @@ async function runCommand(
   const workDir = await mkdtemp(join(tmpdir(), "sam-command-"));
   const stdoutFile = join(workDir, "stdout.log");
   const stderrFile = join(workDir, "stderr.log");
-  const stdoutFd = openSync(stdoutFile, "w");
-  const stderrFd = openSync(stderrFile, "w");
+  let stdoutFd: number | undefined;
+  let stderrFd: number | undefined;
 
   try {
+    stdoutFd = openSync(stdoutFile, "w");
+    stderrFd = openSync(stderrFile, "w");
+
     const proc = Bun.spawn({
       cmd,
       cwd,
@@ -42,15 +46,18 @@ async function runCommand(
 
     const exitCode = await proc.exited;
 
-    closeSync(stdoutFd);
-    closeSync(stderrFd);
-
     return {
       exitCode,
       stdout: await readFile(stdoutFile, "utf8"),
       stderr: await readFile(stderrFile, "utf8"),
     };
   } finally {
+    if (stdoutFd !== undefined) {
+      closeSync(stdoutFd);
+    }
+    if (stderrFd !== undefined) {
+      closeSync(stderrFd);
+    }
     await rm(workDir, { recursive: true, force: true });
   }
 }
@@ -61,7 +68,7 @@ async function stashDist(): Promise<string | undefined> {
     return undefined;
   }
 
-  const backup = join(ROOT, `.dist-test-backup-${crypto.randomUUID()}`);
+  const backup = join(ROOT, `.dist-test-backup-${randomUUID()}`);
   await rename(DIST, backup);
   return backup;
 }
