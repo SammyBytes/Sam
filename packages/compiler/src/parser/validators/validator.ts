@@ -222,10 +222,6 @@ function validateExpression(
     case "ForStatement":
       validateForLoop(expr, true, ctx);
       break;
-
-    case "ParallelExpression":
-      for (const sub of expr.expressions) validateExpression(sub, ctx);
-      break;
   }
 }
 

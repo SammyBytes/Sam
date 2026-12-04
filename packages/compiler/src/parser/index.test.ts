@@ -1154,6 +1154,19 @@ test("should reject yield outside a for-expression", () => {
   );
 });
 
+test("rejects the unimplemented parallel(...) call expression", () => {
+  const code = `
+    flow FanOut(diff: string) {
+      let result = parallel(use Auditor<Report>(diff))
+      return result
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /Unexpected token 'parallel'/,
+  );
+});
+
 test("should parse a for loop with parallel and ordered options", () => {
   const code = `
     flow RunParallel(items: string[], workers: number) {
