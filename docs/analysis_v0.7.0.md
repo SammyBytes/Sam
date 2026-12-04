@@ -16,16 +16,12 @@ export interface ForStatementNode {
 - Codegen (`generateFlow.ts:170-187`) generates standard `for...of` loop
 - Validator (`validator.ts:47-56`) checks iterator doesn't conflict with declared symbols, validates iterable expression
 
-### 2. `ParallelExpression` (AST - `packages/compiler/src/parser/ast.ts:113-116`)
-```typescript
-| {
-    type: "ParallelExpression";
-    expressions: UseExpressionNode[];
-} // e.g., parallel(use Agent1<TSchema>("input1"), use Agent2<TSchema>("input2"));
-```
-- Currently used for static fan-out of heterogeneous agents
-- Codegen supports it as a call-style expression
-- Runtime executes agents in parallel (no ordering guarantee)
+### 2. `parallel(...)` (removed)
+
+An unused `ParallelExpression` AST variant existed, but the parser and codegen
+never implemented `parallel(...)`. The variant was removed in #22. The
+`PARALLEL` token stays reserved because `with { parallel: N }` uses it for
+bounded concurrency in `for` loops.
 
 ### 3. `LetStatement` (AST - `packages/compiler/src/parser/ast.ts:65-66`)
 ```typescript
@@ -122,7 +118,11 @@ async function() {
 
 ### Feature 3: Heterogeneous Fan-out (`parallel { ... }`)
 
-**Existing Pattern** (already works):
+**Status:** not implemented. The unused `ParallelExpression` AST node was
+removed in #22; the `parallel` token remains reserved for
+`with { parallel: N }` in `for` loops.
+
+If this feature is implemented later, it would use a block like:
 ```sam
 let { sec, perf } = parallel {
   sec: use Auditor<SecurityReport>(...),
@@ -130,7 +130,8 @@ let { sec, perf } = parallel {
 }
 ```
 
-**Enhancement**: Make `parallel` header work with destructuring in let statements. The `parallel` expression already supports this syntax through the existing `ParallelExpression` AST node.
+**Enhancement**: Make the `parallel` block work with destructuring in `let`
+statements.
 
 ### Feature 4: Safe Template Literal Interpolation
 

@@ -111,12 +111,8 @@ export type ExpressionNode =
       arguments: ExpressionNode[];
     }
   | UseExpressionNode
-  | {
-      type: "ParallelExpression";
-      expressions: UseExpressionNode[];
-    } // e.g., parallel(use Agent1<TSchema>("input1"), use Agent2<TSchema>("input2"));
-  | { type: "ArrayExpression"; elements: ExpressionNode[] } 
-  | ForStatementNode
+  | { type: "ArrayExpression"; elements: ExpressionNode[] }
+  | ForStatementNode;
 
 export type UseExpressionNode = {
   type: "UseExpression";
