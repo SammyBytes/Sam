@@ -54,8 +54,8 @@ jobs:
 
       - name: Compile and package standalone binary
         run: |
-          mkdir -p dist release
-          bun build packages/cli/src/cli.ts --compile --outfile dist/sam
+          mkdir -p release
+          bun run build:bin
 
           BIN="dist/sam"
           if [ -f "dist/sam.exe" ]; then
