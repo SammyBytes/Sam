@@ -10,7 +10,7 @@
   "main": "./dist/cli.js",
   "scripts": {
     "build": "bun build src/cli.ts --outdir dist --target bun",
-    "build:bin": "bun build src/cli.ts --compile --outfile ../../dist/sam"
+    "build:bin": "bun run scripts/build-bin.ts"
   },
   "dependencies": {
     "@sam-lang/compiler": "workspace:*",

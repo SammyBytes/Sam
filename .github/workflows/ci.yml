@@ -68,9 +68,7 @@ jobs:
         run: bun test
 
       - name: Compile standalone binary
-        run: |
-          mkdir -p dist
-          bun build packages/cli/src/cli.ts --compile --outfile dist/sam
+        run: bun run build:bin
 
       - name: Verify binary CLI
         run: |
