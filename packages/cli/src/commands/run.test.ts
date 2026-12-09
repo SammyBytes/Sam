@@ -147,6 +147,35 @@ flow main() {
     expect(result.ephemeralFiles, context).toEqual([]);
   });
 
+  test("round-trips a typed list field from a schema", async () => {
+    const source = `
+schema BatchResult {
+  verdicts: boolean[],
+  notes: string[]
+}
+
+agent MockBatch {
+  runner: mock,
+  workspace: "."
+}
+
+flow main() {
+  let result = use MockBatch<BatchResult>("batch")
+  if (!result.ok) {
+    return "error"
+  }
+  return result.value.verdicts
+}
+`;
+
+    const result = await runSam(source);
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(JSON.parse(result.stdout), context).toEqual([]);
+    expect(result.stderr, context).toBe("");
+  });
+
   test("returns exitCode 1 when a flow resolves to a failed Result", async () => {
     const source = `
 agent BrokenReviewer {
