@@ -1,45 +1,10 @@
 import { defineCommand } from "citty";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import { z } from "zod";
-import {
-  coerceCliArgs,
-  generateCode,
-  Parser,
-  resolveEntryFlow,
-  tokenize,
-} from "@sam-lang/compiler";
-import { chunk, createRuntime } from "@sam-lang/runtime";
-import { cleanupEphemeralFile } from "./ephemeral";
-
-function extractFlowArgs(rawArgs: string[], fileArg: string): string[] {
-  const separatorIndex = rawArgs.indexOf("--");
-  if (separatorIndex !== -1) {
-    return rawArgs.slice(separatorIndex + 1);
-  }
-
-  const extracted: string[] = [];
-  let fileConsumed = false;
-
-  for (let i = 0; i < rawArgs.length; i++) {
-    const token = rawArgs[i]!;
-    if (token === "--flow" || token === "-f") {
-      i++;
-      continue;
-    }
-    if (token.startsWith("--flow=") || token.startsWith("-f=")) {
-      continue;
-    }
-    if (!fileConsumed && token === fileArg) {
-      fileConsumed = true;
-      continue;
-    }
-    extracted.push(token);
-  }
-
-  return extracted;
-}
+import { resolve } from "node:path";
+import { extractFlowArgs } from "./run/args";
+import { executeProgram } from "./run/execute";
+import { MissingSourceFileError, readPipedStdin, readSource } from "./run/input";
+import { reportResult } from "./run/output";
+import { prepareProgram } from "./run/program";
 
 export default defineCommand({
   meta: {
@@ -60,58 +25,28 @@ export default defineCommand({
   },
   async run({ args, rawArgs }) {
     const sourcePath = resolve(args.file);
-    const file = Bun.file(sourcePath);
-    if (!(await file.exists())) {
-      console.error(`File not found: ${args.file}`);
-      process.exit(1);
-    }
 
-    const source = await file.text();
-    const ast = new Parser(tokenize(source)).parse();
-    const entryFlow = resolveEntryFlow(ast, args.flow);
+    let source: string;
+    try {
+      source = await readSource(sourcePath, args.file);
+    } catch (error) {
+      if (error instanceof MissingSourceFileError) {
+        console.error(error.message);
+        process.exit(1);
+      }
+      throw error;
+    }
 
     const flowArgs = extractFlowArgs(rawArgs, args.file);
-    let stdinText: string | undefined;
+    const stdinText = await readPipedStdin(flowArgs);
+    const program = prepareProgram(
+      source,
+      sourcePath,
+      args.flow,
+      flowArgs,
+      stdinText,
+    );
 
-    if (flowArgs.length === 0 && !process.stdin.isTTY) {
-      stdinText = await Bun.stdin.text();
-    }
-
-    const typedArgs = coerceCliArgs(entryFlow, flowArgs, stdinText);
-
-    const tsCode = generateCode(ast, {
-      useGlobalRuntime: true,
-      sourceDir: dirname(sourcePath),
-    });
-
-    const tempFile = join(tmpdir(), `sam-run-${crypto.randomUUID()}.ts`);
-
-    try {
-      Object.assign(globalThis, { z, createRuntime, chunk });
-      await Bun.write(tempFile, tsCode);
-      const mod = await import(pathToFileURL(tempFile).href);
-      const result = await mod[entryFlow.name](...typedArgs);
-
-      if (
-        typeof result === "object" &&
-        result !== null &&
-        "ok" in result &&
-        result.ok === false
-      ) {
-        console.error(
-          JSON.stringify((result as { error: unknown }).error, null, 2)
-        );
-        process.exitCode = 1;
-        return;
-      }
-
-      if (typeof result === "string") {
-        console.log(result);
-      } else if (result !== undefined) {
-        console.log(JSON.stringify(result, null, 2));
-      }
-    } finally {
-      await cleanupEphemeralFile(tempFile);
-    }
+    reportResult(await executeProgram(program));
   },
 });

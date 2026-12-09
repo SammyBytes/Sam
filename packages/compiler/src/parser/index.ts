@@ -13,6 +13,8 @@ import { parseSchema } from "./parsers/parseSchema";
 import type { IParserContext } from "./types";
 import { validateProgram } from "./validators/validator";
 
+export * from "./ast";
+
 export class Parser implements IParserContext {
   private tokens: Token[];
   private current: number;
