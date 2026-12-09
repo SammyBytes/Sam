@@ -1018,7 +1018,12 @@ test("should parse a Claude Code runner agent with runner options", () => {
       allowed_tools: "Read, Grep",
       disallowed_tools: "Bash",
       max_budget_usd: 2.5,
-      bare: true
+      bare: true,
+      permissions {
+        allowed_models: "sonnet, haiku",
+        allow_writes: true,
+        auth: "api_key"
+      }
     }
   `;
 
@@ -1039,6 +1044,11 @@ test("should parse a Claude Code runner agent with runner options", () => {
     expect(props.get("disallowed_tools")).toBe("Bash");
     expect(props.get("max_budget_usd")).toBe(2.5);
     expect(props.get("bare")).toBe(true);
+    expect(props.get("permissions")).toEqual({
+      allowedModels: "sonnet, haiku",
+      allowWrites: true,
+      auth: "api_key",
+    });
   }
 });
 
@@ -1077,6 +1087,111 @@ test("rejects provider-only options on the claude runner", () => {
       /not supported by runner 'claude'/,
     );
   }
+});
+
+test("rejects a write-capable permission mode without explicit write permission", () => {
+  const code = `
+    agent ClaudeReviewer {
+      runner: claude,
+      workspace: ".",
+      permission_mode: "acceptEdits"
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(/allow_writes: true/);
+});
+
+test("accepts a write-capable permission mode with explicit write permission", () => {
+  const code = `
+    agent ClaudeReviewer {
+      runner: claude,
+      workspace: ".",
+      permission_mode: "acceptEdits",
+      permissions { allow_writes: true }
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).not.toThrow();
+});
+
+test("rejects a model outside the declared allow-list", () => {
+  const code = `
+    agent ClaudeReviewer {
+      runner: claude,
+      workspace: ".",
+      model: "opus",
+      permissions { allowed_models: "sonnet, haiku" }
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /model 'opus' is not in allowed_models/,
+  );
+});
+
+test("rejects bare mode without API-key authentication", () => {
+  const code = `
+    agent ClaudeReviewer {
+      runner: claude,
+      workspace: ".",
+      bare: true
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /bare: true.*API-key/,
+  );
+});
+
+test("accepts bare mode with API-key authentication", () => {
+  const code = `
+    agent ClaudeReviewer {
+      runner: claude,
+      workspace: ".",
+      bare: true,
+      permissions { auth: "api_key" }
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).not.toThrow();
+});
+
+test("rejects the permissions block on non-claude runners", () => {
+  const code = `
+    agent OpenCodeReviewer {
+      runner: opencode,
+      workspace: ".",
+      permissions { allow_writes: true }
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /only supported by runner 'claude'/,
+  );
+});
+
+test("rejects unknown permission keys", () => {
+  const code = `
+    agent ClaudeReviewer {
+      runner: claude,
+      workspace: ".",
+      permissions { root: true }
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(/Unknown permission/);
+});
+
+test("rejects a permissions value that is not a block", () => {
+  const code = `
+    agent ClaudeReviewer {
+      runner: claude,
+      workspace: ".",
+      permissions: true
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(/must be a block/);
 });
 
 test("accepts timeout on the claude runner", () => {

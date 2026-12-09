@@ -4,6 +4,29 @@ All notable changes to Sam are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+**In plain terms:** Sam now refuses to run an agent in a mode that could write
+files unless the agent says, in its own source, that writes are allowed. Model
+selection and authentication are declared next to it instead of being left to
+whatever the CLI defaults to.
+
+### Added
+
+- `permissions { allowed_models, allow_writes, auth }` block for `runner:
+  claude`, validated at compile time and re-checked at runtime after `env()`
+  resolution.
+- Explicit duration units for `timeout` (`60s`, `500ms`); bare numbers remain
+  seconds and are rejected above 3600.
+
+### Changed
+
+- Claude agents default to `permission_mode: "plan"`. A write-capable mode
+  requires `permissions { allow_writes: true }`.
+- `bare: true` requires `permissions { auth: "api_key" }`.
+- Claude-only properties on provider agents and other runners are now a compile
+  error instead of being silently ignored.
+
 ## [0.7.0] - 2026-11-28
 
 **In plain terms:** until now a Sam program had to work through a long job one

@@ -575,7 +575,12 @@ test("should generate Claude Code runner options for a local agent", () => {
       max_budget_usd: 2.5,
       bare: true,
       reasoning_effort: "high",
-      timeout: 30
+      timeout: 30,
+      permissions {
+        allowed_models: "sonnet, haiku",
+        allow_writes: true,
+        auth: "api_key"
+      }
     }
   `;
 
@@ -583,11 +588,76 @@ test("should generate Claude Code runner options for a local agent", () => {
   const output = generateCode(ast);
 
   expect(output).toContain(
-    '{ name: "ClaudeReviewer", runner: "claude", workspace: "./src", model: "sonnet", permissionMode: "acceptEdits", maxTurns: 4, fallbackModel: "haiku", allowedTools: "Read, Grep", disallowedTools: "Bash", maxBudgetUsd: 2.5, bare: true, reasoningEffort: "high", timeout: 30000 }',
+    '{ name: "ClaudeReviewer", runner: "claude", workspace: "./src", model: "sonnet", permissionMode: "acceptEdits", allowWrites: true, allowedModels: "sonnet, haiku", auth: "api_key", maxTurns: 4, fallbackModel: "haiku", allowedTools: "Read, Grep", disallowedTools: "Bash", maxBudgetUsd: 2.5, bare: true, reasoningEffort: "high", timeout: 30000 }',
   );
 });
 
-test("should not emit Claude Code runner options for provider agents", () => {
+test("emits an authorized opus agent with API-key auth", () => {
+  const code = `
+    agent OpusWriter {
+      runner: claude,
+      workspace: ".",
+      model: "opus",
+      permission_mode: "acceptEdits",
+      bare: true,
+      permissions {
+        allowed_models: "opus, sonnet",
+        allow_writes: true,
+        auth: "api_key"
+      }
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain('model: "opus"');
+  expect(output).toContain('permissionMode: "acceptEdits"');
+  expect(output).toContain("allowWrites: true");
+  expect(output).toContain('auth: "api_key"');
+});
+
+test("defaults claude agents to the read-only plan mode", () => {
+  const code = `
+    agent ClaudeReviewer {
+      runner: claude,
+      workspace: ".",
+      model: "sonnet"
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain('permissionMode: "plan"');
+});
+
+test("rejects Claude Code runner options on provider agents", () => {
+  for (const property of [
+    `permission_mode: "acceptEdits"`,
+    `max_turns: 4`,
+    `bare: true`,
+    `permissions { allow_writes: true }`,
+  ]) {
+    const code = `
+      provider Groq {
+        protocol: "openai-compatible",
+        base_url: "https://api.groq.com/openai/v1",
+        api_key: "test"
+      }
+
+      agent Reviewer {
+        provider: Groq,
+        model: "test-model",
+        ${property}
+      }
+    `;
+
+    expect(() => new Parser(tokenize(code)).parse()).toThrow(
+      /only supported by runner 'claude'/,
+    );
+  }
+});
+
+test("does not emit Claude Code runner options for provider agents", () => {
   const code = `
     provider Groq {
       protocol: "openai-compatible",
@@ -597,15 +667,11 @@ test("should not emit Claude Code runner options for provider agents", () => {
 
     agent Reviewer {
       provider: Groq,
-      model: "test-model",
-      permission_mode: "acceptEdits",
-      max_turns: 4,
-      bare: true
+      model: "test-model"
     }
   `;
 
-  const ast = new Parser(tokenize(code)).parse();
-  const output = generateCode(ast);
+  const output = generateCode(new Parser(tokenize(code)).parse());
 
   expect(output).not.toContain("permissionMode");
   expect(output).not.toContain("maxTurns");

@@ -51,6 +51,23 @@ export async function executeRunner(
     ? { ...agent, workspace: worktreeResult.value.worktreePath }
     : agent;
 
+  if (effectiveAgent.allowedModels !== undefined && effectiveAgent.model) {
+    const allowed = effectiveAgent.allowedModels
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+    if (!allowed.includes(effectiveAgent.model)) {
+      worktreeManager.dispose(false);
+      return err({
+        code: "MODEL_NOT_ALLOWED",
+        agentName: effectiveAgent.name,
+        model: effectiveAgent.model,
+        allowedModels: allowed,
+        message: `Model '${effectiveAgent.model}' is not in allowed_models (${allowed.join(", ")}) for agent '${effectiveAgent.name}'.`,
+      });
+    }
+  }
+
   const binary = strategy.getBinaryName();
   const args = strategy.buildArgs(effectiveAgent, inputPrompt, schema);
 

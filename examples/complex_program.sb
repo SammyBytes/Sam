@@ -22,8 +22,7 @@ agent LocalReviewer {
   runner: opencode,
   workspace: env("REVIEW_WORKSPACE"),
   system_prompt_file: "./prompts/reviewer.md",
-  max_tokens: 4096,
-  enabled: true
+  max_tokens: 4096
 }
 
 agent SandboxReviewer {
