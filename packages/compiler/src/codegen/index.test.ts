@@ -616,7 +616,7 @@ test("emits an authorized opus agent with API-key auth", () => {
   expect(output).toContain('auth: "api_key"');
 });
 
-test("defaults claude agents to the read-only plan mode", () => {
+test("leaves the default permission mode to the runtime", () => {
   const code = `
     agent ClaudeReviewer {
       runner: claude,
@@ -627,7 +627,7 @@ test("defaults claude agents to the read-only plan mode", () => {
 
   const output = generateCode(new Parser(tokenize(code)).parse());
 
-  expect(output).toContain('permissionMode: "plan"');
+  expect(output).not.toContain("permissionMode");
 });
 
 test("rejects Claude Code runner options on provider agents", () => {

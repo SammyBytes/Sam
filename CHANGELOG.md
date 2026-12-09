@@ -21,8 +21,9 @@ whatever the CLI defaults to.
 
 ### Changed
 
-- Claude agents default to `permission_mode: "plan"`. A write-capable mode
-  requires `permissions { allow_writes: true }`.
+- Claude agents run in `plan` mode when the source omits `permission_mode`. A
+  write-capable mode requires `permissions { allow_writes: true }` and an
+  explicit `permission_mode`.
 - `bare: true` requires `permissions { auth: "api_key" }`.
 - Claude-only properties on provider agents and other runners are now a compile
   error instead of being silently ignored.

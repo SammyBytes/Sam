@@ -120,13 +120,6 @@ export function generateAgent(
     }
 
     if (runner === AgentRunner.CLAUDE) {
-      if (permissionMode === undefined) {
-        // Safe default: read-only unless the agent explicitly acknowledged
-        // writes with `allow_writes: true`.
-        configFields.push(
-          `permissionMode: ${JSON.stringify(allowWrites ? "acceptEdits" : "plan")}`,
-        );
-      }
       if (allowWrites !== undefined) {
         configFields.push(`allowWrites: ${allowWrites}`);
       }

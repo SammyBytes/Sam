@@ -291,6 +291,12 @@ function validateClaudeRunnerProperties(
     );
   }
 
+  if (permissions.allowWrites && !mode) {
+    throw new Error(
+      `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'allow_writes: true' needs an explicit write-capable 'permission_mode', for example 'permission_mode: "acceptEdits"'.`,
+    );
+  }
+
   const model = properties.find((prop) => prop.name === "model");
   if (model?.value.type === "StringLiteral" && permissions.allowedModels) {
     const allowed = splitModels(permissions.allowedModels);

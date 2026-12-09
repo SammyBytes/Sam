@@ -437,7 +437,8 @@ agent ReleaseSummarizer {
 #### Claude Code permissions
 
 The `claude` runner denies workspace writes unless the agent declares them. A
-read-only agent is the default and compiles to `permission_mode: "plan"`.
+read-only agent is the default: the runtime passes `--permission-mode plan`
+when the source does not set one.
 
 ```sb
 agent ClaudeReviewer {

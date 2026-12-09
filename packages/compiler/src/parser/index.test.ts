@@ -1114,6 +1114,18 @@ test("accepts a write-capable permission mode with explicit write permission", (
   expect(() => new Parser(tokenize(code)).parse()).not.toThrow();
 });
 
+test("rejects write permission without a write-capable permission mode", () => {
+  const code = `
+    agent ClaudeReviewer {
+      runner: claude,
+      workspace: ".",
+      permissions { allow_writes: true }
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(/permission_mode/);
+});
+
 test("rejects a model outside the declared allow-list", () => {
   const code = `
     agent ClaudeReviewer {
