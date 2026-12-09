@@ -2,7 +2,7 @@
 // AST Node Types for Schema and Agent Declarations
 //------------------------------------------------------------------
 
-import type { AgentRunnerKind, ProviderProtocolKind } from "@sam-lang/runtime";
+import type { AgentRunnerKind, ProviderProtocolKind } from "@sam-lang/spec";
 
 export type CommonTypes =
   | { type: "Identifier"; value: string } // e.g., "string", "number", "boolean"

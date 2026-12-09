@@ -1,0 +1,38 @@
+# @sam-lang/runtime
+
+Ejecuta agentes y flujos: estrategias locales, proveedores HTTP, capacidades,
+concurrencia y resultados tipados.
+
+## Uso
+
+```ts
+import { createRuntime } from "@sam-lang/runtime";
+
+const sam = createRuntime(agents, providers);
+const result = await sam.use("Reviewer", "texto", schema);
+```
+
+## API
+
+- `createRuntime` — construye el runtime con los agentes declarados.
+- `use` / `useUnsafe` — invocación de agente.
+- `mapParallel` — pool acotado y ordenado.
+- `Result`, `SamError` — resultados y errores.
+
+## Qué garantiza
+
+- Los errores siempre son `Result` tipados; no hay excepciones silenciosas.
+- La cancelación se propaga a HTTP y a procesos hijos.
+
+## Qué no hace
+
+- No parsea `.sb` ni decide qué agente usar. Eso es del compilador y el host.
+
+## Dependencias y errores
+
+- `@sam-lang/spec`, `zod`.
+- Códigos en `errors.ts` (`AGENT_*`, `INPUT_TOO_LARGE`, `WORKSPACE_NOT_FOUND`).
+
+## Compatibilidad
+
+- Cambiar `Runtime`, `AgentConfig` o los códigos de error es breaking.

@@ -5,7 +5,7 @@ import {
   type AgentRunnerKind,
   type ClaudePermissionMode,
   type IsolateAgentRunnerKind,
-} from "@sam-lang/runtime";
+} from "@sam-lang/spec";
 import type { AgentNode, AgentPropertyNode, AgentPropertyType } from "../ast";
 import type { IParserContext } from "../types";
 import type { Token } from "../../lexer/tokens";

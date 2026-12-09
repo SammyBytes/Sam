@@ -15,6 +15,7 @@
   "dependencies": {
     "@sam-lang/compiler": "workspace:*",
     "@sam-lang/runtime": "workspace:*",
+    "@sam-lang/spec": "workspace:*",
     "citty": "0.2.2",
     "zod": "^4.6.7"
   },

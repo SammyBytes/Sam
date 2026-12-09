@@ -605,6 +605,7 @@ The temporary file is always removed, including when the flow returns a failed `
 
 | Package | Responsibility |
 | --- | --- |
+| [`@sam-lang/spec`](./packages/spec) | Pure contracts shared by the compiler and runtime: runner kinds, provider protocols, permission modes. |
 | [`@sam-lang/cli`](./packages/cli) | Citty command surface: `run`, `compile`, and `ast`. |
 | [`@sam-lang/compiler`](./packages/compiler) | Lexer, parser, AST, codegen, entry resolution, and CLI argument coercion. |
 | [`@sam-lang/runtime`](./packages/runtime) | `createRuntime`, local runner and HTTP provider strategies, process/HTTP execution, retries, timeouts, and `Result` values. |
@@ -618,7 +619,8 @@ The compiler is a bootstrap implementation in TypeScript. It will be retired in 
 ├── packages/
 │   ├── cli/          # @sam-lang/cli — Citty commands
 │   ├── compiler/     # @sam-lang/compiler — lexer, parser, codegen
-│   └── runtime/      # @sam-lang/runtime — execution SDK
+│   ├── runtime/      # @sam-lang/runtime — execution SDK
+│   └── spec/         # @sam-lang/spec — shared pure contracts
 ├── ci/
 │   └── sam/          # Sam flows that automate this repository
 ├── examples/         # Sample .sb programs

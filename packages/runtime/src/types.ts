@@ -25,27 +25,16 @@ export type Runtime = {
   ) => Promise<ParallelResult<TOutput>>;
 };
 
-export const AgentRunner = {
-  OPENCODE: "opencode",
-  CLAUDE: "claude",
-  MOCK: "mock",
-} as const;
-
-export type AgentRunnerKind = (typeof AgentRunner)[keyof typeof AgentRunner];
-
-export const ProviderProtocol = {
-  OPENAI: "openai-compatible",
-  ANTHROPIC: "anthropic",
-} as const;
-
-export type ProviderProtocolKind =
-  (typeof ProviderProtocol)[keyof typeof ProviderProtocol];
-
-export const IsolateAgentRunner = {
-  ISOLATE: "isolate",
-  NONE: "none",
-};
-
-export type IsolateAgentRunnerKind =
-  (typeof IsolateAgentRunner)[keyof typeof IsolateAgentRunner];
+// Runner, protocol and permission contracts live in `@sam-lang/spec`, the
+// package both the compiler and the runtime are allowed to depend on.
+export {
+  AgentRunner,
+  type AgentRunnerKind,
+  ProviderProtocol,
+  type ProviderProtocolKind,
+  IsolateAgentRunner,
+  type IsolateAgentRunnerKind,
+  CLAUDE_PERMISSION_MODES,
+  type ClaudePermissionMode,
+} from "@sam-lang/spec";
 
