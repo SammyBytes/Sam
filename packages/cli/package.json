@@ -5,12 +5,26 @@
   "description": "Command line interface for Sam (.sb) agents and flows.",
   "type": "module",
   "bin": {
-    "sam": "./src/cli.ts"
+    "sam": "./dist/cli.js"
   },
   "main": "./dist/cli.js",
+  "module": "./dist/cli.js",
+  "exports": {
+    ".": {
+      "bun": "./src/cli.ts",
+      "import": "./dist/cli.js"
+    }
+  },
+  "files": [
+    "src",
+    "dist",
+    "scripts",
+    "SPEC.md"
+  ],
   "scripts": {
     "build": "bun build src/cli.ts --outdir dist --target bun",
-    "build:bin": "bun run scripts/build-bin.ts"
+    "build:bin": "bun run scripts/build-bin.ts",
+    "prepublishOnly": "bun run build"
   },
   "dependencies": {
     "@sam-lang/compiler": "workspace:*",
