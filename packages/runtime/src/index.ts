@@ -7,6 +7,7 @@ export * from "./types";
 export * from "./result";
 export * from "./builtins/chunk";
 export * from "./engine"
+export * from "./flow";
 
 export type { IAgentStrategy } from "./strategies/agent/agentStrategy";
 
