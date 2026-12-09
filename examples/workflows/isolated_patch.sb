@@ -21,7 +21,8 @@ agent IsolatedPatchAgent {
   timeout: 600,
   permissions {
     allowed_models: "sonnet, haiku",
-    allow_writes: true
+    allow_writes: true,
+    allow_paths: "src/**, tests/**, docs/**, examples/**, README.md"
   }
 }
 

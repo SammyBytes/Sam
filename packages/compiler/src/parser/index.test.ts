@@ -1019,9 +1019,11 @@ test("should parse a Claude Code runner agent with runner options", () => {
       disallowed_tools: "Bash",
       max_budget_usd: 2.5,
       bare: true,
+      isolate: isolate,
       permissions {
         allowed_models: "sonnet, haiku",
         allow_writes: true,
+        allow_paths: "src/**, tests/**",
         auth: "api_key"
       }
     }
@@ -1047,6 +1049,7 @@ test("should parse a Claude Code runner agent with runner options", () => {
     expect(props.get("permissions")).toEqual({
       allowedModels: "sonnet, haiku",
       allowWrites: true,
+      allowPaths: "src/**, tests/**",
       auth: "api_key",
     });
   }
@@ -1106,12 +1109,44 @@ test("accepts a write-capable permission mode with explicit write permission", (
     agent ClaudeReviewer {
       runner: claude,
       workspace: ".",
+      isolate: isolate,
       permission_mode: "acceptEdits",
-      permissions { allow_writes: true }
+      permissions {
+        allow_writes: true,
+        allow_paths: "src/**, tests/**"
+      }
     }
   `;
 
   expect(() => new Parser(tokenize(code)).parse()).not.toThrow();
+});
+
+test("rejects write permission without a path allow-list", () => {
+  const code = `
+    agent ClaudeReviewer {
+      runner: claude,
+      workspace: ".",
+      isolate: isolate,
+      permissions { allow_writes: true }
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(/allow_paths/);
+});
+
+test("rejects write permission without worktree isolation", () => {
+  const code = `
+    agent ClaudeReviewer {
+      runner: claude,
+      workspace: ".",
+      permissions {
+        allow_writes: true,
+        allow_paths: "src/**"
+      }
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(/isolate: isolate/);
 });
 
 test("rejects write permission without a write-capable permission mode", () => {
@@ -1119,11 +1154,29 @@ test("rejects write permission without a write-capable permission mode", () => {
     agent ClaudeReviewer {
       runner: claude,
       workspace: ".",
-      permissions { allow_writes: true }
+      isolate: isolate,
+      permissions {
+        allow_writes: true,
+        allow_paths: "src/**"
+      }
     }
   `;
 
   expect(() => new Parser(tokenize(code)).parse()).toThrow(/permission_mode/);
+});
+
+test("rejects a path allow-list without write permission", () => {
+  const code = `
+    agent ClaudeReviewer {
+      runner: claude,
+      workspace: ".",
+      permissions { allow_paths: "src/**" }
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /only meaningful with 'allow_writes: true'/,
+  );
 });
 
 test("rejects a model outside the declared allow-list", () => {

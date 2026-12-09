@@ -68,6 +68,7 @@ export function generateAgent(
       ? permissionsProp.value.value
       : undefined;
   const allowWrites = permissions?.allowWrites;
+  const allowPaths = permissions?.allowPaths;
   const allowedModels = permissions?.allowedModels;
   const auth = permissions?.auth;
 
@@ -122,6 +123,9 @@ export function generateAgent(
     if (runner === AgentRunner.CLAUDE) {
       if (allowWrites !== undefined) {
         configFields.push(`allowWrites: ${allowWrites}`);
+      }
+      if (allowPaths !== undefined) {
+        configFields.push(`allowPaths: ${JSON.stringify(allowPaths)}`);
       }
       if (allowedModels !== undefined) {
         configFields.push(`allowedModels: ${JSON.stringify(allowedModels)}`);

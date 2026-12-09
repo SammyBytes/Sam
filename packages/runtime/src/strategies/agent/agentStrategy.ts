@@ -25,6 +25,13 @@ export interface IAgentStrategy {
    */
   extractOutput?(rawStdout: string): string;
   /**
+   * Detects a budget-exhaustion report in raw stdout or stderr.
+   *
+   * @returns The budget in USD when the runner reports it, otherwise an empty
+   * object. `undefined` means the output is not a budget error.
+   */
+  detectBudgetExhaustion?(rawOutput: string): { budgetUsd?: number } | undefined;
+  /**
    * Optional environment overrides for the spawned process. A key set to
    * `undefined` is removed from the inherited environment.
    */

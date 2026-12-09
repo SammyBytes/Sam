@@ -169,3 +169,29 @@ describe("permission default", () => {
     expect(args[args.indexOf("--permission-mode") + 1]).toBe("plan");
   });
 });
+
+describe("budget detection", () => {
+  test("detects Claude's budget-exhaustion envelope", () => {
+    const rawOutput = JSON.stringify({
+      type: "result",
+      subtype: "error_max_budget_usd",
+      is_error: true,
+      max_budget_usd: 0.75,
+      result: "partial work",
+    });
+
+    expect(strategy.detectBudgetExhaustion(rawOutput)).toEqual({
+      budgetUsd: 0.75,
+    });
+  });
+
+  test("returns undefined for ordinary output", () => {
+    const rawOutput = JSON.stringify({
+      type: "result",
+      subtype: "success",
+      result: "done",
+    });
+
+    expect(strategy.detectBudgetExhaustion(rawOutput)).toBeUndefined();
+  });
+});

@@ -154,7 +154,12 @@ function parseAgentPropertyValue(
   }
 }
 
-const PERMISSION_KEYS = new Set(["allowed_models", "allow_writes", "auth"]);
+const PERMISSION_KEYS = new Set([
+  "allowed_models",
+  "allow_writes",
+  "allow_paths",
+  "auth",
+]);
 
 /** Parses `permissions { ... }` into a typed block. */
 function parsePermissionsBlock(context: IParserContext): AgentPropertyType {
@@ -200,6 +205,14 @@ function parsePermissionsBlock(context: IParserContext): AgentPropertyType {
           "Expected true or false for 'allow_writes'",
         );
         permissions.allowWrites = value.value === "true";
+        break;
+      }
+      case "allow_paths": {
+        const value = context.consume(
+          "STRING",
+          "Expected a quoted, comma-separated list of globs for 'allow_paths'",
+        );
+        permissions.allowPaths = value.value;
         break;
       }
       case "auth": {
@@ -291,15 +304,34 @@ function validateClaudeRunnerProperties(
     );
   }
 
-  if (permissions.allowWrites && !mode) {
+  const isolate = properties.find((prop) => prop.name === "isolate");
+  const isolateValue = isolate ? String(isolate.value.value) : undefined;
+
+  if (permissions.allowWrites) {
+    if (!permissions.allowPaths || splitCommaList(permissions.allowPaths).length === 0) {
+      throw new Error(
+        `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'allow_writes: true' needs 'allow_paths' with at least one glob, for example 'allow_paths: "src/**, tests/**"'.`,
+      );
+    }
+    if (isolateValue !== IsolateAgentRunner.ISOLATE) {
+      throw new Error(
+        `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): write-capable agents must set 'isolate: isolate' so changes stay in a disposable worktree.`,
+      );
+    }
+    if (!mode) {
+      throw new Error(
+        `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'allow_writes: true' needs an explicit write-capable 'permission_mode', for example 'permission_mode: "acceptEdits"'.`,
+      );
+    }
+  } else if (permissions.allowPaths !== undefined) {
     throw new Error(
-      `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'allow_writes: true' needs an explicit write-capable 'permission_mode', for example 'permission_mode: "acceptEdits"'.`,
+      `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'allow_paths' is only meaningful with 'allow_writes: true'.`,
     );
   }
 
   const model = properties.find((prop) => prop.name === "model");
   if (model?.value.type === "StringLiteral" && permissions.allowedModels) {
-    const allowed = splitModels(permissions.allowedModels);
+    const allowed = splitCommaList(permissions.allowedModels);
     if (!allowed.includes(model.value.value)) {
       throw new Error(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): model '${model.value.value}' is not in allowed_models (${allowed.join(", ")}).`,
@@ -327,8 +359,8 @@ function readPermissions(
   return prop?.value.type === "PermissionsBlock" ? prop.value.value : {};
 }
 
-/** Splits a comma-separated model list. */
-function splitModels(value: string): string[] {
+/** Splits a comma-separated list, trimming and dropping empty entries. */
+function splitCommaList(value: string): string[] {
   return value
     .split(",")
     .map((item) => item.trim())

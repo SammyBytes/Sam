@@ -40,6 +40,8 @@ export type LocalAgentConfig = {
   bare?: boolean;
   /** Whether the agent acknowledged workspace writes. Validated at compile time. */
   allowWrites?: boolean;
+  /** Comma-separated globs the run may change, enforced after execution. */
+  allowPaths?: string;
   /** Comma-separated model allow-list, enforced at runtime after env expansion. */
   allowedModels?: string;
   /** Authentication the run expects. Documentation and validation only. */
