@@ -18,6 +18,21 @@ export function getPropertyValue<TValue>(
   return prop.value.value as TValue;
 }
 
+/**
+ * Resolves a `timeout` property to milliseconds.
+ *
+ * @remarks
+ * `DurationLiteral` already stores milliseconds (`60s` -> 60000). A bare
+ * `NumberLiteral` is the legacy seconds form (validated to a sane range), so it
+ * is multiplied once, here.
+ */
+function resolveTimeoutMs(prop?: AgentPropertyNode): number | undefined {
+  if (!prop) return undefined;
+  if (prop.value.type === "DurationLiteral") return prop.value.value;
+  if (prop.value.type === "NumberLiteral") return prop.value.value * 1000;
+  return undefined;
+}
+
 export function generateAgent(
   agentNode: AgentNode,
   options: GenerateAgentOptions = {},
@@ -37,7 +52,7 @@ export function generateAgent(
     props.get("reasoning_effort"),
   );
   const temperature = getPropertyValue<number>(props.get("temperature"));
-  const timeoutSec = getPropertyValue<number>(props.get("timeout"));
+  const timeoutMs = resolveTimeoutMs(props.get("timeout"));
 
   // Claude Code runner options. They are only emitted for local runners.
   const permissionMode = getPropertyValue<string>(props.get("permission_mode"));
@@ -168,8 +183,8 @@ export function generateAgent(
     configFields.push(`reasoningEffort: ${JSON.stringify(reasoningEffort)}`);
   }
 
-  if (timeoutSec !== undefined) {
-    configFields.push(`timeout: ${timeoutSec * 1000}`);
+  if (timeoutMs !== undefined) {
+    configFields.push(`timeout: ${timeoutMs}`);
   }
 
   return `{ ${configFields.join(", ")} }`;

@@ -277,3 +277,12 @@ test("should not treat // inside template literals as a comment", () => {
     " // not a comment",
   );
 });
+test("tokenizes explicit durations as a single token", () => {
+  const tokens = tokenize("timeout: 500ms, timeout: 60s, timeout: 2.5s");
+
+  expect(tokens.filter((t) => t.type === "DURATION").map((t) => t.value)).toEqual([
+    "500ms",
+    "60s",
+    "2.5s",
+  ]);
+});

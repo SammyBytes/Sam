@@ -16,6 +16,7 @@ export type TokenType =
   | "IDENTIFIER"
   | "BOOLEAN"
   | "NUMBER"
+  | "DURATION"
   | "STRING"
   | "LBRACE"
   | "RBRACE"
