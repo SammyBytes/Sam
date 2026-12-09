@@ -38,6 +38,15 @@ jobs:
       - name: Architecture checks
         run: bun run check:specs
 
+      - name: Build workspace packages
+        run: bun run build
+
+      - name: Verify published entry points
+        run: |
+          node --input-type=module -e 'import("@sam-lang/spec").then(m => { if (m.AgentRunner.OPENCODE !== "opencode") process.exit(1); })'
+          node --input-type=module -e 'import("@sam-lang/compiler").then(m => { if (typeof m.Parser !== "function") process.exit(1); })'
+          node --input-type=module -e 'import("@sam-lang/runtime").then(m => { if (!m.VERSION) process.exit(1); })'
+
       - name: Run test suite with coverage
         run: bun run test:coverage
 

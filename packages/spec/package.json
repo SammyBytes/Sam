@@ -4,19 +4,39 @@
   "license": "MIT OR Apache-2.0",
   "description": "Pure contracts shared by the Sam compiler and runtime: runner kinds, provider protocols and permission modes.",
   "type": "module",
-  "main": "./src/index.ts",
-  "module": "./src/index.ts",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
   "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./runners": "./src/runners.ts",
-    "./protocols": "./src/protocols.ts",
-    "./permissions": "./src/permissions.ts"
+    ".": {
+      "types": "./src/index.ts",
+      "bun": "./src/index.ts",
+      "import": "./dist/index.js"
+    },
+    "./runners": {
+      "types": "./src/runners.ts",
+      "bun": "./src/runners.ts",
+      "import": "./dist/runners.js"
+    },
+    "./protocols": {
+      "types": "./src/protocols.ts",
+      "bun": "./src/protocols.ts",
+      "import": "./dist/protocols.js"
+    },
+    "./permissions": {
+      "types": "./src/permissions.ts",
+      "bun": "./src/permissions.ts",
+      "import": "./dist/permissions.js"
+    }
   },
   "files": [
     "src",
+    "dist",
     "SPEC.md"
   ],
+  "scripts": {
+    "build": "bun build ./src/index.ts ./src/runners.ts ./src/protocols.ts ./src/permissions.ts --outdir ./dist --target node"
+  },
   "publishConfig": {
     "access": "public"
   }

@@ -4,23 +4,42 @@
   "license": "MIT OR Apache-2.0",
   "description": "Bootstrap TypeScript compiler for the Sam (.sb) DSL. TEMPORARY TOOLCHAIN: it will be deprecated and retired in v1.0.0 when Sam achieves self-hosting.",
   "type": "module",
-  "main": "./src/index.ts",
-  "module": "./src/index.ts",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
   "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./lexer": "./src/lexer/index.ts",
-    "./parser": "./src/parser/index.ts",
-    "./codegen": "./src/codegen/index.ts"
+    ".": {
+      "types": "./src/index.ts",
+      "bun": "./src/index.ts",
+      "import": "./dist/index.js"
+    },
+    "./lexer": {
+      "types": "./src/lexer/index.ts",
+      "bun": "./src/lexer/index.ts",
+      "import": "./dist/lexer/index.js"
+    },
+    "./parser": {
+      "types": "./src/parser/index.ts",
+      "bun": "./src/parser/index.ts",
+      "import": "./dist/parser/index.js"
+    },
+    "./codegen": {
+      "types": "./src/codegen/index.ts",
+      "bun": "./src/codegen/index.ts",
+      "import": "./dist/codegen/index.js"
+    }
   },
   "private": true,
   "files": [
     "src",
+    "dist",
+    "SPEC.md",
     "README.md"
   ],
   "scripts": {
-    "build": "bun build ./src/index.ts --outdir ./dist --target bun",
-    "test": "bun test"
+    "build": "bun build ./src/index.ts ./src/lexer/index.ts ./src/parser/index.ts ./src/codegen/index.ts --outdir ./dist --target bun",
+    "test": "bun test",
+    "prepublishOnly": "bun run build"
   },
   "publishConfig": {
     "access": "public"

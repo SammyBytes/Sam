@@ -8,7 +8,6 @@ export * from "./result";
 export * from "./builtins/chunk";
 export * from "./engine"
 export * from "./flow";
+export { VERSION } from "./version";
 
 export type { IAgentStrategy } from "./strategies/agent/agentStrategy";
-
-export const VERSION = Bun.env.SAM_VERSION || "0.7.0";
