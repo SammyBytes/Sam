@@ -18,7 +18,11 @@ agent IsolatedPatchAgent {
   max_budget_usd: 0.75,
   allowed_tools: "Read, Grep, Glob, Edit, Write, Bash(git status:*), Bash(git diff:*), Bash(bun test:*)",
   disallowed_tools: "WebFetch, WebSearch",
-  timeout: 600
+  timeout: 600,
+  permissions {
+    allowed_models: "sonnet, haiku",
+    allow_writes: true
+  }
 }
 
 flow ProposePatch(task: string) {

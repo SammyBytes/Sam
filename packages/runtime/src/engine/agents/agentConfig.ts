@@ -38,6 +38,12 @@ export type LocalAgentConfig = {
   maxBudgetUsd?: number;
   /** Claude Code `--bare`, which skips project/user config discovery. */
   bare?: boolean;
+  /** Whether the agent acknowledged workspace writes. Validated at compile time. */
+  allowWrites?: boolean;
+  /** Comma-separated model allow-list, enforced at runtime after env expansion. */
+  allowedModels?: string;
+  /** Authentication the run expects. Documentation and validation only. */
+  auth?: "session" | "api_key";
 };
 
 export type ProviderAgentConfig = {

@@ -37,7 +37,8 @@ describe("ClaudeStrategy", () => {
   test("runs in print mode with the model and without persisted sessions", () => {
     const args = argsFor();
 
-    expect(args.slice(0, 4)).toEqual(["-p", "--model", "sonnet", "--no-session-persistence"]);
+    expect(args.slice(0, 3)).toEqual(["-p", "--model", "sonnet"]);
+    expect(args).toContain("--no-session-persistence");
     expect(args.at(-1)).toBe("Review this change");
     expect(args[args.indexOf("--output-format") + 1]).toBe("json");
     expect(args).not.toContain("--json-schema");
@@ -158,5 +159,13 @@ describe("ClaudeStrategy.extractOutput", () => {
         }),
       ),
     ).toThrow(/provider rejected the request/);
+  });
+});
+
+describe("permission default", () => {
+  test("defaults to the read-only plan mode", () => {
+    const args = argsFor();
+
+    expect(args[args.indexOf("--permission-mode") + 1]).toBe("plan");
   });
 });

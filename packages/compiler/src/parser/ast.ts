@@ -30,13 +30,24 @@ export interface SchemaNode {
 // Agent Types (v0.2.0)
 // ------------------------------------------------------------------
 
+/** Explicit permissions declared inside an agent's `permissions` block. */
+export interface AgentPermissions {
+  /** Comma-separated model allow-list. */
+  allowedModels?: string;
+  /** Authorizes workspace writes. Denied when omitted. */
+  allowWrites?: boolean;
+  /** Authentication the run expects. */
+  auth?: "session" | "api_key";
+}
+
 export type AgentPropertyType =
   | { type: "Identifier"; value: AgentRunnerKind | (string & {}) } // e.g., "opencode", "mock", "openai-compatible", "anthropic"
   | { type: "StringLiteral"; value: string } // e.g., "./src"
   | { type: "NumberLiteral"; value: number } // e.g., 42
   | { type: "DurationLiteral"; value: number } // milliseconds, e.g. 60000 for `60s`
   | { type: "BooleanLiteral"; value: boolean } // e.g., true
-  | { type: "EnvLiteral"; value: string }; // e.g., "MY_ENV_VAR"
+  | { type: "EnvLiteral"; value: string } // e.g., "MY_ENV_VAR"
+  | { type: "PermissionsBlock"; value: AgentPermissions }; // e.g., `permissions { allow_writes: true }`
 
 export interface AgentPropertyNode {
   type: "AgentProperty";

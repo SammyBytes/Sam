@@ -6,7 +6,12 @@ import {
   type ClaudePermissionMode,
   type IsolateAgentRunnerKind,
 } from "@sam-lang/spec";
-import type { AgentNode, AgentPropertyNode, AgentPropertyType } from "../ast";
+import type {
+  AgentNode,
+  AgentPermissions,
+  AgentPropertyNode,
+  AgentPropertyType,
+} from "../ast";
 import type { IParserContext } from "../types";
 import type { Token } from "../../lexer/tokens";
 
@@ -37,6 +42,7 @@ const AGENT_PROPERTY_VALIDATORS: Record<string, AgentPropertyValidator> = {
   max_budget_usd: validatePositiveNumber,
   bare: validateBoolean,
   isolate: validateIsolateAgentRunnerKind,
+  permissions: validatePermissionsBlock,
 };
 
 export function parseAgent(context: IParserContext): AgentNode {
@@ -60,7 +66,15 @@ export function parseAgent(context: IParserContext): AgentNode {
 
     propertiesNameSet.add(propertyNameToken.value);
 
-    context.consume("COLON", "Expected ':' after property name");
+    // `permissions { ... }` is a block, not a key/value property. Every other
+    // property keeps the `name: value` form.
+    const isPermissionsBlock =
+      propertyNameToken.value === "permissions" &&
+      context.peek().type === "LBRACE";
+
+    if (!isPermissionsBlock) {
+      context.consume("COLON", "Expected ':' after property name");
+    }
 
     const value = parseAgentPropertyValue(context, propertyNameToken.value);
 
@@ -93,6 +107,15 @@ function parseAgentPropertyValue(
   propertyName: string,
 ): AgentPropertyType {
   const valueToken = context.peek();
+
+  if (valueToken.type === "LBRACE") {
+    if (propertyName !== "permissions") {
+      throw new Error(
+        `SyntaxError: Unexpected block for property '${propertyName}' at line ${valueToken.line}, column ${valueToken.column}. Only 'permissions' accepts a block.`,
+      );
+    }
+    return parsePermissionsBlock(context);
+  }
 
   switch (valueToken.type) {
     case "STRING":
@@ -131,6 +154,78 @@ function parseAgentPropertyValue(
   }
 }
 
+const PERMISSION_KEYS = new Set(["allowed_models", "allow_writes", "auth"]);
+
+/** Parses `permissions { ... }` into a typed block. */
+function parsePermissionsBlock(context: IParserContext): AgentPropertyType {
+  context.consume(
+    "LBRACE",
+    "Expected '{' to start the 'permissions' block",
+  );
+  const permissions: AgentPermissions = {};
+  const seen = new Set<string>();
+
+  while (!context.isAtEnd() && context.peek().type !== "RBRACE") {
+    const key = context.consume(
+      "IDENTIFIER",
+      "Expected a permission name inside 'permissions'",
+    );
+
+    if (!PERMISSION_KEYS.has(key.value)) {
+      throw new Error(
+        `SyntaxError: Unknown permission '${key.value}' at line ${key.line}, column ${key.column}. Expected one of: ${[...PERMISSION_KEYS].join(", ")}.`,
+      );
+    }
+    if (seen.has(key.value)) {
+      throw new Error(
+        `SyntaxError: Duplicate permission '${key.value}' at line ${key.line}, column ${key.column}.`,
+      );
+    }
+    seen.add(key.value);
+
+    context.consume("COLON", `Expected ':' after '${key.value}'`);
+
+    switch (key.value) {
+      case "allowed_models": {
+        const value = context.consume(
+          "STRING",
+          "Expected a quoted, comma-separated list of models for 'allowed_models'",
+        );
+        permissions.allowedModels = value.value;
+        break;
+      }
+      case "allow_writes": {
+        const value = context.consume(
+          "BOOLEAN",
+          "Expected true or false for 'allow_writes'",
+        );
+        permissions.allowWrites = value.value === "true";
+        break;
+      }
+      case "auth": {
+        const value = context.consume(
+          "STRING",
+          "Expected a quoted authentication mode for 'auth'",
+        );
+        if (value.value !== "session" && value.value !== "api_key") {
+          throw new Error(
+            `ValidationError at line ${value.line}, column ${value.column}: Invalid 'auth' value '${value.value}'. Expected 'session' or 'api_key'.`,
+          );
+        }
+        permissions.auth = value.value;
+        break;
+      }
+    }
+
+    if (context.peek().type === "COMMA") {
+      context.advance();
+    }
+  }
+
+  context.consume("RBRACE", "Expected '}' after permissions");
+  return { type: "PermissionsBlock", value: permissions };
+}
+
 // --- Orchestration and validation logic for agent properties ---
 function validateAgentProperties(
   agentToken: Token,
@@ -154,6 +249,7 @@ function validateAgentProperties(
   validateExecutionTarget(agentToken, present);
   validatePromptExclusivity(agentToken, present);
   validateClaudeRunnerProperties(agentToken, properties);
+  validateRunnerSpecificProperties(agentToken, properties);
 }
 
 // Properties that the claude runner cannot honor. Claude Code has no
@@ -177,6 +273,100 @@ function validateClaudeRunnerProperties(
     if (CLAUDE_UNSUPPORTED_PROPERTIES.has(prop.name)) {
       throw new Error(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): '${prop.name}' is not supported by runner 'claude'. Remove it, or use a 'provider' for HTTP models.`,
+      );
+    }
+  }
+
+  const permissions = readPermissions(properties);
+  const permissionMode = properties.find(
+    (prop) => prop.name === "permission_mode",
+  );
+  const mode = permissionMode
+    ? String(permissionMode.value.value)
+    : undefined;
+
+  if (mode && WRITE_PERMISSION_MODES.has(mode) && !permissions.allowWrites) {
+    throw new Error(
+      `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): permission_mode '${mode}' can write to the workspace. Add 'permissions { allow_writes: true }' to acknowledge it, or use 'permission_mode: "plan"'.`,
+    );
+  }
+
+  if (permissions.allowWrites && !mode) {
+    throw new Error(
+      `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'allow_writes: true' needs an explicit write-capable 'permission_mode', for example 'permission_mode: "acceptEdits"'.`,
+    );
+  }
+
+  const model = properties.find((prop) => prop.name === "model");
+  if (model?.value.type === "StringLiteral" && permissions.allowedModels) {
+    const allowed = splitModels(permissions.allowedModels);
+    if (!allowed.includes(model.value.value)) {
+      throw new Error(
+        `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): model '${model.value.value}' is not in allowed_models (${allowed.join(", ")}).`,
+      );
+    }
+  }
+
+  const bare = properties.find((prop) => prop.name === "bare");
+  if (
+    bare?.value.type === "BooleanLiteral" &&
+    bare.value.value === true &&
+    permissions.auth !== "api_key"
+  ) {
+    throw new Error(
+      `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'bare: true' needs API-key authentication. Add 'permissions { auth: "api_key" }'.`,
+    );
+  }
+}
+
+/** Reads the `permissions` block, defaulting to deny-writes/no-auth. */
+function readPermissions(
+  properties: AgentPropertyNode[],
+): AgentPermissions {
+  const prop = properties.find((candidate) => candidate.name === "permissions");
+  return prop?.value.type === "PermissionsBlock" ? prop.value.value : {};
+}
+
+/** Splits a comma-separated model list. */
+function splitModels(value: string): string[] {
+  return value
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+/** Permission modes that can modify the workspace. */
+const WRITE_PERMISSION_MODES = new Set([
+  "acceptEdits",
+  "bypassPermissions",
+]);
+
+/** Properties only the `claude` runner understands. */
+const CLAUDE_ONLY_PROPERTIES = new Set([
+  "permission_mode",
+  "max_turns",
+  "fallback_model",
+  "allowed_tools",
+  "disallowed_tools",
+  "max_budget_usd",
+  "bare",
+  "permissions",
+]);
+
+/** Rejects Claude-only properties on agents that are not the `claude` runner. */
+function validateRunnerSpecificProperties(
+  agentToken: Token,
+  properties: AgentPropertyNode[],
+): void {
+  const runner = properties.find((prop) => prop.name === "runner");
+  const isClaude =
+    runner !== undefined && String(runner.value.value) === AgentRunner.CLAUDE;
+  if (isClaude) return;
+
+  for (const prop of properties) {
+    if (CLAUDE_ONLY_PROPERTIES.has(prop.name)) {
+      throw new Error(
+        `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): '${prop.name}' is only supported by runner 'claude'.`,
       );
     }
   }
@@ -402,6 +592,17 @@ function validateNonNegativeInteger(
   ) {
     throw new Error(
       `ValidationError in agent '${token.value}' (line ${token.line}): Expected a non-negative integer value.`,
+    );
+  }
+}
+
+function validatePermissionsBlock(
+  value: AgentPropertyType,
+  token: Token,
+): void {
+  if (value.type !== "PermissionsBlock") {
+    throw new Error(
+      `ValidationError in agent '${token.value}' (line ${token.line}): 'permissions' must be a block, for example 'permissions { allow_writes: true }'.`,
     );
   }
 }

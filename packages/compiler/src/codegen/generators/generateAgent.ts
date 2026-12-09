@@ -1,4 +1,4 @@
-import type { IsolateAgentRunnerKind } from "@sam-lang/spec";
+import { AgentRunner, type IsolateAgentRunnerKind } from "@sam-lang/spec";
 import type { AgentNode, AgentPropertyNode } from "../../parser/ast";
 import { formatStringOrEnv } from "../helper";
 import {
@@ -62,6 +62,14 @@ export function generateAgent(
   const disallowedToolsProp = props.get("disallowed_tools");
   const maxBudgetUsd = getPropertyValue<number>(props.get("max_budget_usd"));
   const bare = getPropertyValue<boolean>(props.get("bare"));
+  const permissionsProp = props.get("permissions");
+  const permissions =
+    permissionsProp?.value.type === "PermissionsBlock"
+      ? permissionsProp.value.value
+      : undefined;
+  const allowWrites = permissions?.allowWrites;
+  const allowedModels = permissions?.allowedModels;
+  const auth = permissions?.auth;
 
   const configFields: string[] = [`name: ${JSON.stringify(agentNode.name)}`];
 
@@ -109,6 +117,18 @@ export function generateAgent(
 
     if (permissionMode !== undefined) {
       configFields.push(`permissionMode: ${JSON.stringify(permissionMode)}`);
+    }
+
+    if (runner === AgentRunner.CLAUDE) {
+      if (allowWrites !== undefined) {
+        configFields.push(`allowWrites: ${allowWrites}`);
+      }
+      if (allowedModels !== undefined) {
+        configFields.push(`allowedModels: ${JSON.stringify(allowedModels)}`);
+      }
+      if (auth !== undefined) {
+        configFields.push(`auth: ${JSON.stringify(auth)}`);
+      }
     }
 
     if (maxTurns !== undefined) {

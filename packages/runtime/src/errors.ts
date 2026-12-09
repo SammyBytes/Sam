@@ -110,6 +110,13 @@ export type AgentError =
       agentName?: string;
       statusCode?: number;
       message: string;
+    }
+  | {
+      code: "MODEL_NOT_ALLOWED";
+      agentName: string;
+      model: string;
+      allowedModels: string[];
+      message: string;
     };
 
 const listContextLimitErrors = [

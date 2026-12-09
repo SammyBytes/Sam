@@ -67,8 +67,11 @@ export class ClaudeStrategy implements IAgentStrategy {
       args.push("--effort", agent.reasoningEffort);
     }
 
-    if ("permissionMode" in agent && agent.permissionMode) {
-      args.push("--permission-mode", agent.permissionMode);
+    // Read-only unless the agent declared a write-capable mode. The compiler
+    // only emits a mode when the source sets one, so this is the single place
+    // that owns the default.
+    if ("runner" in agent) {
+      args.push("--permission-mode", agent.permissionMode ?? "plan");
     }
 
     if ("maxTurns" in agent && agent.maxTurns !== undefined) {
