@@ -1046,3 +1046,32 @@ test("should generate isolate: none when explicitly disabled", () => {
     '{ name: "LocalReviewer", isolate: "none", runner: "opencode", workspace: "./src" }',
   );
 });
+
+test("emits explicit durations as milliseconds", () => {
+  const code = `
+    agent Durable {
+      runner: mock,
+      workspace: ".",
+      timeout: 500ms
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain("timeout: 500");
+  expect(output).not.toContain("timeout: 500000");
+});
+
+test("keeps legacy bare seconds as a single conversion", () => {
+  const code = `
+    agent Legacy {
+      runner: mock,
+      workspace: ".",
+      timeout: 30
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain("timeout: 30000");
+});

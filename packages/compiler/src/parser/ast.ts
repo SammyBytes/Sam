@@ -34,6 +34,7 @@ export type AgentPropertyType =
   | { type: "Identifier"; value: AgentRunnerKind | (string & {}) } // e.g., "opencode", "mock", "openai-compatible", "anthropic"
   | { type: "StringLiteral"; value: string } // e.g., "./src"
   | { type: "NumberLiteral"; value: number } // e.g., 42
+  | { type: "DurationLiteral"; value: number } // milliseconds, e.g. 60000 for `60s`
   | { type: "BooleanLiteral"; value: boolean } // e.g., true
   | { type: "EnvLiteral"; value: string }; // e.g., "MY_ENV_VAR"
 

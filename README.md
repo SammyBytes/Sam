@@ -397,7 +397,7 @@ agent Reviewer {
 | `temperature` | No | Number | Sampling temperature sent with the request. |
 | `max_tokens` | No | Number | Positive integer capping generated output tokens (`max_tokens` in the request payload). |
 | `reasoning_effort` | No | Identifier or string | Reasoning budget hint for models that expose hidden reasoning (`low`, `medium`, or `high`). Lower values leave more of the `max_tokens` budget for the actual output. |
-| `timeout` | No | Number | Request timeout in seconds. The runtime converts it to milliseconds. |
+| `timeout` | No | Duration | Request timeout. Write `60s` or `500ms`; a bare number is seconds and must be at most 3600. The runtime converts it to milliseconds. |
 | `retries` | No | Number | Non-negative integer specifying retry attempts on transient HTTP `429`/`5xx` or network failures using `Retry-After` and exponential backoff. Defaults to `0`. |
 | `max_input_chars` | No | Number | Positive integer cap on the input prompt length. Longer prompts fail with `INPUT_TOO_LARGE` before the request is sent. The system prompt is not counted. |
 
@@ -431,7 +431,7 @@ agent ReleaseSummarizer {
 | `workspace` | Yes | String or `env("VAR")` | Working directory for the spawned process. |
 | `system_prompt` | No | String or `env("VAR")` | Instructions prepended to every prompt. |
 | `model` | No | String or `env("VAR")` | Model passed to the runner. |
-| `timeout` | No | Number | Execution timeout in seconds. The runtime converts it to milliseconds. |
+| `timeout` | No | Duration | Execution timeout. Write `60s` or `500ms`; a bare number is seconds and must be at most 3600. The runtime converts it to milliseconds. |
 | `max_input_chars` | No | Number | Positive integer cap on the input prompt length. Longer prompts fail with `INPUT_TOO_LARGE` before the process is spawned. The system prompt is not counted. |
 
 ### Environment variables

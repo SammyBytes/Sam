@@ -1084,7 +1084,7 @@ test("accepts timeout on the claude runner", () => {
     agent ClaudeReviewer {
       runner: claude,
       workspace: ".",
-      timeout: 60000
+      timeout: 60s
     }
   `;
 
@@ -1366,4 +1366,43 @@ test("rejects isolate on provider agents", () => {
   expect(() => new Parser(tokenize(code)).parse()).toThrow(
     /'isolate' is not allowed when using an HTTP 'provider'/,
   );
+});
+
+test("accepts explicit duration units for timeout", () => {
+  const code = `
+    agent Fast {
+      runner: mock,
+      workspace: ".",
+      timeout: 500ms
+    }
+  `;
+
+  const ast = new Parser(tokenize(code)).parse();
+  const agent = ast.body[0]!;
+  const timeout = agent.properties.find((p) => p.name === "timeout");
+  expect(timeout?.value).toEqual({ type: "DurationLiteral", value: 500 });
+});
+
+test("rejects a bare timeout that is almost certainly milliseconds", () => {
+  const code = `
+    agent Slow {
+      runner: mock,
+      workspace: ".",
+      timeout: 120000
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(/explicit unit/);
+});
+
+test("rejects a timeout above the 24h ceiling", () => {
+  const code = `
+    agent Slow {
+      runner: mock,
+      workspace: ".",
+      timeout: 86401s
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(/24h/);
 });

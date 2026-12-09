@@ -247,6 +247,30 @@ function scanNumber(scanner: Scanner, line: number, column: number): Token {
     }
   }
 
+  // Durations are a number immediately followed by `ms` or `s`: 500ms, 60s.
+  // Keeping them as one token prevents `timeout: 120000` from being read as a
+  // bare number and silently treated as seconds.
+  if (scanner.peek() === "m" && scanner.peek(1) === "s") {
+    scanner.advance();
+    scanner.advance();
+    return {
+      type: "DURATION",
+      value: scanner.sliceFrom(start),
+      line,
+      column,
+    };
+  }
+
+  if (scanner.peek() === "s") {
+    scanner.advance();
+    return {
+      type: "DURATION",
+      value: scanner.sliceFrom(start),
+      line,
+      column,
+    };
+  }
+
   return {
     type: "NUMBER",
     value: scanner.sliceFrom(start),
