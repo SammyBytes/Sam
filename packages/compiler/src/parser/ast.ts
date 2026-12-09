@@ -36,6 +36,8 @@ export interface AgentPermissions {
   allowedModels?: string;
   /** Authorizes workspace writes. Denied when omitted. */
   allowWrites?: boolean;
+  /** Comma-separated globs the agent may change. Required with `allow_writes`. */
+  allowPaths?: string;
   /** Authentication the run expects. */
   auth?: "session" | "api_key";
 }

@@ -447,9 +447,11 @@ agent ClaudeReviewer {
   model: "sonnet",
   permission_mode: "acceptEdits",
   max_turns: 4,
+  isolate: isolate,
   permissions {
     allowed_models: "sonnet, haiku",
     allow_writes: true,
+    allow_paths: "src/**, tests/**",
     auth: "api_key"
   }
 }
@@ -459,7 +461,12 @@ agent ClaudeReviewer {
 | --- | --- | --- |
 | `allowed_models` | unset | Comma-separated allow-list. A `model` outside the list is a compile error, and the runtime re-checks it after `env()` resolution. |
 | `allow_writes` | `false` | Required before `acceptEdits` or `bypassPermissions` compiles. Without it, set `permission_mode: "plan"`. |
+| `allow_paths` | unset | Comma-separated globs for `Edit`/`Write`. Required with `allow_writes`. After the runner exits, the runtime rejects any changed path outside the list or in the always-denied set (CI workflows, `.env`, keys, secrets). |
 | `auth` | `session` | `session` uses the local `claude.ai` login. `api_key` expects `ANTHROPIC_API_KEY` and is required for `bare: true`; use it for CI and unattended runs. |
+
+Write-capable agents must also set `isolate: isolate`. The allow-list is checked
+against the disposable worktree, and a violating run is discarded instead of
+returning a partial result.
 
 `permissions` is only valid on `runner: claude`. Claude-only options
 (`permission_mode`, `max_turns`, `fallback_model`, `allowed_tools`,

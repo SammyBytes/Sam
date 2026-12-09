@@ -117,6 +117,29 @@ export type AgentError =
       model: string;
       allowedModels: string[];
       message: string;
+    }
+  | {
+      code: "BUDGET_EXHAUSTED";
+      agentName: string;
+      budgetUsd?: number;
+      message: string;
+      retryable: false;
+    }
+  | {
+      code: "WRITE_SCOPE_CHECK_FAILED";
+      agentName: string;
+      workspace: string;
+      message: string;
+    }
+  | {
+      code: "WRITE_SCOPE_VIOLATION";
+      agentName: string;
+      allowedPaths: string[];
+      violations: Array<{
+        path: string;
+        reason: "not_allowed" | "sensitive";
+      }>;
+      message: string;
     };
 
 const listContextLimitErrors = [

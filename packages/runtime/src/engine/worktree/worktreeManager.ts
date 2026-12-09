@@ -9,6 +9,8 @@ export interface WorktreeSession {
   worktreePath: string;
   branch: string;
   repoRoot: string;
+  /** Commit the worktree started from, used to inspect every change. */
+  baseCommit: string;
 }
 
 /**
@@ -65,6 +67,23 @@ export class WorktreeManager {
     }
 
     const repoRoot = gitCheck.stdout.toString().trim();
+
+    const headCheck = Bun.spawnSync({
+      cmd: ["git", "rev-parse", "HEAD"],
+      cwd: repoRoot,
+      stdout: "pipe",
+      stderr: "pipe",
+      signal: this.abortSignal,
+    });
+    if (headCheck.exitCode !== 0) {
+      return err({
+        code: "WORKTREE_CREATION_FAILED",
+        agentName: name,
+        message: `Could not resolve HEAD for agent '${name}': ${headCheck.stderr.toString()}`,
+      });
+    }
+    const baseCommit = headCheck.stdout.toString().trim();
+
     const branchName = `sam/agent-${name}-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
     const worktreePath = path.join(
       os.tmpdir(),
@@ -91,6 +110,7 @@ export class WorktreeManager {
       worktreePath,
       branch: branchName,
       repoRoot,
+      baseCommit,
     };
 
     return ok(this.session);

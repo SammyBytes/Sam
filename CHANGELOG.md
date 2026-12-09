@@ -13,17 +13,22 @@ whatever the CLI defaults to.
 
 ### Added
 
-- `permissions { allowed_models, allow_writes, auth }` block for `runner:
-  claude`, validated at compile time and re-checked at runtime after `env()`
-  resolution.
+- `permissions { allowed_models, allow_writes, allow_paths, auth }` block for
+  `runner: claude`, validated at compile time and re-checked at runtime after
+  `env()` resolution.
+- Post-run write-scope validation against `allow_paths`, including a permanent
+  deny-list for CI workflows, `.env` files, keys, signing material and secrets.
+- `BUDGET_EXHAUSTED` error contract: the raw Claude telemetry is replaced by a
+  clean message and the worktree is discarded.
 - Explicit duration units for `timeout` (`60s`, `500ms`); bare numbers remain
   seconds and are rejected above 3600.
 
 ### Changed
 
 - Claude agents run in `plan` mode when the source omits `permission_mode`. A
-  write-capable mode requires `permissions { allow_writes: true }` and an
-  explicit `permission_mode`.
+  write-capable mode requires `permissions { allow_writes: true, allow_paths:
+  "..." }` and an explicit `permission_mode`.
+- Write-capable Claude agents must set `isolate: isolate`.
 - `bare: true` requires `permissions { auth: "api_key" }`.
 - Claude-only properties on provider agents and other runners are now a compile
   error instead of being silently ignored.

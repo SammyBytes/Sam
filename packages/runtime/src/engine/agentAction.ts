@@ -14,6 +14,7 @@ import type { ProviderConfig } from "./provider/providerConfig";
 import { providerExecute } from "./httpExecutor";
 import type { Runtime } from "../types";
 import { createWorktreeManager } from "./worktree/worktreeManager";
+import { validateWriteScope } from "./worktree/writeScope";
 import { resolveGithubAppEnv } from "./github/githubAppAuth";
 
 const strategyRegistry = new Map<string, IAgentStrategy>([
@@ -96,17 +97,56 @@ export async function executeRunner(
   );
 
   if (!result.ok) {
+    const budget =
+      result.error.code === "EXECUTION_ERROR"
+        ? strategy.detectBudgetExhaustion?.(result.error.stderr)
+        : undefined;
     worktreeManager.dispose(false);
-    return result;
+    return budget ? err(budgetError(agent.name, budget.budgetUsd)) : result;
   }
 
+  const budget = strategy.detectBudgetExhaustion?.(result.value);
+  if (budget) {
+    worktreeManager.dispose(false);
+    return err(budgetError(agent.name, budget.budgetUsd));
+  }
+
+  const enforceWriteScope = (): Result<void, AgentError> => {
+    if (!effectiveAgent.allowWrites) return ok(undefined);
+    if (!worktreeResult.value) {
+      return err({
+        code: "WRITE_SCOPE_CHECK_FAILED",
+        agentName: agent.name,
+        workspace: effectiveAgent.workspace,
+        message: `Agent '${agent.name}' allows writes but is not running in an isolated worktree.`,
+      });
+    }
+    const scope = validateWriteScope(
+      effectiveAgent.name,
+      effectiveAgent.workspace,
+      effectiveAgent.allowPaths ?? "",
+      worktreeResult.value.baseCommit,
+    );
+    return scope.ok ? ok(undefined) : scope;
+  };
+
   if (!strategy.extractOutput) {
+    const scope = enforceWriteScope();
+    if (!scope.ok) {
+      worktreeManager.dispose(false);
+      return scope;
+    }
     worktreeManager.dispose(true);
     return result;
   }
 
   try {
     const output = strategy.extractOutput(result.value);
+    const scope = enforceWriteScope();
+    if (!scope.ok) {
+      worktreeManager.dispose(false);
+      return scope;
+    }
     worktreeManager.dispose(true);
     return ok(output);
   } catch (error) {
@@ -120,6 +160,18 @@ export async function executeRunner(
       message: `Agent '${agent.name}' produced an invalid runner response.`,
     });
   }
+}
+
+/** Clean budget error: no raw telemetry, no partial result. */
+function budgetError(agentName: string, budgetUsd?: number): AgentError {
+  const limit = budgetUsd !== undefined ? ` of $${budgetUsd}` : "";
+  return {
+    code: "BUDGET_EXHAUSTED",
+    agentName,
+    budgetUsd,
+    retryable: false,
+    message: `Agent '${agentName}' reached its budget limit${limit}. No partial result was returned and the worktree was discarded.`,
+  };
 }
 
 export async function executeAgent(

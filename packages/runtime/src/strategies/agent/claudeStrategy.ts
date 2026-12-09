@@ -118,6 +118,17 @@ export class ClaudeStrategy implements IAgentStrategy {
     return args;
   }
 
+  detectBudgetExhaustion(
+    rawOutput: string,
+  ): { budgetUsd?: number } | undefined {
+    if (!rawOutput.includes("error_max_budget_usd")) {
+      return undefined;
+    }
+
+    const budget = /"max_budget_usd"\s*:\s*(\d+(?:\.\d+)?)/.exec(rawOutput);
+    return budget ? { budgetUsd: Number(budget[1]) } : {};
+  }
+
   extractOutput(rawStdout: string): string {
     const trimmed = rawStdout.trim();
     if (!trimmed) return trimmed;
