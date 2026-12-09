@@ -334,13 +334,22 @@ flow main(ticket: string) {
 
 ### Schema
 
-Schemas define Zod-validated object contracts. Supported field types are `string`, `number`, and `boolean`.
+Schemas define Zod-validated object contracts. Supported field types are
+`string`, `number`, `boolean`, `T[]` for typed lists, and nested `T[][]`.
+Elements may be primitives or another schema, and the generated code uses
+`z.array(...)` so each item is validated.
 
 ```sb
+schema Verdict {
+  approved: boolean,
+  reason: string
+}
+
 schema SecurityAudit {
   has_vulnerabilities: boolean,
   risk_level: string,
-  findings_count: number
+  findings_count: number,
+  verdicts: Verdict[]
 }
 
 ```
