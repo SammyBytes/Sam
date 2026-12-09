@@ -1,0 +1,23 @@
+{
+  "name": "@sam-lang/spec",
+  "version": "0.7.0",
+  "license": "MIT OR Apache-2.0",
+  "description": "Pure contracts shared by the Sam compiler and runtime: runner kinds, provider protocols and permission modes.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "module": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./runners": "./src/runners.ts",
+    "./protocols": "./src/protocols.ts",
+    "./permissions": "./src/permissions.ts"
+  },
+  "files": [
+    "src",
+    "SPEC.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

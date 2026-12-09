@@ -7,6 +7,7 @@
       "devDependencies": {
         "@sam-lang/compiler": "workspace:*",
         "@sam-lang/runtime": "workspace:*",
+        "@sam-lang/spec": "workspace:*",
         "@types/bun": "latest",
         "typescript": "^7",
       },
@@ -20,6 +21,7 @@
       "dependencies": {
         "@sam-lang/compiler": "workspace:*",
         "@sam-lang/runtime": "workspace:*",
+        "@sam-lang/spec": "workspace:*",
         "citty": "0.2.2",
         "zod": "^4.6.7",
       },
@@ -28,7 +30,7 @@
       "name": "@sam-lang/compiler",
       "version": "0.7.0",
       "dependencies": {
-        "@sam-lang/runtime": "workspace:*",
+        "@sam-lang/spec": "workspace:*",
         "zod": "^4.6.7",
       },
       "devDependencies": {
@@ -40,12 +42,17 @@
       "name": "@sam-lang/runtime",
       "version": "0.7.0",
       "dependencies": {
+        "@sam-lang/spec": "workspace:*",
         "zod": "^4.6.7",
       },
       "devDependencies": {
         "@types/bun": "latest",
         "typescript": "^7",
       },
+    },
+    "packages/spec": {
+      "name": "@sam-lang/spec",
+      "version": "0.7.0",
     },
   },
   "packages": {
@@ -54,6 +61,8 @@
     "@sam-lang/compiler": ["@sam-lang/compiler@workspace:packages/compiler"],
 
     "@sam-lang/runtime": ["@sam-lang/runtime@workspace:packages/runtime"],
+
+    "@sam-lang/spec": ["@sam-lang/spec@workspace:packages/spec"],
 
     "@types/bun": ["@types/bun@1.4.4", "", { "dependencies": { "bun-types": "1.4.4" } }, "sha512-9wkRDXUXK124pEnAutE6n/l18j+i9GC5IAHK8TmX/2nlySETmky0OU6yL5U8pW1AoKh++AN9auDCr647BfurjQ=="],
 
@@ -109,6 +118,14 @@
 
     "zod": ["zod@4.6.7", "", {}, "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="],
 
+    "@sam-lang/compiler/@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
+
+    "@sam-lang/runtime/@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
+
     "@types/node/undici-types": ["undici-types@8.9.0", "", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
+
+    "@sam-lang/compiler/@types/bun/bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
+
+    "@sam-lang/runtime/@types/bun/bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
   }
 }

@@ -1,4 +1,4 @@
-import { ProviderProtocol, type ProviderProtocolKind } from "@sam-lang/runtime";
+import { ProviderProtocol, type ProviderProtocolKind } from "@sam-lang/spec";
 import type { ProviderNode, ProviderPropertyNode, ProviderTypes } from "../ast";
 import type { IParserContext } from "../types";
 import type { Token } from "../../lexer/tokens";

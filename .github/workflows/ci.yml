@@ -35,6 +35,9 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
+      - name: Architecture checks
+        run: bun run check:specs
+
       - name: Run test suite with coverage
         run: bun run test:coverage
 

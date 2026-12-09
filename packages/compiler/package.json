@@ -40,7 +40,7 @@
     "note": "This TypeScript compiler exists only until the Sam self-hosted compiler replaces it in v1.0.0."
   },
   "dependencies": {
-    "@sam-lang/runtime": "workspace:*",
+    "@sam-lang/spec": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {

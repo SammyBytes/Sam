@@ -1,4 +1,4 @@
-import type { IsolateAgentRunnerKind } from "@sam-lang/runtime";
+import type { IsolateAgentRunnerKind } from "@sam-lang/spec";
 import type { AgentNode, AgentPropertyNode } from "../../parser/ast";
 import { formatStringOrEnv } from "../helper";
 import {

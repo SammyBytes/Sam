@@ -13,6 +13,7 @@
     "build": "bun run --filter '*' build",
     "build:bin": "bun run --filter @sam-lang/cli build:bin",
     "test": "bun test",
+    "check:specs": "bun run scripts/check-specs.ts",
     "test:coverage": "bun test --coverage --coverage-reporter=lcov --coverage-reporter=text && bun run scripts/check-coverage.ts",
     "create:github-app": "bun run scripts/create-github-app.ts",
     "typecheck": "bunx tsc --noEmit -p packages/runtime/tsconfig.json && bunx tsc --noEmit -p packages/compiler/tsconfig.json && bunx tsc --noEmit -p packages/cli/tsconfig.json"
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@sam-lang/compiler": "workspace:*",
     "@sam-lang/runtime": "workspace:*",
+    "@sam-lang/spec": "workspace:*",
     "@types/bun": "latest",
     "typescript": "^7"
   }

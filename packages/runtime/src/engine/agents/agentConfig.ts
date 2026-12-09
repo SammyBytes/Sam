@@ -1,16 +1,11 @@
-import type { AgentRunnerKind, IsolateAgentRunnerKind, ProviderProtocolKind } from "../../types";
+import type {
+  AgentRunnerKind,
+  ClaudePermissionMode,
+  IsolateAgentRunnerKind,
+} from "@sam-lang/spec";
 
-export const CLAUDE_PERMISSION_MODES = [
-  "default",
-  "acceptEdits",
-  "plan",
-  "auto",
-  "dontAsk",
-  "bypassPermissions",
-  "manual",
-] as const;
-
-export type ClaudePermissionMode = (typeof CLAUDE_PERMISSION_MODES)[number];
+export { CLAUDE_PERMISSION_MODES } from "@sam-lang/spec";
+export type { ClaudePermissionMode } from "@sam-lang/spec";
 
 export type LocalAgentConfig = {
   name: string;
