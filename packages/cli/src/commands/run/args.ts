@@ -1,0 +1,34 @@
+/**
+ * Extracts the values that belong to the flow from the raw CLI arguments.
+ *
+ * @param rawArgs - Arguments as received by Citty, including `--flow`.
+ * @param fileArg - The source file, already consumed as the command input.
+ * @returns Values to pass to the flow, in order.
+ */
+export function extractFlowArgs(rawArgs: string[], fileArg: string): string[] {
+  const separatorIndex = rawArgs.indexOf("--");
+  if (separatorIndex !== -1) {
+    return rawArgs.slice(separatorIndex + 1);
+  }
+
+  const extracted: string[] = [];
+  let fileConsumed = false;
+
+  for (let i = 0; i < rawArgs.length; i++) {
+    const token = rawArgs[i]!;
+    if (token === "--flow" || token === "-f") {
+      i++;
+      continue;
+    }
+    if (token.startsWith("--flow=") || token.startsWith("-f=")) {
+      continue;
+    }
+    if (!fileConsumed && token === fileArg) {
+      fileConsumed = true;
+      continue;
+    }
+    extracted.push(token);
+  }
+
+  return extracted;
+}
