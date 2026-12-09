@@ -256,6 +256,18 @@ function parsePrimary(context: IParserContext): ExpressionNode {
         schema,
       };
     }
+    case "CHECK": {
+      context.advance(); // consume 'check'
+      const checkNameToken = context.consume(
+        "IDENTIFIER",
+        "Expected check name after 'check'",
+      );
+      return {
+        type: "CheckExpression",
+        checkName: checkNameToken.value,
+      };
+    }
+
     case "IDENTIFIER": {
       context.advance();
       return {

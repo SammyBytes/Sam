@@ -9,9 +9,14 @@ All notable changes to Sam are documented in this file. The format follows
 **In plain terms:** Sam now refuses to run an agent in a mode that could write
 files unless the agent says, in its own source, that writes are allowed. Model
 selection and authentication are declared next to it instead of being left to
-whatever the CLI defaults to.
+whatever the CLI defaults to. Flows can also run tests and build commands
+themselves, so the result is an exit code instead of an agent's claim.
 
 ### Added
+
+- `check Name { run, cwd, timeout }` declarations and the `check Name`
+  expression. The runtime spawns the command, enforces the timeout and returns
+  `{ ok, exit_code, output_tail }`; the agent never runs it.
 
 - `permissions { allowed_models, allow_writes, allow_paths, auth }` block for
   `runner: claude`, validated at compile time and re-checked at runtime after
@@ -32,6 +37,9 @@ whatever the CLI defaults to.
 - `bare: true` requires `permissions { auth: "api_key" }`.
 - Claude-only properties on provider agents and other runners are now a compile
   error instead of being silently ignored.
+- `check` is a reserved word in edition 2026. It is new syntax added before
+  1.0, so no edition bump is introduced; programs that used `check` as an
+  identifier must rename it.
 
 ## [0.7.0] - 2026-11-28
 

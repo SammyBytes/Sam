@@ -5,6 +5,7 @@ export type TokenType =
   | "EDITION"
   | "FLOW"
   | "PRIVATE"
+  | "CHECK"
   | "PARALLEL"
   | "USE"
   | "UNSAFE"
@@ -61,6 +62,7 @@ export const KEYWORDS: Record<string, TokenType> = {
   false: "BOOLEAN",
   flow: "FLOW",
   private: "PRIVATE",
+  check: "CHECK",
   parallel: "PARALLEL",
   use: "USE",
   unsafe: "UNSAFE",

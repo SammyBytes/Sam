@@ -14,6 +14,7 @@ import type {
 } from "../ast";
 import type { IParserContext } from "../types";
 import type { Token } from "../../lexer/tokens";
+import { parseDuration, resolveTimeoutMs } from "../duration";
 
 type AgentPropertyValidator = (
   value: AgentPropertyType,
@@ -530,55 +531,8 @@ function validateNumber(value: AgentPropertyType, token: Token): void {
   }
 }
 
-/** Largest accepted timeout: 24 hours. */
-const MAX_TIMEOUT_MS = 24 * 60 * 60 * 1000;
-/** Bare numbers are seconds; anything above this is almost certainly intended as ms. */
-const MAX_BARE_TIMEOUT_SECONDS = 3600;
-
 function validateTimeout(value: AgentPropertyType, token: Token): void {
-  if (value.type === "DurationLiteral") {
-    if (
-      !Number.isFinite(value.value) ||
-      value.value < 1 ||
-      value.value > MAX_TIMEOUT_MS
-    ) {
-      throw new Error(
-        `ValidationError in agent '${token.value}' (line ${token.line}): 'timeout' must be between 1ms and 24h (got ${value.value}ms).`,
-      );
-    }
-    return;
-  }
-
-  if (value.type === "NumberLiteral") {
-    if (!Number.isFinite(value.value) || value.value <= 0) {
-      throw new Error(
-        `ValidationError in agent '${token.value}' (line ${token.line}): 'timeout' must be a positive number of seconds.`,
-      );
-    }
-    if (value.value > MAX_BARE_TIMEOUT_SECONDS) {
-      throw new Error(
-        `ValidationError in agent '${token.value}' (line ${token.line}): 'timeout: ${value.value}' means ${value.value} seconds (${Math.round(value.value / 3600)}h). Add an explicit unit, for example 'timeout: ${value.value}ms' or 'timeout: ${value.value}s'.`,
-      );
-    }
-    return;
-  }
-
-  throw new Error(
-    `ValidationError in agent '${token.value}' (line ${token.line}): 'timeout' must be a duration like '60s' or '500ms', or a number of seconds.`,
-  );
-}
-
-/** Converts a lexer duration token (`60s`, `500ms`) to milliseconds. */
-function parseDuration(raw: string, token: Token): number {
-  const match = /^(\d+(?:\.\d+)?)(ms|s)$/.exec(raw);
-  if (!match) {
-    throw new Error(
-      `SyntaxError: Invalid duration '${raw}' at line ${token.line}, column ${token.column}. Use '60s' or '500ms'.`,
-    );
-  }
-
-  const amount = Number(match[1]);
-  return match[2] === "ms" ? amount : amount * 1000;
+  resolveTimeoutMs(value, token, `in agent '${token.value}'`);
 }
 
 function validatePositiveInteger(value: AgentPropertyType, token: Token): void {

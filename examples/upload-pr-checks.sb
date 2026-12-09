@@ -15,12 +15,12 @@ agent DiffInspector {
 }
 flow VerifyFilesBeforeUpload(changedFiles: string[]) {
   for filePath in changedFiles with { parallel: 3, ordered: false } {
-    let check = use DiffInspector<FileGateResult>(`Check file before upload: ${filePath}`)
-    if (!check.ok) {
+    let gate = use DiffInspector<FileGateResult>(`Check file before upload: ${filePath}`)
+    if (!gate.ok) {
       continue
     }
-    if (check.value.has_blocker) {
-      return check.value
+    if (gate.value.has_blocker) {
+      return gate.value
     }
   }
   return "ready_to_upload"

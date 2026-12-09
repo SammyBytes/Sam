@@ -219,6 +219,15 @@ function validateExpression(
       validateExpression(expr.inputPrompt, ctx);
       break;
 
+    case "CheckExpression": {
+      if (ctx.declaredSymbols.get(expr.checkName) !== "Check") {
+        throw new Error(
+          `SemanticError: Flow '${ctx.flowName}' references an undeclared check '${expr.checkName}'.`,
+        );
+      }
+      break;
+    }
+
     case "ForStatement":
       validateForLoop(expr, true, ctx);
       break;

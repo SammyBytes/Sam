@@ -1586,3 +1586,119 @@ test("rejects a timeout above the 24h ceiling", () => {
 
   expect(() => new Parser(tokenize(code)).parse()).toThrow(/24h/);
 });
+
+test("parses a check declaration and its invocation", () => {
+  const code = `
+    check Tests {
+      run: "bun test",
+      cwd: ".",
+      timeout: 120s
+    }
+
+    flow main() {
+      let run = check Tests
+      return run.ok
+    }
+  `;
+
+  const ast = new Parser(tokenize(code)).parse();
+  const declaration = ast.body[0]!;
+  expect(declaration.type).toBe("CheckDeclaration");
+  if (declaration.type !== "CheckDeclaration") return;
+
+  expect(declaration.name).toBe("Tests");
+  expect(declaration.command).toBe("bun test");
+  expect(declaration.cwd).toBe(".");
+  expect(declaration.timeoutMs).toBe(120_000);
+
+  const flow = ast.body[1]!;
+  expect(flow.type).toBe("FlowDeclaration");
+  if (flow.type !== "FlowDeclaration") return;
+
+  const statement = flow.body[0]!;
+  expect(statement.type).toBe("LetStatement");
+  if (statement.type !== "LetStatement") return;
+  expect(statement.value).toEqual({
+    type: "CheckExpression",
+    checkName: "Tests",
+  });
+});
+
+test("requires run, cwd and timeout on a check", () => {
+  const missingRun = `
+    check Tests {
+      cwd: ".",
+      timeout: 120s
+    }
+  `;
+  expect(() => new Parser(tokenize(missingRun)).parse()).toThrow(/'run' is required/);
+
+  const missingCwd = `
+    check Tests {
+      run: "bun test",
+      timeout: 120s
+    }
+  `;
+  expect(() => new Parser(tokenize(missingCwd)).parse()).toThrow(/'cwd' is required/);
+
+  const missingTimeout = `
+    check Tests {
+      run: "bun test",
+      cwd: "."
+    }
+  `;
+  expect(() => new Parser(tokenize(missingTimeout)).parse()).toThrow(
+    /'timeout' is required/,
+  );
+});
+
+test("rejects unknown check properties", () => {
+  const code = `
+    check Tests {
+      run: "bun test",
+      cwd: ".",
+      timeout: 120s,
+      environment: "ci"
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(/Unknown property/);
+});
+
+test("rejects a bare check timeout that is almost certainly milliseconds", () => {
+  const code = `
+    check Tests {
+      run: "bun test",
+      cwd: ".",
+      timeout: 120000
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(/explicit unit/);
+});
+
+test("rejects an undeclared check invocation", () => {
+  const code = `
+    flow main() {
+      let run = check Missing
+      return run.ok
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /undeclared check 'Missing'/,
+  );
+});
+
+test("reserves 'check' in edition 2026", () => {
+  const code = `
+    flow main() {
+      let check = 1
+      return check
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /Expected identifier after 'let'/,
+  );
+});

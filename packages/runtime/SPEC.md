@@ -17,6 +17,9 @@ const result = await sam.use("Reviewer", "texto", schema);
 - `createRuntime` — construye el runtime con los agentes declarados.
 - `use` / `useUnsafe` — invocación de agente.
 - `mapParallel` — pool acotado y ordenado.
+- `runCheck` — ejecuta un comando declarado con `check` y devuelve
+  `{ ok, exit_code, output_tail }`; aplica el timeout y nunca lanza por fallos
+  esperados.
 - `Result`, `SamError` — resultados y errores.
 
 ## Qué garantiza
