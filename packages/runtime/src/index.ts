@@ -5,6 +5,7 @@ export * from "./errors";
 export * from "./types";
 
 export * from "./result";
+export * from "./builtins/check";
 export * from "./builtins/chunk";
 export * from "./engine"
 export * from "./flow";

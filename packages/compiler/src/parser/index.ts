@@ -7,6 +7,7 @@ import {
   type SamEdition,
 } from "./ast";
 import { parseAgent } from "./parsers/parseAgent";
+import { parseCheck } from "./parsers/parseCheck";
 import { parseFlow } from "./parsers/parseFlow";
 import { parseProvider } from "./parsers/parseProvider";
 import { parseSchema } from "./parsers/parseSchema";
@@ -93,6 +94,9 @@ export class Parser implements IParserContext {
           break;
         case "PROVIDER":
           body.push(parseProvider(this));
+          break;
+        case "CHECK":
+          body.push(parseCheck(this));
           break;
         default:
           throw new Error(

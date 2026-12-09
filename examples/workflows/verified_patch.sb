@@ -1,0 +1,33 @@
+edition "2026"
+
+schema PatchResult {
+  summary: string,
+  files_changed: number
+}
+
+agent PatchWriter {
+  runner: mock,
+  workspace: "."
+}
+
+check Tests {
+  run: "echo mock tests passed",
+  cwd: ".",
+  timeout: 30s
+}
+
+flow VerifyPatch(task: string) {
+  let patch = use PatchWriter<PatchResult>(task)
+
+  if (!patch.ok) {
+    return "patch_failed"
+  }
+
+  let run = check Tests
+
+  if (!run.ok) {
+    return run.output_tail
+  }
+
+  return "verified"
+}

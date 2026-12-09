@@ -1146,3 +1146,48 @@ test("keeps legacy bare seconds as a single conversion", () => {
 
   expect(output).toContain("timeout: 30000");
 });
+
+test("emits a check descriptor and awaits it from flows", () => {
+  const code = `
+    check Tests {
+      run: "bun test",
+      cwd: ".",
+      timeout: 120s
+    }
+
+    flow main() {
+      let run = check Tests
+      return run.ok
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain(
+    'const checkTests = {"command":"bun test","cwd":".","timeoutMs":120000};',
+  );
+  expect(output).toContain("const run = await runCheck(checkTests);");
+  expect(output).toContain('import { createRuntime, chunk, runCheck } from "@sam-lang/runtime";');
+});
+
+test("injects runCheck into the global runtime", () => {
+  const code = `
+    check Tests {
+      run: "bun test",
+      cwd: ".",
+      timeout: 120s
+    }
+
+    flow main() {
+      let run = check Tests
+      return run.exit_code
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse(), {
+    useGlobalRuntime: true,
+  });
+
+  expect(output).toContain("runCheck: typeof import(\"@sam-lang/runtime\").runCheck");
+  expect(output).toContain("await runCheck(checkTests)");
+});

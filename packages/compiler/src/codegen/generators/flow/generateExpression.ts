@@ -1,4 +1,5 @@
 import type { ExpressionNode } from "../../../parser/ast";
+import { checkVariableName } from "../generateCheck";
 import {
   escapeTemplateChunk,
   type GenerateContext,
@@ -54,6 +55,12 @@ export function generateExpression(
       }
       const schema = `${expression.schema}Schema`;
       return `await sam.use(${name}, ${inputPrompt}, ${schema}${optionsArg})`;
+    }
+    case "CheckExpression": {
+      const optionsArg = context.signalName
+        ? `, { signal: ${context.signalName} }`
+        : "";
+      return `await runCheck(${checkVariableName(expression.checkName)}${optionsArg})`;
     }
     case "CallExpression": {
       const callee = generateExpression(expression.callee, context);

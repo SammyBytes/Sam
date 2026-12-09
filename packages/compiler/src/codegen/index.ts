@@ -1,6 +1,7 @@
 import type { ProgramNode } from "../parser/ast";
 import { generateFlow } from "./generators/flow/generateFlow";
 import { generateAgent } from "./generators/generateAgent";
+import { generateCheck } from "./generators/generateCheck";
 import { generateProvider } from "./generators/generateProvider";
 import { generateSchema } from "./generators/generateSchema";
 
@@ -22,6 +23,7 @@ export const generateCode = (
   const schemas: string[] = [];
   const agents: string[] = [];
   const providers: string[] = [];
+  const checks: string[] = [];
   const flows: string[] = [];
   const flowNames: Set<string> = new Set();
   const providerNames: Set<string> = new Set();
@@ -68,6 +70,11 @@ export const generateCode = (
         break;
       }
 
+      case "CheckDeclaration": {
+        checks.push(generateCheck(node));
+        break;
+      }
+
       default:
         break;
     }
@@ -77,7 +84,8 @@ export const generateCode = (
     schemas.length === 0 &&
     agents.length === 0 &&
     flows.length === 0 &&
-    providers.length === 0
+    providers.length === 0 &&
+    checks.length === 0
   ) {
     return "";
   }
@@ -86,7 +94,12 @@ export const generateCode = (
 
   // Determine if we need to import zod or runtime based on the presence of schemas, agents, flows, or providers
   const needsRuntime =
-    agents.length > 0 || flows.length > 0 || providers.length > 0;
+    agents.length > 0 ||
+    flows.length > 0 ||
+    providers.length > 0 ||
+    checks.length > 0;
+  const runtimeSymbols = ["createRuntime", "chunk"];
+  if (checks.length > 0) runtimeSymbols.push("runCheck");
 
   if (options?.useGlobalRuntime) {
     if (schemas.length > 0) {
@@ -95,8 +108,15 @@ export const generateCode = (
       );
     }
     if (needsRuntime) {
+      const destructured = runtimeSymbols.join(", ");
+      const typed = runtimeSymbols
+        .map(
+          (name) =>
+            `${name}: typeof import("@sam-lang/runtime").${name}`,
+        )
+        .join(", ");
       imports.push(
-        `const { createRuntime, chunk } = globalThis as unknown as { createRuntime: typeof import("@sam-lang/runtime").createRuntime, chunk: typeof import("@sam-lang/runtime").chunk };`,
+        `const { ${destructured} } = globalThis as unknown as { ${typed} };`,
       );
     }
   } else {
@@ -108,7 +128,7 @@ export const generateCode = (
     }
     if (needsRuntime) {
       imports.push(
-        `import { createRuntime, chunk } from ${JSON.stringify(runtimeSpecifier)};`,
+        `import { ${runtimeSymbols.join(", ")} } from ${JSON.stringify(runtimeSpecifier)};`,
       );
     }
   }
@@ -121,6 +141,10 @@ export const generateCode = (
 
   if (schemas.length > 0) {
     sections.push(schemas.join("\n\n"));
+  }
+
+  if (checks.length > 0) {
+    sections.push(checks.join("\n"));
   }
 
   if (providers.length > 0) {

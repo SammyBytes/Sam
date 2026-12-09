@@ -538,6 +538,41 @@ flow main(input: string) {
 
 Template literals support `${expression}` interpolation using identifiers, member access, and flow calls. A template without interpolation is treated as a plain string.
 
+### Runtime checks
+
+`check Name { run, cwd, timeout }` declares a command that the **runtime**
+runs, not the agent. Invoke it from a flow with `check Name`; it returns
+`{ ok, exit_code, output_tail }`.
+
+```sb
+check Tests {
+  run: "bun test",
+  cwd: ".",
+  timeout: 120s
+}
+
+flow main() {
+  let run = check Tests
+
+  if (!run.ok) {
+    return run.output_tail
+  }
+
+  return "passed"
+}
+```
+
+| Property | Required | Description |
+| --- | --- | --- |
+| `run` | Yes | Command line, executed through the platform shell. |
+| `cwd` | Yes | Working directory, relative to the host process or absolute. |
+| `timeout` | Yes | Hard limit with explicit units (`120s`, `500ms`); bare numbers are seconds. |
+
+The agent never runs the command and cannot report a different exit code. A
+timeout or a failure to start the process returns `ok: false` and
+`exit_code: -1`. `output_tail` keeps the last 4,000 characters of combined
+stdout and stderr, which is what a repair loop usually needs.
+
 ### Chunking and loops
 
 `chunk(text, maxChars)` splits a long string into an ordered array of pieces, preferring whitespace boundaries and only hard-cutting when a single token exceeds the limit. It is a synchronous runtime builtin, so the compiler imports it from `@sam-lang/runtime` automatically and does not wrap it in `await`.
@@ -699,6 +734,8 @@ The test suite covers the compiler frontend, code generation, entry resolution, 
 ### Editions and the edition guard
 
 Sam programs may start with an `edition "2026"` header. When the header is omitted, the parser defaults to `edition "2026"`, so existing programs keep compiling unchanged. Only editions listed in `SUPPORTED_EDITIONS` are accepted; anything else fails with the supported list.
+
+Editions are the compatibility boundary, as in Rust: a word can become reserved in a new edition while programs that declare an older edition keep parsing. Because `edition "2026"` is still pre-1.0 and has no external users, new syntax is added directly to 2026 instead of introducing a second edition for every keyword. `check` is reserved in 2026; after 1.0, a new reserved word must ship in a new edition and older editions must keep accepting it as an identifier.
 
 Frozen compatibility fixtures live in [`tests/editions/2026/`](./tests/editions/2026). `basic-agent.sb` relies on the default edition, while `explicit-edition.sb` declares `edition "2026"` and exercises multiple agents, `strict_schema: true`, template interpolation, and `!res.ok` handling. `packages/compiler/src/editionFixtures.test.ts` parses and compiles every fixture as part of the normal test suite, and [`.github/workflows/edition-guard.yml`](./.github/workflows/edition-guard.yml) runs the same deterministic validation on pull requests that touch the compiler, the fixtures, or the guard flow.
 

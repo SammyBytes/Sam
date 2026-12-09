@@ -147,6 +147,50 @@ flow main() {
     expect(result.ephemeralFiles, context).toEqual([]);
   });
 
+  test("runs a declared check and returns its output", async () => {
+    const source = `
+check Echo {
+  run: "echo checked",
+  cwd: ".",
+  timeout: 30s
+}
+
+flow main() {
+  let run = check Echo
+  return run.output_tail
+}
+`;
+
+    const result = await runSam(source);
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(result.stdout.trim(), context).toBe("checked");
+    expect(result.stderr, context).toBe("");
+  });
+
+  test("returns the exit code of a failing check", async () => {
+    const source = `
+check Fail {
+  run: "exit 3",
+  cwd: ".",
+  timeout: 30s
+}
+
+flow main() {
+  let run = check Fail
+  return run.exit_code
+}
+`;
+
+    const result = await runSam(source);
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(result.stdout.trim(), context).toBe("3");
+    expect(result.stderr, context).toBe("");
+  });
+
   test("round-trips a typed list field from a schema", async () => {
     const source = `
 schema BatchResult {

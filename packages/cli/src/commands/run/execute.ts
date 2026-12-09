@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { generateCode } from "@sam-lang/compiler";
-import { chunk, createRuntime } from "@sam-lang/runtime";
+import { chunk, createRuntime, runCheck } from "@sam-lang/runtime";
 import { cleanupEphemeralFile } from "../ephemeral";
 import type { PreparedProgram } from "./program";
 
@@ -29,7 +29,7 @@ export async function executeProgram(
   const tempFile = join(tmpdir(), `sam-run-${crypto.randomUUID()}.ts`);
 
   try {
-    Object.assign(globalThis, { z, createRuntime, chunk });
+    Object.assign(globalThis, { z, createRuntime, chunk, runCheck });
     await Bun.write(tempFile, tsCode);
     const mod = await import(pathToFileURL(tempFile).href);
     return await mod[program.entryFlow.name](...program.typedArgs);

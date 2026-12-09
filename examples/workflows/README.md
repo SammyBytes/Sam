@@ -12,6 +12,7 @@ long model reply.
 | `yield_collection.sb` | Summarizes chunks and builds a new array with `for ... yield` (Groq) | `ChunkSummary[]` or `string[]` |
 | `isolated_patch.sb` | Implements a task inside a temporary git worktree (`isolate: isolate`, Claude) | `{ summary, files_changed, tests_run, remaining_risk }` |
 | `isolated_issue_fix.sb` | Resolves a GitHub issue inside a temporary git worktree (`isolate: isolate`, OpenCode) | `{ issue, summary, files_changed, tests_run, tests_passed, notes }` |
+| `verified_patch.sb` | Writes a patch with a mock agent and runs tests through a runtime `check` | `"verified"`, `"patch_failed"`, or test output tail |
 | `run_parallel.sh` | Runs one flow over every file in a folder, in parallel | one JSON file per input |
 
 ## Run one example

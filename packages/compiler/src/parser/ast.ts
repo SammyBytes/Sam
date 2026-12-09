@@ -125,8 +125,22 @@ export type ExpressionNode =
       arguments: ExpressionNode[];
     }
   | UseExpressionNode
+  | CheckExpressionNode
   | { type: "ArrayExpression"; elements: ExpressionNode[] }
   | ForStatementNode;
+
+/**
+ * Invokes a runtime-executed `check` declaration.
+ *
+ * @example
+ * ```sb
+ * let run = check Tests
+ * ```
+ */
+export interface CheckExpressionNode {
+  type: "CheckExpression";
+  checkName: string;
+}
 
 export type UseExpressionNode = {
   type: "UseExpression";
@@ -198,10 +212,47 @@ export interface YieldStatementNode {
 }
 
 //------------------------------------------------------------------
+// Check declarations (v0.9.0)
+//------------------------------------------------------------------
+
+/**
+ * A runtime-executed command declared once and invoked from flows.
+ *
+ * @remarks
+ * The agent never runs the command and cannot report a different result. The
+ * runtime spawns `command` in `cwd`, waits up to `timeoutMs` and returns
+ * `{ ok, exit_code, output_tail }`.
+ *
+ * @example
+ * ```sb
+ * check Tests {
+ *   run: "bun test",
+ *   cwd: ".",
+ *   timeout: 120s
+ * }
+ * ```
+ */
+export interface CheckNode {
+  type: "CheckDeclaration";
+  name: string;
+  /** Shell command to run. */
+  command: string;
+  /** Working directory, relative to the host process or absolute. */
+  cwd: string;
+  /** Maximum runtime in milliseconds. */
+  timeoutMs: number;
+}
+
+//------------------------------------------------------------------
 // AST Node Types
 //------------------------------------------------------------------
 
-export type ASTNode = SchemaNode | AgentNode | FlowNode | ProviderNode;
+export type ASTNode =
+  | SchemaNode
+  | AgentNode
+  | FlowNode
+  | ProviderNode
+  | CheckNode;
 
 export interface ProgramNode {
   type: "Program";
