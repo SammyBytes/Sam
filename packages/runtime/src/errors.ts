@@ -75,6 +75,18 @@ export type AgentError =
       retryable: false;
     }
   | {
+      code: "CAPABILITY_ERROR";
+      agentName: string;
+      capability: string;
+      message: string;
+    }
+  | {
+      code: "CAPABILITY_MISSING";
+      agentName: string;
+      capability: string;
+      message: string;
+    }
+  | {
       code: "WORKSPACE_NOT_DEFINED";
       agentName: string;
       message: string;

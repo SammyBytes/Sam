@@ -8,16 +8,19 @@ concurrencia y resultados tipados.
 ```ts
 import { createRuntime } from "@sam-lang/runtime";
 
-const sam = createRuntime(agents, providers, { workspace: process.cwd() });
+const sam = createRuntime(agents, providers, { workspace: process.cwd() }, capabilities);
 const result = await sam.use("Reviewer", "texto", schema);
 const spec = await sam.file("spec.md");
 ```
 
 ## API
 
-- `createRuntime` — construye el runtime con los agentes declarados y, si se
-  indica, el workspace de `file()`.
-- `use` / `useUnsafe` — invocación de agente.
+- `createRuntime` — construye el runtime con los agentes declarados, el
+  workspace de `file()` y las capabilities registradas.
+- `use` / `useUnsafe` — invocación de agente. En éxito, el `Result` puede traer
+  `vcs: { path, branch }` cuando una capability `vcs` creó un worktree.
+- `vcs` — adaptador `git`: prepara un worktree bajo `root` (relativo al repo
+  root), hace checkout de `base` y conserva path/branch para el flujo.
 - `file` — lee un archivo de texto relativo al workspace con `readWorkspaceFile`;
   lanza `FileReadError` si la ruta escapa o el archivo no es válido.
 - `mapParallel` — pool acotado y ordenado.

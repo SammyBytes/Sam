@@ -1,0 +1,27 @@
+edition "2026"
+
+vcs Worktree {
+  provider: git,
+  mode: worktree,
+  publish: none
+}
+
+schema Patch {
+  summary: string
+}
+
+agent Fixer {
+  runner: mock,
+  workspace: ".",
+  capabilities: [Worktree]
+}
+
+flow InspectWorktree(task: string) {
+  let res = use Fixer<Patch>(task)
+
+  if (!res.ok) {
+    return res
+  }
+
+  return res.vcs
+}

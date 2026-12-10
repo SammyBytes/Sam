@@ -16,6 +16,7 @@ long model reply.
 | `repair_loop.sb` | Runs tests, stops on success, and reports `{ value, rounds, stop_reason }` | loop result |
 | `file_input.sb` | Reads `contract.md` from the workflow workspace with `file()` | contract text |
 | `enum_verdict.sb` | Classifies a report with an enum schema field (mock runner) | `{ verdict, summary }` |
+| `vcs_worktree.sb` | Runs a mock agent in a `vcs` worktree and returns its runtime-owned path/branch | `{ path, branch }` |
 | `run_parallel.sh` | Runs one flow over every file in a folder, in parallel | one JSON file per input |
 
 ## Run one example

@@ -9,6 +9,7 @@ export * from "./builtins/check";
 export * from "./builtins/chunk";
 export * from "./builtins/file";
 export * from "./engine"
+export * from "./engine/capabilities";
 export * from "./flow";
 export { VERSION } from "./version";
 

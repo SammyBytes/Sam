@@ -7,6 +7,7 @@ import {
   type SamEdition,
 } from "./ast";
 import { parseAgent } from "./parsers/parseAgent";
+import { parseCapability } from "./parsers/parseCapability";
 import { parseCheck } from "./parsers/parseCheck";
 import { parseFlow } from "./parsers/parseFlow";
 import { parseProvider } from "./parsers/parseProvider";
@@ -98,6 +99,14 @@ export class Parser implements IParserContext {
         case "CHECK":
           body.push(parseCheck(this));
           break;
+        case "IDENTIFIER":
+          if (this.isCapabilityDeclaration()) {
+            body.push(parseCapability(this));
+            break;
+          }
+          throw new Error(
+            `SyntaxError: Unexpected token '${token.value}' at line ${token.line}, column ${token.column}`,
+          );
         default:
           throw new Error(
             `SyntaxError: Unexpected token '${token.value}' at line ${token.line}, column ${token.column}`,
@@ -113,6 +122,21 @@ export class Parser implements IParserContext {
 
     validateProgram(programNode);
     return programNode;
+  }
+
+  /**
+   * Detects `IDENT IDENT {` at the top level, the shape of a capability
+   * declaration. The kind itself is validated by `parseCapability`.
+   */
+  private isCapabilityDeclaration(): boolean {
+    const kind = this.tokens[this.current];
+    const name = this.tokens[this.current + 1];
+    const brace = this.tokens[this.current + 2];
+    return (
+      kind?.type === "IDENTIFIER" &&
+      name?.type === "IDENTIFIER" &&
+      brace?.type === "LBRACE"
+    );
   }
 
   /** Consumes `edition "<year>"`; the caller has already checked the token. */

@@ -13,6 +13,16 @@ export interface WorktreeSession {
   baseCommit: string;
 }
 
+/** Options supplied by a `vcs` capability. */
+export interface WorktreeOptions {
+  /** Create a worktree even when the legacy `isolate` property is absent. */
+  mode?: "worktree";
+  /** Folder where worktrees are created. Relative paths resolve from the repo root. */
+  root?: string;
+  /** Commit or branch to check out. Defaults to `HEAD`. */
+  base?: string;
+}
+
 /**
  * Manages a git worktree for an agent's workspace.
  * This is used to isolate the agent's execution environment when the `isolate` option is enabled.
@@ -23,12 +33,17 @@ export class WorktreeManager {
   constructor(
     private config: LocalAgentConfig,
     private abortSignal?: AbortSignal,
+    private options: WorktreeOptions = {},
   ) {}
 
   async prepare(): Promise<Result<WorktreeSession | null, AgentError>> {
     const { isolate, workspace, name } = this.config;
+    const wantsWorktree =
+      isolate !== undefined && isolate !== "none"
+        ? true
+        : this.options.mode === "worktree";
 
-    if (isolate === undefined || isolate === "none") {
+    if (!wantsWorktree) {
       return ok(null);
     }
 
@@ -85,13 +100,34 @@ export class WorktreeManager {
     const baseCommit = headCheck.stdout.toString().trim();
 
     const branchName = `sam/agent-${name}-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
-    const worktreePath = path.join(
-      os.tmpdir(),
-      `sam-worktree-${crypto.randomUUID()}`,
-    );
+    const root = this.options.root
+      ? path.resolve(repoRoot, this.options.root)
+      : os.tmpdir();
+
+    try {
+      fs.mkdirSync(root, { recursive: true });
+    } catch (error) {
+      return err({
+        code: "CAPABILITY_ERROR",
+        agentName: name,
+        capability: "vcs",
+        message: `Cannot create worktree root '${root}' for agent '${name}': ${error instanceof Error ? error.message : String(error)}`,
+      });
+    }
+
+    const worktreePath = path.join(root, `sam-worktree-${crypto.randomUUID()}`);
+    const baseRef = this.options.base ?? "HEAD";
 
     const gitWorktreeAdd = Bun.spawnSync({
-      cmd: ["git", "worktree", "add", "-b", branchName, worktreePath, "HEAD"],
+      cmd: [
+        "git",
+        "worktree",
+        "add",
+        "-b",
+        branchName,
+        worktreePath,
+        baseRef,
+      ],
       cwd: repoRoot,
       stdout: "pipe",
       stderr: "pipe",
@@ -164,6 +200,7 @@ export class WorktreeManager {
 export function createWorktreeManager(
   config: LocalAgentConfig,
   abortSignal?: AbortSignal,
+  options: WorktreeOptions = {},
 ): WorktreeManager {
-  return new WorktreeManager(config, abortSignal);
+  return new WorktreeManager(config, abortSignal, options);
 }

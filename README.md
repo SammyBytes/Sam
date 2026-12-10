@@ -492,6 +492,57 @@ returning a partial result.
 `disallowed_tools`, `max_budget_usd`, `bare`, `permissions`) are rejected on
 provider agents and on other runners instead of being silently ignored.
 
+#### VCS capabilities
+
+A local agent can declare an isolated worktree with a top-level `vcs`
+capability. The language names the kind; `git` is its provider, so another
+backend would not change the grammar.
+
+```sb
+vcs Worktree {
+  provider: git,
+  mode: worktree,
+  root: "..",
+  base: "main"
+}
+
+agent Fixer {
+  runner: opencode,
+  workspace: ".",
+  capabilities: [Worktree]
+}
+```
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `provider` | required | VCS backend. Only `git` is implemented. |
+| `mode` | `in-place` | `worktree` runs the agent in a separate checkout. |
+| `root` | `os.tmpdir()` | Folder for worktrees. Relative paths resolve from the repository root; `env("VAR")` is accepted. |
+| `base` | `HEAD` | Commit or branch to check out into the worktree. |
+| `publish` | `none` | Only `none` is implemented. Commit, push and PR land with the forge slice. |
+
+`vcs`, `forge` and `sandbox` are contextual declarations, not reserved
+keywords. `capabilities` is a list of declared names; at most one capability
+per kind is allowed on an agent, and it is only valid for local runners.
+`isolate` and `capabilities` are mutually exclusive.
+
+On success the flow receives runtime-owned worktree data next to the agent
+value:
+
+```sb
+let res = use Fixer<Patch>(task)
+
+if (!res.ok) {
+  return res
+}
+
+return res.vcs   // { path, branch }
+```
+
+`path` and `branch` never come from the model. The worktree is kept on success
+so the caller can inspect or publish it. `forge` declarations are parsed for
+the publish slice, but they are not used by the runtime yet.
+
 ### Environment variables
 
 `env("VAR_NAME")` is supported for provider `base_url` and `api_key`, and for agent `model`, `workspace`, and `system_prompt`. Values resolve through `Bun.env.VAR_NAME` at runtime, falling back to an empty string when unset.

@@ -1,5 +1,11 @@
+import {
+  CapabilityKind,
+  VcsMode,
+  VcsPublish,
+} from "@sam-lang/spec";
 import type {
   AgentNode,
+  CapabilityNode,
   ExpressionNode,
   FlowNode,
   ForStatementNode,
@@ -326,6 +332,65 @@ function validateExpression(
   }
 }
 
+/** Resolves an agent's `capabilities` list against the declared instances. */
+function validateAgentCapabilities(
+  agent: AgentNode,
+  capabilities: Map<string, CapabilityNode>,
+): void {
+  const prop = agent.properties.find((item) => item.name === "capabilities");
+  if (prop?.value.type !== "CapabilityList") return;
+
+  const kinds = new Set<string>();
+
+  for (const name of prop.value.value) {
+    const capability = capabilities.get(name);
+    if (!capability) {
+      throw new Error(
+        `SemanticError: Agent '${agent.name}' references an undeclared capability '${name}'.`,
+      );
+    }
+    if (kinds.has(capability.kind)) {
+      throw new Error(
+        `SemanticError: Agent '${agent.name}' declares more than one '${capability.kind}' capability.`,
+      );
+    }
+    kinds.add(capability.kind);
+
+  }
+}
+
+/** Validates the parts of `vcs` that depend on more than one property. */
+function validateVcsCapability(capability: CapabilityNode): void {
+  const props = new Map(
+    capability.properties.map((property) => [property.name, property]),
+  );
+  const mode = props.has("mode")
+    ? String(props.get("mode")?.value.value)
+    : VcsMode.IN_PLACE;
+  const publish = props.has("publish")
+    ? String(props.get("publish")?.value.value)
+    : VcsPublish.NONE;
+
+  if (mode !== VcsMode.WORKTREE) {
+    if (props.has("root")) {
+      throw new Error(
+        `SemanticError: 'root' in vcs '${capability.name}' only applies to 'mode: worktree'.`,
+      );
+    }
+    if (props.has("base")) {
+      throw new Error(
+        `SemanticError: 'base' in vcs '${capability.name}' only applies to 'mode: worktree'.`,
+      );
+    }
+  }
+
+  if (publish !== VcsPublish.NONE) {
+    throw new Error(
+      `SemanticError: 'publish: ${publish}' in vcs '${capability.name}' is not implemented yet. Use 'publish: none'.`,
+    );
+  }
+}
+
 export function validateProgram(program: ProgramNode): void {
   const declaredSymbols = new Map<string, string>([
     ["chunk", "Builtin"],
@@ -338,6 +403,7 @@ export function validateProgram(program: ProgramNode): void {
   const flows: FlowNode[] = [];
   const schemasNames = new Set<string>();
   const schemas: SchemaNode[] = [];
+  const capabilities = new Map<string, CapabilityNode>();
 
   for (const node of program.body) {
     const kind = node.type.replace("Declaration", "");
@@ -352,10 +418,28 @@ export function validateProgram(program: ProgramNode): void {
     if (node.type === "ProviderDeclaration") providers.add(node.name);
     if (node.type === "AgentDeclaration") agents.push(node);
     if (node.type === "FlowDeclaration") flows.push(node);
+    if (node.type === "CapabilityDeclaration") {
+      capabilities.set(node.name, node);
+    }
     if (node.type === "SchemaDeclaration") {
       schemasNames.add(node.name);
       schemas.push(node);
     }
+  }
+
+  for (const capability of capabilities.values()) {
+    if (capability.kind === CapabilityKind.SANDBOX) {
+      throw new Error(
+        `SemanticError: Sandbox capability '${capability.name}' is not implemented yet.`,
+      );
+    }
+    if (capability.kind === CapabilityKind.VCS) {
+      validateVcsCapability(capability);
+    }
+  }
+
+  for (const agent of agents) {
+    validateAgentCapabilities(agent, capabilities);
   }
 
   for (const agent of agents) {

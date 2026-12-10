@@ -1,0 +1,80 @@
+/**
+ * Capability kinds and the providers that implement them.
+ *
+ * @remarks
+ * The language names the kind (`vcs`, `forge`, `sandbox`), never the backend.
+ * A backend such as `git` is a value of the declaration's `provider` property,
+ * so adding one does not change the grammar.
+ */
+export const CapabilityKind = {
+  VCS: "vcs",
+  FORGE: "forge",
+  SANDBOX: "sandbox",
+} as const;
+
+/** A value from {@link CapabilityKind}. */
+export type CapabilityKindValue =
+  (typeof CapabilityKind)[keyof typeof CapabilityKind];
+
+/**
+ * Version-control backends accepted by `vcs { provider: ... }`.
+ *
+ * @remarks
+ * Only `git` is implemented. `svn` and `hg` are reserved for later providers.
+ */
+export const VcsProvider = {
+  GIT: "git",
+} as const;
+
+/** A value from {@link VcsProvider}. */
+export type VcsProviderKind =
+  (typeof VcsProvider)[keyof typeof VcsProvider];
+
+/** Where the agent runs for a `vcs` capability. */
+export const VcsMode = {
+  IN_PLACE: "in-place",
+  WORKTREE: "worktree",
+} as const;
+
+/** A value from {@link VcsMode}. */
+export type VcsModeKind = (typeof VcsMode)[keyof typeof VcsMode];
+
+/** What the runtime does with the changes after a successful agent run. */
+export const VcsPublish = {
+  NONE: "none",
+  COMMIT: "commit",
+  PUSH: "push",
+  PR: "pr",
+} as const;
+
+/** A value from {@link VcsPublish}. */
+export type VcsPublishKind = (typeof VcsPublish)[keyof typeof VcsPublish];
+
+/** Hosting backends accepted by `forge { provider: ... }`. */
+export const ForgeProvider = {
+  GITHUB: "github",
+} as const;
+
+/** A value from {@link ForgeProvider}. */
+export type ForgeProviderKind =
+  (typeof ForgeProvider)[keyof typeof ForgeProvider];
+
+/** Authentication sources accepted by `forge { auth: ... }`. */
+export const ForgeAuth = {
+  AUTO: "auto",
+  APP: "app",
+  TOKEN: "token",
+  NONE: "none",
+} as const;
+
+/** A value from {@link ForgeAuth}. */
+export type ForgeAuthKind = (typeof ForgeAuth)[keyof typeof ForgeAuth];
+
+/** Sandbox backends accepted by `sandbox { provider: ... }`. */
+export const SandboxProvider = {
+  LOCAL: "local",
+} as const;
+
+/** A value from {@link SandboxProvider}. */
+export type SandboxProviderKind =
+  (typeof SandboxProvider)[keyof typeof SandboxProvider];
