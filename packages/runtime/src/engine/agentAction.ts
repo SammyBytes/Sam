@@ -20,6 +20,10 @@ import type {
 import { createWorktreeManager } from "./worktree/worktreeManager";
 import { validateWriteScope } from "./worktree/writeScope";
 import { resolveGithubAppEnv } from "./github/githubAppAuth";
+import { runCheck } from "../builtins/check";
+
+/** Hard limit applied to each `verify` command. */
+const VERIFY_TIMEOUT_MS = 300_000;
 
 const strategyRegistry = new Map<string, IAgentStrategy>([
   ["mock", new MockStrategy()],
@@ -89,6 +93,36 @@ export async function executeRunner(
   const effectiveAgent: LocalAgentConfig = worktreeResult.value
     ? { ...agent, workspace: worktreeResult.value.worktreePath }
     : agent;
+
+  const runVerification = async (): Promise<Result<void, AgentError>> => {
+    if (!vcs?.verify || vcs.verify.length === 0) return ok(undefined);
+
+    for (const command of vcs.verify) {
+      const check = await runCheck(
+        {
+          command,
+          cwd: effectiveAgent.workspace,
+          timeoutMs: VERIFY_TIMEOUT_MS,
+        },
+        { signal: options?.signal },
+      );
+      if (check.ok) continue;
+
+      return err({
+        code: "CAPABILITY_ERROR",
+        agentName: agent.name,
+        capability: vcs.name,
+        outcome: "rejected",
+        command,
+        exit_code: check.exit_code,
+        output_tail: check.output_tail,
+        worktree: vcsInfo,
+        message: `Verification failed before publish: '${command}' exited with code ${check.exit_code}.`,
+      });
+    }
+
+    return ok(undefined);
+  };
 
   if (effectiveAgent.allowedModels !== undefined && effectiveAgent.model) {
     const allowed = effectiveAgent.allowedModels
@@ -174,8 +208,13 @@ export async function executeRunner(
       worktreeManager.dispose(false);
       return scope;
     }
+    const verification = await runVerification();
+    if (!verification.ok) {
+      worktreeManager.dispose(true);
+      return verification;
+    }
     worktreeManager.dispose(true);
-    return result.ok ? ok(result.value, { vcs: vcsInfo }) : result;
+    return ok(result.value, { vcs: vcsInfo });
   }
 
   try {
@@ -184,6 +223,11 @@ export async function executeRunner(
     if (!scope.ok) {
       worktreeManager.dispose(false);
       return scope;
+    }
+    const verification = await runVerification();
+    if (!verification.ok) {
+      worktreeManager.dispose(true);
+      return verification;
     }
     worktreeManager.dispose(true);
     return ok(output, { vcs: vcsInfo });

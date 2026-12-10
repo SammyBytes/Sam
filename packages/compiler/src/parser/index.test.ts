@@ -210,6 +210,60 @@ test("should reject undeclared capability references", () => {
   );
 });
 
+test("should parse verify commands and reject invalid verify lists", () => {
+  const ast = new Parser(
+    tokenize(`
+      vcs Worktree {
+        provider: git,
+        mode: worktree,
+        verify: ["bun test", "bun run typecheck"]
+      }
+    `),
+  ).parse();
+
+  expect(ast.body[0]).toEqual({
+    type: "CapabilityDeclaration",
+    kind: "vcs",
+    name: "Worktree",
+    properties: [
+      {
+        type: "CapabilityProperty",
+        name: "provider",
+        value: { type: "Identifier", value: "git" },
+      },
+      {
+        type: "CapabilityProperty",
+        name: "mode",
+        value: { type: "Identifier", value: "worktree" },
+      },
+      {
+        type: "CapabilityProperty",
+        name: "verify",
+        value: {
+          type: "StringList",
+          value: ["bun test", "bun run typecheck"],
+        },
+      },
+    ],
+  });
+
+  expect(() =>
+    new Parser(tokenize(`vcs Worktree { provider: git, verify: [] }`)).parse(),
+  ).toThrow(/at least one command/);
+
+  expect(() =>
+    new Parser(
+      tokenize(`vcs Worktree { provider: git, verify: "bun test" }`),
+    ).parse(),
+  ).toThrow(/must be a list of strings/);
+
+  expect(() =>
+    new Parser(
+      tokenize(`vcs Worktree { provider: git, verify: [""] }`),
+    ).parse(),
+  ).toThrow(/cannot be empty/);
+});
+
 test("should parse enum type annotations in schema fields and flow parameters", () => {
   const code = `
     schema Verdict {

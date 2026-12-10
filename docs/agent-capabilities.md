@@ -1,10 +1,11 @@
 # Agent capabilities: `vcs`, `forge` and `sandbox`
 
 Status: partially implemented. `vcs`/`forge` declarations, agent
-`capabilities`, the `git` worktree adapter, `root`/`base` and
-`res.vcs.path`/`res.vcs.branch` exist. `publish`, `verify`, `forge`
-operations, `sandbox` and the removal of `isolate` are still pending. This
-document defines the target syntax and the migration from `isolate`. The
+`capabilities`, the `git` worktree adapter, `root`/`base`,
+`res.vcs.path`/`res.vcs.branch` and `verify` with the `rejected` outcome exist.
+`publish`, forge operations, `sandbox` and the removal of `isolate` are still
+pending. This document defines the target syntax and the migration from
+`isolate`. The
 layering and the dependency rules live in [`architecture.md`](./architecture.md).
 
 ## 1. Model
@@ -101,6 +102,7 @@ property, so the agent does not grow when a kind is added:
 | `base` | string | `"HEAD"` | Commit or branch to check out |
 | `branch` | string template or `auto` | `auto` | Branch name; `auto` derives from the agent name |
 | `publish` | `none`, `commit`, `push`, `pr` | `none` | What the runtime does after a successful run |
+| `verify` | list of commands | none | Runtime commands that must exit `0` before success |
 | `keep` | `always`, `on-success`, `never` | `on-success` | Whether the checkout survives teardown |
 
 `publish: pr` implies `commit` and `push`, and requires a `forge` instance.
@@ -108,6 +110,22 @@ Without one, the run fails with `CAPABILITY_MISSING`; the runtime does not guess
 
 The branch reported to the flow is the branch the runtime created. `pr_url` is
 the URL the forge returned. Neither is a value the agent typed.
+
+`verify` is the only property the runtime executes after the agent:
+
+```sb
+vcs Worktree {
+  provider: git,
+  mode: worktree,
+  verify: ["bun test", "bun run typecheck"]
+}
+```
+
+Each command runs sequentially in the worktree, with a 5-minute limit. When one
+fails, nothing is published, the worktree is kept for inspection, and the run
+returns a `CAPABILITY_ERROR` with `outcome: "rejected"`, the failing `command`,
+its `exit_code` and `output_tail`. The flow therefore never receives success
+based on a `tests_passed` field the agent wrote itself.
 
 ### 3.2 `forge`
 
@@ -240,6 +258,7 @@ for capability in capabilities:
 run the agent in workspace
 
 if the run succeeded:
+  vcs.verify(session)          // runtime commands; failure rejects the run
   vcs.publish(session, forge)   // commit, push, PR; no-op for publish: none
 
 always teardown in reverse order:

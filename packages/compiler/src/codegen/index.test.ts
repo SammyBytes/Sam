@@ -91,6 +91,22 @@ test("should generate capability registries and agent references", () => {
   expect(output).toContain("undefined, capabilities);");
 });
 
+test("should generate verify command lists", () => {
+  const code = `
+    vcs Worktree {
+      provider: git,
+      mode: worktree,
+      verify: ["bun test", "bun run typecheck"]
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain(
+    'verify: ["bun test", "bun run typecheck"]',
+  );
+});
+
 test("should generate Zod enums and TypeScript enum unions", () => {
   const code = `
     schema Verdict {

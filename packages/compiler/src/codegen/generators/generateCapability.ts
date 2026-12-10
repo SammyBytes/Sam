@@ -31,6 +31,7 @@ export function generateCapability(node: CapabilityNode): string {
     "image",
     "memory",
     "network",
+    "verify",
   ]) {
     const prop = props.get(name);
     if (!prop) continue;
@@ -46,6 +47,9 @@ function formatCapabilityValue(prop: CapabilityPropertyNode): string {
     prop.value.type === "EnvLiteral"
   ) {
     return formatStringOrEnv(prop.value);
+  }
+  if (prop.value.type === "StringList") {
+    return `[${prop.value.value.map((item) => JSON.stringify(item)).join(", ")}]`;
   }
   return JSON.stringify(prop.value.value);
 }

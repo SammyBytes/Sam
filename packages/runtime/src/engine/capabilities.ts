@@ -19,6 +19,8 @@ export interface VcsCapabilityConfig extends CapabilityBase {
   base?: string;
   root?: string;
   publish?: VcsPublishKind;
+  /** Commands the runtime runs in the worktree before reporting success. */
+  verify?: string[];
 }
 
 /** A `forge` instance emitted by the compiler. */

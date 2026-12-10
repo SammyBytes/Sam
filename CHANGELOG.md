@@ -32,8 +32,10 @@ stopped.
 - `vcs` and `forge` capability declarations, referenced from agents with
   `capabilities: [...]`. `vcs { provider: git, mode: worktree, root, base }`
   creates the worktree under a declared folder and returns the runtime-owned
-  `res.vcs.path` and `res.vcs.branch`. `publish`, `verify` and forge operations
-  remain for later slices.
+  `res.vcs.path` and `res.vcs.branch`. `verify: [...]` runs each command in the
+  worktree after the agent; a failure keeps the worktree and returns a
+  `CAPABILITY_ERROR` with `outcome: "rejected"`, the failing command, exit code
+  and output tail. `publish` and forge operations remain for later slices.
 
 - `permissions { allowed_models, allow_writes, allow_paths, auth }` block for
   `runner: claude`, validated at compile time and re-checked at runtime after
