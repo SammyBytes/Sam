@@ -503,7 +503,8 @@ vcs Worktree {
   provider: git,
   mode: worktree,
   root: "..",
-  base: "main"
+  base: "main",
+  verify: ["bun test", "bun run typecheck"]
 }
 
 agent Fixer {
@@ -520,6 +521,7 @@ agent Fixer {
 | `root` | `os.tmpdir()` | Folder for worktrees. Relative paths resolve from the repository root; `env("VAR")` is accepted. |
 | `base` | `HEAD` | Commit or branch to check out into the worktree. |
 | `publish` | `none` | Only `none` is implemented. Commit, push and PR land with the forge slice. |
+| `verify` | none | Commands the runtime runs in the worktree after the agent finishes. The run only succeeds if every command exits `0`. |
 
 `vcs`, `forge` and `sandbox` are contextual declarations, not reserved
 keywords. `capabilities` is a list of declared names; at most one capability
@@ -540,8 +542,24 @@ return res.vcs   // { path, branch }
 ```
 
 `path` and `branch` never come from the model. The worktree is kept on success
-so the caller can inspect or publish it. `forge` declarations are parsed for
-the publish slice, but they are not used by the runtime yet.
+so the caller can inspect or publish it. `verify` is the runtime's gate: the
+agent cannot report a passing test that the runtime did not observe. When a
+verification command fails, the worktree is kept, nothing is published, and the
+run fails with a rejected `CAPABILITY_ERROR`:
+
+```json
+{
+  "code": "CAPABILITY_ERROR",
+  "outcome": "rejected",
+  "command": "bun test",
+  "exit_code": 1,
+  "output_tail": "...",
+  "worktree": { "path": "...", "branch": "sam/agent-Fixer-..." }
+}
+```
+
+`forge` declarations are parsed for the publish slice, but they are not used by
+the runtime yet.
 
 ### Environment variables
 

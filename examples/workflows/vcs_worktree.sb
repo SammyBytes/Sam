@@ -3,7 +3,8 @@ edition "2026"
 vcs Worktree {
   provider: git,
   mode: worktree,
-  publish: none
+  publish: none,
+  verify: ["bun --version"]
 }
 
 schema Patch {

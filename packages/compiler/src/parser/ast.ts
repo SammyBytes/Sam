@@ -186,7 +186,8 @@ export type CapabilityPropertyValue =
   | { type: "StringLiteral"; value: string }
   | { type: "NumberLiteral"; value: number }
   | { type: "BooleanLiteral"; value: boolean }
-  | { type: "EnvLiteral"; value: string };
+  | { type: "EnvLiteral"; value: string }
+  | { type: "StringList"; value: string[] }; // e.g., `verify: ["bun test"]`
 
 export interface CapabilityPropertyNode {
   type: "CapabilityProperty";

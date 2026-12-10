@@ -78,6 +78,14 @@ export type AgentError =
       code: "CAPABILITY_ERROR";
       agentName: string;
       capability: string;
+      /** Set when the runtime rejected an otherwise successful agent run. */
+      outcome?: "rejected";
+      /** Verification command that failed, when `outcome` is `rejected`. */
+      command?: string;
+      exit_code?: number;
+      output_tail?: string;
+      /** Worktree kept for inspection after a rejected run. */
+      worktree?: { path: string; branch: string };
       message: string;
     }
   | {

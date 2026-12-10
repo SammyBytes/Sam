@@ -24,6 +24,7 @@ const CAPABILITY_PROPERTIES: Record<string, Set<string>> = {
     "base",
     "root",
     "publish",
+    "verify",
   ]),
   [CapabilityKind.FORGE]: new Set(["provider", "auth", "repository"]),
   [CapabilityKind.SANDBOX]: new Set([
@@ -157,11 +158,57 @@ function parseCapabilityValue(
       );
       context.consume("RPAREN", "Expected ')' after environment variable name");
       return { type: "EnvLiteral", value: envToken.value };
+    case "LBRACKET":
+      if (propertyName !== "verify") {
+        throw new Error(
+          `SyntaxError: A list is only accepted for 'verify' at line ${token.line}, column ${token.column}.`,
+        );
+      }
+      return parseStringList(context);
     default:
       throw new Error(
         `SyntaxError: Unexpected token '${token.value}' at line ${token.line}, column ${token.column} for capability property '${propertyName}'.`,
       );
   }
+}
+
+function parseStringList(context: IParserContext): CapabilityPropertyValue {
+  const open = context.consume("LBRACKET", "Expected '['");
+  const values: string[] = [];
+
+  while (!context.isAtEnd() && context.peek().type !== "RBRACKET") {
+    const item = context.peek();
+    if (item.type !== "STRING") {
+      throw new Error(
+        `SyntaxError: Expected a string inside 'verify' at line ${item.line}, column ${item.column}.`,
+      );
+    }
+    context.advance();
+
+    if (item.value.trim().length === 0) {
+      throw new Error(
+        `SyntaxError: 'verify' commands cannot be empty at line ${item.line}, column ${item.column}.`,
+      );
+    }
+
+    values.push(item.value);
+
+    if (context.peek().type === "COMMA") {
+      context.advance();
+    } else {
+      break;
+    }
+  }
+
+  context.consume("RBRACKET", "Expected ']' after 'verify' commands");
+
+  if (values.length === 0) {
+    throw new Error(
+      `SyntaxError: 'verify' must contain at least one command at line ${open.line}, column ${open.column}.`,
+    );
+  }
+
+  return { type: "StringList", value: values };
 }
 
 function validateCapability(
@@ -202,6 +249,14 @@ function validateCapability(
       }
       assertStringOrEnv(byName.get("root"), "root", label);
       assertStringOrEnv(byName.get("base"), "base", label);
+      if (
+        byName.has("verify") &&
+        byName.get("verify")?.value.type !== "StringList"
+      ) {
+        throw new Error(
+          `SyntaxError: 'verify' in ${label} must be a list of strings, e.g. verify: ["bun test"].`,
+        );
+      }
       break;
 
     case CapabilityKind.FORGE:

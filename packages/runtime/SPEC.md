@@ -20,7 +20,10 @@ const spec = await sam.file("spec.md");
 - `use` / `useUnsafe` — invocación de agente. En éxito, el `Result` puede traer
   `vcs: { path, branch }` cuando una capability `vcs` creó un worktree.
 - `vcs` — adaptador `git`: prepara un worktree bajo `root` (relativo al repo
-  root), hace checkout de `base` y conserva path/branch para el flujo.
+  root), hace checkout de `base` y conserva path/branch para el flujo. Si la
+  capability declara `verify`, el runtime ejecuta cada comando en el worktree
+  antes de dar éxito; un fallo conserva el worktree y devuelve
+  `CAPABILITY_ERROR` con `outcome: "rejected"`.
 - `file` — lee un archivo de texto relativo al workspace con `readWorkspaceFile`;
   lanza `FileReadError` si la ruta escapa o el archivo no es válido.
 - `mapParallel` — pool acotado y ordenado.
