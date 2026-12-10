@@ -191,6 +191,88 @@ flow main() {
     expect(result.stderr, context).toBe("");
   });
 
+  test("stops a bounded loop at max_rounds and reports the round count", async () => {
+    const source = `
+check Echo {
+  run: "echo round",
+  cwd: ".",
+  timeout: 30s
+}
+
+flow main() {
+  let repair = loop with { max_rounds: 3 } {
+    let run = check Echo
+  }
+
+  return repair.rounds
+}
+`;
+
+    const result = await runSam(source);
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(result.stdout.trim(), context).toBe("3");
+    expect(result.stderr, context).toBe("");
+  });
+
+  test("returns the stop reason and value from a bounded loop", async () => {
+    const source = `
+flow main() {
+  let repair = loop with { max_rounds: 5 } {
+    stop "passed", "finished"
+  }
+
+  return repair.value
+}
+`;
+
+    const result = await runSam(source);
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(result.stdout.trim(), context).toBe("finished");
+    expect(result.stderr, context).toBe("");
+  });
+
+  test("accepts a caller-defined stop reason such as budget", async () => {
+    const source = `
+flow main() {
+  let repair = loop with { max_rounds: 3 } {
+    stop "budget"
+  }
+
+  return repair.stop_reason
+}
+`;
+
+    const result = await runSam(source);
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(result.stdout.trim(), context).toBe("budget");
+    expect(result.stderr, context).toBe("");
+  });
+
+  test("propagates a return out of a bounded loop", async () => {
+    const source = `
+flow main() {
+  let repair = loop with { max_rounds: 2 } {
+    return "early"
+  }
+
+  return "late"
+}
+`;
+
+    const result = await runSam(source);
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(result.stdout.trim(), context).toBe("early");
+    expect(result.stderr, context).toBe("");
+  });
+
   test("round-trips a typed list field from a schema", async () => {
     const source = `
 schema BatchResult {

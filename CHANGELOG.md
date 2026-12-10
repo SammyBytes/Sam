@@ -10,13 +10,18 @@ All notable changes to Sam are documented in this file. The format follows
 files unless the agent says, in its own source, that writes are allowed. Model
 selection and authentication are declared next to it instead of being left to
 whatever the CLI defaults to. Flows can also run tests and build commands
-themselves, so the result is an exit code instead of an agent's claim.
+themselves, so the result is an exit code instead of an agent's claim, and a
+bounded `loop` can repeat a repair step a fixed number of rounds and say why it
+stopped.
 
 ### Added
 
 - `check Name { run, cwd, timeout }` declarations and the `check Name`
   expression. The runtime spawns the command, enforces the timeout and returns
   `{ ok, exit_code, output_tail }`; the agent never runs it.
+- `loop with { max_rounds: N } { ... }` bounded loops and the `stop "<reason>",
+  <value>` statement. The loop evaluates to `{ value, rounds, stop_reason }`,
+  and reaching the cap reports `stop_reason: "max_rounds"`.
 
 - `permissions { allowed_models, allow_writes, allow_paths, auth }` block for
   `runner: claude`, validated at compile time and re-checked at runtime after

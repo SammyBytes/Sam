@@ -1,6 +1,8 @@
 import type { ExpressionNode } from "../ast";
 
 export interface LoopContext {
+  /** Distinguishes collection loops from bounded `loop` expressions. */
+  kind?: "for" | "bounded";
   isExpression: boolean; // true if the loop is a `for` expression, false if it's a `for` statement
   hasYield: boolean; // true if a `yield` statement has been encountered within this loop
   parallel?: ExpressionNode; // Indicates if the for loop is parallel (true) or sequential (false)

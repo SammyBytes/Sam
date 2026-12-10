@@ -35,7 +35,8 @@ const result = await flow.run({ ticket: "..." }, { workspace: "." });
 
 - No conoce `.sb`, ni el parser, ni variables globales. Recibe el runtime por
   parámetro.
-- No implementa todavía `stop_reason` ni colector de uso (F2/F3).
+- No implementa todavía colector de uso (F3). El `Loop` de esta librería no
+  lleva `stop_reason`; el `loop` del lenguaje lo emite en el código generado.
 
 ## Dependencias y errores
 

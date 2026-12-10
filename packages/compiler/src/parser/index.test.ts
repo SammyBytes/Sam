@@ -1702,3 +1702,138 @@ test("reserves 'check' in edition 2026", () => {
     /Expected identifier after 'let'/,
   );
 });
+
+test("parses a bounded loop and its stop statements", () => {
+  const code = `
+    check Tests {
+      run: "bun test",
+      cwd: ".",
+      timeout: 30s
+    }
+
+    flow main() {
+      let repair = loop with { max_rounds: 3 } {
+        let run = check Tests
+
+        if (run.ok) {
+          stop "passed", run
+        }
+      }
+
+      return repair.stop_reason
+    }
+  `;
+
+  const ast = new Parser(tokenize(code)).parse();
+  const flow = ast.body[1]!;
+  expect(flow.type).toBe("FlowDeclaration");
+  if (flow.type !== "FlowDeclaration") return;
+
+  const statement = flow.body[0]!;
+  expect(statement.type).toBe("LetStatement");
+  if (statement.type !== "LetStatement") return;
+
+  expect(statement.value.type).toBe("LoopExpression");
+  if (statement.value.type !== "LoopExpression") return;
+
+  expect(statement.value.maxRounds).toEqual({ type: "Literal", value: 3 });
+
+  const guard = statement.value.body[1]!;
+  expect(guard.type).toBe("IfStatement");
+  if (guard.type !== "IfStatement") return;
+
+  const stop = guard.thenBranch[0]!;
+  expect(stop.type).toBe("StopStatement");
+  if (stop.type !== "StopStatement") return;
+
+  expect(stop.reason).toEqual({ type: "Literal", value: "passed" });
+  expect(stop.value).toEqual({ type: "Identifier", name: "run" });
+});
+
+test("requires max_rounds on a bounded loop", () => {
+  const code = `
+    flow main() {
+      let repair = loop with { } {
+        stop "passed"
+      }
+      return repair.stop_reason
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /'max_rounds' is required/,
+  );
+});
+
+test("rejects unknown bounded loop options", () => {
+  const code = `
+    flow main() {
+      let repair = loop with { max: 3 } {
+        stop "passed"
+      }
+      return repair.stop_reason
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /Unknown option 'max'/,
+  );
+});
+
+test("rejects a zero or negative max_rounds", () => {
+  const zero = `
+    flow main() {
+      let repair = loop with { max_rounds: 0 } {
+        stop "passed"
+      }
+      return repair.stop_reason
+    }
+  `;
+  expect(() => new Parser(tokenize(zero)).parse()).toThrow(
+    /'max_rounds'.*positive integer/,
+  );
+});
+
+test("rejects stop outside a bounded loop", () => {
+  const code = `
+    flow main() {
+      stop "passed"
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /'stop'.*bounded 'loop'/,
+  );
+});
+
+test("rejects break inside a bounded loop", () => {
+  const code = `
+    flow main() {
+      let repair = loop with { max_rounds: 2 } {
+        break
+      }
+      return repair.stop_reason
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /cannot leave a bounded 'loop'/,
+  );
+});
+
+test("rejects stop inside a for loop nested in a bounded loop", () => {
+  const code = `
+    flow main() {
+      let repair = loop with { max_rounds: 2 } {
+        for item in ["a"] {
+          stop "passed"
+        }
+      }
+      return repair.stop_reason
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /'stop'.*directly inside a bounded 'loop'/,
+  );
+});

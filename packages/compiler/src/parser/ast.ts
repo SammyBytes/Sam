@@ -88,6 +88,7 @@ export type StatementNode =
   | ForStatementNode
   | BreakStatementNode
   | ContinueStatementNode
+  | StopStatementNode
   | YieldStatementNode;
 
 /**
@@ -127,7 +128,8 @@ export type ExpressionNode =
   | UseExpressionNode
   | CheckExpressionNode
   | { type: "ArrayExpression"; elements: ExpressionNode[] }
-  | ForStatementNode;
+  | ForStatementNode
+  | LoopExpressionNode;
 
 /**
  * Invokes a runtime-executed `check` declaration.
@@ -201,6 +203,50 @@ export interface BreakStatementNode {
 
 export interface ContinueStatementNode {
   type: "ContinueStatement";
+}
+
+/**
+ * Ends a bounded `loop` and records why it stopped.
+ *
+ * @remarks
+ * `stop` is a statement, not a value. The optional second expression becomes
+ * the `value` of the loop result.
+ *
+ * @example
+ * ```sb
+ * stop "passed", run
+ * ```
+ */
+export interface StopStatementNode {
+  type: "StopStatement";
+  reason: ExpressionNode;
+  value?: ExpressionNode;
+}
+
+/**
+ * A loop with a mandatory round cap.
+ *
+ * @remarks
+ * Unlike `for`, a `loop` does not iterate a collection. It runs its body
+ * until a `stop` statement or the round cap, and evaluates to
+ * `{ value, rounds, stop_reason }`. The cap is always present, so a flow
+ * cannot loop forever.
+ *
+ * @example
+ * ```sb
+ * let repair = loop with { max_rounds: 3 } {
+ *   let run = check Tests
+ *
+ *   if (run.ok) {
+ *     stop "passed", run
+ *   }
+ * }
+ * ```
+ */
+export interface LoopExpressionNode {
+  type: "LoopExpression";
+  maxRounds: ExpressionNode;
+  body: StatementNode[];
 }
 
 //------------------------------------------------------------------

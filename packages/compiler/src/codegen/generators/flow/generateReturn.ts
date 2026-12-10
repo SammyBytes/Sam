@@ -11,5 +11,8 @@ export function generateEarlyReturn(
   if (context.returnMode === "forExpression") {
     return `return { __samReturn: true as const, value: ${resultVar}.value };`;
   }
+  if (context.returnMode === "loopExpression") {
+    return `return { __samReturn: true as const, value: ${resultVar}.value };`;
+  }
   return `return ${resultVar}.value;`;
 }

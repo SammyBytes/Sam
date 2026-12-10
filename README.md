@@ -573,6 +573,55 @@ timeout or a failure to start the process returns `ok: false` and
 `exit_code: -1`. `output_tail` keeps the last 4,000 characters of combined
 stdout and stderr, which is what a repair loop usually needs.
 
+### Bounded loops
+
+`loop with { max_rounds: N } { ... }` repeats a body at most `N` times and
+returns `{ value, rounds, stop_reason }`. Use it for write → run → fix cycles:
+the cap is mandatory, so a flow cannot loop forever.
+
+```sb
+check Tests {
+  run: "bun test",
+  cwd: ".",
+  timeout: 120s
+}
+
+flow main(task: string) {
+  let repair = loop with { max_rounds: 3 } {
+    let run = check Tests
+
+    if (run.ok) {
+      stop "passed", run
+    }
+
+    let fix = use Fixer<Fix>(`Fix these failures:\n${run.output_tail}`)
+
+    if (!fix.ok) {
+      stop "budget"
+    }
+  }
+
+  return repair
+}
+```
+
+`stop "<reason>"` ends the loop immediately; `stop "<reason>", <value>` also
+stores a value in `repair.value`. A body that finishes all rounds without
+`stop` returns `stop_reason: "max_rounds"`. `passed`, `max_rounds` and `budget`
+are the conventional reasons; `stop` accepts any string because the flow decides
+what each outcome means.
+
+| Field | Description |
+| --- | --- |
+| `value` | Value passed to `stop`; `undefined` when the cap is reached. |
+| `rounds` | Rounds actually started, between `1` and `max_rounds`. |
+| `stop_reason` | Reason from `stop`, or `"max_rounds"`. |
+
+`max_rounds` must be a positive integer; it can be an expression, and the
+runtime rejects a value below `1`. A `return` inside a bounded loop exits the
+whole flow. `break` is for `for` loops only; inside a bounded loop use `stop`.
+`continue` skips the rest of the current round.
+
 ### Chunking and loops
 
 `chunk(text, maxChars)` splits a long string into an ordered array of pieces, preferring whitespace boundaries and only hard-cutting when a single token exceeds the limit. It is a synchronous runtime builtin, so the compiler imports it from `@sam-lang/runtime` automatically and does not wrap it in `await`.

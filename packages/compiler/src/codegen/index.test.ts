@@ -1191,3 +1191,52 @@ test("injects runCheck into the global runtime", () => {
   expect(output).toContain("runCheck: typeof import(\"@sam-lang/runtime\").runCheck");
   expect(output).toContain("await runCheck(checkTests)");
 });
+
+test("emits a bounded loop with rounds and stop reason", () => {
+  const code = `
+    flow main() {
+      let repair = loop with { max_rounds: 3 } {
+        stop "passed", 7
+      }
+
+      return repair.stop_reason
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain("let _rounds_repair = 0;");
+  expect(output).toContain("const _max_repair = (3);");
+  expect(output).toContain("for (let _i_repair = 0; _i_repair < _max_repair; _i_repair++) {");
+  expect(output).toContain("_rounds_repair = _i_repair + 1;");
+  expect(output).toContain(
+    'return { __samStop: true as const, reason: "passed", value: 7, rounds: _rounds_repair };',
+  );
+  expect(output).toContain(
+    'return { __samStop: false as const, reason: "max_rounds", value: undefined, rounds: _rounds_repair };',
+  );
+  expect(output).toContain(
+    "const repair = { value: _loop_repair.value, rounds: _loop_repair.rounds, stop_reason: _loop_repair.reason };",
+  );
+});
+
+test("propagates a return out of a bounded loop", () => {
+  const code = `
+    flow main() {
+      let repair = loop with { max_rounds: 2 } {
+        return "done"
+      }
+
+      return repair.stop_reason
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain(
+    'return { __samReturn: true, value: "done" };',
+  );
+  expect(output).toContain(
+    "if (_loop_repair.__samReturn) return _loop_repair.value;",
+  );
+});
