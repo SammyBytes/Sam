@@ -53,6 +53,25 @@ test("should generate Zod arrays and TypeScript array types for T[] annotations"
   );
 });
 
+test("should generate Zod enums and TypeScript enum unions", () => {
+  const code = `
+    schema Verdict {
+      verdict: "code_bug" | "test_wrong",
+      fallbacks: "a" | "b"[]
+    }
+
+    flow Review(verdict: "pass" | "fail") {}
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain('verdict: z.enum(["code_bug","test_wrong"]),');
+  expect(output).toContain('fallbacks: z.array(z.enum(["a","b"])),');
+  expect(output).toContain(
+    'export async function Review(verdict: "pass" | "fail") {',
+  );
+});
+
 test("should generate array literals in flow bodies", () => {
   const code = `
     flow Lists() {

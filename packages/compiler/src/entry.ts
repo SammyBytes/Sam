@@ -83,6 +83,15 @@ export function coerceCliArgs(
       return parsed;
     }
 
+    if (param.type.kind === "EnumType") {
+      if (!param.type.values.includes(raw)) {
+        throw new Error(
+          `Invalid value for parameter '${param.name}': "${raw}" (expected one of ${param.type.values.join(", ")}).`
+        );
+      }
+      return raw;
+    }
+
     switch (param.type.name) {
       case "string":
         return raw;

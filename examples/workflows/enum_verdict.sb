@@ -1,0 +1,22 @@
+edition "2026"
+
+schema Triage {
+  verdict: "code_bug" | "test_wrong" | "spec_ambiguous",
+  summary: string
+}
+
+agent Triager {
+  runner: mock,
+  workspace: ".",
+  system_prompt: "Classify the report as exactly one of the declared verdicts."
+}
+
+flow TriageIssue(report: string) {
+  let triage = use Triager<Triage>(report)
+
+  if (!triage.ok) {
+    return triage
+  }
+
+  return triage.value
+}

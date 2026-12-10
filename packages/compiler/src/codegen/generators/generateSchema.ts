@@ -11,6 +11,10 @@ function emitZodType(type: TypeAnnotation): string {
     return `z.array(${emitZodType(type.elementType)})`;
   }
 
+  if (type.kind === "EnumType") {
+    return `z.enum(${JSON.stringify(type.values)})`;
+  }
+
   return TYPE_MAPPING[type.name] ?? `${type.name}Schema`;
 }
 

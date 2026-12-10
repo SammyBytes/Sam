@@ -192,6 +192,22 @@ describe("coerceCliArgs", () => {
     ]);
   });
 
+  test("validates enum parameters against their declared values", () => {
+    const flow = makeFlow("main", {
+      params: [
+        {
+          name: "verdict",
+          type: { kind: "EnumType", values: ["pass", "fail"] },
+        },
+      ],
+    });
+
+    expect(coerceCliArgs(flow, ["pass"])).toEqual(["pass"]);
+    expect(() => coerceCliArgs(flow, ["maybe"])).toThrow(
+      'Invalid value for parameter \'verdict\': "maybe" (expected one of pass, fail).',
+    );
+  });
+
   test("rejects invalid JSON for array parameters", () => {
     const flow = makeFlow("main", {
       params: [

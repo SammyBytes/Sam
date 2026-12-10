@@ -115,6 +115,55 @@ test("should parse array type annotations (T[]) in schema fields and flow parame
   }
 });
 
+test("should parse enum type annotations in schema fields and flow parameters", () => {
+  const code = `
+    schema Verdict {
+      verdict: "code_bug" | "test_wrong" | "spec_ambiguous"
+      fallbacks: "a" | "b"[]
+    }
+
+    flow Review(verdict: "pass" | "fail") {}
+  `;
+
+  const ast = new Parser(tokenize(code)).parse();
+
+  const schema = ast.body[0];
+  if (schema?.type === "SchemaDeclaration") {
+    expect(schema.fields.map((field) => field.fieldType)).toEqual([
+      {
+        kind: "EnumType",
+        values: ["code_bug", "test_wrong", "spec_ambiguous"],
+      },
+      {
+        kind: "ArrayType",
+        elementType: { kind: "EnumType", values: ["a", "b"] },
+      },
+    ]);
+  } else {
+    throw new Error("Expected a schema declaration");
+  }
+
+  const flow = ast.body[1];
+  if (flow?.type === "FlowDeclaration") {
+    expect(flow.params).toEqual([
+      {
+        name: "verdict",
+        type: { kind: "EnumType", values: ["pass", "fail"] },
+      },
+    ]);
+  } else {
+    throw new Error("Expected a flow declaration");
+  }
+});
+
+test("should reject duplicate enum values", () => {
+  const duplicate = `schema Verdict { verdict: "a" | "a" }`;
+
+  expect(() => new Parser(tokenize(duplicate)).parse()).toThrow(
+    /repeats enum value 'a'/,
+  );
+});
+
 test("should throw SyntaxError on malformed array type annotations", () => {
   const missingBracket = `flow Bad(items: string[) {}`;
   const unexpectedInnerType = `flow Bad(items: string[number]) {}`;

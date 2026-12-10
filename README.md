@@ -335,24 +335,34 @@ flow main(ticket: string) {
 ### Schema
 
 Schemas define Zod-validated object contracts. Supported field types are
-`string`, `number`, `boolean`, `T[]` for typed lists, and nested `T[][]`.
-Elements may be primitives or another schema, and the generated code uses
-`z.array(...)` so each item is validated.
+`string`, `number`, `boolean`, `T[]` for typed lists, nested `T[][]`, and enums
+written as string literals joined with `|`. Elements may be primitives or
+another schema, and the generated code uses `z.array(...)` and `z.enum(...)` so
+each value is validated.
 
 ```sb
-schema Verdict {
-  approved: boolean,
-  reason: string
+schema Triage {
+  verdict: "code_bug" | "test_wrong" | "spec_ambiguous",
+  summary: string
 }
 
 schema SecurityAudit {
   has_vulnerabilities: boolean,
   risk_level: string,
   findings_count: number,
-  verdicts: Verdict[]
+  verdicts: Triage[]
 }
 
+flow Review(verdict: "pass" | "fail") {
+  // ...
+}
 ```
+
+Enum values must be unique and non-empty. The compiler emits
+`z.enum([...])` and a TypeScript union, so `if (triage.verdict == "code_bug")`
+is checked against the declared values. Flow parameters declared as enums
+accept only one of their values on the command line; any other value is
+rejected before the flow runs.
 
 ### Provider
 
