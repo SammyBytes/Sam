@@ -115,6 +115,101 @@ test("should parse array type annotations (T[]) in schema fields and flow parame
   }
 });
 
+test("should parse vcs/forge capabilities and agent references", () => {
+  const code = `
+    vcs Worktree {
+      provider: git,
+      mode: worktree,
+      root: "..",
+      base: "main"
+    }
+
+    forge Origin {
+      provider: github,
+      auth: app
+    }
+
+    agent Fixer {
+      runner: mock,
+      workspace: ".",
+      capabilities: [Worktree, Origin]
+    }
+  `;
+
+  const ast = new Parser(tokenize(code)).parse();
+
+  expect(ast.body[0]).toEqual({
+    type: "CapabilityDeclaration",
+    kind: "vcs",
+    name: "Worktree",
+    properties: [
+      {
+        type: "CapabilityProperty",
+        name: "provider",
+        value: { type: "Identifier", value: "git" },
+      },
+      {
+        type: "CapabilityProperty",
+        name: "mode",
+        value: { type: "Identifier", value: "worktree" },
+      },
+      {
+        type: "CapabilityProperty",
+        name: "root",
+        value: { type: "StringLiteral", value: ".." },
+      },
+      {
+        type: "CapabilityProperty",
+        name: "base",
+        value: { type: "StringLiteral", value: "main" },
+      },
+    ],
+  });
+
+  const agent = ast.body[2];
+  if (agent?.type === "AgentDeclaration") {
+    expect(agent.properties).toContainEqual({
+      type: "AgentProperty",
+      name: "capabilities",
+      value: { type: "CapabilityList", value: ["Worktree", "Origin"] },
+    });
+  } else {
+    throw new Error("Expected an agent declaration");
+  }
+});
+
+test("should reject unknown capability kinds and duplicate capabilities", () => {
+  expect(() => new Parser(tokenize(`git Main { provider: git }`)).parse()).toThrow(
+    /Unknown capability kind 'git'/,
+  );
+
+  expect(() =>
+    new Parser(
+      tokenize(`
+        agent Fixer {
+          runner: mock,
+          workspace: ".",
+          capabilities: [Worktree, Worktree]
+        }
+      `),
+    ).parse(),
+  ).toThrow(/Duplicate capability 'Worktree'/);
+});
+
+test("should reject undeclared capability references", () => {
+  const code = `
+    agent Fixer {
+      runner: mock,
+      workspace: ".",
+      capabilities: [Missing]
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /undeclared capability 'Missing'/,
+  );
+});
+
 test("should parse enum type annotations in schema fields and flow parameters", () => {
   const code = `
     schema Verdict {

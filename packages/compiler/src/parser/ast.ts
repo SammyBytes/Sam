@@ -2,7 +2,11 @@
 // AST Node Types for Schema and Agent Declarations
 //------------------------------------------------------------------
 
-import type { AgentRunnerKind, ProviderProtocolKind } from "@sam-lang/spec";
+import type {
+  AgentRunnerKind,
+  CapabilityKindValue,
+  ProviderProtocolKind,
+} from "@sam-lang/spec";
 
 export type CommonTypes =
   | { type: "Identifier"; value: string } // e.g., "string", "number", "boolean"
@@ -49,6 +53,7 @@ export type AgentPropertyType =
   | { type: "DurationLiteral"; value: number } // milliseconds, e.g. 60000 for `60s`
   | { type: "BooleanLiteral"; value: boolean } // e.g., true
   | { type: "EnvLiteral"; value: string } // e.g., "MY_ENV_VAR"
+  | { type: "CapabilityList"; value: string[] } // e.g., `capabilities: [Worktree, Origin]`
   | { type: "PermissionsBlock"; value: AgentPermissions }; // e.g., `permissions { allow_writes: true }`
 
 export interface AgentPropertyNode {
@@ -170,6 +175,38 @@ export interface ProviderNode {
   type: "ProviderDeclaration";
   name: string; // e.g., "MyProvider"
   properties: ProviderPropertyNode[]; // Array of provider properties
+}
+
+//------------------------------------------------------------------
+// Capability Types (v0.9.0)
+//------------------------------------------------------------------
+
+export type CapabilityPropertyValue =
+  | { type: "Identifier"; value: string }
+  | { type: "StringLiteral"; value: string }
+  | { type: "NumberLiteral"; value: number }
+  | { type: "BooleanLiteral"; value: boolean }
+  | { type: "EnvLiteral"; value: string };
+
+export interface CapabilityPropertyNode {
+  type: "CapabilityProperty";
+  name: string;
+  value: CapabilityPropertyValue;
+}
+
+/**
+ * A top-level capability declaration such as `vcs Worktree { ... }`.
+ *
+ * @remarks
+ * `kind` is not a keyword. The parser accepts `IDENT IDENT {` at the top level
+ * and validates the kind against the registry in `@sam-lang/spec`, so a new
+ * backend or kind does not change the grammar.
+ */
+export interface CapabilityNode {
+  type: "CapabilityDeclaration";
+  kind: CapabilityKindValue | (string & {});
+  name: string;
+  properties: CapabilityPropertyNode[];
 }
 
 //------------------------------------------------------------------
@@ -299,7 +336,8 @@ export type ASTNode =
   | AgentNode
   | FlowNode
   | ProviderNode
-  | CheckNode;
+  | CheckNode
+  | CapabilityNode;
 
 export interface ProgramNode {
   type: "Program";

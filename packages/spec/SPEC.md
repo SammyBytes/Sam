@@ -17,6 +17,9 @@ const kind: AgentRunnerKind = AgentRunner.OPENCODE;
 - `ProviderProtocol` / `ProviderProtocolKind` — protocolos HTTP.
 - `CLAUDE_PERMISSION_MODES` / `ClaudePermissionMode` — modos de Claude Code.
 - `IsolateAgentRunner` / `IsolateAgentRunnerKind` — aislamiento de workspace.
+- `CapabilityKind`, `VcsProvider`, `VcsMode`, `VcsPublish`, `ForgeProvider`,
+  `ForgeAuth`, `SandboxProvider` — kinds y providers de capabilities. El
+  lenguaje nombra el kind (`vcs`); el backend (`git`) es un provider.
 
 ## Qué garantiza
 

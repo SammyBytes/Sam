@@ -1,8 +1,11 @@
 # Agent capabilities: `vcs`, `forge` and `sandbox`
 
-Status: proposed, not implemented. This document defines the concrete syntax and
-the migration from `isolate`. The layering and the dependency rules live in
-[`architecture.md`](./architecture.md).
+Status: partially implemented. `vcs`/`forge` declarations, agent
+`capabilities`, the `git` worktree adapter, `root`/`base` and
+`res.vcs.path`/`res.vcs.branch` exist. `publish`, `verify`, `forge`
+operations, `sandbox` and the removal of `isolate` are still pending. This
+document defines the target syntax and the migration from `isolate`. The
+layering and the dependency rules live in [`architecture.md`](./architecture.md).
 
 ## 1. Model
 
@@ -199,10 +202,10 @@ ValidationError in vcs 'Main' (line 1): unknown provider 'fossil'.
 
 ## 5. Codegen
 
-`createRuntime` grows an optional third registry, keeping existing call sites:
+`createRuntime` grows an optional fourth registry, keeping existing call sites:
 
 ```ts
-createRuntime(agents, providers, capabilities = [])
+createRuntime(agents, providers, options = {}, capabilities = [])
 ```
 
 Each agent carries resolved capability names; each capability carries its kind,

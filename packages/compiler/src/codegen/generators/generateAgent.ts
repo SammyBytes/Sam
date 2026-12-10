@@ -62,6 +62,11 @@ export function generateAgent(
   const disallowedToolsProp = props.get("disallowed_tools");
   const maxBudgetUsd = getPropertyValue<number>(props.get("max_budget_usd"));
   const bare = getPropertyValue<boolean>(props.get("bare"));
+  const capabilitiesProp = props.get("capabilities");
+  const capabilities =
+    capabilitiesProp?.value.type === "CapabilityList"
+      ? capabilitiesProp.value.value
+      : undefined;
   const permissionsProp = props.get("permissions");
   const permissions =
     permissionsProp?.value.type === "PermissionsBlock"
@@ -111,6 +116,10 @@ export function generateAgent(
 
     configFields.push(`runner: ${JSON.stringify(runner)}`);
     configFields.push(`workspace: ${formatStringOrEnv(workspaceProp.value)}`);
+
+    if (capabilities !== undefined) {
+      configFields.push(`capabilities: ${JSON.stringify(capabilities)}`);
+    }
 
     if (modelProp !== undefined) {
       configFields.push(`model: ${formatStringOrEnv(modelProp.value)}`);

@@ -1,0 +1,51 @@
+import type {
+  CapabilityNode,
+  CapabilityPropertyNode,
+} from "../../parser/ast";
+import { formatStringOrEnv } from "../helper";
+
+/** Emits one capability object for the runtime registry. */
+export function generateCapability(node: CapabilityNode): string {
+  const props = new Map(node.properties.map((prop) => [prop.name, prop]));
+  const fields: string[] = [
+    `name: ${JSON.stringify(node.name)}`,
+    `kind: ${JSON.stringify(node.kind)}`,
+    `provider: ${JSON.stringify(String(props.get("provider")?.value.value))}`,
+  ];
+
+  const mode = props.get("mode");
+  if (mode) fields.push(`mode: ${JSON.stringify(String(mode.value.value))}`);
+
+  const publish = props.get("publish");
+  if (publish) {
+    fields.push(`publish: ${JSON.stringify(String(publish.value.value))}`);
+  }
+
+  const auth = props.get("auth");
+  if (auth) fields.push(`auth: ${JSON.stringify(String(auth.value.value))}`);
+
+  for (const name of [
+    "root",
+    "base",
+    "repository",
+    "image",
+    "memory",
+    "network",
+  ]) {
+    const prop = props.get(name);
+    if (!prop) continue;
+    fields.push(`${name}: ${formatCapabilityValue(prop)}`);
+  }
+
+  return `{ ${fields.join(", ")} }`;
+}
+
+function formatCapabilityValue(prop: CapabilityPropertyNode): string {
+  if (
+    prop.value.type === "StringLiteral" ||
+    prop.value.type === "EnvLiteral"
+  ) {
+    return formatStringOrEnv(prop.value);
+  }
+  return JSON.stringify(prop.value.value);
+}

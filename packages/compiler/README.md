@@ -14,9 +14,10 @@ execution:
 
 - `tokenize(source)` — lexer with line/column tracking.
 - `Parser` — recursive-descent parser producing a typed AST for `provider`,
-  `schema`, `agent`, `flow`, and `private flow` declarations, including
-  sequential `for` loops with `break` and `continue`, runtime `check`
-  declarations, and bounded `loop` expressions with `stop`.
+  `schema`, `agent`, `flow`, and `private flow` declarations, contextual
+  `vcs`/`forge`/`sandbox` capabilities, including sequential `for` loops with
+  `break` and `continue`, runtime `check` declarations, and bounded `loop`
+  expressions with `stop`.
 - `generateCode(ast, options?)` — emits TypeScript with Zod schemas,
   `createRuntime(...)` provider/agent configurations from `@sam-lang/runtime`,
   and async flow functions. Supports `useGlobalRuntime` for ephemeral execution
@@ -75,8 +76,9 @@ agents, flows, `let` / `if` / `else` / `return`, `for` / `break` / `continue`, b
 runtime `check` commands, bounded `loop` expressions with `stop` and
 `stop_reason`,
 template literals, array types and literals, enum types written as string
-literals joined with `|` (`verdict: "a" | "b"`), the `chunk()` runtime builtin,
-`file()` workspace reads,
+literals joined with `|` (`verdict: "a" | "b"`), contextual `vcs`/`forge`
+capabilities and `capabilities: [...]` references, the `chunk()` runtime
+builtin, `file()` workspace reads,
 `max_input_chars` prompt limits, safe and unsafe agent invocation, `env()`
 expansion across provider and agent properties, sanitized `system_prompt_file`
 Markdown loading, HTTP provider agent validation, entry flow resolution, and CLI

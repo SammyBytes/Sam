@@ -11,6 +11,7 @@ import type { Runtime } from "../types";
 import { readWorkspaceFile } from "../builtins/file";
 import { executeAgent } from "./agentAction";
 import type { AgentConfig } from "./agents/agentConfig";
+import type { CapabilityConfig } from "./capabilities";
 import { parallelExecute } from "./parallelExecutor";
 import type { ProviderConfig } from "./provider/providerConfig";
 
@@ -24,9 +25,13 @@ export function createRuntime(
   agents: AgentConfig[],
   providers: ProviderConfig[] = [],
   options: RuntimeOptions = {},
+  capabilities: CapabilityConfig[] = [],
 ): Runtime {
   const agentMap = new Map(agents.map((a) => [a.name, a]));
   const providerMap = new Map(providers.map((p) => [p.name, p]));
+  const capabilityMap = new Map(
+    capabilities.map((capability) => [capability.name, capability]),
+  );
 
   return {
     async use<TSchema>(
@@ -50,6 +55,7 @@ export function createRuntime(
         inputPrompt,
         schema,
         options,
+        capabilityMap,
       );
       if (!result.ok) {
         return result;
@@ -80,7 +86,7 @@ export function createRuntime(
           message: `Output from agent '${agentName}' failed schema validation.`,
         });
       }
-      return ok(parseResult.data);
+      return ok(parseResult.data, { vcs: result.vcs });
     },
 
     async useUnsafe(
@@ -97,7 +103,14 @@ export function createRuntime(
         });
       }
 
-      return executeAgent(agent, providerMap, inputPrompt, undefined, options);
+      return executeAgent(
+        agent,
+        providerMap,
+        inputPrompt,
+        undefined,
+        options,
+        capabilityMap,
+      );
     },
 
     async file(path: string): Promise<string> {

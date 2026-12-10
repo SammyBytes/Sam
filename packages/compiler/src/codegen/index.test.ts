@@ -53,6 +53,44 @@ test("should generate Zod arrays and TypeScript array types for T[] annotations"
   );
 });
 
+test("should generate capability registries and agent references", () => {
+  const code = `
+    vcs Worktree {
+      provider: git,
+      mode: worktree,
+      root: "../worktrees"
+    }
+
+    forge Origin {
+      provider: github,
+      auth: app
+    }
+
+    agent Fixer {
+      runner: mock,
+      workspace: ".",
+      capabilities: [Worktree, Origin]
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain("const capabilities = [");
+  expect(output).toContain(
+    '{ name: "Worktree", kind: "vcs", provider: "git", mode: "worktree", root: "../worktrees" }',
+  );
+  expect(output).toContain(
+    '{ name: "Origin", kind: "forge", provider: "github", auth: "app" }',
+  );
+  expect(output).toContain(
+    'capabilities: ["Worktree","Origin"]',
+  );
+  expect(output).toContain(
+    "createRuntime([",
+  );
+  expect(output).toContain("undefined, capabilities);");
+});
+
 test("should generate Zod enums and TypeScript enum unions", () => {
   const code = `
     schema Verdict {

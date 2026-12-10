@@ -46,6 +46,8 @@ export type LocalAgentConfig = {
   allowedModels?: string;
   /** Authentication the run expects. Documentation and validation only. */
   auth?: "session" | "api_key";
+  /** Capability instance names resolved by the runtime. */
+  capabilities?: string[];
 };
 
 export type ProviderAgentConfig = {

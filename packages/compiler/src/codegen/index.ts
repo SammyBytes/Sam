@@ -1,6 +1,7 @@
 import type { ProgramNode } from "../parser/ast";
 import { generateFlow } from "./generators/flow/generateFlow";
 import { generateAgent } from "./generators/generateAgent";
+import { generateCapability } from "./generators/generateCapability";
 import { generateCheck } from "./generators/generateCheck";
 import { generateProvider } from "./generators/generateProvider";
 import { generateSchema } from "./generators/generateSchema";
@@ -23,10 +24,12 @@ export const generateCode = (
   const schemas: string[] = [];
   const agents: string[] = [];
   const providers: string[] = [];
+  const capabilities: string[] = [];
   const checks: string[] = [];
   const flows: string[] = [];
   const flowNames: Set<string> = new Set();
   const providerNames: Set<string> = new Set();
+  const capabilityNames: Set<string> = new Set();
 
   for (const node of programNode.body) {
     if (node.type === "FlowDeclaration") {
@@ -41,6 +44,13 @@ export const generateCode = (
         throw new Error(`Duplicate provider name: ${node.name}`);
       }
       providerNames.add(node.name);
+    }
+
+    if (node.type === "CapabilityDeclaration") {
+      if (capabilityNames.has(node.name)) {
+        throw new Error(`Duplicate capability name: ${node.name}`);
+      }
+      capabilityNames.add(node.name);
     }
   }
 
@@ -70,6 +80,11 @@ export const generateCode = (
         break;
       }
 
+      case "CapabilityDeclaration": {
+        capabilities.push(generateCapability(node));
+        break;
+      }
+
       case "CheckDeclaration": {
         checks.push(generateCheck(node));
         break;
@@ -85,6 +100,7 @@ export const generateCode = (
     agents.length === 0 &&
     flows.length === 0 &&
     providers.length === 0 &&
+    capabilities.length === 0 &&
     checks.length === 0
   ) {
     return "";
@@ -97,6 +113,7 @@ export const generateCode = (
     agents.length > 0 ||
     flows.length > 0 ||
     providers.length > 0 ||
+    capabilities.length > 0 ||
     checks.length > 0;
   const runtimeSymbols = ["createRuntime", "chunk"];
   if (checks.length > 0) runtimeSymbols.push("runCheck");
@@ -152,13 +169,25 @@ export const generateCode = (
     sections.push(`const providers = [${providersBody}];`);
   }
 
+  if (capabilities.length > 0) {
+    const capabilitiesBody = `\n  ${capabilities.join(",\n  ")}\n`;
+    sections.push(`const capabilities = [${capabilitiesBody}];`);
+  }
+
   if (needsRuntime) {
     const agentsBody = agents.length > 0 ? `\n  ${agents.join(",\n  ")}\n` : "";
-    if (options?.sourceDir) {
-      const providerArg = providers.length > 0 ? "providers" : "[]";
-      const workspace = JSON.stringify(options.sourceDir);
+    const providerArg = providers.length > 0 ? "providers" : "[]";
+    const workspace = options?.sourceDir
+      ? `{ workspace: ${JSON.stringify(options.sourceDir)} }`
+      : "undefined";
+
+    if (capabilities.length > 0) {
       sections.push(
-        `const sam = createRuntime([${agentsBody}], ${providerArg}, { workspace: ${workspace} });`,
+        `const sam = createRuntime([${agentsBody}], ${providerArg}, ${workspace}, capabilities);`,
+      );
+    } else if (options?.sourceDir) {
+      sections.push(
+        `const sam = createRuntime([${agentsBody}], ${providerArg}, { workspace: ${JSON.stringify(options.sourceDir)} });`,
       );
     } else {
       const runtimeArgs =

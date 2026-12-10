@@ -29,6 +29,11 @@ stopped.
   They generate `z.enum([...])` plus a TypeScript union, validate flow
   arguments before execution, and let the `mock` runner answer with a declared
   value.
+- `vcs` and `forge` capability declarations, referenced from agents with
+  `capabilities: [...]`. `vcs { provider: git, mode: worktree, root, base }`
+  creates the worktree under a declared folder and returns the runtime-owned
+  `res.vcs.path` and `res.vcs.branch`. `publish`, `verify` and forge operations
+  remain for later slices.
 
 - `permissions { allowed_models, allow_writes, allow_paths, auth }` block for
   `runner: claude`, validated at compile time and re-checked at runtime after

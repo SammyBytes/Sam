@@ -13,6 +13,10 @@ import { OpenAICompatibleStrategy } from "../strategies/provider/openaiCompatibl
 import type { ProviderConfig } from "./provider/providerConfig";
 import { providerExecute } from "./httpExecutor";
 import type { Runtime } from "../types";
+import type {
+  CapabilityConfig,
+  VcsCapabilityConfig,
+} from "./capabilities";
 import { createWorktreeManager } from "./worktree/worktreeManager";
 import { validateWriteScope } from "./worktree/writeScope";
 import { resolveGithubAppEnv } from "./github/githubAppAuth";
@@ -32,6 +36,7 @@ export async function executeRunner(
   inputPrompt: string,
   schema?: z.ZodTypeAny,
   options?: { signal?: AbortSignal },
+  capabilities: CapabilityConfig[] = [],
 ): Promise<Result<string, AgentError>> {
   const strategy = strategyRegistry.get(agent.runner);
   if (!strategy) {
@@ -43,11 +48,44 @@ export async function executeRunner(
     });
   }
 
-  const worktreeManager = createWorktreeManager(agent, options?.signal);
+  const vcs = capabilities.find(
+    (capability): capability is VcsCapabilityConfig =>
+      capability.kind === "vcs",
+  );
+  if (vcs && vcs.provider !== "git") {
+    return err({
+      code: "CAPABILITY_ERROR",
+      agentName: agent.name,
+      capability: vcs.name,
+      message: `vcs provider '${vcs.provider}' is not supported by agent '${agent.name}'.`,
+    });
+  }
+  if (vcs && vcs.publish !== undefined && vcs.publish !== "none") {
+    return err({
+      code: "CAPABILITY_ERROR",
+      agentName: agent.name,
+      capability: vcs.name,
+      message: `vcs publish '${vcs.publish}' is not implemented by agent '${agent.name}'.`,
+    });
+  }
+
+  const worktreeManager = createWorktreeManager(
+    agent,
+    options?.signal,
+    vcs?.mode === "worktree"
+      ? { mode: "worktree", root: vcs.root, base: vcs.base }
+      : {},
+  );
   const worktreeResult = await worktreeManager.prepare();
   if (!worktreeResult.ok) {
     return worktreeResult;
   }
+  const vcsInfo = worktreeResult.value
+    ? {
+        path: worktreeResult.value.worktreePath,
+        branch: worktreeResult.value.branch,
+      }
+    : undefined;
   const effectiveAgent: LocalAgentConfig = worktreeResult.value
     ? { ...agent, workspace: worktreeResult.value.worktreePath }
     : agent;
@@ -137,7 +175,7 @@ export async function executeRunner(
       return scope;
     }
     worktreeManager.dispose(true);
-    return result;
+    return result.ok ? ok(result.value, { vcs: vcsInfo }) : result;
   }
 
   try {
@@ -148,7 +186,7 @@ export async function executeRunner(
       return scope;
     }
     worktreeManager.dispose(true);
-    return ok(output);
+    return ok(output, { vcs: vcsInfo });
   } catch (error) {
     worktreeManager.dispose(false);
     return err({
@@ -180,6 +218,7 @@ export async function executeAgent(
   inputPrompt: string,
   schema?: z.ZodTypeAny,
   options?: { signal?: AbortSignal },
+  capabilityMap: Map<string, CapabilityConfig> = new Map(),
 ): Promise<Result<string, AgentError>> {
   if (
     agent.maxInputChars !== undefined &&
@@ -196,7 +235,20 @@ export async function executeAgent(
   }
 
   if ("runner" in agent) {
-    return executeRunner(agent, inputPrompt, schema, options);
+    const resolved: CapabilityConfig[] = [];
+    for (const name of agent.capabilities ?? []) {
+      const capability = capabilityMap.get(name);
+      if (!capability) {
+        return err({
+          code: "CAPABILITY_MISSING",
+          agentName: agent.name,
+          capability: name,
+          message: `Agent '${agent.name}' references capability '${name}', but it was not registered with the runtime.`,
+        });
+      }
+      resolved.push(capability);
+    }
+    return executeRunner(agent, inputPrompt, schema, options, resolved);
   }
 
   const provider = providerMap.get(agent.provider);

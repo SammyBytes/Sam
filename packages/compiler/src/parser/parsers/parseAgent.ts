@@ -44,6 +44,7 @@ const AGENT_PROPERTY_VALIDATORS: Record<string, AgentPropertyValidator> = {
   bare: validateBoolean,
   isolate: validateIsolateAgentRunnerKind,
   permissions: validatePermissionsBlock,
+  capabilities: validateCapabilityList,
 };
 
 export function parseAgent(context: IParserContext): AgentNode {
@@ -116,6 +117,15 @@ function parseAgentPropertyValue(
       );
     }
     return parsePermissionsBlock(context);
+  }
+
+  if (valueToken.type === "LBRACKET") {
+    if (propertyName !== "capabilities") {
+      throw new Error(
+        `SyntaxError: Unexpected list for property '${propertyName}' at line ${valueToken.line}, column ${valueToken.column}. Only 'capabilities' accepts a list.`,
+      );
+    }
+    return parseCapabilityList(context);
   }
 
   switch (valueToken.type) {
@@ -240,6 +250,40 @@ function parsePermissionsBlock(context: IParserContext): AgentPropertyType {
   return { type: "PermissionsBlock", value: permissions };
 }
 
+/** Parses `capabilities: [Worktree, Origin]` into a list of names. */
+function parseCapabilityList(context: IParserContext): AgentPropertyType {
+  context.consume("LBRACKET", "Expected '[' to start 'capabilities'");
+  const names: string[] = [];
+
+  while (!context.isAtEnd() && context.peek().type !== "RBRACKET") {
+    const name = context.consume(
+      "IDENTIFIER",
+      "Expected a capability name inside 'capabilities'",
+    );
+    if (names.includes(name.value)) {
+      throw new Error(
+        `SyntaxError: Duplicate capability '${name.value}' at line ${name.line}, column ${name.column}.`,
+      );
+    }
+    names.push(name.value);
+
+    if (context.peek().type === "COMMA") {
+      context.advance();
+    } else {
+      break;
+    }
+  }
+
+  context.consume("RBRACKET", "Expected ']' after 'capabilities'");
+  if (names.length === 0) {
+    throw new Error(
+      "SyntaxError: 'capabilities' must list at least one capability.",
+    );
+  }
+
+  return { type: "CapabilityList", value: names };
+}
+
 // --- Orchestration and validation logic for agent properties ---
 function validateAgentProperties(
   agentToken: Token,
@@ -261,9 +305,35 @@ function validateAgentProperties(
   }
 
   validateExecutionTarget(agentToken, present);
+  validateCapabilityCompatibility(agentToken, properties);
   validatePromptExclusivity(agentToken, present);
   validateClaudeRunnerProperties(agentToken, properties);
   validateRunnerSpecificProperties(agentToken, properties);
+}
+
+/** Rejects capability combinations that would give ambiguous ownership. */
+function validateCapabilityCompatibility(
+  agentToken: Token,
+  properties: AgentPropertyNode[],
+): void {
+  const hasProvider = properties.some((prop) => prop.name === "provider");
+  const capabilities = properties.find((prop) => prop.name === "capabilities");
+  const hasCapabilities =
+    capabilities?.value.type === "CapabilityList" &&
+    capabilities.value.value.length > 0;
+  const isolate = properties.find((prop) => prop.name === "isolate");
+
+  if (hasProvider && hasCapabilities) {
+    throw new Error(
+      `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'capabilities' is only supported for local runner agents.`,
+    );
+  }
+
+  if (hasCapabilities && isolate !== undefined) {
+    throw new Error(
+      `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'isolate' and 'capabilities' are mutually exclusive. Use a 'vcs' capability instead of 'isolate'.`,
+    );
+  }
 }
 
 // Properties that the claude runner cannot honor. Claude Code has no
@@ -578,6 +648,17 @@ function validateNonNegativeInteger(
   ) {
     throw new Error(
       `ValidationError in agent '${token.value}' (line ${token.line}): Expected a non-negative integer value.`,
+    );
+  }
+}
+
+function validateCapabilityList(
+  value: AgentPropertyType,
+  token: Token,
+): void {
+  if (value.type !== "CapabilityList") {
+    throw new Error(
+      `ValidationError in agent '${token.value}' (line ${token.line}): 'capabilities' must be a list of declared capability names.`,
     );
   }
 }

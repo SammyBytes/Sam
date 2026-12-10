@@ -113,6 +113,66 @@ describe("WorktreeManager", () => {
     expect(run(repo, ["branch", "-D", branch]).exitCode).toBe(0);
   });
 
+  test("creates the worktree under a declared root and checks out base", async () => {
+    const repo = makeRepo();
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "sam-worktree-root-"));
+    tempDirs.push(root);
+    const relativeRoot = path.relative(repo, root);
+
+    const manager = createWorktreeManager(config(repo), undefined, {
+      mode: "worktree",
+      root: relativeRoot,
+    });
+
+    const prepared = await manager.prepare();
+    if (!prepared.ok || !prepared.value) throw new Error("Expected a session");
+
+    expect(fs.realpathSync.native(path.dirname(prepared.value.worktreePath))).toBe(
+      fs.realpathSync.native(root),
+    );
+    expect(fs.existsSync(prepared.value.worktreePath)).toBe(true);
+
+    const disposed = manager.dispose(false);
+    expect(disposed.ok).toBe(true);
+  });
+
+  test("checks out the declared base", async () => {
+    const repo = makeRepo();
+    const base = run(repo, ["rev-parse", "HEAD"]).stdout.toString().trim();
+
+    fs.writeFileSync(path.join(repo, "README.md"), "# second\n");
+    expect(run(repo, ["add", "README.md"]).exitCode).toBe(0);
+    expect(run(repo, ["commit", "-m", "second"]).exitCode).toBe(0);
+
+    const manager = createWorktreeManager(config(repo), undefined, {
+      mode: "worktree",
+      base,
+    });
+    const prepared = await manager.prepare();
+    if (!prepared.ok || !prepared.value) throw new Error("Expected a session");
+
+    const head = run(prepared.value.worktreePath, ["rev-parse", "HEAD"])
+      .stdout.toString()
+      .trim();
+    expect(head).toBe(base);
+    expect(manager.dispose(false).ok).toBe(true);
+  });
+
+  test("fails with a capability error when the root cannot be created", async () => {
+    const repo = makeRepo();
+    const file = path.join(repo, "not-a-directory");
+    fs.writeFileSync(file, "x");
+
+    const manager = createWorktreeManager(config(repo), undefined, {
+      mode: "worktree",
+      root: file,
+    });
+
+    const result = await manager.prepare();
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("CAPABILITY_ERROR");
+  });
+
   test("fails when the workspace is not a git repository", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sam-worktree-test-"));
     tempDirs.push(dir);
