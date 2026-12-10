@@ -39,6 +39,17 @@ function addScript(repo: string, name: string, body: string): void {
   expect(run(repo, ["commit", "-m", `add ${name}`]).exitCode).toBe(0);
 }
 
+function makeBareRemote(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sam-remote-"));
+  tempDirs.push(dir);
+  expect(run(dir, ["init", "--bare"]).exitCode).toBe(0);
+  return dir;
+}
+
+function addOrigin(repo: string, remote: string): void {
+  expect(run(repo, ["remote", "add", "origin", remote]).exitCode).toBe(0);
+}
+
 afterEach(() => {
   for (const dir of tempDirs.splice(0)) {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -168,6 +179,268 @@ test("rejects a run whose verify command fails and keeps the worktree", async ()
   expect(result.error.exit_code).toBe(7);
   expect(result.error.command).toBe("bun verify-fail.js");
   expect(typeof result.error.output_tail).toBe("string");
+  expect(result.error.worktree?.branch).toStartWith("sam/agent-Fixer-");
+  expect(fs.existsSync(result.error.worktree!.path)).toBe(true);
+
+  expect(
+    run(repo, [
+      "worktree",
+      "remove",
+      "--force",
+      result.error.worktree!.path,
+    ]).exitCode,
+  ).toBe(0);
+  expect(
+    run(repo, ["branch", "-D", result.error.worktree!.branch]).exitCode,
+  ).toBe(0);
+});
+
+test("publishes a commit inside the worktree", async () => {
+  const repo = makeRepo();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "sam-publish-root-"));
+  tempDirs.push(root);
+  addScript(
+    repo,
+    "change.js",
+    `require('node:fs').writeFileSync('change.txt','x');\n`,
+  );
+
+  const agent: LocalAgentConfig = {
+    name: "Fixer",
+    runner: "mock",
+    workspace: repo,
+    capabilities: ["Worktree"],
+  };
+  const capability: CapabilityConfig = {
+    name: "Worktree",
+    kind: "vcs",
+    provider: "git",
+    mode: "worktree",
+    root,
+    publish: "commit",
+    verify: ["bun change.js"],
+  };
+
+  const runtime = createRuntime([agent], [], {}, [capability]);
+  const result = await runtime.use(
+    "Fixer",
+    "fix it",
+    z.object({ summary: z.string() }),
+  );
+
+  expect(result.ok).toBe(true);
+  if (!result.ok) throw new Error("Expected a successful result");
+
+  const subject = run(result.vcs!.path, ["log", "-1", "--pretty=%s"])
+    .stdout.toString()
+    .trim();
+  expect(subject).toBe("sam: changes from Fixer");
+  expect(
+    run(result.vcs!.path, ["status", "--porcelain"]).stdout.toString().trim(),
+  ).toBe("");
+
+  expect(
+    run(repo, ["worktree", "remove", "--force", result.vcs!.path]).exitCode,
+  ).toBe(0);
+  expect(run(repo, ["branch", "-D", result.vcs!.branch]).exitCode).toBe(0);
+});
+
+test("pushes the worktree branch to origin", async () => {
+  const repo = makeRepo();
+  const remote = makeBareRemote();
+  addOrigin(repo, remote);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "sam-publish-root-"));
+  tempDirs.push(root);
+  addScript(
+    repo,
+    "change.js",
+    `require('node:fs').writeFileSync('change.txt','x');\n`,
+  );
+
+  const agent: LocalAgentConfig = {
+    name: "Fixer",
+    runner: "mock",
+    workspace: repo,
+    capabilities: ["Worktree"],
+  };
+  const capability: CapabilityConfig = {
+    name: "Worktree",
+    kind: "vcs",
+    provider: "git",
+    mode: "worktree",
+    root,
+    publish: "push",
+    verify: ["bun change.js"],
+  };
+
+  const runtime = createRuntime([agent], [], {}, [capability]);
+  const result = await runtime.use(
+    "Fixer",
+    "fix it",
+    z.object({ summary: z.string() }),
+  );
+
+  expect(result.ok).toBe(true);
+  if (!result.ok) throw new Error("Expected a successful result");
+
+  expect(
+    run(remote, ["rev-parse", "--verify", `refs/heads/${result.vcs!.branch}`])
+      .exitCode,
+  ).toBe(0);
+
+  expect(
+    run(repo, ["worktree", "remove", "--force", result.vcs!.path]).exitCode,
+  ).toBe(0);
+  expect(run(repo, ["branch", "-D", result.vcs!.branch]).exitCode).toBe(0);
+});
+
+test("publish: pr without a forge fails before running the agent", async () => {
+  const agent: LocalAgentConfig = {
+    name: "Fixer",
+    runner: "mock",
+    workspace: os.tmpdir(),
+    capabilities: ["Worktree"],
+  };
+  const capability: CapabilityConfig = {
+    name: "Worktree",
+    kind: "vcs",
+    provider: "git",
+    mode: "worktree",
+    publish: "pr",
+  };
+
+  const runtime = createRuntime([agent], [], {}, [capability]);
+  const result = await runtime.use("Fixer", "fix it", z.object({}));
+
+  expect(result.ok).toBe(false);
+  if (result.ok) throw new Error("Expected a rejected result");
+  expect(result.error.code).toBe("CAPABILITY_MISSING");
+  if (result.error.code === "CAPABILITY_MISSING") {
+    expect(result.error.capability).toBe("forge");
+  }
+});
+
+test("publish: pr pushes the branch and reports the forge URL", async () => {
+  const repo = makeRepo();
+  const remote = makeBareRemote();
+  addOrigin(repo, remote);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "sam-publish-root-"));
+  tempDirs.push(root);
+  addScript(
+    repo,
+    "change.js",
+    `require('node:fs').writeFileSync('change.txt','x');\n`,
+  );
+
+  let requestedUrl = "";
+  let requestBody: Record<string, unknown> = {};
+  const fakeFetch = (async (input: string, init?: RequestInit) => {
+    requestedUrl = input;
+    requestBody = JSON.parse(String(init?.body));
+    return new Response(
+      JSON.stringify({
+        html_url: "https://github.com/owner/repo/pull/42",
+        number: 42,
+      }),
+      { status: 201, headers: { "content-type": "application/json" } },
+    );
+  }) as unknown as typeof fetch;
+
+  const agent: LocalAgentConfig = {
+    name: "Fixer",
+    runner: "mock",
+    workspace: repo,
+    capabilities: ["Worktree", "Origin"],
+  };
+  const vcs: CapabilityConfig = {
+    name: "Worktree",
+    kind: "vcs",
+    provider: "git",
+    mode: "worktree",
+    root,
+    base: "main",
+    publish: "pr",
+    verify: ["bun change.js"],
+  };
+  const forge: CapabilityConfig = {
+    name: "Origin",
+    kind: "forge",
+    provider: "github",
+    auth: "none",
+    repository: "owner/repo",
+  };
+
+  const runtime = createRuntime(
+    [agent],
+    [],
+    { forgeFetch: fakeFetch },
+    [vcs, forge],
+  );
+  const result = await runtime.use(
+    "Fixer",
+    "fix it",
+    z.object({ summary: z.string() }),
+  );
+
+  expect(result.ok).toBe(true);
+  if (!result.ok) throw new Error("Expected a successful result");
+
+  expect(result.forge?.pr_url).toBe("https://github.com/owner/repo/pull/42");
+  expect(result.forge?.number).toBe(42);
+  expect(requestedUrl).toContain("/repos/owner/repo/pulls");
+  expect(requestBody.head).toBe(result.vcs!.branch);
+  expect(requestBody.base).toBe("main");
+  expect(requestBody.body).toBe("mock_summary");
+  expect(
+    run(remote, ["rev-parse", "--verify", `refs/heads/${result.vcs!.branch}`])
+      .exitCode,
+  ).toBe(0);
+
+  expect(
+    run(repo, ["worktree", "remove", "--force", result.vcs!.path]).exitCode,
+  ).toBe(0);
+  expect(run(repo, ["branch", "-D", result.vcs!.branch]).exitCode).toBe(0);
+});
+
+test("a failed push keeps the worktree and reports the stage", async () => {
+  const repo = makeRepo();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "sam-publish-root-"));
+  tempDirs.push(root);
+  addScript(
+    repo,
+    "change.js",
+    `require('node:fs').writeFileSync('change.txt','x');\n`,
+  );
+
+  const agent: LocalAgentConfig = {
+    name: "Fixer",
+    runner: "mock",
+    workspace: repo,
+    capabilities: ["Worktree"],
+  };
+  const capability: CapabilityConfig = {
+    name: "Worktree",
+    kind: "vcs",
+    provider: "git",
+    mode: "worktree",
+    root,
+    publish: "push",
+    verify: ["bun change.js"],
+  };
+
+  const runtime = createRuntime([agent], [], {}, [capability]);
+  const result = await runtime.use(
+    "Fixer",
+    "fix it",
+    z.object({ summary: z.string() }),
+  );
+
+  expect(result.ok).toBe(false);
+  if (result.ok) throw new Error("Expected a failed publish");
+  expect(result.error.code).toBe("PUBLISH_FAILED");
+  if (result.error.code !== "PUBLISH_FAILED") return;
+
+  expect(result.error.stage).toBe("push");
   expect(result.error.worktree?.branch).toStartWith("sam/agent-Fixer-");
   expect(fs.existsSync(result.error.worktree!.path)).toBe(true);
 

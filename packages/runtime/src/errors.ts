@@ -95,6 +95,17 @@ export type AgentError =
       message: string;
     }
   | {
+      code: "PUBLISH_FAILED";
+      agentName: string;
+      capability: string;
+      stage: "commit" | "push" | "pr";
+      exit_code?: number;
+      output_tail?: string;
+      /** Worktree kept for inspection after a failed publish. */
+      worktree?: { path: string; branch: string };
+      message: string;
+    }
+  | {
       code: "WORKSPACE_NOT_DEFINED";
       agentName: string;
       message: string;

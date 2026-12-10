@@ -17,6 +17,7 @@ long model reply.
 | `file_input.sb` | Reads `contract.md` from the workflow workspace with `file()` | contract text |
 | `enum_verdict.sb` | Classifies a report with an enum schema field (mock runner) | `{ verdict, summary }` |
 | `vcs_worktree.sb` | Runs a mock agent in a `vcs` worktree, verifies it and returns its runtime-owned path/branch | `{ path, branch }` |
+| `vcs_publish_commit.sb` | Runs a mock agent, verifies a change and lets the runtime commit it | `{ path, branch }` |
 | `run_parallel.sh` | Runs one flow over every file in a folder, in parallel | one JSON file per input |
 
 ## Run one example

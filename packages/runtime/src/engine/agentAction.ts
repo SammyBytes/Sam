@@ -15,15 +15,27 @@ import { providerExecute } from "./httpExecutor";
 import type { Runtime } from "../types";
 import type {
   CapabilityConfig,
+  ForgeCapabilityConfig,
+  ForgeSessionInfo,
   VcsCapabilityConfig,
 } from "./capabilities";
 import { createWorktreeManager } from "./worktree/worktreeManager";
 import { validateWriteScope } from "./worktree/writeScope";
 import { resolveGithubAppEnv } from "./github/githubAppAuth";
 import { runCheck } from "../builtins/check";
+import { publishVcs } from "./publish/publishVcs";
 
 /** Hard limit applied to each `verify` command. */
 const VERIFY_TIMEOUT_MS = 300_000;
+
+/** Per-call host options for a runner execution. */
+export interface ExecuteOptions {
+  signal?: AbortSignal;
+  /** Injected HTTP client for forge operations; defaults to global `fetch`. */
+  forgeFetch?: typeof fetch;
+  /** Injected forge API base URL; defaults to the provider endpoint. */
+  forgeApiBaseUrl?: string;
+}
 
 const strategyRegistry = new Map<string, IAgentStrategy>([
   ["mock", new MockStrategy()],
@@ -39,7 +51,7 @@ export async function executeRunner(
   agent: LocalAgentConfig,
   inputPrompt: string,
   schema?: z.ZodTypeAny,
-  options?: { signal?: AbortSignal },
+  options?: ExecuteOptions,
   capabilities: CapabilityConfig[] = [],
 ): Promise<Result<string, AgentError>> {
   const strategy = strategyRegistry.get(agent.runner);
@@ -56,6 +68,10 @@ export async function executeRunner(
     (capability): capability is VcsCapabilityConfig =>
       capability.kind === "vcs",
   );
+  const forge = capabilities.find(
+    (capability): capability is ForgeCapabilityConfig =>
+      capability.kind === "forge",
+  );
   if (vcs && vcs.provider !== "git") {
     return err({
       code: "CAPABILITY_ERROR",
@@ -64,13 +80,33 @@ export async function executeRunner(
       message: `vcs provider '${vcs.provider}' is not supported by agent '${agent.name}'.`,
     });
   }
-  if (vcs && vcs.publish !== undefined && vcs.publish !== "none") {
-    return err({
-      code: "CAPABILITY_ERROR",
-      agentName: agent.name,
-      capability: vcs.name,
-      message: `vcs publish '${vcs.publish}' is not implemented by agent '${agent.name}'.`,
-    });
+
+  const publish = vcs?.publish ?? "none";
+  if (publish !== "none") {
+    if (vcs?.mode !== "worktree") {
+      return err({
+        code: "CAPABILITY_ERROR",
+        agentName: agent.name,
+        capability: vcs?.name ?? "vcs",
+        message: `vcs '${vcs?.name ?? "vcs"}' uses 'publish: ${publish}', which requires 'mode: worktree'.`,
+      });
+    }
+    if (publish === "pr" && !forge) {
+      return err({
+        code: "CAPABILITY_MISSING",
+        agentName: agent.name,
+        capability: "forge",
+        message: `vcs '${vcs.name}' uses 'publish: pr', but agent '${agent.name}' has no forge capability.`,
+      });
+    }
+    if (publish === "pr" && forge?.provider !== "github") {
+      return err({
+        code: "CAPABILITY_ERROR",
+        agentName: agent.name,
+        capability: forge?.name ?? "forge",
+        message: `forge provider '${forge?.provider}' is not supported by agent '${agent.name}'.`,
+      });
+    }
   }
 
   const worktreeManager = createWorktreeManager(
@@ -160,6 +196,36 @@ export async function executeRunner(
     ...(githubEnv.value ?? {}),
   };
 
+  if (publish === "pr" && forge?.auth === "app" && !githubEnv.value) {
+    worktreeManager.dispose(false);
+    return err({
+      code: "CAPABILITY_ERROR",
+      agentName: agent.name,
+      capability: forge.name,
+      message: `forge '${forge.name}' uses 'auth: app', but SAM_GITHUB_APP_* is not configured for agent '${agent.name}'.`,
+    });
+  }
+
+  const runPublish = async (
+    output: string,
+  ): Promise<Result<{ forge?: ForgeSessionInfo }, AgentError>> => {
+    if (!vcs || !worktreeResult.value || publish === "none") {
+      return ok({});
+    }
+
+    return publishVcs({
+      agentName: agent.name,
+      vcs,
+      forge,
+      session: worktreeResult.value,
+      output,
+      env: { ...process.env, ...(githubEnv.value ?? {}) },
+      signal: options?.signal,
+      fetchImpl: options?.forgeFetch,
+      apiBaseUrl: options?.forgeApiBaseUrl,
+    });
+  };
+
   const result = await agentExecute(
     effectiveAgent,
     binary,
@@ -213,8 +279,13 @@ export async function executeRunner(
       worktreeManager.dispose(true);
       return verification;
     }
+    const published = await runPublish(result.value);
+    if (!published.ok) {
+      worktreeManager.dispose(true);
+      return published;
+    }
     worktreeManager.dispose(true);
-    return ok(result.value, { vcs: vcsInfo });
+    return ok(result.value, { vcs: vcsInfo, forge: published.value.forge });
   }
 
   try {
@@ -229,8 +300,13 @@ export async function executeRunner(
       worktreeManager.dispose(true);
       return verification;
     }
+    const published = await runPublish(output);
+    if (!published.ok) {
+      worktreeManager.dispose(true);
+      return published;
+    }
     worktreeManager.dispose(true);
-    return ok(output, { vcs: vcsInfo });
+    return ok(output, { vcs: vcsInfo, forge: published.value.forge });
   } catch (error) {
     worktreeManager.dispose(false);
     return err({
@@ -261,7 +337,7 @@ export async function executeAgent(
   providerMap: Map<string, ProviderConfig>,
   inputPrompt: string,
   schema?: z.ZodTypeAny,
-  options?: { signal?: AbortSignal },
+  options?: ExecuteOptions,
   capabilityMap: Map<string, CapabilityConfig> = new Map(),
 ): Promise<Result<string, AgentError>> {
   if (

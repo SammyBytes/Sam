@@ -1,17 +1,31 @@
-import type { VcsSessionInfo } from "./engine/capabilities";
+import type { ForgeSessionInfo, VcsSessionInfo } from "./engine/capabilities";
 
 /** Runtime-owned data that travels with a successful result. */
 export interface ResultMeta {
   /** Worktree the agent ran in, when an isolated `vcs` capability created one. */
   vcs?: VcsSessionInfo;
+  /** Pull request the runtime opened, when `publish: pr` ran. */
+  forge?: ForgeSessionInfo;
 }
 
 export type Result<T, E = Error> =
-  | { ok: true; value: T; vcs?: VcsSessionInfo; error?: never }
+  | {
+      ok: true;
+      value: T;
+      vcs?: VcsSessionInfo;
+      forge?: ForgeSessionInfo;
+      error?: never;
+    }
   | { ok: false; value?: never; error: E };
 
 export function ok<T>(value: T, meta?: ResultMeta): Result<T, never> {
-  return meta?.vcs ? { ok: true, value, vcs: meta.vcs } : { ok: true, value };
+  if (!meta?.vcs && !meta?.forge) return { ok: true, value };
+  return {
+    ok: true,
+    value,
+    ...(meta.vcs ? { vcs: meta.vcs } : {}),
+    ...(meta.forge ? { forge: meta.forge } : {}),
+  };
 }
 
 export function err<E>(error: E): Result<never, E> {
