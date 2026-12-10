@@ -49,8 +49,16 @@ export function collectDeclaredNames(flowNode: FlowNode): Set<string> {
             names.add(statement.value.iterator);
             walkStatements(statement.value.body);
           }
+          if (statement.value.type === "LoopExpression") {
+            walkStatements(statement.value.body);
+          }
           break;
         }
+        case "ExpressionStatement":
+          if (statement.expression.type === "LoopExpression") {
+            walkStatements(statement.expression.body);
+          }
+          break;
         case "ForStatement":
           names.add(statement.iterator);
           walkStatements(statement.body);

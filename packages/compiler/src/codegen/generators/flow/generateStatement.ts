@@ -1,5 +1,6 @@
 import type {
   ForStatementNode,
+  LoopExpressionNode,
   StatementNode,
 } from "../../../parser/ast";
 import type { GenerateContext } from "./context";
@@ -25,11 +26,27 @@ export function generateStatement(
           context,
         );
       }
+      if (statement.value.type === "LoopExpression") {
+        return generateLoopExpressionLet(
+          String(varName),
+          statement.value,
+          indentLevel,
+          context,
+        );
+      }
 
       const varValue = generateExpression(statement.value, context);
       return `${indent}const ${varName} = ${varValue};`;
     }
     case "ExpressionStatement": {
+      if (statement.expression.type === "LoopExpression") {
+        return generateLoopExpressionLet(
+          undefined,
+          statement.expression,
+          indentLevel,
+          context,
+        );
+      }
       const exprValue = generateExpression(statement.expression, context);
       return `${indent}${exprValue};`;
     }
@@ -41,12 +58,28 @@ export function generateStatement(
         const retVal = returnValue || "undefined";
         return `${indent}return { kind: "return", value: ${retVal} };`;
       }
-      if (context.returnMode === "forExpression") {
+      if (
+        context.returnMode === "forExpression" ||
+        context.returnMode === "loopExpression"
+      ) {
         const retVal = returnValue || "undefined";
         return `${indent}return { __samReturn: true, value: ${retVal} };`;
       }
       const isEarlyReturn = returnValue ? `return ${returnValue};` : "return;";
       return `${indent}${isEarlyReturn}`;
+    }
+    case "StopStatement": {
+      if (
+        !context.boundedLoopRoundsName ||
+        context.returnMode !== "loopExpression"
+      ) {
+        throw new Error("'stop' outside of a bounded loop is not supported.");
+      }
+      const reason = generateExpression(statement.reason, context);
+      const value = statement.value
+        ? generateExpression(statement.value, context)
+        : "undefined";
+      return `${indent}return { __samStop: true as const, reason: ${reason}, value: ${value}, rounds: ${context.boundedLoopRoundsName} };`;
     }
     case "YieldStatement": {
       const yieldValue = generateExpression(statement.value, context);
@@ -151,6 +184,57 @@ function generateForExpressionLet(
     `${indent}if (${loopVar}.__samReturn) ${earlyReturn}`,
     `${indent}const ${varName} = ${loopVar}.value;`,
   ].join("\n");
+}
+
+function generateLoopExpressionLet(
+  varName: string | undefined,
+  loopNode: LoopExpressionNode,
+  indentLevel: number,
+  context: GenerateContext,
+): string {
+  const indent = "  ".repeat(indentLevel);
+  const maxRounds = generateExpression(loopNode.maxRounds, context);
+  const label = varName ?? "result";
+  const innerVar = context.temps.take(`_loop_${label}`);
+  const roundsName = context.temps.take(`_rounds_${label}`);
+  const indexName = context.temps.take(`_i_${label}`);
+  const maxName = context.temps.take(`_max_${label}`);
+
+  const bodyContext: GenerateContext = {
+    ...context,
+    returnMode: "loopExpression",
+    loopKind: "sequential",
+    accumulatorName: undefined,
+    boundedLoopRoundsName: roundsName,
+  };
+  const body = loopNode.body
+    .map((stmt) => generateStatement(stmt, indentLevel + 2, bodyContext))
+    .join("\n");
+  const earlyReturn = generateEarlyReturn(innerVar, context);
+
+  const lines = [
+    `${indent}const ${innerVar}: any = await (async () => {`,
+    `${indent}  const ${maxName} = (${maxRounds});`,
+    `${indent}  if (!Number.isInteger(${maxName}) || ${maxName} < 1) {`,
+    `${indent}    throw new Error("'max_rounds' must be a positive integer.");`,
+    `${indent}  }`,
+    `${indent}  let ${roundsName} = 0;`,
+    `${indent}  for (let ${indexName} = 0; ${indexName} < ${maxName}; ${indexName}++) {`,
+    `${indent}    ${roundsName} = ${indexName} + 1;`,
+    body,
+    `${indent}  }`,
+    `${indent}  return { __samStop: false as const, reason: "max_rounds", value: undefined, rounds: ${roundsName} };`,
+    `${indent}})();`,
+    `${indent}if (${innerVar}.__samReturn) ${earlyReturn}`,
+  ];
+
+  if (varName) {
+    lines.push(
+      `${indent}const ${varName} = { value: ${innerVar}.value, rounds: ${innerVar}.rounds, stop_reason: ${innerVar}.reason };`,
+    );
+  }
+
+  return lines.join("\n");
 }
 
 function generateForStatement(

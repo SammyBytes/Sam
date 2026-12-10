@@ -3,6 +3,7 @@ import type {
   ExpressionNode,
   FlowNode,
   ForStatementNode,
+  LoopExpressionNode,
   ProgramNode,
   SchemaNode,
   StatementNode,
@@ -57,6 +58,7 @@ function validateForLoop(
   loopSymbols.set(loopNode.iterator, "LoopIterator");
 
   const loopContext: LoopContext = {
+    kind: "for",
     isExpression,
     hasYield: false,
     parallel: loopNode.parallel,
@@ -80,6 +82,38 @@ function validateForLoop(
       `SemanticError: 'for' expression in flow '${ctx.flowName}' must contain at least one 'yield' statement.`,
     );
   }
+}
+
+function validateLoopExpression(
+  loopNode: LoopExpressionNode,
+  ctx: ValidationContext,
+): void {
+  validateExpression(loopNode.maxRounds, ctx);
+
+  if (loopNode.maxRounds.type === "Literal") {
+    const value = loopNode.maxRounds.value;
+    if (
+      typeof value !== "number" ||
+      !Number.isInteger(value) ||
+      value <= 0
+    ) {
+      throw new Error(
+        `SemanticError: 'max_rounds' in flow '${ctx.flowName}' must be a positive integer.`,
+      );
+    }
+  }
+
+  const loopContext: LoopContext = {
+    kind: "bounded",
+    isExpression: false,
+    hasYield: false,
+  };
+
+  validateStatements(loopNode.body, {
+    flowName: ctx.flowName,
+    declaredSymbols: new Map(ctx.declaredSymbols),
+    loopStack: [...ctx.loopStack, loopContext],
+  });
 }
 
 function validateStatements(
@@ -136,12 +170,28 @@ function validateStatements(
           );
         }
         const currentLoop = ctx.loopStack[ctx.loopStack.length - 1];
+        if (currentLoop?.kind === "bounded") {
+          throw new Error(
+            `SemanticError: 'break' cannot leave a bounded 'loop' in flow '${ctx.flowName}'. Use 'stop \"reason\"' instead.`,
+          );
+        }
         if (currentLoop?.parallel !== undefined) {
           throw new Error(
             `SemanticError: 'break' is not allowed inside a parallel 'for' loop in flow '${ctx.flowName}'.`,
           );
         }
         break;
+      case "StopStatement": {
+        const nearestLoop = ctx.loopStack[ctx.loopStack.length - 1];
+        if (!nearestLoop || nearestLoop.kind !== "bounded") {
+          throw new Error(
+            `SemanticError: 'stop' in flow '${ctx.flowName}' can only be used directly inside a bounded 'loop'.`,
+          );
+        }
+        validateExpression(stmt.reason, ctx);
+        if (stmt.value) validateExpression(stmt.value, ctx);
+        break;
+      }
       case "ContinueStatement":
         if (ctx.loopStack.length === 0) {
           throw new Error(
@@ -230,6 +280,10 @@ function validateExpression(
 
     case "ForStatement":
       validateForLoop(expr, true, ctx);
+      break;
+
+    case "LoopExpression":
+      validateLoopExpression(expr, ctx);
       break;
   }
 }

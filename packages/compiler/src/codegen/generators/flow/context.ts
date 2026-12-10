@@ -17,8 +17,10 @@ export type LoopKind = "sequential" | "parallel";
  * - `worker`: return a `WorkerOutcome` consumed by `sam.mapParallel`.
  * - `forExpression`: return the `__samReturn` envelope consumed by the
  *   enclosing for-expression IIFE, which in turn applies its own mode.
+ * - `loopExpression`: return the `__samReturn` envelope consumed by the
+ *   enclosing bounded-loop IIFE, which in turn applies its own mode.
  */
-export type ReturnMode = "flow" | "worker" | "forExpression";
+export type ReturnMode = "flow" | "worker" | "forExpression" | "loopExpression";
 
 /** Allocates deterministic helper names. */
 export interface NameAllocator {
@@ -36,6 +38,8 @@ export interface GenerateContext {
   loopKind?: LoopKind;
   /** Accumulator of the nearest enclosing for-expression, used by `yield`. */
   accumulatorName?: string;
+  /** Rounds variable of the nearest enclosing bounded `loop`, used by `stop`. */
+  boundedLoopRoundsName?: string;
 }
 
 /** Emits the TypeScript type for a `.sb` type annotation. */

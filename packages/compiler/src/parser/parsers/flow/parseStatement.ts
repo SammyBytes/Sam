@@ -7,6 +7,7 @@ import type {
 import type { IParserContext } from "../../types";
 import { parseBlock } from "./parseBlock";
 import { parseExpression } from "./parseExpression";
+import { parseLoopExpression } from "./parseLoop";
 
 export function parseStatement(context: IParserContext): StatementNode {
   switch (context.peek().type) {
@@ -30,6 +31,15 @@ export function parseStatement(context: IParserContext): StatementNode {
 
     case "CONTINUE":
       return parseContinueStatement(context);
+
+    case "LOOP":
+      return {
+        type: "ExpressionStatement",
+        expression: parseLoopExpression(context),
+      };
+
+    case "STOP":
+      return parseStopStatement(context);
 
     default:
       return {
@@ -157,7 +167,9 @@ function parseLetStatement(context: IParserContext): StatementNode {
   const expression =
     context.peek().type === "FOR"
       ? (parseForStatement(context) as ForStatementNode)
-      : parseExpression(context);
+      : context.peek().type === "LOOP"
+        ? parseLoopExpression(context)
+        : parseExpression(context);
 
   return {
     type: "LetStatement",
@@ -230,5 +242,26 @@ function parseContinueStatement(context: IParserContext): StatementNode {
   }
   return {
     type: "ContinueStatement",
+  };
+}
+
+function parseStopStatement(context: IParserContext): StatementNode {
+  context.consume("STOP", "Expected 'stop' keyword");
+  const reason = parseExpression(context);
+
+  let value: ExpressionNode | undefined;
+  if (context.peek().type === "COMMA") {
+    context.advance();
+    value = parseExpression(context);
+  }
+
+  if (context.peek().type === "SEMICOLON") {
+    context.advance();
+  }
+
+  return {
+    type: "StopStatement",
+    reason,
+    ...(value !== undefined ? { value } : {}),
   };
 }

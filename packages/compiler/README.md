@@ -15,7 +15,8 @@ execution:
 - `tokenize(source)` — lexer with line/column tracking.
 - `Parser` — recursive-descent parser producing a typed AST for `provider`,
   `schema`, `agent`, `flow`, and `private flow` declarations, including
-  sequential `for` loops with `break` and `continue`.
+  sequential `for` loops with `break` and `continue`, runtime `check`
+  declarations, and bounded `loop` expressions with `stop`.
 - `generateCode(ast, options?)` — emits TypeScript with Zod schemas,
   `createRuntime(...)` provider/agent configurations from `@sam-lang/runtime`,
   and async flow functions. Supports `useGlobalRuntime` for ephemeral execution
@@ -71,6 +72,8 @@ bun test
 
 Version `0.7.0` is the current bootstrap release candidate. It covers providers, schemas,
 agents, flows, `let` / `if` / `else` / `return`, `for` / `break` / `continue`, bounded concurrency with `with { parallel, ordered }`,
+runtime `check` commands, bounded `loop` expressions with `stop` and
+`stop_reason`,
 template literals, array types and literals, the `chunk()` runtime builtin,
 `max_input_chars` prompt limits, safe and unsafe agent invocation, `env()`
 expansion across provider and agent properties, sanitized `system_prompt_file`
