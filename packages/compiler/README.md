@@ -75,6 +75,7 @@ agents, flows, `let` / `if` / `else` / `return`, `for` / `break` / `continue`, b
 runtime `check` commands, bounded `loop` expressions with `stop` and
 `stop_reason`,
 template literals, array types and literals, the `chunk()` runtime builtin,
+`file()` workspace reads,
 `max_input_chars` prompt limits, safe and unsafe agent invocation, `env()`
 expansion across provider and agent properties, sanitized `system_prompt_file`
 Markdown loading, HTTP provider agent validation, entry flow resolution, and CLI

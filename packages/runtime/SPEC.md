@@ -8,14 +8,18 @@ concurrencia y resultados tipados.
 ```ts
 import { createRuntime } from "@sam-lang/runtime";
 
-const sam = createRuntime(agents, providers);
+const sam = createRuntime(agents, providers, { workspace: process.cwd() });
 const result = await sam.use("Reviewer", "texto", schema);
+const spec = await sam.file("spec.md");
 ```
 
 ## API
 
-- `createRuntime` — construye el runtime con los agentes declarados.
+- `createRuntime` — construye el runtime con los agentes declarados y, si se
+  indica, el workspace de `file()`.
 - `use` / `useUnsafe` — invocación de agente.
+- `file` — lee un archivo de texto relativo al workspace con `readWorkspaceFile`;
+  lanza `FileReadError` si la ruta escapa o el archivo no es válido.
 - `mapParallel` — pool acotado y ordenado.
 - `runCheck` — ejecuta un comando declarado con `check` y devuelve
   `{ ok, exit_code, output_tail }`; aplica el timeout y nunca lanza por fallos

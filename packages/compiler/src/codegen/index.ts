@@ -154,9 +154,17 @@ export const generateCode = (
 
   if (needsRuntime) {
     const agentsBody = agents.length > 0 ? `\n  ${agents.join(",\n  ")}\n` : "";
-    const runtimeArgs =
-      providers.length > 0 ? `[${agentsBody}], providers` : `[${agentsBody}]`;
-    sections.push(`const sam = createRuntime(${runtimeArgs});`);
+    if (options?.sourceDir) {
+      const providerArg = providers.length > 0 ? "providers" : "[]";
+      const workspace = JSON.stringify(options.sourceDir);
+      sections.push(
+        `const sam = createRuntime([${agentsBody}], ${providerArg}, { workspace: ${workspace} });`,
+      );
+    } else {
+      const runtimeArgs =
+        providers.length > 0 ? `[${agentsBody}], providers` : `[${agentsBody}]`;
+      sections.push(`const sam = createRuntime(${runtimeArgs});`);
+    }
   }
 
   if (flows.length > 0) {

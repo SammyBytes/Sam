@@ -22,6 +22,9 @@ stopped.
 - `loop with { max_rounds: N } { ... }` bounded loops and the `stop "<reason>",
   <value>` statement. The loop evaluates to `{ value, rounds, stop_reason }`,
   and reaching the cap reports `stop_reason: "max_rounds"`.
+- `file("relative/path")` builtin. It reads a UTF-8 text file from the `.sb`
+  workspace, rejects paths that escape it, and reports `FileReadError` with a
+  clean CLI message.
 
 - `permissions { allowed_models, allow_writes, allow_paths, auth }` block for
   `runner: claude`, validated at compile time and re-checked at runtime after

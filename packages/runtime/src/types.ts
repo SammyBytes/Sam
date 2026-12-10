@@ -14,6 +14,7 @@ export type Runtime = {
     inputPrompt: string,
     options?: { signal?: AbortSignal },
   ) => Promise<Result<string, AgentError>>;
+  file: (path: string) => Promise<string>;
 
   mapParallel: <TInput, TOutput>(
     iterable: Iterable<TInput>,

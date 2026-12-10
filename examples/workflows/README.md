@@ -14,6 +14,7 @@ long model reply.
 | `isolated_issue_fix.sb` | Resolves a GitHub issue inside a temporary git worktree (`isolate: isolate`, OpenCode) | `{ issue, summary, files_changed, tests_run, tests_passed, notes }` |
 | `verified_patch.sb` | Writes a patch with a mock agent and runs tests through a runtime `check` | `"verified"`, `"patch_failed"`, or test output tail |
 | `repair_loop.sb` | Runs tests, stops on success, and reports `{ value, rounds, stop_reason }` | loop result |
+| `file_input.sb` | Reads `contract.md` from the workflow workspace with `file()` | contract text |
 | `run_parallel.sh` | Runs one flow over every file in a folder, in parallel | one JSON file per input |
 
 ## Run one example

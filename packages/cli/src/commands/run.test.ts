@@ -40,7 +40,7 @@ function describeRun(result: RunResult): string {
  */
 async function runSam(
   source: string,
-  options: { stdinText?: string } = {},
+  options: { stdinText?: string; files?: Record<string, string> } = {},
 ): Promise<RunResult> {
   const workDir = await mkdtemp(join(tmpdir(), "sam-run-work-"));
   const runtimeTmpDir = await mkdtemp(join(tmpdir(), "sam-run-tmp-"));
@@ -49,6 +49,9 @@ async function runSam(
   const stderrFile = join(workDir, "stderr.log");
 
   await writeFile(sourceFile, source, "utf8");
+  for (const [name, contents] of Object.entries(options.files ?? {})) {
+    await writeFile(join(workDir, name), contents, "utf8");
+  }
 
   let stdoutFd: number | undefined;
   let stderrFd: number | undefined;
@@ -271,6 +274,37 @@ flow main() {
     expect(result.exitCode, context).toBe(0);
     expect(result.stdout.trim(), context).toBe("early");
     expect(result.stderr, context).toBe("");
+  });
+
+  test("reads a file relative to the .sb workspace", async () => {
+    const source = `
+flow main() {
+  return file("spec.md")
+}
+`;
+
+    const result = await runSam(source, {
+      files: { "spec.md": "contract body\n" },
+    });
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(result.stdout.trim(), context).toBe("contract body");
+    expect(result.stderr, context).toBe("");
+  });
+
+  test("rejects a file that escapes the workspace", async () => {
+    const source = `
+flow main() {
+  return file("..")
+}
+`;
+
+    const result = await runSam(source);
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(1);
+    expect(result.stderr, context).toContain("inside the workspace");
   });
 
   test("round-trips a typed list field from a schema", async () => {

@@ -573,6 +573,32 @@ timeout or a failure to start the process returns `ok: false` and
 `exit_code: -1`. `output_tail` keeps the last 4,000 characters of combined
 stdout and stderr, which is what a repair loop usually needs.
 
+### File inputs
+
+`file("relative/path")` reads a UTF-8 text file from the workspace and returns
+its contents. The workspace is the directory of the `.sb` file, resolved when
+the program is compiled, so the read never depends on the process current
+directory.
+
+```sb
+flow main() {
+  let spec = file("spec.md")
+  let review = use Reviewer<Review>(`Review this against the spec:\n${spec}`)
+
+  if (!review.ok) {
+    return review
+  }
+
+  return review.value
+}
+```
+
+Paths must be relative and must resolve inside the workspace, symlinks
+included. Absolute paths, `..` escapes, missing files, directories and files
+above 1 MiB fail with a `FileReadError`; `sam run` reports a
+`FILE_READ_ERROR` and exits with code `1`. A leading UTF-8 BOM is removed from
+the returned text.
+
 ### Bounded loops
 
 `loop with { max_rounds: N } { ... }` repeats a body at most `N` times and

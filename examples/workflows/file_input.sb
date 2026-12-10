@@ -1,0 +1,6 @@
+edition "2026"
+
+flow ReadContract() {
+  let contract = file("contract.md")
+  return contract
+}

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { generateCode } from "@sam-lang/compiler";
-import { chunk, createRuntime, runCheck } from "@sam-lang/runtime";
+import { chunk, createRuntime, FileReadError, runCheck } from "@sam-lang/runtime";
 import { cleanupEphemeralFile } from "../ephemeral";
 import type { PreparedProgram } from "./program";
 
@@ -32,7 +32,20 @@ export async function executeProgram(
     Object.assign(globalThis, { z, createRuntime, chunk, runCheck });
     await Bun.write(tempFile, tsCode);
     const mod = await import(pathToFileURL(tempFile).href);
-    return await mod[program.entryFlow.name](...program.typedArgs);
+    try {
+      return await mod[program.entryFlow.name](...program.typedArgs);
+    } catch (error) {
+      if (error instanceof FileReadError) {
+        return {
+          ok: false,
+          error: {
+            code: "FILE_READ_ERROR",
+            message: error.message,
+          },
+        };
+      }
+      throw error;
+    }
   } finally {
     await cleanupEphemeralFile(tempFile);
   }

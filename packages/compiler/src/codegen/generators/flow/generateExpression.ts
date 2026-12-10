@@ -63,6 +63,17 @@ export function generateExpression(
       return `await runCheck(${checkVariableName(expression.checkName)}${optionsArg})`;
     }
     case "CallExpression": {
+      if (
+        expression.callee.type === "Identifier" &&
+        expression.callee.name === "file"
+      ) {
+        const pathArg = expression.arguments[0];
+        if (!pathArg) {
+          throw new Error("Builtin 'file' expects one argument.");
+        }
+        return `await sam.file(${generateExpression(pathArg, context)})`;
+      }
+
       const callee = generateExpression(expression.callee, context);
 
       return generateFlowFunctionCall(
