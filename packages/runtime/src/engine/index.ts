@@ -8,14 +8,22 @@ import {
   type WorkerOutcome,
 } from "../result";
 import type { Runtime } from "../types";
+import { readWorkspaceFile } from "../builtins/file";
 import { executeAgent } from "./agentAction";
 import type { AgentConfig } from "./agents/agentConfig";
 import { parallelExecute } from "./parallelExecutor";
 import type { ProviderConfig } from "./provider/providerConfig";
 
+/** Host options shared by every builtin in a runtime instance. */
+export interface RuntimeOptions {
+  /** Absolute directory used to resolve `file("...")` paths. */
+  workspace?: string;
+}
+
 export function createRuntime(
   agents: AgentConfig[],
   providers: ProviderConfig[] = [],
+  options: RuntimeOptions = {},
 ): Runtime {
   const agentMap = new Map(agents.map((a) => [a.name, a]));
   const providerMap = new Map(providers.map((p) => [p.name, p]));
@@ -90,6 +98,10 @@ export function createRuntime(
       }
 
       return executeAgent(agent, providerMap, inputPrompt, undefined, options);
+    },
+
+    async file(path: string): Promise<string> {
+      return readWorkspaceFile(path, options.workspace);
     },
 
     mapParallel: function <TInput, TOutput>(

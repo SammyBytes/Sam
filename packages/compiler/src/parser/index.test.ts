@@ -1837,3 +1837,27 @@ test("rejects stop inside a for loop nested in a bounded loop", () => {
     /'stop'.*directly inside a bounded 'loop'/,
   );
 });
+
+test("requires exactly one argument on file()", () => {
+  const code = `
+    flow main() {
+      return file()
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /Builtin 'file'.*expects 1 argument/,
+  );
+});
+
+test("rejects an empty file() path", () => {
+  const code = `
+    flow main() {
+      return file("")
+    }
+  `;
+
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /expects a non-empty relative path/,
+  );
+});

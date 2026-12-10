@@ -1240,3 +1240,20 @@ test("propagates a return out of a bounded loop", () => {
     "if (_loop_repair.__samReturn) return _loop_repair.value;",
   );
 });
+
+test("emits a file read through the runtime workspace", () => {
+  const code = `
+    flow main() {
+      return file("spec.md")
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse(), {
+    sourceDir: "/tmp/project",
+  });
+
+  expect(output).toContain('await sam.file("spec.md")');
+  expect(output).toContain(
+    'const sam = createRuntime([], [], { workspace: "/tmp/project" });',
+  );
+});

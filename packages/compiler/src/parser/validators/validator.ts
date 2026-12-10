@@ -224,6 +224,21 @@ function validateExpression(
 ): void {
   switch (expr.type) {
     case "CallExpression": {
+      if (expr.callee.type === "Identifier" && expr.callee.name === "file") {
+        if (expr.arguments.length !== 1) {
+          throw new Error(
+            `SemanticError: Builtin 'file' in flow '${ctx.flowName}' expects 1 argument (path), got ${expr.arguments.length}.`,
+          );
+        }
+        const pathArg = expr.arguments[0];
+        if (pathArg?.type === "Literal") {
+          if (typeof pathArg.value !== "string" || pathArg.value.trim() === "") {
+            throw new Error(
+              `SemanticError: Builtin 'file' in flow '${ctx.flowName}' expects a non-empty relative path.`,
+            );
+          }
+        }
+      }
       if (expr.callee.type === "Identifier" && expr.callee.name === "chunk") {
         if (expr.arguments.length !== 2) {
           throw new Error(
@@ -289,7 +304,10 @@ function validateExpression(
 }
 
 export function validateProgram(program: ProgramNode): void {
-  const declaredSymbols = new Map<string, string>([["chunk", "Builtin"]]);
+  const declaredSymbols = new Map<string, string>([
+    ["chunk", "Builtin"],
+    ["file", "Builtin"],
+  ]);
 
   const providers = new Set<string>();
   const usedProviders = new Set<string>();
