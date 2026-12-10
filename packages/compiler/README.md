@@ -74,7 +74,8 @@ Version `0.7.0` is the current bootstrap release candidate. It covers providers,
 agents, flows, `let` / `if` / `else` / `return`, `for` / `break` / `continue`, bounded concurrency with `with { parallel, ordered }`,
 runtime `check` commands, bounded `loop` expressions with `stop` and
 `stop_reason`,
-template literals, array types and literals, the `chunk()` runtime builtin,
+template literals, array types and literals, enum types written as string
+literals joined with `|` (`verdict: "a" | "b"`), the `chunk()` runtime builtin,
 `file()` workspace reads,
 `max_input_chars` prompt limits, safe and unsafe agent invocation, `env()`
 expansion across provider and agent properties, sanitized `system_prompt_file`

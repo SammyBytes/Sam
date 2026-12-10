@@ -25,6 +25,10 @@ stopped.
 - `file("relative/path")` builtin. It reads a UTF-8 text file from the `.sb`
   workspace, rejects paths that escape it, and reports `FileReadError` with a
   clean CLI message.
+- Enum schema fields and parameters (`verdict: "code_bug" | "test_wrong"`).
+  They generate `z.enum([...])` plus a TypeScript union, validate flow
+  arguments before execution, and let the `mock` runner answer with a declared
+  value.
 
 - `permissions { allowed_models, allow_writes, allow_paths, auth }` block for
   `runner: claude`, validated at compile time and re-checked at runtime after

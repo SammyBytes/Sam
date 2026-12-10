@@ -23,6 +23,29 @@ function validateTypeAnnotation(
     return;
   }
 
+  if (type.kind === "EnumType") {
+    if (type.values.length === 0) {
+      throw new Error(
+        `SemanticError: ${contextLabel} has an enum type with no values.`,
+      );
+    }
+    const seen = new Set<string>();
+    for (const value of type.values) {
+      if (value.trim() === "") {
+        throw new Error(
+          `SemanticError: ${contextLabel} has an empty enum value.`,
+        );
+      }
+      if (seen.has(value)) {
+        throw new Error(
+          `SemanticError: ${contextLabel} repeats enum value '${value}'.`,
+        );
+      }
+      seen.add(value);
+    }
+    return;
+  }
+
   if (!PRIMITIVE_TYPES.has(type.name) && !schemas.has(type.name)) {
     throw new Error(
       `SemanticError: ${contextLabel} uses an undeclared type '${type.name}'.`,

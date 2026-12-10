@@ -37,6 +37,7 @@ export type TokenType =
   | "GREATER_THAN"
   | "LESS_THAN"
   | "EQUALS_EQUALS"
+  | "PIPE"
   | "TEMPLATE_HEAD" // `Hi ${
   | "TEMPLATE_MIDDLE" // , had ${
   | "TEMPLATE_TAIL" //  alerts`
@@ -108,4 +109,5 @@ export const SINGLE_CHAR_TOKENS: Record<string, TokenType> = {
   "!": "NOT",
   ">": "GREATER_THAN",
   "<": "LESS_THAN",
+  "|": "PIPE",
 };

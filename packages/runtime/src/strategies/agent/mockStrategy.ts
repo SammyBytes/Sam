@@ -5,13 +5,19 @@ import type { AgentConfig } from "../../engine/agents/agentConfig";
 function generateMockFromSchema(schema: z.ZodTypeAny): unknown {
   const jsonSchema = z.toJSONSchema(schema, { target: "openapi-3.0" }) as {
     type?: string;
-    properties?: Record<string, { type?: string }>;
+    properties?: Record<string, { type?: string; enum?: unknown[] }>;
   };
 
   if (jsonSchema.type === "object" && jsonSchema.properties) {
     const mockObj: Record<string, unknown> = {};
 
     for (const [key, prop] of Object.entries(jsonSchema.properties)) {
+      const enumValue = prop.enum?.[0];
+      if (enumValue !== undefined) {
+        mockObj[key] = enumValue;
+        continue;
+      }
+
       switch (prop.type) {
         case "boolean":
           mockObj[key] = false;

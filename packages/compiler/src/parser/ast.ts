@@ -186,7 +186,8 @@ export const DEFAULT_EDITION: SamEdition = "2026"; // The default edition of the
 
 export type TypeAnnotation =
   | { kind: "BaseType"; name: string }
-  | { kind: "ArrayType"; elementType: TypeAnnotation };
+  | { kind: "ArrayType"; elementType: TypeAnnotation }
+  | { kind: "EnumType"; values: string[] };
 
 export interface ForStatementNode {
   type: "ForStatement";

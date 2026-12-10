@@ -48,6 +48,10 @@ export function emitTsType(type: TypeAnnotation): string {
     return `${emitTsType(type.elementType)}[]`;
   }
 
+  if (type.kind === "EnumType") {
+    return type.values.map((value) => JSON.stringify(value)).join(" | ");
+  }
+
   return type.name;
 }
 
