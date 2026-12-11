@@ -162,6 +162,24 @@ are read only because an instance declared `auth: app`. `auth: token` requires
 
 `auth: none` is useful for dry runs and read-only checks.
 
+Credentials come from the environment, never from the `.sb` file:
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `GH_TOKEN` | `token`, `auto` | Preferred token for the API and the scoped HTTPS push header. |
+| `GITHUB_TOKEN` | `token`, `auto` | Fallback when `GH_TOKEN` is unset. |
+| `SAM_GITHUB_APP_ID` | `app` | GitHub App ID. |
+| `SAM_GITHUB_APP_PRIVATE_KEY_FILE` | `app` | Path to the App private key. |
+| `SAM_GITHUB_APP_PRIVATE_KEY` | `app` | Inline private key; `\n` is expanded. |
+| `SAM_GITHUB_APP_INSTALLATION_ID` | `app` | Installation ID; discovered from `repository` or `origin` when omitted. |
+| `SAM_GITHUB_APP_REPOSITORY` | `app` | `owner/repo` used to discover the installation. |
+
+With `auth: token`, the runtime builds a scoped
+`http.https://github.com/.extraheader` from the token so `git push` works over
+HTTPS without embedding the token in the remote URL. `auth: app` does the same
+and also sets the bot commit identity. Requests use
+`X-GitHub-Api-Version: 2026-03-10`.
+
 A forge instance is only needed for forge operations. `publish: none|commit|push`
 works without one; `publish: pr`, comments and issue reads need it.
 

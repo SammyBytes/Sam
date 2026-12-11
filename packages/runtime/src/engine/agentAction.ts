@@ -220,6 +220,7 @@ export async function executeRunner(
       session: worktreeResult.value,
       output,
       env: { ...process.env, ...(githubEnv.value ?? {}) },
+      appAuth: Boolean(githubEnv.value),
       signal: options?.signal,
       fetchImpl: options?.forgeFetch,
       apiBaseUrl: options?.forgeApiBaseUrl,

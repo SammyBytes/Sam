@@ -1,10 +1,10 @@
 import type { AgentError } from "../../errors";
 import { err, ok, type Result } from "../../result";
 import type { FetchLike } from "../github/githubAppAuth";
+import { GITHUB_API_VERSION } from "../github/apiVersion";
 import { outputTail } from "./git";
 
 const GITHUB_API = "https://api.github.com";
-const API_VERSION = "2022-11-28";
 const USER_AGENT = "sam-runtime";
 
 /** Data needed to open one pull request. */
@@ -44,7 +44,7 @@ export async function createGithubPullRequest(
   const apiBase = (input.apiBaseUrl ?? GITHUB_API).replace(/\/$/, "");
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
-    "X-GitHub-Api-Version": API_VERSION,
+    "X-GitHub-Api-Version": GITHUB_API_VERSION,
     "User-Agent": USER_AGENT,
     "Content-Type": "application/json",
   };

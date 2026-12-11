@@ -6,7 +6,10 @@ import type {
   VcsCapabilityConfig,
 } from "../capabilities";
 import type { FetchLike } from "../github/githubAppAuth";
-import { repositoryFromRemote } from "../github/githubAppAuth";
+import {
+  githubTokenEnv,
+  repositoryFromRemote,
+} from "../github/githubAppAuth";
 import type { WorktreeSession } from "../worktree/worktreeManager";
 import { createGithubPullRequest } from "./githubForge";
 import {
@@ -27,6 +30,8 @@ export interface PublishVcsInput {
   /** Raw agent output, used only for optional commit and PR text. */
   output: string;
   env: Record<string, string | undefined>;
+  /** True when the GitHub App adapter already added push credentials. */
+  appAuth?: boolean;
   signal?: AbortSignal;
   fetchImpl?: FetchLike;
   apiBaseUrl?: string;
@@ -155,8 +160,13 @@ export async function publishVcs(
   const publish = input.vcs.publish ?? "none";
   if (publish === "none") return ok({});
 
+  const token = input.env.GH_TOKEN ?? input.env.GITHUB_TOKEN;
+  const gitEnv =
+    !input.appAuth && token
+      ? { ...input.env, ...githubTokenEnv(token, input.env) }
+      : input.env;
   const options: GitCommandOptions = {
-    env: input.env,
+    env: gitEnv,
     signal: input.signal,
   };
   const fields = readAgentFields(input.output);
@@ -216,7 +226,6 @@ export async function publishVcs(
   const repository = resolveRepository(input, options);
   if (!repository.ok) return repository;
 
-  const token = input.env.GH_TOKEN ?? input.env.GITHUB_TOKEN;
   if (input.forge.auth !== "none" && !token) {
     return err({
       code: "PUBLISH_FAILED",

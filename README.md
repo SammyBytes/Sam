@@ -602,6 +602,30 @@ On success with `publish: pr` the flow also receives runtime-owned forge data:
 return res.forge   // { pr_url, number? }
 ```
 
+Forge credentials come from the environment, never from the `.sb` file:
+
+| Variable | Used by | Meaning |
+| --- | --- | --- |
+| `GH_TOKEN` | `auth: token` / `auto` | Preferred GitHub token. Also used for the pull request API and the scoped HTTPS push header. |
+| `GITHUB_TOKEN` | `auth: token` / `auto` | Fallback when `GH_TOKEN` is unset. |
+| `SAM_GITHUB_APP_ID` | `auth: app` | GitHub App ID. |
+| `SAM_GITHUB_APP_PRIVATE_KEY_FILE` | `auth: app` | Path to the App private key. |
+| `SAM_GITHUB_APP_PRIVATE_KEY` | `auth: app` | Inline private key; `\n` is expanded. |
+| `SAM_GITHUB_APP_INSTALLATION_ID` | `auth: app` | Installation ID; discovered from the repository when omitted. |
+| `SAM_GITHUB_APP_REPOSITORY` | `auth: app` | `owner/repo`; otherwise read from `origin`. |
+
+`auth: auto` uses the GitHub App when any `SAM_GITHUB_APP_*` credential is
+configured and falls back to `GH_TOKEN`/`GITHUB_TOKEN` otherwise. `auth: app`
+injects `GH_TOKEN`, commit identities (`GIT_AUTHOR_*`, `GIT_COMMITTER_*`) and
+the scoped `http.https://github.com/.extraheader`, so `git push` authenticates
+without embedding the token in the remote URL. `auth: token` builds the same
+scoped push header from `GH_TOKEN`/`GITHUB_TOKEN`. `auth: none` sends no API
+token, which is only useful for dry runs or an injected forge client.
+
+Requests send `X-GitHub-Api-Version: 2026-03-10`, the current GitHub REST API
+version, so behavior does not drift when GitHub changes its unversioned
+default. See [`.env.example`](./.env.example) for a copyable template.
+
 ### Environment variables
 
 `env("VAR_NAME")` is supported for provider `base_url` and `api_key`, and for agent `model`, `workspace`, and `system_prompt`. Values resolve through `Bun.env.VAR_NAME` at runtime, falling back to an empty string when unset.

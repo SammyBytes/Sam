@@ -334,9 +334,11 @@ test("publish: pr pushes the branch and reports the forge URL", async () => {
 
   let requestedUrl = "";
   let requestBody: Record<string, unknown> = {};
+  let requestHeaders: Record<string, string> = {};
   const fakeFetch = (async (input: string, init?: RequestInit) => {
     requestedUrl = input;
     requestBody = JSON.parse(String(init?.body));
+    requestHeaders = init?.headers as Record<string, string>;
     return new Response(
       JSON.stringify({
         html_url: "https://github.com/owner/repo/pull/42",
@@ -388,6 +390,7 @@ test("publish: pr pushes the branch and reports the forge URL", async () => {
   expect(result.forge?.pr_url).toBe("https://github.com/owner/repo/pull/42");
   expect(result.forge?.number).toBe(42);
   expect(requestedUrl).toContain("/repos/owner/repo/pulls");
+  expect(requestHeaders["X-GitHub-Api-Version"]).toBe("2026-03-10");
   expect(requestBody.head).toBe(result.vcs!.branch);
   expect(requestBody.base).toBe("main");
   expect(requestBody.body).toBe("mock_summary");

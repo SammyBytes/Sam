@@ -2,9 +2,9 @@ import { createSign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { AgentError } from "../../errors";
 import { err, ok, type Result } from "../../result";
+import { GITHUB_API_VERSION } from "./apiVersion";
 
 const GITHUB_API = "https://api.github.com";
-const API_VERSION = "2022-11-28";
 const USER_AGENT = "sam-github-app";
 
 export interface GithubAppCredentials {
@@ -170,7 +170,7 @@ async function githubFetch(
     headers: {
       Accept: "application/vnd.github+json",
       Authorization: `Bearer ${jwt}`,
-      "X-GitHub-Api-Version": API_VERSION,
+      "X-GitHub-Api-Version": GITHUB_API_VERSION,
       "User-Agent": USER_AGENT,
       ...(init?.headers ?? {}),
     },
@@ -271,7 +271,7 @@ async function resolveBotUserId(
     {
       headers: {
         Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": API_VERSION,
+        "X-GitHub-Api-Version": GITHUB_API_VERSION,
         "User-Agent": USER_AGENT,
       },
     },
@@ -371,6 +371,29 @@ export function githubAppEnv(
     GIT_AUTHOR_EMAIL: token.email,
     GIT_COMMITTER_NAME: token.login,
     GIT_COMMITTER_EMAIL: token.email,
+    GIT_CONFIG_COUNT: String(count + 1),
+    [`GIT_CONFIG_KEY_${count}`]: "http.https://github.com/.extraheader",
+    [`GIT_CONFIG_VALUE_${count}`]: `AUTHORIZATION: basic ${basic}`,
+  };
+}
+
+/**
+ * Builds the environment needed for `git push` with a personal token.
+ *
+ * @remarks
+ * Git does not read `GH_TOKEN` on its own. The scoped extraheader lets an
+ * HTTPS GitHub remote authenticate without embedding the token in the URL.
+ */
+export function githubTokenEnv(
+  token: string,
+  baseEnv: Record<string, string | undefined> = process.env,
+): Record<string, string> {
+  const existingCount = Number.parseInt(baseEnv.GIT_CONFIG_COUNT ?? "0", 10);
+  const count = Number.isFinite(existingCount) ? existingCount : 0;
+  const basic = Buffer.from(`x-access-token:${token}`).toString("base64");
+
+  return {
+    GH_TOKEN: token,
     GIT_CONFIG_COUNT: String(count + 1),
     [`GIT_CONFIG_KEY_${count}`]: "http.https://github.com/.extraheader",
     [`GIT_CONFIG_VALUE_${count}`]: `AUTHORIZATION: basic ${basic}`,
