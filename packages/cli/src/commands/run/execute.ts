@@ -45,17 +45,25 @@ export async function executeProgram(
 
   const tempFile = join(tmpdir(), `sam-run-${crypto.randomUUID()}.ts`);
   const usageCollector = createUsageCollector();
+  let runtime: ReturnType<typeof createRuntime> | undefined;
 
   const createRuntimeWithUsage: typeof createRuntime = (
     agents,
     providers = [],
     runtimeOptions = {},
     capabilities = [],
-  ) =>
-    createRuntime(agents, providers, {
-      ...runtimeOptions,
-      usage: usageCollector,
-    }, capabilities);
+  ) => {
+    runtime = createRuntime(
+      agents,
+      providers,
+      {
+        ...runtimeOptions,
+        usage: usageCollector,
+      },
+      capabilities,
+    );
+    return runtime;
+  };
 
   try {
     Object.assign(globalThis, {
@@ -85,6 +93,7 @@ export async function executeProgram(
       throw error;
     }
   } finally {
+    runtime?.dispose();
     await cleanupEphemeralFile(tempFile);
   }
 }

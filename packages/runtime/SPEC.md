@@ -31,6 +31,10 @@ const spec = await sam.file("spec.md");
 - `file` — lee un archivo de texto relativo al workspace con `readWorkspaceFile`;
   lanza `FileReadError` si la ruta escapa o el archivo no es válido.
 - `mapParallel` — pool acotado y ordenado.
+- `createRunnerPool` — acota procesos locales por runner y modelo (4 por
+  defecto), los registra y mata el grupo completo en timeout, abort o salida.
+  `createRuntime` crea uno si no se inyecta `runnerPool`; `runtime.dispose()`
+  libera los procesos que sigan vivos.
 - `runCheck` — ejecuta un comando declarado con `check` y devuelve
   `{ ok, exit_code, output_tail }`; aplica el timeout y nunca lanza por fallos
   esperados.
@@ -40,6 +44,8 @@ const spec = await sam.file("spec.md");
 
 - Los errores siempre son `Result` tipados; no hay excepciones silenciosas.
 - La cancelación se propaga a HTTP y a procesos hijos.
+- Tras un `dispose`, no queda ningún proceso hijo iniciado por Sam. Los runners
+  actuales son one-shot, así que el pool reutiliza slots, no sesiones.
 
 ## Qué no hace
 

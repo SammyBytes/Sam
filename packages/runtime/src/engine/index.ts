@@ -19,6 +19,11 @@ import {
   type FlowUsageReport,
   type UsageCollector,
 } from "../usage/usage";
+import {
+  createRunnerPool,
+  type RunnerPool,
+  type RunnerPoolOptions,
+} from "./runnerPool";
 
 /** Host options shared by every builtin in a runtime instance. */
 export interface RuntimeOptions {
@@ -33,6 +38,13 @@ export interface RuntimeOptions {
    * can pass their own collector and reset it between runs.
    */
   usage?: UsageCollector;
+  /**
+   * Pool shared by this runtime instance. When omitted, the runtime creates
+   * one from {@link RuntimeOptions.runnerPoolOptions}.
+   */
+  runnerPool?: RunnerPool;
+  /** Configuration for the pool the runtime creates on its own. */
+  runnerPoolOptions?: RunnerPoolOptions;
 }
 
 export function createRuntime(
@@ -49,6 +61,10 @@ export function createRuntime(
   const usageCollector = runtimeOptions.usage ?? createUsageCollector();
   const recordUsage = (agentName: string, usage: Parameters<UsageCollector["record"]>[1]) =>
     usageCollector.record(agentName, usage);
+  const ownsRunnerPool = !runtimeOptions.runnerPool;
+  const runnerPool =
+    runtimeOptions.runnerPool ??
+    createRunnerPool(runtimeOptions.runnerPoolOptions);
 
   return {
     async use<TSchema>(
@@ -76,6 +92,7 @@ export function createRuntime(
           forgeFetch: runtimeOptions.forgeFetch,
           forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
           recordUsage,
+          pool: runnerPool,
         },
         capabilityMap,
       );
@@ -138,6 +155,7 @@ export function createRuntime(
           forgeFetch: runtimeOptions.forgeFetch,
           forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
           recordUsage,
+          pool: runnerPool,
         },
         capabilityMap,
       );
@@ -153,6 +171,10 @@ export function createRuntime(
 
     resetUsage(): void {
       usageCollector.reset();
+    },
+
+    dispose(): void {
+      if (ownsRunnerPool) runnerPool.dispose();
     },
 
     mapParallel: function <TInput, TOutput>(

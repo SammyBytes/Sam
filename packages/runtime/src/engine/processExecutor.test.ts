@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import type { LocalAgentConfig } from "./agents/agentConfig";
 import { agentExecute } from "./processExecutor";
+import { createRunnerPool } from "./runnerPool";
 
 const tempDirs: string[] = [];
 
@@ -83,3 +84,97 @@ test("removes environment keys overridden with undefined", async () => {
   expect(result.ok).toBe(true);
   if (result.ok) expect(result.value).toBe("missing");
 });
+
+test("kills a timed-out process group, including grandchildren", async () => {
+  const workspace = tempDir();
+  const pidFile = path.join(workspace, "grandchild.pid");
+  const script = path.join(workspace, "spawner.mjs");
+  fs.writeFileSync(
+    script,
+    [
+      'import { spawn } from "node:child_process";',
+      'import { writeFileSync } from "node:fs";',
+      'const child = spawn(process.execPath, ["-e", "await Bun.sleep(30000)"], { stdio: "ignore" });',
+      'writeFileSync(process.env.SAM_PID_FILE, String(child.pid));',
+      "await new Promise(() => {});",
+    ].join("\n"),
+  );
+
+  const result = await agentExecute(
+    { ...agent(workspace), timeout: 300 },
+    process.execPath,
+    [script],
+    undefined,
+    { SAM_PID_FILE: pidFile },
+  );
+
+  expect(result.ok).toBe(false);
+  if (!result.ok) expect(result.error.code).toBe("TIMEOUT_ERROR");
+
+  await Bun.sleep(100);
+  const grandchild = Number(fs.readFileSync(pidFile, "utf8"));
+  expect(isAlive(grandchild)).toBe(false);
+});
+
+test("kills the process group when the pool signal aborts", async () => {
+  const workspace = tempDir();
+  const pidFile = path.join(workspace, "aborted.pid");
+  const script = path.join(workspace, "spawner-abort.mjs");
+  fs.writeFileSync(
+    script,
+    [
+      'import { spawn } from "node:child_process";',
+      'import { writeFileSync } from "node:fs";',
+      'const child = spawn(process.execPath, ["-e", "await Bun.sleep(30000)"], { stdio: "ignore" });',
+      'writeFileSync(process.env.SAM_PID_FILE, String(child.pid));',
+      "await new Promise(() => {});",
+    ].join("\n"),
+  );
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 200);
+
+  try {
+    const result = await agentExecute(
+      agent(workspace),
+      process.execPath,
+      [script],
+      { signal: controller.signal },
+      { SAM_PID_FILE: pidFile },
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.message).toContain("aborted");
+  } finally {
+    clearTimeout(timer);
+  }
+
+  await Bun.sleep(100);
+  const grandchild = Number(fs.readFileSync(pidFile, "utf8"));
+  expect(isAlive(grandchild)).toBe(false);
+});
+
+test("tracks the child in the pool and releases it afterwards", async () => {
+  const workspace = tempDir();
+  const runnerPool = createRunnerPool({ maxConcurrentPerRunner: 1 });
+
+  const result = await agentExecute(
+    agent(workspace),
+    "sh",
+    ["-c", "sleep 0.1"],
+    { pool: runnerPool },
+  );
+
+  expect(result.ok).toBe(true);
+  expect(runnerPool.size()).toBe(0);
+  runnerPool.dispose();
+});
+
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
