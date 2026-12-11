@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { z } from "zod";
 import type { IAgentStrategy } from "./agentStrategy";
 import type { AgentConfig } from "../../engine/agents/agentConfig";
+import type { RunnerUsage } from "../../usage/usage";
 
 function splitList(value: string): string[] {
   return value
@@ -127,6 +128,48 @@ export class ClaudeStrategy implements IAgentStrategy {
 
     const budget = /"max_budget_usd"\s*:\s*(\d+(?:\.\d+)?)/.exec(rawOutput);
     return budget ? { budgetUsd: Number(budget[1]) } : {};
+  }
+
+  extractUsage(rawStdout: string): RunnerUsage | undefined {
+    const trimmed = rawStdout.trim();
+    if (!trimmed) return undefined;
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      return undefined;
+    }
+
+    if (!parsed || typeof parsed !== "object") return undefined;
+    const envelope = parsed as Record<string, unknown>;
+    if (envelope.type !== "result") return undefined;
+
+    const usage =
+      envelope.usage && typeof envelope.usage === "object"
+        ? (envelope.usage as Record<string, unknown>)
+        : undefined;
+
+    const number = (value: unknown): number =>
+      typeof value === "number" && Number.isFinite(value) ? value : 0;
+
+    const costUsd =
+      typeof envelope.total_cost_usd === "number" &&
+      Number.isFinite(envelope.total_cost_usd)
+        ? envelope.total_cost_usd
+        : null;
+
+    if (!usage && costUsd === null) return undefined;
+
+    return {
+      inputTokens: number(usage?.input_tokens),
+      outputTokens: number(usage?.output_tokens),
+      cacheReadTokens: number(usage?.cache_read_input_tokens),
+      cacheWriteTokens: number(usage?.cache_creation_input_tokens),
+      reasoningTokens: 0,
+      costUsd,
+      source: "reported",
+    };
   }
 
   extractOutput(rawStdout: string): string {

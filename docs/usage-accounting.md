@@ -1,7 +1,8 @@
 # Usage accounting
 
-Status: proposed. Tracked by issue #53. This document specifies how Sam records
-tokens and cost per run. The architecture context is in
+Status: implemented for the Claude, opencode, OpenAI-compatible and mock
+runners. Tracked by issue #53. This document specifies how Sam records tokens and
+cost per run. The architecture context is in
 [`architecture.md`](./architecture.md).
 
 ## 1. Goal
@@ -149,7 +150,7 @@ Usage must be scoped to the run, not only to the process: `parallel` and
 fan-out execute agents concurrently, and a module-level accumulator would mix
 their numbers.
 
-Two acceptable designs:
+Two designs were considered:
 
 1. **Run-scoped context**: `AsyncLocalStorage` carries a collector created by
    `createRuntime` for each flow invocation. Agents report into the current
@@ -157,16 +158,20 @@ Two acceptable designs:
 2. **Explicit threading**: pass a collector through the internal
    `executeAgent`/`executeRunner` path. More types, no async hooks.
 
+Sam uses the second. `createRuntime` owns a `UsageCollector` and passes a
+`recordUsage` callback down to `executeAgent` and `providerExecute`. A host that
+runs several flows can inject its own collector with the `usage` runtime option
+and reset it between runs.
+
 Do not change the public `Runtime.use` signature. Usage is a side channel;
 flows keep returning only their declared value.
 
 The collector API:
 
 ```ts
-startRun(): RunHandle;      // creates a fresh collector
-record(handle, agent, usage);
-report(handle): FlowUsageReport;
-reset();                    // tests only
+record(agent, usage): void;
+report(): FlowUsageReport;
+reset(): void;              // tests and host-managed run boundaries
 ```
 
 ## 7. CLI surface
@@ -230,17 +235,15 @@ prerequisite.
 
 ## 10. Implementation plan
 
-1. Add `RunnerUsage`, the run-scoped collector and aggregation, with unit tests.
-2. Parse Claude's envelope and OpenAI-compatible `usage`; both need no runner
-   flag changes.
-3. Add `--report` and `--json` to `sam run`.
-4. Switch opencode to `--format json`, rewrite `extractOutput` for NDJSON and
-   sum `step_finish`.
+1. ~~Add `RunnerUsage`, the run-scoped collector and aggregation, with unit
+   tests.~~ Done.
+2. ~~Parse Claude's envelope and OpenAI-compatible `usage`; both need no runner
+   flag changes.~~ Done.
+3. ~~Add `--report` and `--json` to `sam run`.~~ Done.
+4. ~~Switch opencode to `--format json`, rewrite `extractOutput` for NDJSON and
+   sum `step_finish`.~~ Done.
 5. Wire the A/B measurement from `architecture.md` §11 and record the result in
-   the docs.
-
-Steps 1–3 are low risk. Step 4 is the one that can break existing flows, so it
-lands last and behind tests.
+   the docs. Pending.
 
 ## 11. Open questions
 

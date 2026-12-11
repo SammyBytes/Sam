@@ -195,3 +195,45 @@ describe("budget detection", () => {
     expect(strategy.detectBudgetExhaustion(rawOutput)).toBeUndefined();
   });
 });
+
+describe("ClaudeStrategy.extractUsage", () => {
+  test("maps the JSON envelope usage and cost", () => {
+    const rawOutput = JSON.stringify({
+      type: "result",
+      is_error: false,
+      result: "done",
+      usage: {
+        input_tokens: 1200,
+        output_tokens: 340,
+        cache_read_input_tokens: 8000,
+        cache_creation_input_tokens: 120,
+      },
+      total_cost_usd: 0.0123,
+    });
+
+    expect(strategy.extractUsage?.(rawOutput)).toEqual({
+      inputTokens: 1200,
+      outputTokens: 340,
+      cacheReadTokens: 8000,
+      cacheWriteTokens: 120,
+      reasoningTokens: 0,
+      costUsd: 0.0123,
+      source: "reported",
+    });
+  });
+
+  test("keeps a missing cost as null", () => {
+    const rawOutput = JSON.stringify({
+      type: "result",
+      result: "done",
+      usage: { input_tokens: 5, output_tokens: 2 },
+    });
+
+    expect(strategy.extractUsage?.(rawOutput)?.costUsd).toBeNull();
+  });
+
+  test("returns undefined for plain text or a non-envelope", () => {
+    expect(strategy.extractUsage?.("plain text")).toBeUndefined();
+    expect(strategy.extractUsage?.('{"result":"hola"}')).toBeUndefined();
+  });
+});

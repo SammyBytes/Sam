@@ -4,6 +4,7 @@ import { MAX_RETRIES, providerExecute } from "./httpExecutor";
 import type { ProviderConfig } from "./provider/providerConfig";
 import { OpenAICompatibleStrategy } from "../strategies/provider/openaiCompatibleStrategy";
 import { executeAgent } from "./agentAction";
+import type { RunnerUsage } from "../usage/usage";
 
 const strategy = new OpenAICompatibleStrategy();
 
@@ -63,6 +64,15 @@ beforeAll(() => {
           return new Response("invalid schema", { status: 400 });
         case "leaky-key":
           return new Response("invalid key: sk-test", { status: 401 });
+        case "with-usage":
+          return Response.json({
+            choices: [{ message: { content: "recovered" } }],
+            usage: {
+              prompt_tokens: 100,
+              completion_tokens: 20,
+              prompt_tokens_details: { cached_tokens: 40 },
+            },
+          });
         case "slow":
           await Bun.sleep(150);
           return reply();
@@ -98,6 +108,7 @@ function run(
     baseUrlOverride?: string;
     apiKeyOverride?: string;
     signal?: AbortSignal;
+    recordUsage?: (agentName: string, usage: RunnerUsage) => void;
   } = {},
 ) {
   const agent: ProviderAgentConfig = {
@@ -133,6 +144,7 @@ function run(
         options.signal ? { signal: options.signal } : undefined,
       ),
       sleeper,
+      options.recordUsage,
     ),
   };
 }
@@ -256,6 +268,24 @@ describe("providerExecute retries", () => {
     expect(outcome.ok).toBe(false);
     if (!outcome.ok) expect(outcome.error.code).toBe("PROVIDER_HTTP_ERROR");
     expect(delays).toHaveLength(1);
+  });
+});
+
+describe("providerExecute usage", () => {
+  test("records prompt, cached and completion tokens from the response", async () => {
+    const recorded: Array<{ agent: string; usage: RunnerUsage }> = [];
+    const { result } = run("with-usage", {
+      recordUsage: (agent, usage) => recorded.push({ agent, usage }),
+    });
+
+    const outcome = await result;
+    expect(outcome.ok).toBe(true);
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0]!.agent).toBe("Agent-with-usage");
+    expect(recorded[0]!.usage.inputTokens).toBe(60);
+    expect(recorded[0]!.usage.cacheReadTokens).toBe(40);
+    expect(recorded[0]!.usage.outputTokens).toBe(20);
+    expect(recorded[0]!.usage.costUsd).toBeNull();
   });
 });
 

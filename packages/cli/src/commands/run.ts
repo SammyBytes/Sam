@@ -22,6 +22,14 @@ export default defineCommand({
       alias: "f",
       description: "Specific public flow name to execute",
     },
+    report: {
+      type: "boolean",
+      description: "Print token and cost usage to stderr",
+    },
+    json: {
+      type: "boolean",
+      description: "Print the flow result and usage as one JSON object",
+    },
   },
   async run({ args, rawArgs }) {
     const sourcePath = resolve(args.file);
@@ -47,6 +55,11 @@ export default defineCommand({
       stdinText,
     );
 
-    reportResult(await executeProgram(program));
+    const outcome = await executeProgram(program);
+    reportResult(outcome.result, {
+      usage: outcome.usage,
+      report: args.report,
+      json: args.json,
+    });
   },
 });

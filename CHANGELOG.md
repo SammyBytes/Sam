@@ -16,6 +16,13 @@ stopped.
 
 ### Added
 
+- Run-scoped usage accounting in `@sam-lang/runtime`: `RunnerUsage`,
+  `FlowUsageReport` and `createUsageCollector` aggregate tokens and cost per
+  agent and per run without changing the `Runtime.use` signature. Claude,
+  opencode and OpenAI-compatible runners report the usage they already emit.
+- `sam run --report` prints a token and cost summary to stderr, and
+  `sam run --json` includes `{ result, usage }` in one JSON object. Usage stays
+  out of the flow result, and a missing cost prints as unknown instead of `$0`.
 - `check Name { run, cwd, timeout }` declarations and the `check Name`
   expression. The runtime spawns the command, enforces the timeout and returns
   `{ ok, exit_code, output_tail }`; the agent never runs it.
@@ -51,6 +58,9 @@ stopped.
 
 ### Changed
 
+- `runner: opencode` now runs with `--format json` so usage can be captured.
+  Sam reads the reply from the stream's `text` events and keeps the older
+  last-JSON-object fallback for versions that ignore the flag.
 - Claude agents run in `plan` mode when the source omits `permission_mode`. A
   write-capable mode requires `permissions { allow_writes: true, allow_paths:
   "..." }` and an explicit `permission_mode`.

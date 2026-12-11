@@ -23,6 +23,12 @@ export function extractFlowArgs(rawArgs: string[], fileArg: string): string[] {
     if (token.startsWith("--flow=") || token.startsWith("-f=")) {
       continue;
     }
+    if (token === "--report" || token.startsWith("--report=")) {
+      continue;
+    }
+    if (token === "--json" || token.startsWith("--json=")) {
+      continue;
+    }
     if (!fileConsumed && token === fileArg) {
       fileConsumed = true;
       continue;

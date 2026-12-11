@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { IAgentStrategy } from "./agentStrategy";
 import type { AgentConfig } from "../../engine/agents/agentConfig";
+import type { RunnerUsage } from "../../usage/usage";
 
 /**
  * Returns the last complete JSON object found in the text. OpenCode streams
@@ -58,6 +59,38 @@ function extractLastJsonObject(raw: string): string | undefined {
   return last;
 }
 
+/** One event from `opencode run --format json` (NDJSON). */
+interface OpenCodeEvent {
+  type?: string;
+  part?: {
+    text?: string;
+    cost?: number;
+    tokens?: {
+      input?: number;
+      output?: number;
+      reasoning?: number;
+      cache?: { read?: number; write?: number };
+    };
+  };
+}
+
+function parseEvents(rawStdout: string): OpenCodeEvent[] {
+  const events: OpenCodeEvent[] = [];
+  for (const line of rawStdout.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("{")) continue;
+    try {
+      const parsed: unknown = JSON.parse(trimmed);
+      if (parsed && typeof parsed === "object") {
+        events.push(parsed as OpenCodeEvent);
+      }
+    } catch {
+      // Not a JSON event: ignore the line.
+    }
+  }
+  return events;
+}
+
 export class OpenCodeStrategy implements IAgentStrategy {
   getBinaryName(): string {
     return "opencode";
@@ -86,7 +119,7 @@ export class OpenCodeStrategy implements IAgentStrategy {
         ].join("\n"),
       );
     }
-    const args = ["run", "--standalone"];
+    const args = ["run", "--standalone", "--format", "json"];
     if (agent.model) {
       args.push("--model", agent.model);
     }
@@ -95,7 +128,64 @@ export class OpenCodeStrategy implements IAgentStrategy {
   }
 
   extractOutput(rawStdout: string): string {
+    const events = parseEvents(rawStdout);
+    const text = events
+      .filter((event) => event.type === "text" && event.part?.text)
+      .map((event) => event.part!.text!)
+      .join("\n");
+
+    if (text.length > 0) {
+      return text.trim();
+    }
+
+    // Older opencode versions ignore `--format json` and print prose, so keep
+    // the last-JSON-object fallback for them.
     return extractLastJsonObject(rawStdout) ?? rawStdout.trim();
+  }
+
+  /**
+   * Sums `step_finish` usage from `opencode run --format json`.
+   *
+   * @remarks
+   * `input` excludes cache reads; `cache.write` is billed as input but is kept
+   * in its own bucket. Reasoning stays separate when reported.
+   */
+  extractUsage(rawStdout: string): RunnerUsage | undefined {
+    const steps = parseEvents(rawStdout).filter(
+      (event) => event.type === "step_finish" && event.part?.tokens,
+    );
+    if (steps.length === 0) return undefined;
+
+    const number = (value: unknown): number =>
+      typeof value === "number" && Number.isFinite(value) ? value : 0;
+
+    let costUsd: number | null = null;
+    const usage: RunnerUsage = {
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      reasoningTokens: 0,
+      costUsd: null,
+      source: "reported",
+    };
+
+    for (const event of steps) {
+      const tokens = event.part!.tokens!;
+      usage.inputTokens += number(tokens.input);
+      usage.outputTokens += number(tokens.output);
+      usage.reasoningTokens += number(tokens.reasoning);
+      usage.cacheReadTokens += number(tokens.cache?.read);
+      usage.cacheWriteTokens += number(tokens.cache?.write);
+
+      const cost = event.part!.cost;
+      if (typeof cost === "number" && Number.isFinite(cost)) {
+        costUsd = (costUsd ?? 0) + cost;
+      }
+    }
+
+    usage.costUsd = costUsd;
+    return usage;
   }
 
   /**

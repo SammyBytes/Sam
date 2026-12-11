@@ -40,7 +40,11 @@ function describeRun(result: RunResult): string {
  */
 async function runSam(
   source: string,
-  options: { stdinText?: string; files?: Record<string, string> } = {},
+  options: {
+    stdinText?: string;
+    files?: Record<string, string>;
+    args?: string[];
+  } = {},
 ): Promise<RunResult> {
   const workDir = await mkdtemp(join(tmpdir(), "sam-run-work-"));
   const runtimeTmpDir = await mkdtemp(join(tmpdir(), "sam-run-tmp-"));
@@ -63,7 +67,7 @@ async function runSam(
     stderrFd = openSync(stderrFile, "w");
 
     const proc = Bun.spawn({
-      cmd: [process.execPath, CLI, "run", sourceFile],
+      cmd: [process.execPath, CLI, "run", sourceFile, ...(options.args ?? [])],
       cwd: ROOT,
       env: {
         ...process.env,
@@ -464,5 +468,84 @@ flow main(input: string) {
     expect(result.exitCode, context).toBe(0);
     expect(result.stdout.trim(), context).toBe("piped input");
     expect(result.ephemeralFiles, context).toEqual([]);
+  });
+
+  test("prints usage to stderr with --report", async () => {
+    const source = `
+schema Ping {
+  message: string
+}
+
+agent MockPing {
+  runner: mock,
+  workspace: "."
+}
+
+flow main() {
+  let result = use MockPing<Ping>("ping")
+  if (!result.ok) {
+    return result
+  }
+  return result.value.message
+}
+`;
+
+    const result = await runSam(source, { args: ["--report"] });
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(result.stdout.trim(), context).toBe("mock_message");
+    expect(result.stderr, context).toContain("usage:");
+    expect(result.stderr, context).toContain("MockPing");
+  });
+
+  test("prints the result and usage as one JSON object with --json", async () => {
+    const source = `
+schema Ping {
+  message: string
+}
+
+agent MockPing {
+  runner: mock,
+  workspace: "."
+}
+
+flow main() {
+  let result = use MockPing<Ping>("ping")
+  if (!result.ok) {
+    return result
+  }
+  return result.value.message
+}
+`;
+
+    const result = await runSam(source, { args: ["--json"] });
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(result.stderr, context).toBe("");
+    const parsed = JSON.parse(result.stdout) as {
+      result: unknown;
+      usage: { agents: Array<{ agent: string }> };
+    };
+    expect(parsed.result).toBe("mock_message");
+    expect(parsed.usage.agents[0]?.agent).toBe("MockPing");
+  });
+
+  test("keeps usage out of the flow arguments", async () => {
+    const source = `
+flow main(input: string) {
+  return input
+}
+`;
+
+    const result = await runSam(source, {
+      args: ["--report", "--", "hello"],
+    });
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(result.stdout.trim(), context).toBe("hello");
+    expect(result.stderr, context).toContain("usage:");
   });
 });

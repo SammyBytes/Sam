@@ -24,6 +24,7 @@ import { validateWriteScope } from "./worktree/writeScope";
 import { resolveGithubAppEnv } from "./github/githubAppAuth";
 import { runCheck } from "../builtins/check";
 import { publishVcs } from "./publish/publishVcs";
+import { emptyUsage, type RunnerUsage } from "../usage/usage";
 
 /** Hard limit applied to each `verify` command. */
 const VERIFY_TIMEOUT_MS = 300_000;
@@ -35,6 +36,8 @@ export interface ExecuteOptions {
   forgeFetch?: typeof fetch;
   /** Injected forge API base URL; defaults to the provider endpoint. */
   forgeApiBaseUrl?: string;
+  /** Reports one completed runner call to the run-scoped collector. */
+  recordUsage?: (agentName: string, usage: RunnerUsage) => void;
 }
 
 const strategyRegistry = new Map<string, IAgentStrategy>([
@@ -245,6 +248,10 @@ export async function executeRunner(
   }
 
   const budget = strategy.detectBudgetExhaustion?.(result.value);
+  options?.recordUsage?.(
+    agent.name,
+    strategy.extractUsage?.(result.value) ?? emptyUsage(),
+  );
   if (budget) {
     worktreeManager.dispose(false);
     return err(budgetError(agent.name, budget.budgetUsd));
@@ -399,5 +406,5 @@ export async function executeAgent(
     schema,
     options,
   );
-  return providerExecute(provider, agent, strategy, spec);
+  return providerExecute(provider, agent, strategy, spec, undefined, options?.recordUsage);
 }
