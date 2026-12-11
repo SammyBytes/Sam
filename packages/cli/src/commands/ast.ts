@@ -1,5 +1,12 @@
 import { defineCommand } from "citty";
+import { resolve } from "node:path";
 import { Parser, tokenize } from "@sam-lang/compiler";
+import { ExitCode } from "../exitCodes";
+import { MissingSourceFileError, readSource } from "./run/input";
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 export default defineCommand({
   meta: {
@@ -14,8 +21,26 @@ export default defineCommand({
     },
   },
   async run({ args }) {
-    const source = await Bun.file(args.file).text();
-    const ast = new Parser(tokenize(source)).parse();
-    console.log(JSON.stringify(ast, null, 2));
+    const sourcePath = resolve(args.file);
+
+    let source: string;
+    try {
+      source = await readSource(sourcePath, args.file);
+    } catch (error) {
+      if (error instanceof MissingSourceFileError) {
+        console.error(error.message);
+        process.exit(ExitCode.Usage);
+      }
+      console.error(errorMessage(error));
+      process.exit(ExitCode.Internal);
+    }
+
+    try {
+      const ast = new Parser(tokenize(source)).parse();
+      console.log(JSON.stringify(ast, null, 2));
+    } catch (error) {
+      console.error(errorMessage(error));
+      process.exit(ExitCode.Compile);
+    }
   },
 });

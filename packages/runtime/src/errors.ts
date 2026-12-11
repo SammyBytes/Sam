@@ -173,6 +173,73 @@ export type AgentError =
       message: string;
     };
 
+export type AgentErrorCode = AgentError["code"];
+
+/** Stable category shared by hosts that need to react to a failure. */
+export type ErrorCategory =
+  | "usage"
+  | "agent"
+  | "timeout"
+  | "provider"
+  | "permission"
+  | "capability"
+  | "budget"
+  | "file"
+  | "internal";
+
+/**
+ * Classifies an error code into a stable category.
+ *
+ * @remarks
+ * Hosts map categories to their own presentation, such as CLI exit codes. The
+ * category is intentionally coarser than the error code: scripts can branch on
+ * "permission" without knowing every future permission error.
+ *
+ * @param code - `error.code` from a Sam `Result`.
+ * @returns The category, or `internal` for unknown codes.
+ */
+export function errorCategory(code: string): ErrorCategory {
+  switch (code) {
+    case "FLOW_INPUT_INVALID":
+    case "INPUT_TOO_LARGE":
+      return "usage";
+    case "TIMEOUT_ERROR":
+      return "timeout";
+    case "PROVIDER_NOT_FOUND":
+    case "PROVIDER_NOT_SUPPORTED":
+    case "PROVIDER_HTTP_ERROR":
+    case "CONTEXT_LIMIT_ERROR":
+    case "GITHUB_APP_AUTH_FAILED":
+      return "provider";
+    case "MODEL_NOT_ALLOWED":
+    case "WRITE_SCOPE_CHECK_FAILED":
+    case "WRITE_SCOPE_VIOLATION":
+      return "permission";
+    case "CAPABILITY_ERROR":
+    case "CAPABILITY_MISSING":
+    case "PUBLISH_FAILED":
+    case "WORKTREE_CREATION_FAILED":
+    case "WORKTREE_DELETION_FAILED":
+    case "WORKTREE_REMOVAL_FAILED":
+      return "capability";
+    case "BUDGET_EXHAUSTED":
+      return "budget";
+    case "FILE_READ_ERROR":
+      return "file";
+    case "AGENT_NOT_FOUND":
+    case "RUNNER_NOT_SUPPORTED":
+    case "EXECUTION_ERROR":
+    case "PARSE_ERROR":
+    case "VALIDATION_ERROR":
+    case "WORKSPACE_NOT_DEFINED":
+    case "WORKSPACE_NOT_FOUND":
+    case "WORKSPACE_NOT_GIT_REPO":
+      return "agent";
+    default:
+      return "internal";
+  }
+}
+
 const listContextLimitErrors = [
   "context_length_exceeded",
   "context_length_exceeded_max_tokens",

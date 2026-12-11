@@ -16,6 +16,11 @@ stopped.
 
 ### Added
 
+- Stable CLI exit codes and `errorCategory(code)` in `@sam-lang/runtime`.
+  Failures now map to documented categories (`usage`, `agent`, `timeout`,
+  `provider`, `permission`, `capability`, `budget`, `file`, `internal`) instead
+  of always exiting `1`. `sam run` also treats a `check` result as data, not as a
+  failed `Result`.
 - `RunnerSupervisor` in `@sam-lang/runtime`: tracks every local runner process
   and kills the whole process group on timeout, abort or exit. Concurrency is
   unbounded by default; `maxConcurrentPerRunner` opts into a per-runner/model
@@ -63,6 +68,9 @@ stopped.
 
 ### Changed
 
+- `sam run` now exits with a category-specific code instead of `1` for every
+  failure. A failed agent run is `4`, a timeout `5`, a provider error `6`, and
+  so on; the full table is in the README.
 - Local runner processes are spawned in their own process group and their whole
   tree is killed on timeout, abort and normal exit. Background grandchildren no
   longer survive a flow. Concurrency stays unbounded by default; set

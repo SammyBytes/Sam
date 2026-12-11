@@ -1,10 +1,15 @@
 import { defineCommand } from "citty";
 import { resolve } from "node:path";
+import { ExitCode } from "../exitCodes";
 import { extractFlowArgs } from "./run/args";
 import { executeProgram } from "./run/execute";
 import { MissingSourceFileError, readPipedStdin, readSource } from "./run/input";
 import { reportResult } from "./run/output";
-import { prepareProgram } from "./run/program";
+import { InvalidFlowArgsError, prepareProgram } from "./run/program";
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 export default defineCommand({
   meta: {
@@ -40,20 +45,32 @@ export default defineCommand({
     } catch (error) {
       if (error instanceof MissingSourceFileError) {
         console.error(error.message);
-        process.exit(1);
+        process.exit(ExitCode.Usage);
       }
-      throw error;
+      console.error(errorMessage(error));
+      process.exit(ExitCode.Internal);
     }
 
     const flowArgs = extractFlowArgs(rawArgs, args.file);
     const stdinText = await readPipedStdin(flowArgs);
-    const program = prepareProgram(
-      source,
-      sourcePath,
-      args.flow,
-      flowArgs,
-      stdinText,
-    );
+
+    let program: ReturnType<typeof prepareProgram>;
+    try {
+      program = prepareProgram(
+        source,
+        sourcePath,
+        args.flow,
+        flowArgs,
+        stdinText,
+      );
+    } catch (error) {
+      if (error instanceof InvalidFlowArgsError) {
+        console.error(error.message);
+        process.exit(ExitCode.Usage);
+      }
+      console.error(errorMessage(error));
+      process.exit(ExitCode.Compile);
+    }
 
     const outcome = await executeProgram(program);
     reportResult(outcome.result, {

@@ -295,6 +295,29 @@ If no flow arguments are provided and stdin is not a TTY, a single `string` para
 Usage is collected by the runtime for each agent call. Costs are only shown when
 the runner reports them; otherwise the report says `cost unknown`.
 
+#### Exit codes
+
+`sam run` prints a failed `Result` as JSON on stderr and exits with a stable
+code. Scripts should branch on the code, not the message.
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Success. |
+| `1` | Unexpected/internal failure. |
+| `2` | Invalid usage: missing file, bad flags or invalid flow arguments. |
+| `3` | The `.sb` source could not be parsed or generated. |
+| `4` | The agent, runner or workspace failed. |
+| `5` | The runner exceeded its declared timeout. |
+| `6` | A provider or remote API failed. |
+| `7` | A model, permission or write-scope check rejected the run. |
+| `8` | A capability, worktree or publish operation failed. |
+| `9` | The runner reported budget exhaustion. |
+| `10` | A `file("...")` read failed. |
+
+The same mapping applies to `sam compile` and `sam ast` for codes `2` and `3`.
+The runtime exports `errorCategory(code)` and the CLI exports `ExitCode` so
+hosts do not hard-code strings.
+
 ### `sam compile <file> [-o <output>]`
 
 ```bash
