@@ -50,3 +50,11 @@ export interface VcsSessionInfo {
   /** Branch created for the worktree. */
   branch: string;
 }
+
+/** Runtime-owned forge information returned after a pull request is opened. */
+export interface ForgeSessionInfo {
+  /** URL returned by the forge, never typed by the agent. */
+  pr_url: string;
+  /** Pull request number when the forge returns one. */
+  number?: number;
+}

@@ -19,12 +19,16 @@ import type { ProviderConfig } from "./provider/providerConfig";
 export interface RuntimeOptions {
   /** Absolute directory used to resolve `file("...")` paths. */
   workspace?: string;
+  /** Injected HTTP client for forge operations; defaults to global `fetch`. */
+  forgeFetch?: typeof fetch;
+  /** Injected forge API base URL; defaults to the provider endpoint. */
+  forgeApiBaseUrl?: string;
 }
 
 export function createRuntime(
   agents: AgentConfig[],
   providers: ProviderConfig[] = [],
-  options: RuntimeOptions = {},
+  runtimeOptions: RuntimeOptions = {},
   capabilities: CapabilityConfig[] = [],
 ): Runtime {
   const agentMap = new Map(agents.map((a) => [a.name, a]));
@@ -54,7 +58,11 @@ export function createRuntime(
         providerMap,
         inputPrompt,
         schema,
-        options,
+        {
+          signal: options?.signal,
+          forgeFetch: runtimeOptions.forgeFetch,
+          forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
+        },
         capabilityMap,
       );
       if (!result.ok) {
@@ -86,7 +94,10 @@ export function createRuntime(
           message: `Output from agent '${agentName}' failed schema validation.`,
         });
       }
-      return ok(parseResult.data, { vcs: result.vcs });
+      return ok(parseResult.data, {
+        vcs: result.vcs,
+        forge: result.forge,
+      });
     },
 
     async useUnsafe(
@@ -108,13 +119,17 @@ export function createRuntime(
         providerMap,
         inputPrompt,
         undefined,
-        options,
+        {
+          signal: options?.signal,
+          forgeFetch: runtimeOptions.forgeFetch,
+          forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
+        },
         capabilityMap,
       );
     },
 
     async file(path: string): Promise<string> {
-      return readWorkspaceFile(path, options.workspace);
+      return readWorkspaceFile(path, runtimeOptions.workspace);
     },
 
     mapParallel: function <TInput, TOutput>(

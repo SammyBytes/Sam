@@ -7,6 +7,7 @@ import {
   clearGithubAppTokenCache,
   createAppJwt,
   githubAppEnv,
+  githubTokenEnv,
   mintInstallationToken,
   readGithubAppCredentials,
   repositoryFromRemote,
@@ -168,6 +169,26 @@ describe("githubAppEnv", () => {
       "http.https://github.com/.extraheader",
     );
     expect(env.GIT_CONFIG_VALUE_2).toContain("AUTHORIZATION: basic");
+  });
+});
+
+describe("githubTokenEnv", () => {
+  test("builds a scoped HTTPS auth header from a personal token", () => {
+    const env = githubTokenEnv("ghp_test", {});
+
+    expect(env.GH_TOKEN).toBe("ghp_test");
+    expect(env.GIT_CONFIG_COUNT).toBe("1");
+    expect(env.GIT_CONFIG_KEY_0).toBe("http.https://github.com/.extraheader");
+    expect(env.GIT_CONFIG_VALUE_0).toBe(
+      `AUTHORIZATION: basic ${Buffer.from("x-access-token:ghp_test").toString("base64")}`,
+    );
+  });
+
+  test("appends to existing git config entries", () => {
+    const env = githubTokenEnv("ghp_test", { GIT_CONFIG_COUNT: "1" });
+
+    expect(env.GIT_CONFIG_COUNT).toBe("2");
+    expect(env.GIT_CONFIG_KEY_1).toBe("http.https://github.com/.extraheader");
   });
 });
 

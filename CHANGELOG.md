@@ -35,7 +35,9 @@ stopped.
   `res.vcs.path` and `res.vcs.branch`. `verify: [...]` runs each command in the
   worktree after the agent; a failure keeps the worktree and returns a
   `CAPABILITY_ERROR` with `outcome: "rejected"`, the failing command, exit code
-  and output tail. `publish` and forge operations remain for later slices.
+  and output tail. `publish: commit | push | pr` commits, pushes and (with a
+  `forge`) opens a pull request; `res.forge.pr_url` comes from the forge, never
+  from the agent.
 
 - `permissions { allowed_models, allow_writes, allow_paths, auth }` block for
   `runner: claude`, validated at compile time and re-checked at runtime after

@@ -18,12 +18,16 @@ const spec = await sam.file("spec.md");
 - `createRuntime` — construye el runtime con los agentes declarados, el
   workspace de `file()` y las capabilities registradas.
 - `use` / `useUnsafe` — invocación de agente. En éxito, el `Result` puede traer
-  `vcs: { path, branch }` cuando una capability `vcs` creó un worktree.
+  `vcs: { path, branch }` cuando una capability `vcs` creó un worktree y
+  `forge: { pr_url, number? }` cuando `publish: pr` abrió un pull request.
+  `forgeFetch` y `forgeApiBaseUrl` permiten inyectar el cliente HTTP del forge.
 - `vcs` — adaptador `git`: prepara un worktree bajo `root` (relativo al repo
   root), hace checkout de `base` y conserva path/branch para el flujo. Si la
   capability declara `verify`, el runtime ejecuta cada comando en el worktree
   antes de dar éxito; un fallo conserva el worktree y devuelve
-  `CAPABILITY_ERROR` con `outcome: "rejected"`.
+  `CAPABILITY_ERROR` con `outcome: "rejected"`. `publish: commit|push` hace
+  commit y push del branch; `publish: pr` requiere una capability `forge` y
+  devuelve `res.forge.pr_url`.
 - `file` — lee un archivo de texto relativo al workspace con `readWorkspaceFile`;
   lanza `FileReadError` si la ruta escapa o el archivo no es válido.
 - `mapParallel` — pool acotado y ordenado.

@@ -2,10 +2,10 @@
 
 Status: partially implemented. `vcs`/`forge` declarations, agent
 `capabilities`, the `git` worktree adapter, `root`/`base`,
-`res.vcs.path`/`res.vcs.branch` and `verify` with the `rejected` outcome exist.
-`publish`, forge operations, `sandbox` and the removal of `isolate` are still
-pending. This document defines the target syntax and the migration from
-`isolate`. The
+`res.vcs.path`/`res.vcs.branch`, `verify` with the `rejected` outcome and
+`publish: commit | push | pr` with the GitHub forge exist. `sandbox`, the other
+forge operations and the removal of `isolate` are still pending. This document
+defines the target syntax and the migration from `isolate`. The
 layering and the dependency rules live in [`architecture.md`](./architecture.md).
 
 ## 1. Model
@@ -127,6 +127,19 @@ returns a `CAPABILITY_ERROR` with `outcome: "rejected"`, the failing `command`,
 its `exit_code` and `output_tail`. The flow therefore never receives success
 based on a `tests_passed` field the agent wrote itself.
 
+After verification, `publish` runs:
+
+- `publish: none` leaves the changes in the worktree.
+- `publish: commit` stages and commits them on the branch the runtime created.
+- `publish: push` also pushes that branch to `origin`.
+- `publish: pr` also opens a pull request through the forge and exposes
+  `res.forge.pr_url`.
+
+A commit, push or forge failure returns `PUBLISH_FAILED` with the stage and
+keeps the worktree for inspection. The agent can provide `commit_message`,
+`pr_title`, `pr_body` and `summary` in its JSON; it never supplies the branch,
+the repository or the URL.
+
 ### 3.2 `forge`
 
 A software forge is the hosting platform around the repository: GitHub, GitLab,
@@ -140,12 +153,32 @@ API call.
 | `auth` | `auto`, `app`, `token`, `none` | `auto` | Credential source |
 | `repository` | `owner/repo` | from `origin` | Target repository |
 
-`auth: auto` uses whatever `gh`/`git` already has. `auth: app` enables the
-GitHub App credential adapter, which reads `SAM_GITHUB_APP_*` and injects
-`GH_TOKEN`, `GIT_AUTHOR_*`/`GIT_COMMITTER_*` and the scoped HTTPS auth header.
-The variables are read only because an instance declared `auth: app`.
+`auth: auto` uses the GitHub App when `SAM_GITHUB_APP_*` is configured, and
+otherwise `GH_TOKEN`/`GITHUB_TOKEN`. `auth: app` enables the GitHub App
+credential adapter, which reads `SAM_GITHUB_APP_*` and injects `GH_TOKEN`,
+`GIT_AUTHOR_*`/`GIT_COMMITTER_*` and the scoped HTTPS auth header. The variables
+are read only because an instance declared `auth: app`. `auth: token` requires
+`GH_TOKEN` or `GITHUB_TOKEN`.
 
 `auth: none` is useful for dry runs and read-only checks.
+
+Credentials come from the environment, never from the `.sb` file:
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `GH_TOKEN` | `token`, `auto` | Preferred token for the API and the scoped HTTPS push header. |
+| `GITHUB_TOKEN` | `token`, `auto` | Fallback when `GH_TOKEN` is unset. |
+| `SAM_GITHUB_APP_ID` | `app` | GitHub App ID. |
+| `SAM_GITHUB_APP_PRIVATE_KEY_FILE` | `app` | Path to the App private key. |
+| `SAM_GITHUB_APP_PRIVATE_KEY` | `app` | Inline private key; `\n` is expanded. |
+| `SAM_GITHUB_APP_INSTALLATION_ID` | `app` | Installation ID; discovered from `repository` or `origin` when omitted. |
+| `SAM_GITHUB_APP_REPOSITORY` | `app` | `owner/repo` used to discover the installation. |
+
+With `auth: token`, the runtime builds a scoped
+`http.https://github.com/.extraheader` from the token so `git push` works over
+HTTPS without embedding the token in the remote URL. `auth: app` does the same
+and also sets the bot commit identity. Requests use
+`X-GitHub-Api-Version: 2026-03-10`.
 
 A forge instance is only needed for forge operations. `publish: none|commit|push`
 works without one; `publish: pr`, comments and issue reads need it.

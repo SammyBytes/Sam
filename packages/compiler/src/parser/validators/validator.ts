@@ -384,9 +384,9 @@ function validateVcsCapability(capability: CapabilityNode): void {
     }
   }
 
-  if (publish !== VcsPublish.NONE) {
+  if (publish !== VcsPublish.NONE && mode !== VcsMode.WORKTREE) {
     throw new Error(
-      `SemanticError: 'publish: ${publish}' in vcs '${capability.name}' is not implemented yet. Use 'publish: none'.`,
+      `SemanticError: 'publish: ${publish}' in vcs '${capability.name}' requires 'mode: worktree'.`,
     );
   }
 }

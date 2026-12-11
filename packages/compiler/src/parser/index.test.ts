@@ -264,6 +264,23 @@ test("should parse verify commands and reject invalid verify lists", () => {
   ).toThrow(/cannot be empty/);
 });
 
+test("should reject publish without a worktree", () => {
+  expect(() =>
+    new Parser(
+      tokenize(`vcs Worktree { provider: git, publish: commit }`),
+    ).parse(),
+  ).toThrow(/requires 'mode: worktree'/);
+
+  expect(() =>
+    new Parser(
+      tokenize(`
+        vcs Worktree { provider: git, mode: worktree, publish: pr }
+        forge Origin { provider: github, auth: token }
+      `),
+    ).parse(),
+  ).not.toThrow();
+});
+
 test("should parse enum type annotations in schema fields and flow parameters", () => {
   const code = `
     schema Verdict {

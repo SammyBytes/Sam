@@ -520,7 +520,7 @@ agent Fixer {
 | `mode` | `in-place` | `worktree` runs the agent in a separate checkout. |
 | `root` | `os.tmpdir()` | Folder for worktrees. Relative paths resolve from the repository root; `env("VAR")` is accepted. |
 | `base` | `HEAD` | Commit or branch to check out into the worktree. |
-| `publish` | `none` | Only `none` is implemented. Commit, push and PR land with the forge slice. |
+| `publish` | `none` | `commit` commits the worktree, `push` also pushes the branch to `origin`, `pr` also opens a pull request. Requires `mode: worktree`. |
 | `verify` | none | Commands the runtime runs in the worktree after the agent finishes. The run only succeeds if every command exits `0`. |
 
 `vcs`, `forge` and `sandbox` are contextual declarations, not reserved
@@ -558,8 +558,73 @@ run fails with a rejected `CAPABILITY_ERROR`:
 }
 ```
 
-`forge` declarations are parsed for the publish slice, but they are not used by
-the runtime yet.
+#### Forge and publish
+
+`publish: pr` requires a `forge` capability. The forge owns the pull request
+call, the repository and the credentials; `git push` still moves the objects.
+
+```sb
+vcs Worktree {
+  provider: git,
+  mode: worktree,
+  base: "main",
+  publish: pr,
+  verify: ["bun test"]
+}
+
+forge Origin {
+  provider: github,
+  auth: app
+}
+
+agent Fixer {
+  runner: opencode,
+  workspace: ".",
+  capabilities: [Worktree, Origin]
+}
+```
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `provider` | required | Forge backend. Only `github` is implemented. |
+| `auth` | `auto` | `app` uses `SAM_GITHUB_APP_*`, `token` uses `GH_TOKEN`/`GITHUB_TOKEN`, `auto` tries both, `none` sends no token. |
+| `repository` | from `origin` | `owner/repo` target for the pull request. |
+
+`publish: pr` without a forge fails with `CAPABILITY_MISSING`. The runtime
+commits, pushes and opens the pull request; a failed commit, push or API call
+returns `PUBLISH_FAILED` with the stage and keeps the worktree for inspection.
+The agent can contribute `commit_message`, `pr_title`, `pr_body` and `summary`
+in its JSON, but it never supplies the branch or the URL.
+
+On success with `publish: pr` the flow also receives runtime-owned forge data:
+
+```sb
+return res.forge   // { pr_url, number? }
+```
+
+Forge credentials come from the environment, never from the `.sb` file:
+
+| Variable | Used by | Meaning |
+| --- | --- | --- |
+| `GH_TOKEN` | `auth: token` / `auto` | Preferred GitHub token. Also used for the pull request API and the scoped HTTPS push header. |
+| `GITHUB_TOKEN` | `auth: token` / `auto` | Fallback when `GH_TOKEN` is unset. |
+| `SAM_GITHUB_APP_ID` | `auth: app` | GitHub App ID. |
+| `SAM_GITHUB_APP_PRIVATE_KEY_FILE` | `auth: app` | Path to the App private key. |
+| `SAM_GITHUB_APP_PRIVATE_KEY` | `auth: app` | Inline private key; `\n` is expanded. |
+| `SAM_GITHUB_APP_INSTALLATION_ID` | `auth: app` | Installation ID; discovered from the repository when omitted. |
+| `SAM_GITHUB_APP_REPOSITORY` | `auth: app` | `owner/repo`; otherwise read from `origin`. |
+
+`auth: auto` uses the GitHub App when any `SAM_GITHUB_APP_*` credential is
+configured and falls back to `GH_TOKEN`/`GITHUB_TOKEN` otherwise. `auth: app`
+injects `GH_TOKEN`, commit identities (`GIT_AUTHOR_*`, `GIT_COMMITTER_*`) and
+the scoped `http.https://github.com/.extraheader`, so `git push` authenticates
+without embedding the token in the remote URL. `auth: token` builds the same
+scoped push header from `GH_TOKEN`/`GITHUB_TOKEN`. `auth: none` sends no API
+token, which is only useful for dry runs or an injected forge client.
+
+Requests send `X-GitHub-Api-Version: 2026-03-10`, the current GitHub REST API
+version, so behavior does not drift when GitHub changes its unversioned
+default. See [`.env.example`](./.env.example) for a copyable template.
 
 ### Environment variables
 
