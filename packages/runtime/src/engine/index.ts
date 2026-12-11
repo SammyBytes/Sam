@@ -14,6 +14,11 @@ import type { AgentConfig } from "./agents/agentConfig";
 import type { CapabilityConfig } from "./capabilities";
 import { parallelExecute } from "./parallelExecutor";
 import type { ProviderConfig } from "./provider/providerConfig";
+import {
+  createUsageCollector,
+  type FlowUsageReport,
+  type UsageCollector,
+} from "../usage/usage";
 
 /** Host options shared by every builtin in a runtime instance. */
 export interface RuntimeOptions {
@@ -23,6 +28,11 @@ export interface RuntimeOptions {
   forgeFetch?: typeof fetch;
   /** Injected forge API base URL; defaults to the provider endpoint. */
   forgeApiBaseUrl?: string;
+  /**
+   * Collector shared by this runtime instance. Hosts that run several flows
+   * can pass their own collector and reset it between runs.
+   */
+  usage?: UsageCollector;
 }
 
 export function createRuntime(
@@ -36,6 +46,9 @@ export function createRuntime(
   const capabilityMap = new Map(
     capabilities.map((capability) => [capability.name, capability]),
   );
+  const usageCollector = runtimeOptions.usage ?? createUsageCollector();
+  const recordUsage = (agentName: string, usage: Parameters<UsageCollector["record"]>[1]) =>
+    usageCollector.record(agentName, usage);
 
   return {
     async use<TSchema>(
@@ -62,6 +75,7 @@ export function createRuntime(
           signal: options?.signal,
           forgeFetch: runtimeOptions.forgeFetch,
           forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
+          recordUsage,
         },
         capabilityMap,
       );
@@ -123,6 +137,7 @@ export function createRuntime(
           signal: options?.signal,
           forgeFetch: runtimeOptions.forgeFetch,
           forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
+          recordUsage,
         },
         capabilityMap,
       );
@@ -130,6 +145,14 @@ export function createRuntime(
 
     async file(path: string): Promise<string> {
       return readWorkspaceFile(path, runtimeOptions.workspace);
+    },
+
+    getUsageReport(): FlowUsageReport {
+      return usageCollector.report();
+    },
+
+    resetUsage(): void {
+      usageCollector.reset();
     },
 
     mapParallel: function <TInput, TOutput>(

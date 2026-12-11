@@ -168,3 +168,32 @@ describe("OpenAICompatibleStrategy signal propagation", () => {
     expect(spec.options?.signal).toBe(controller.signal);
   });
 });
+
+describe("OpenAICompatibleStrategy.extractUsage", () => {
+  const strategy = new OpenAICompatibleStrategy();
+
+  test("maps prompt, completion and cached tokens", () => {
+    expect(
+      strategy.extractUsage({
+        usage: {
+          prompt_tokens: 1200,
+          completion_tokens: 340,
+          prompt_tokens_details: { cached_tokens: 800 },
+          completion_tokens_details: { reasoning_tokens: 40 },
+        },
+      }),
+    ).toEqual({
+      inputTokens: 400,
+      outputTokens: 340,
+      cacheReadTokens: 800,
+      cacheWriteTokens: 0,
+      reasoningTokens: 40,
+      costUsd: null,
+      source: "reported",
+    });
+  });
+
+  test("returns undefined when the endpoint omits usage", () => {
+    expect(strategy.extractUsage({ choices: [] })).toBeUndefined();
+  });
+});

@@ -286,9 +286,14 @@ sam <command> [options]
 | `<file>` | Path to the `.sb` source file. Required. |
 | `[args...]` | Positional flow arguments, coerced to the declared parameter types. |
 | `--flow`, `-f` | Select a specific public flow instead of automatic resolution. |
+| `--report` | Print token and cost usage to stderr, keeping stdout as the flow result. |
+| `--json` | Print `{ result, usage }` as one JSON object. |
 | `--` | Pass values that begin with `-` as flow arguments. |
 
 If no flow arguments are provided and stdin is not a TTY, a single `string` parameter is populated from stdin.
+
+Usage is collected by the runtime for each agent call. Costs are only shown when
+the runner reports them; otherwise the report says `cost unknown`.
 
 ### `sam compile <file> [-o <output>]`
 

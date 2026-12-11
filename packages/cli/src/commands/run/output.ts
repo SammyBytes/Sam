@@ -1,3 +1,9 @@
+import type {
+  AgentUsageReport,
+  FlowUsageReport,
+  RunnerUsage,
+} from "@sam-lang/runtime";
+
 /** A failed `Result` as produced by the runtime. */
 function isFailedResult(
   value: unknown,
@@ -10,6 +16,16 @@ function isFailedResult(
   );
 }
 
+/** Options that control how `sam run` prints its result. */
+export interface ReportOptions {
+  /** Aggregated usage for the run. Omitted when the host did not collect any. */
+  usage?: FlowUsageReport;
+  /** Print a human summary to stderr. */
+  report?: boolean;
+  /** Print `{ result, usage }` as one JSON object on stdout. */
+  json?: boolean;
+}
+
 /**
  * Prints a flow result using the CLI contract.
  *
@@ -17,22 +33,83 @@ function isFailedResult(
  * - A failed `Result` prints its error as JSON and sets exit code `1`.
  * - A string prints raw, so it can be piped.
  * - Any other value prints indented JSON.
+ * - `--json` wraps the result and usage in one object.
+ * - `--report` writes the usage summary to stderr, keeping stdout clean.
  *
  * @param result - Value returned by the entry flow.
+ * @param options - Usage and presentation flags.
  */
-export function reportResult(result: unknown): void {
-  if (isFailedResult(result)) {
+export function reportResult(
+  result: unknown,
+  options: ReportOptions = {},
+): void {
+  const failed = isFailedResult(result);
+
+  if (options.json) {
+    console.log(
+      JSON.stringify({ result, usage: options.usage ?? null }, null, 2),
+    );
+    if (failed) process.exitCode = 1;
+    return;
+  }
+
+  if (failed) {
     console.error(JSON.stringify(result.error, null, 2));
     process.exitCode = 1;
-    return;
-  }
-
-  if (typeof result === "string") {
+  } else if (typeof result === "string") {
     console.log(result);
-    return;
-  }
-
-  if (result !== undefined) {
+  } else if (result !== undefined) {
     console.log(JSON.stringify(result, null, 2));
   }
+
+  if (options.report && options.usage) {
+    console.error(formatUsageReport(options.usage));
+  }
+}
+
+/** Formats a full usage report for humans. */
+export function formatUsageReport(report: FlowUsageReport): string {
+  const lines = [
+    `usage: ${formatTokens(totalOf(report.totals))} tokens · ${formatCost(report.totals.costUsd)}`,
+  ];
+
+  for (const agent of report.agents) {
+    lines.push(formatAgentUsage(agent));
+  }
+
+  return lines.join("\n");
+}
+
+function formatAgentUsage(agent: AgentUsageReport): string {
+  const usage = agent.usage;
+  const cached =
+    usage.cacheReadTokens > 0
+      ? ` (${formatTokens(usage.cacheReadTokens)} cached)`
+      : "";
+  const estimated = usage.source === "estimated" ? " (estimated)" : "";
+  const name = agent.agent.length >= 10 ? agent.agent : agent.agent.padEnd(10);
+
+  return `  ${name} ${formatTokens(usage.inputTokens)} in${cached} · ${formatTokens(usage.outputTokens)} out · ${formatCost(usage.costUsd)}${estimated}`;
+}
+
+function totalOf(usage: RunnerUsage): number {
+  return (
+    usage.inputTokens +
+    usage.outputTokens +
+    usage.cacheReadTokens +
+    usage.cacheWriteTokens +
+    usage.reasoningTokens
+  );
+}
+
+function formatTokens(value: number): string {
+  return value.toLocaleString("en-US");
+}
+
+function formatCost(value: number | null): string {
+  if (value === null) return "cost unknown";
+  if (value === 0) return "$0";
+  const fixed = value.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+  if (fixed !== "0") return `$${fixed}`;
+  return `$${value.toPrecision(2)}`;
 }

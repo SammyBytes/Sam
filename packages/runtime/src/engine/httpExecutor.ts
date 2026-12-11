@@ -6,6 +6,7 @@ import type {
 } from "../strategies/provider/providerStrategy";
 import type { ProviderAgentConfig } from "./agents/agentConfig";
 import type { ProviderConfig } from "./provider/providerConfig";
+import { emptyUsage, type RunnerUsage } from "../usage/usage";
 
 const RETRYABLE_STATUS_CODES = new Set([408, 429, 502, 503, 504]);
 const BASE_BACKOFF_MS = 1_000;
@@ -99,6 +100,7 @@ export async function providerExecute(
   strategy: IProviderStrategy,
   spec: HttpRequestSpec,
   sleepFn: (ms: number) => Promise<void> = (ms) => Bun.sleep(ms),
+  recordUsage?: (agentName: string, usage: RunnerUsage) => void,
 ): Promise<Result<string, AgentError>> {
   const maxRetries = Math.min(
     MAX_RETRIES,
@@ -160,6 +162,10 @@ export async function providerExecute(
       }
 
       const json = await response.json();
+      recordUsage?.(
+        agent.name,
+        strategy.extractUsage?.(json) ?? emptyUsage(),
+      );
       const content = strategy.extractContent(json);
       if (!content) {
         return err({

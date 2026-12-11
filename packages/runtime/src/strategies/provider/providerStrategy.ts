@@ -1,6 +1,7 @@
 import type z from "zod";
 import type { ProviderAgentConfig } from "../../engine/agents/agentConfig";
 import type { ProviderConfig } from "../../engine/provider/providerConfig";
+import type { RunnerUsage } from "../../usage/usage";
 
 export interface HttpRequestSpec {
   url: string;
@@ -21,4 +22,11 @@ export interface IProviderStrategy {
   ): HttpRequestSpec;
 
   extractContent(responseBody: unknown): string | null;
+
+  /**
+   * Extracts token usage from a provider response body.
+   *
+   * @returns Normalized usage, or `undefined` when the endpoint omits it.
+   */
+  extractUsage?(responseBody: unknown): RunnerUsage | undefined;
 }

@@ -1,6 +1,7 @@
 import z from "zod";
 import type { ProviderAgentConfig } from "../../engine/agents/agentConfig";
 import type { ProviderConfig } from "../../engine/provider/providerConfig";
+import type { RunnerUsage } from "../../usage/usage";
 import type { HttpRequestSpec, IProviderStrategy } from "./providerStrategy";
 
 export class OpenAICompatibleStrategy implements IProviderStrategy {
@@ -103,6 +104,38 @@ export class OpenAICompatibleStrategy implements IProviderStrategy {
 
     const content = data.choices?.[0]?.message?.content;
     return typeof content === "string" ? content.trim() : null;
+  }
+
+  extractUsage(responseBody: unknown): RunnerUsage | undefined {
+    if (!responseBody || typeof responseBody !== "object") return undefined;
+
+    const data = responseBody as {
+      usage?: {
+        prompt_tokens?: number;
+        completion_tokens?: number;
+        prompt_tokens_details?: { cached_tokens?: number };
+        completion_tokens_details?: { reasoning_tokens?: number };
+      };
+    };
+    if (!data.usage) return undefined;
+
+    const number = (value: unknown): number =>
+      typeof value === "number" && Number.isFinite(value) ? value : 0;
+
+    const cached = number(data.usage.prompt_tokens_details?.cached_tokens);
+    const prompt = number(data.usage.prompt_tokens);
+
+    return {
+      inputTokens: Math.max(0, prompt - cached),
+      outputTokens: number(data.usage.completion_tokens),
+      cacheReadTokens: cached,
+      cacheWriteTokens: 0,
+      reasoningTokens: number(
+        data.usage.completion_tokens_details?.reasoning_tokens,
+      ),
+      costUsd: null,
+      source: "reported",
+    };
   }
 }
 

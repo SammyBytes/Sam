@@ -1,5 +1,6 @@
 import type { ParallelResult, Result, WorkerOutcome } from "./result";
 import type { AgentError } from "./errors";
+import type { FlowUsageReport } from "./usage/usage";
 import type { z } from "zod";
 
 export type Runtime = {
@@ -15,6 +16,11 @@ export type Runtime = {
     options?: { signal?: AbortSignal },
   ) => Promise<Result<string, AgentError>>;
   file: (path: string) => Promise<string>;
+
+  /** Aggregated token and cost usage for this runtime instance. */
+  getUsageReport: () => FlowUsageReport;
+  /** Clears the usage collector, for hosts that reset between runs. */
+  resetUsage: () => void;
 
   mapParallel: <TInput, TOutput>(
     iterable: Iterable<TInput>,

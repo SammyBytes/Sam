@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { AgentConfig } from "../../engine/agents/agentConfig";
+import type { RunnerUsage } from "../../usage/usage";
 export interface IAgentStrategy {
   /**
    * Builds the arguments for the agent based on the provided properties.
@@ -24,6 +25,13 @@ export interface IAgentStrategy {
    * implement this to return the model's actual answer.
    */
   extractOutput?(rawStdout: string): string;
+  /**
+   * Extracts token and cost usage from the runner's raw stdout.
+   *
+   * @returns Normalized usage, or `undefined` when the runner does not report
+   * it. Sam never invents token counts.
+   */
+  extractUsage?(rawStdout: string): RunnerUsage | undefined;
   /**
    * Detects a budget-exhaustion report in raw stdout or stderr.
    *
