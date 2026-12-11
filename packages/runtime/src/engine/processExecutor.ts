@@ -3,9 +3,18 @@ import type { AgentError } from "../errors";
 import { err, ok, type Result } from "../result";
 import type { AgentConfig, LocalAgentConfig } from "./agents/agentConfig";
 import { resolve } from "node:path";
+import { killProcessTree, type RunnerSupervisor } from "./runnerSupervisor";
 
 const stripAnsi = (text: string): string =>
   text.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, "").trim();
+
+/** Per-call host options for a local runner process. */
+export interface AgentExecuteOptions {
+  /** Cancels the process tree. */
+  signal?: AbortSignal;
+  /** Bounds and tracks the child process. */
+  supervisor?: RunnerSupervisor;
+}
 
 /**
  * Resolves a command to the path Bun will execute. Bare names are looked up on
@@ -22,7 +31,7 @@ export async function agentExecute(
   agent: LocalAgentConfig,
   binary: string,
   args: string[],
-  options?: { signal?: AbortSignal },
+  options?: AgentExecuteOptions,
   envOverrides?: Record<string, string | undefined>,
 ): Promise<Result<string, AgentError>> {
   const workspace = resolve(agent.workspace);
@@ -37,6 +46,41 @@ export async function agentExecute(
   }
 
   const resolvedBinary = resolveBinary(binary);
+  const runProcess = () =>
+    spawnAgent(agent, resolvedBinary, args, workspace, options, envOverrides);
+
+  if (!options?.supervisor) {
+    return runProcess();
+  }
+
+  const key = `${agent.runner}:${agent.model ?? "default"}`;
+  try {
+    return await options.supervisor.run(key, runProcess, options.signal);
+  } catch (error) {
+    if (options.signal?.aborted) {
+      return err({
+        code: "EXECUTION_ERROR",
+        agentName: agent.name,
+        runner: agent.runner,
+        exitCode: null,
+        stderr: "Aborted.",
+        message: `Execution for agent '${agent.name}' was aborted before it could start.`,
+      });
+    }
+    throw error;
+  }
+}
+
+async function spawnAgent(
+  agent: LocalAgentConfig,
+  resolvedBinary: string,
+  args: string[],
+  workspace: string,
+  options: AgentExecuteOptions | undefined,
+  envOverrides: Record<string, string | undefined> | undefined,
+): Promise<Result<string, AgentError>> {
+  let proc: ReturnType<typeof Bun.spawn> | undefined;
+  let unregister: (() => void) | undefined;
 
   try {
     const env: Record<string, string | undefined> = {
@@ -55,31 +99,50 @@ export async function agentExecute(
       }
     }
 
-    const proc = Bun.spawn({
+    proc = Bun.spawn({
       cmd: [resolvedBinary, ...args],
       cwd: workspace,
       env,
       stdin: "ignore",
       stdout: "pipe",
       stderr: "pipe",
-      signal: options?.signal,
+      // Own process group so a timeout or abort can kill grandchildren too.
+      detached: true,
     });
+    unregister = options?.supervisor?.track(proc);
 
     let timedOut = false;
+    let aborted = false;
+
+    const kill = () => {
+      if (proc) killProcessTree(proc);
+    };
+
+    const onAbort = () => {
+      aborted = true;
+      kill();
+    };
+    if (options?.signal?.aborted) {
+      onAbort();
+    } else {
+      options?.signal?.addEventListener("abort", onAbort, { once: true });
+    }
+
     const timer = agent.timeout
       ? setTimeout(() => {
           timedOut = true;
-          proc.kill();
+          kill();
         }, agent.timeout)
       : undefined;
 
     const [rawStdout, rawStderr, exitCode] = await Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
+      new Response(proc.stdout as ReadableStream<Uint8Array>).text(),
+      new Response(proc.stderr as ReadableStream<Uint8Array>).text(),
       proc.exited,
     ]);
 
     if (timer) clearTimeout(timer);
+    options?.signal?.removeEventListener("abort", onAbort);
 
     if (timedOut) {
       return err({
@@ -87,6 +150,17 @@ export async function agentExecute(
         agentName: agent.name,
         timeoutMs: agent.timeout!,
         message: `Agent '${agent.name}' exceeded timeout of ${agent.timeout}ms.`,
+      });
+    }
+
+    if (aborted) {
+      return err({
+        code: "EXECUTION_ERROR",
+        agentName: agent.name,
+        runner: agent.runner,
+        exitCode: null,
+        stderr: stripAnsi(rawStderr),
+        message: `Execution for agent '${agent.name}' was aborted.`,
       });
     }
 
@@ -116,5 +190,10 @@ export async function agentExecute(
       stderr: details,
       message: `Execution for agent '${agent.name}' failed while starting binary '${resolvedBinary}'.${details ? ` Details: ${details}` : ""}`,
     });
+  } finally {
+    // The runner may have left background grandchildren behind even when it
+    // exited cleanly; close the whole group before releasing the slot.
+    if (proc) killProcessTree(proc);
+    unregister?.();
   }
 }

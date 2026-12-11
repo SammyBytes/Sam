@@ -11,6 +11,7 @@ export * from "./builtins/chunk";
 export * from "./builtins/file";
 export * from "./engine"
 export * from "./engine/capabilities";
+export * from "./engine/runnerSupervisor";
 export * from "./flow";
 export { VERSION } from "./version";
 

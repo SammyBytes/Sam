@@ -19,6 +19,11 @@ import {
   type FlowUsageReport,
   type UsageCollector,
 } from "../usage/usage";
+import {
+  createRunnerSupervisor,
+  type RunnerSupervisor,
+  type RunnerSupervisorOptions,
+} from "./runnerSupervisor";
 
 /** Host options shared by every builtin in a runtime instance. */
 export interface RuntimeOptions {
@@ -33,6 +38,13 @@ export interface RuntimeOptions {
    * can pass their own collector and reset it between runs.
    */
   usage?: UsageCollector;
+  /**
+   * Supervisor shared by this runtime instance. When omitted, the runtime
+   * creates one from {@link RuntimeOptions.runnerSupervisorOptions}.
+   */
+  runnerSupervisor?: RunnerSupervisor;
+  /** Configuration for the supervisor the runtime creates on its own. */
+  runnerSupervisorOptions?: RunnerSupervisorOptions;
 }
 
 export function createRuntime(
@@ -49,6 +61,10 @@ export function createRuntime(
   const usageCollector = runtimeOptions.usage ?? createUsageCollector();
   const recordUsage = (agentName: string, usage: Parameters<UsageCollector["record"]>[1]) =>
     usageCollector.record(agentName, usage);
+  const ownsRunnerSupervisor = !runtimeOptions.runnerSupervisor;
+  const runnerSupervisor =
+    runtimeOptions.runnerSupervisor ??
+    createRunnerSupervisor(runtimeOptions.runnerSupervisorOptions);
 
   return {
     async use<TSchema>(
@@ -76,6 +92,7 @@ export function createRuntime(
           forgeFetch: runtimeOptions.forgeFetch,
           forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
           recordUsage,
+          supervisor: runnerSupervisor,
         },
         capabilityMap,
       );
@@ -138,6 +155,7 @@ export function createRuntime(
           forgeFetch: runtimeOptions.forgeFetch,
           forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
           recordUsage,
+          supervisor: runnerSupervisor,
         },
         capabilityMap,
       );
@@ -153,6 +171,10 @@ export function createRuntime(
 
     resetUsage(): void {
       usageCollector.reset();
+    },
+
+    dispose(): void {
+      if (ownsRunnerSupervisor) runnerSupervisor.dispose();
     },
 
     mapParallel: function <TInput, TOutput>(

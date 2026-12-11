@@ -458,6 +458,20 @@ agent ReleaseSummarizer {
 | `timeout` | No | Duration | Execution timeout. Write `60s` or `500ms`; a bare number is seconds and must be at most 3600. The runtime converts it to milliseconds. |
 | `max_input_chars` | No | Number | Positive integer cap on the input prompt length. Longer prompts fail with `INPUT_TOO_LARGE` before the process is spawned. The system prompt is not counted. |
 
+Local runners are one-shot commands (`claude -p`, `opencode run`), so Sam does
+not keep a warm process between calls. The runtime does own a
+`RunnerSupervisor` that:
+
+- tracks every child process and kills the whole process group on timeout,
+  abort or normal exit, so background grandchildren do not survive,
+- can bound concurrent child processes per runner and model when the host sets
+  `maxConcurrentPerRunner`; it is **unbounded by default**,
+- releases the process handle on every path.
+
+`sam run` disposes the runtime after the flow, which kills anything still
+tracked. Hosts that embed `@sam-lang/runtime` can inject a supervisor with
+`createRunnerSupervisor()` and call `runtime.dispose()` when the run ends.
+
 #### Claude Code permissions
 
 The `claude` runner denies workspace writes unless the agent declares them. A
@@ -1000,7 +1014,7 @@ gh attestation verify sam-linux-x64 --repo SammyBytes/Sam
 * **v0.6.0 — Chunking & Sequential Iteration** *(Done)*: `max_input` context safeguards, native `chunk(text, maxChars)` splitting builtin in `@sam-lang/runtime`, and sequential `for <item> in <iterable>` loops with `break`, `continue`, and loop-scope validation.
 * **v0.7.0 — Immutable Collection & Bounded Concurrency** *(Done)*: immutable `for` expressions with `yield` (`let results = for ...`) and bounded concurrency on loops via `with { parallel: N, ordered: boolean }`, including abort-signal propagation to HTTP providers and local runners, ordered/unordered collection, and nested pools. Structured fan-out `parallel { ... }` blocks are pending review for a later release.
 * **v0.8.0 — Integrations & Analyzer** *(Planned)*: additional provider protocols, richer `model` configuration, webhook triggers, contract validation loops, a compiler-level `sam check` analyzer for best-practice warnings, and a repository-level technical whitepaper.
-* **Claude Code runner hardening** *(v0.8.0)*: the `claude` runner (`runner: claude`, branch `feat/claude-code-runner`) is functional for structured and `use unsafe` calls on Windows. [#19](https://github.com/SammyBytes/Sam/issues/19) added explicit DSL timeout units and [#20](https://github.com/SammyBytes/Sam/issues/20) added the `permissions` block for models, workspace writes and authentication. Still planned: [#18](https://github.com/SammyBytes/Sam/issues/18) a `RunnerPool` that reuses and cleans up processes. A small cost benchmark found about $0.08 of fixed overhead per separate `claude -p` call; batching six reviews into one call cost about one fifth of six separate calls, while `haiku` was not cheaper per call than `sonnet` in that run.
+* **Claude Code runner hardening** *(v0.8.0)*: the `claude` runner (`runner: claude`, branch `feat/claude-code-runner`) is functional for structured and `use unsafe` calls on Windows. [#19](https://github.com/SammyBytes/Sam/issues/19) added explicit DSL timeout units and [#20](https://github.com/SammyBytes/Sam/issues/20) added the `permissions` block for models, workspace writes and authentication. [#18](https://github.com/SammyBytes/Sam/issues/18) added a `RunnerSupervisor` that tracks runner processes and kills their process groups on timeout, abort and exit. A small cost benchmark found about $0.08 of fixed overhead per separate `claude -p` call; batching six reviews into one call cost about one fifth of six separate calls, while `haiku` was not cheaper per call than `sonnet` in that run.
 * **v0.9.0 — Deeper Analysis** *(Planned)*: analyzer output as JSON, project-level rule configuration, inline suppressions (which require comment syntax in the lexer), an extensible model capability table, editor/CI integrations, and a website edition of the whitepaper maintained as the project's long-form history. Warnings stay non-blocking by default; `sam check --strict` promotes them to errors.
 * **v0.10.0 — Sam Studio** *(Planned)*: a low-code visual canvas and flow inspector powered by the JSON AST/analyzer for visually authoring, stepping through, debugging, and exporting `.sb` pipelines.
 * **v0.11.0 — Agent Harness & Embedded Runtime (Experimental)** *(Planned)*: initial agent harness foundations (deterministic fixtures, trace replay, and assertion suites for `.sb` flows) alongside an experimental bare-metal/embedded runtime target to run compiled Sam workflows on microcontrollers (e.g., ESP32 via lightweight JS/C bindings over HTTP/serial).

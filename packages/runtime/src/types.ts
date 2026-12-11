@@ -21,6 +21,8 @@ export type Runtime = {
   getUsageReport: () => FlowUsageReport;
   /** Clears the usage collector, for hosts that reset between runs. */
   resetUsage: () => void;
+  /** Kills pooled runner processes and releases the runtime's resources. */
+  dispose: () => void;
 
   mapParallel: <TInput, TOutput>(
     iterable: Iterable<TInput>,
