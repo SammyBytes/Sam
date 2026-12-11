@@ -3,10 +3,11 @@
 Status: partially implemented. `vcs`/`forge` declarations, agent
 `capabilities`, the `git` worktree adapter, `root`/`base`,
 `res.vcs.path`/`res.vcs.branch`, `verify` with the `rejected` outcome and
-`publish: commit | push | pr` with the GitHub forge exist. `sandbox`, the other
-forge operations and the removal of `isolate` are still pending. This document
-defines the target syntax and the migration from `isolate`. The
-layering and the dependency rules live in [`architecture.md`](./architecture.md).
+`publish: commit | push | pr` with the GitHub forge exist, and `isolate` has
+been removed in favour of `vcs`. `sandbox` and the other forge operations are
+still pending. This document defines the target syntax and the migration from
+`isolate`. The layering and the dependency rules live in
+[`architecture.md`](./architecture.md).
 
 ## 1. Model
 
@@ -385,12 +386,15 @@ Deleted: `LocalAgentConfig.isolate`, `IsolateAgentRunnerKind`, the `isolate`
 agent validator and the `isolate` special cases in the prompt examples.
 `WorktreeManager` survives as the `vcs/git` adapter.
 
-`isolate` exists only on the current branch and has not shipped in a release, so
+`isolate` existed only on the pre-1.0 branch and never shipped in a release, so
 removing it is not a breaking change for edition `2026`.
 
-The issue-fix example loses its prompt-level git instructions. With
-`publish: pr`, the runtime commits, pushes and opens the pull request, and the
-flow receives real values instead of self-reported ones.
+The workflow examples were migrated. `isolated_patch.sb` and
+`isolated_issue_fix.sb` now declare a `vcs` worktree capability. The issue-fix
+example keeps its prompt-level git instructions on purpose, to contrast with
+`vcs_publish_commit.sb`, where `publish` makes the runtime commit, push and open
+the pull request and the flow receives runtime-owned values instead of
+self-reported ones.
 
 ## 8. Comparison with the previous proposal
 

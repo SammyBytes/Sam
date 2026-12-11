@@ -460,13 +460,18 @@ read-only agent is the default: the runtime passes `--permission-mode plan`
 when the source does not set one.
 
 ```sb
+vcs Worktree {
+  provider: git,
+  mode: worktree
+}
+
 agent ClaudeReviewer {
   runner: claude,
   workspace: ".",
   model: "sonnet",
   permission_mode: "acceptEdits",
   max_turns: 4,
-  isolate: isolate,
+  capabilities: [Worktree],
   permissions {
     allowed_models: "sonnet, haiku",
     allow_writes: true,
@@ -483,9 +488,9 @@ agent ClaudeReviewer {
 | `allow_paths` | unset | Comma-separated globs for `Edit`/`Write`. Required with `allow_writes`. After the runner exits, the runtime rejects any changed path outside the list or in the always-denied set (CI workflows, `.env`, keys, secrets). |
 | `auth` | `session` | `session` uses the local `claude.ai` login. `api_key` expects `ANTHROPIC_API_KEY` and is required for `bare: true`; use it for CI and unattended runs. |
 
-Write-capable agents must also set `isolate: isolate`. The allow-list is checked
-against the disposable worktree, and a violating run is discarded instead of
-returning a partial result.
+Write-capable agents must also declare a `vcs` capability with
+`mode: worktree`. The allow-list is checked against the disposable worktree, and
+a violating run is discarded instead of returning a partial result.
 
 `permissions` is only valid on `runner: claude`. Claude-only options
 (`permission_mode`, `max_turns`, `fallback_model`, `allowed_tools`,
@@ -525,8 +530,9 @@ agent Fixer {
 
 `vcs`, `forge` and `sandbox` are contextual declarations, not reserved
 keywords. `capabilities` is a list of declared names; at most one capability
-per kind is allowed on an agent, and it is only valid for local runners.
-`isolate` and `capabilities` are mutually exclusive.
+per kind is allowed on an agent, and it is only valid for local runners. An
+agent with `allow_writes: true` must reference a `vcs` capability with
+`mode: worktree`.
 
 On success the flow receives runtime-owned worktree data next to the agent
 value:

@@ -10,8 +10,9 @@ Two features currently change a run without the program declaring them:
 
 - `executeRunner` reads `SAM_GITHUB_APP_*` for every local agent, so a stray
   environment variable silently changes commits, push auth and pull requests.
-- `isolate: isolate` hard-codes one implementation (a git worktree) as an agent
+- `isolate: isolate` hard-coded one implementation (a git worktree) as an agent
   property, with special cases in the parser, the runtime and the prompt text.
+  It has since been replaced by the `vcs` capability.
 
 Both are the same failure: an implementation leaked into the language. Sam then
 stops behaving like a language and starts behaving like a script with ambient
@@ -285,7 +286,7 @@ feature still changes the run, the feature is ambient.
    `vcs: none` case.
 4. Migrate `WorktreeManager` to `vcs/git`.
 5. Migrate `githubAppAuth` to `forge/github` with `auth: app`.
-6. Delete `isolate` from AST, parser, config and prompt text.
+6. Delete `isolate` from AST, parser, config and prompt text. Done.
 7. Add the host trigger layer as a separate package.
 
 ## 10. Why the runtime owns publish

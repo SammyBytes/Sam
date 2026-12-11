@@ -1,8 +1,4 @@
-import type {
-  AgentRunnerKind,
-  ClaudePermissionMode,
-  IsolateAgentRunnerKind,
-} from "@sam-lang/spec";
+import type { AgentRunnerKind, ClaudePermissionMode } from "@sam-lang/spec";
 
 export { CLAUDE_PERMISSION_MODES } from "@sam-lang/spec";
 export type { ClaudePermissionMode } from "@sam-lang/spec";
@@ -12,7 +8,6 @@ export type LocalAgentConfig = {
   runner: AgentRunnerKind;
   workspace: string;
   systemPrompt?: string;
-  isolate?: IsolateAgentRunnerKind;
   model?: string;
   /** Milliseconds. Enforced for every runner (process and HTTP). */
   timeout?: number;

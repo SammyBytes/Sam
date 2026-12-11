@@ -338,25 +338,48 @@ function validateAgentCapabilities(
   capabilities: Map<string, CapabilityNode>,
 ): void {
   const prop = agent.properties.find((item) => item.name === "capabilities");
-  if (prop?.value.type !== "CapabilityList") return;
-
   const kinds = new Set<string>();
+  let vcs: CapabilityNode | undefined;
 
-  for (const name of prop.value.value) {
-    const capability = capabilities.get(name);
-    if (!capability) {
-      throw new Error(
-        `SemanticError: Agent '${agent.name}' references an undeclared capability '${name}'.`,
-      );
+  if (prop?.value.type === "CapabilityList") {
+    for (const name of prop.value.value) {
+      const capability = capabilities.get(name);
+      if (!capability) {
+        throw new Error(
+          `SemanticError: Agent '${agent.name}' references an undeclared capability '${name}'.`,
+        );
+      }
+      if (kinds.has(capability.kind)) {
+        throw new Error(
+          `SemanticError: Agent '${agent.name}' declares more than one '${capability.kind}' capability.`,
+        );
+      }
+      kinds.add(capability.kind);
+      if (capability.kind === CapabilityKind.VCS) vcs = capability;
     }
-    if (kinds.has(capability.kind)) {
-      throw new Error(
-        `SemanticError: Agent '${agent.name}' declares more than one '${capability.kind}' capability.`,
-      );
-    }
-    kinds.add(capability.kind);
-
   }
+
+  const permissions = agent.properties.find(
+    (item) => item.name === "permissions",
+  );
+  const allowWrites =
+    permissions?.value.type === "PermissionsBlock" &&
+    permissions.value.value.allowWrites === true;
+
+  if (allowWrites && vcsMode(vcs) !== VcsMode.WORKTREE) {
+    throw new Error(
+      `SemanticError: Agent '${agent.name}' has 'allow_writes: true' but no 'vcs' capability with 'mode: worktree'. Writes need a disposable worktree.`,
+    );
+  }
+}
+
+/** Reads the effective `mode` of a `vcs` capability. */
+function vcsMode(capability: CapabilityNode | undefined): string {
+  if (!capability) return VcsMode.IN_PLACE;
+  const mode = capability.properties.find(
+    (property) => property.name === "mode",
+  );
+  return mode ? String(mode.value.value) : VcsMode.IN_PLACE;
 }
 
 /** Validates the parts of `vcs` that depend on more than one property. */
@@ -364,9 +387,7 @@ function validateVcsCapability(capability: CapabilityNode): void {
   const props = new Map(
     capability.properties.map((property) => [property.name, property]),
   );
-  const mode = props.has("mode")
-    ? String(props.get("mode")?.value.value)
-    : VcsMode.IN_PLACE;
+  const mode = vcsMode(capability);
   const publish = props.has("publish")
     ? String(props.get("publish")?.value.value)
     : VcsPublish.NONE;
