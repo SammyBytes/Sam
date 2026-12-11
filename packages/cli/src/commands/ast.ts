@@ -39,7 +39,7 @@ export default defineCommand({
       const ast = new Parser(tokenize(source)).parse();
       console.log(JSON.stringify(ast, null, 2));
     } catch (error) {
-      console.error(errorMessage(error));
+      process.stderr.write(`${errorMessage(error)}\n`);
       process.exit(ExitCode.Compile);
     }
   },

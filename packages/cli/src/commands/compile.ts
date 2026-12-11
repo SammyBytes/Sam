@@ -45,7 +45,7 @@ export default defineCommand({
       const ast = new Parser(tokenize(source)).parse();
       output = generateCode(ast, { sourceDir: dirname(sourcePath) });
     } catch (error) {
-      console.error(errorMessage(error));
+      process.stderr.write(`${errorMessage(error)}\n`);
       process.exit(ExitCode.Compile);
     }
 
