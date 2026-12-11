@@ -1,5 +1,10 @@
 edition "2026"
 
+vcs Worktree {
+  provider: git,
+  mode: worktree
+}
+
 schema PatchProposal {
   summary: string,
   files_changed: string,
@@ -11,8 +16,8 @@ agent IsolatedPatchAgent {
   runner: claude,
   model: "sonnet",
   workspace: ".",
-  isolate: isolate,
-  system_prompt: "You work inside an isolated git worktree created from HEAD. Implement the requested change with the smallest diff you can, then run the most relevant tests. Do not push, do not touch files outside the task, and do not edit .env files or .github/workflows. Answer only with the requested JSON. files_changed is a comma-separated list of paths relative to the repository root. tests_run is the exact command(s) you ran, or none. remaining_risk is one short sentence.",
+  capabilities: [Worktree],
+  system_prompt: "You work inside a disposable git worktree created from HEAD. Implement the requested change with the smallest diff you can, then run the most relevant tests. Do not push, do not touch files outside the task, and do not edit .env files or .github/workflows. Answer only with the requested JSON. files_changed is a comma-separated list of paths relative to the repository root. tests_run is the exact command(s) you ran, or none. remaining_risk is one short sentence.",
   permission_mode: "acceptEdits",
   max_turns: 16,
   max_budget_usd: 0.75,

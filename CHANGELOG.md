@@ -54,13 +54,22 @@ stopped.
 - Claude agents run in `plan` mode when the source omits `permission_mode`. A
   write-capable mode requires `permissions { allow_writes: true, allow_paths:
   "..." }` and an explicit `permission_mode`.
-- Write-capable Claude agents must set `isolate: isolate`.
+- Write-capable Claude agents must reference a `vcs` capability with
+  `mode: worktree`; the allow-list is checked against that disposable worktree.
 - `bare: true` requires `permissions { auth: "api_key" }`.
 - Claude-only properties on provider agents and other runners are now a compile
   error instead of being silently ignored.
 - `check` is a reserved word in edition 2026. It is new syntax added before
   1.0, so no edition bump is introduced; programs that used `check` as an
   identifier must rename it.
+
+### Removed
+
+- The `isolate` agent property, `IsolateAgentRunner`, `IsolateAgentRunnerKind`
+  and the matching runtime config field. `isolate: isolate` is replaced by a
+  `vcs` capability with `mode: worktree`; the workflows in `examples/` were
+  migrated. `isolate` never shipped in a release, so edition `2026` is
+  unaffected.
 
 ## [0.7.0] - 2026-11-28
 

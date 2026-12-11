@@ -39,15 +39,11 @@ function branchExists(repo: string, branch: string): boolean {
   );
 }
 
-function config(
-  workspace: string,
-  isolate?: LocalAgentConfig["isolate"],
-): LocalAgentConfig {
+function config(workspace: string): LocalAgentConfig {
   return {
     name: "TestAgent",
     runner: "mock",
     workspace,
-    ...(isolate === undefined ? {} : { isolate }),
   };
 }
 
@@ -58,21 +54,21 @@ afterEach(() => {
 });
 
 describe("WorktreeManager", () => {
-  test("does not create a worktree when isolate is not enabled", async () => {
+  test("does not create a worktree without mode: worktree", async () => {
     const repo = makeRepo();
+    const manager = createWorktreeManager(config(repo));
 
-    for (const isolate of [undefined, "none"] as const) {
-      const manager = createWorktreeManager(config(repo, isolate));
-      const result = await manager.prepare();
+    const result = await manager.prepare();
 
-      expect(result.ok).toBe(true);
-      if (result.ok) expect(result.value).toBeNull();
-    }
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value).toBeNull();
   });
 
   test("creates an isolated worktree and branch, then removes both on discard", async () => {
     const repo = makeRepo();
-    const manager = createWorktreeManager(config(repo, "isolate"));
+    const manager = createWorktreeManager(config(repo), undefined, {
+      mode: "worktree",
+    });
 
     const prepared = await manager.prepare();
     expect(prepared.ok).toBe(true);
@@ -94,7 +90,9 @@ describe("WorktreeManager", () => {
 
   test("keeps the worktree and branch when dispose(true) is used", async () => {
     const repo = makeRepo();
-    const manager = createWorktreeManager(config(repo, "isolate"));
+    const manager = createWorktreeManager(config(repo), undefined, {
+      mode: "worktree",
+    });
 
     const prepared = await manager.prepare();
     if (!prepared.ok || !prepared.value) throw new Error("Expected a session");
@@ -177,7 +175,9 @@ describe("WorktreeManager", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sam-worktree-test-"));
     tempDirs.push(dir);
 
-    const manager = createWorktreeManager(config(dir, "isolate"));
+    const manager = createWorktreeManager(config(dir), undefined, {
+      mode: "worktree",
+    });
     const result = await manager.prepare();
 
     expect(result.ok).toBe(false);
@@ -186,10 +186,9 @@ describe("WorktreeManager", () => {
 
   test("fails when the workspace does not exist", async () => {
     const manager = createWorktreeManager(
-      config(
-        path.join(os.tmpdir(), `missing-${crypto.randomUUID()}`),
-        "isolate",
-      ),
+      config(path.join(os.tmpdir(), `missing-${crypto.randomUUID()}`)),
+      undefined,
+      { mode: "worktree" },
     );
     const result = await manager.prepare();
 

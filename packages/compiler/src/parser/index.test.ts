@@ -1234,13 +1234,18 @@ test("should parse a Claude Code runner agent with runner options", () => {
       disallowed_tools: "Bash",
       max_budget_usd: 2.5,
       bare: true,
-      isolate: isolate,
+      capabilities: [Worktree],
       permissions {
         allowed_models: "sonnet, haiku",
         allow_writes: true,
         allow_paths: "src/**, tests/**",
         auth: "api_key"
       }
+    }
+
+    vcs Worktree {
+      provider: git,
+      mode: worktree
     }
   `;
 
@@ -1324,12 +1329,17 @@ test("accepts a write-capable permission mode with explicit write permission", (
     agent ClaudeReviewer {
       runner: claude,
       workspace: ".",
-      isolate: isolate,
+      capabilities: [Worktree],
       permission_mode: "acceptEdits",
       permissions {
         allow_writes: true,
         allow_paths: "src/**, tests/**"
       }
+    }
+
+    vcs Worktree {
+      provider: git,
+      mode: worktree
     }
   `;
 
@@ -1341,7 +1351,6 @@ test("rejects write permission without a path allow-list", () => {
     agent ClaudeReviewer {
       runner: claude,
       workspace: ".",
-      isolate: isolate,
       permissions { allow_writes: true }
     }
   `;
@@ -1349,11 +1358,12 @@ test("rejects write permission without a path allow-list", () => {
   expect(() => new Parser(tokenize(code)).parse()).toThrow(/allow_paths/);
 });
 
-test("rejects write permission without worktree isolation", () => {
+test("rejects write permission without a worktree vcs capability", () => {
   const code = `
     agent ClaudeReviewer {
       runner: claude,
       workspace: ".",
+      permission_mode: "acceptEdits",
       permissions {
         allow_writes: true,
         allow_paths: "src/**"
@@ -1361,7 +1371,7 @@ test("rejects write permission without worktree isolation", () => {
     }
   `;
 
-  expect(() => new Parser(tokenize(code)).parse()).toThrow(/isolate: isolate/);
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(/mode: worktree/);
 });
 
 test("rejects write permission without a write-capable permission mode", () => {
@@ -1369,7 +1379,6 @@ test("rejects write permission without a write-capable permission mode", () => {
     agent ClaudeReviewer {
       runner: claude,
       workspace: ".",
-      isolate: isolate,
       permissions {
         allow_writes: true,
         allow_paths: "src/**"
@@ -1686,7 +1695,7 @@ flow main(diff: string) {
 
   expect(commentedAst).toEqual(plainAst);
 });
-test("should parse isolate for a local runner agent", () => {
+test("rejects the removed isolate property", () => {
   const code = `
     agent IsolatedReviewer {
       runner: opencode,
@@ -1695,55 +1704,12 @@ test("should parse isolate for a local runner agent", () => {
     }
   `;
 
-  const ast = new Parser(tokenize(code)).parse();
-  const agent = ast.body[0];
-  expect(agent.type).toBe("AgentDeclaration");
-
-  if (agent.type === "AgentDeclaration") {
-    const props = new Map(
-      agent.properties.map((prop) => [prop.name, prop.value.value]),
-    );
-    expect(props.get("isolate")).toBe("isolate");
-  }
+  expect(() => new Parser(tokenize(code)).parse()).toThrow(
+    /'isolate' was removed\. Declare a 'vcs' capability with 'mode: worktree'/,
+  );
 });
 
-test("should parse isolate: none for a local runner agent", () => {
-  const code = `
-    agent IsolatedReviewer {
-      runner: opencode,
-      workspace: ".",
-      isolate: none
-    }
-  `;
-
-  const ast = new Parser(tokenize(code)).parse();
-  const agent = ast.body[0];
-
-  if (agent.type === "AgentDeclaration") {
-    const props = new Map(
-      agent.properties.map((prop) => [prop.name, prop.value.value]),
-    );
-    expect(props.get("isolate")).toBe("none");
-  }
-});
-
-test("rejects invalid isolate values", () => {
-  for (const value of [`"isolate"`, "docker", "true"]) {
-    const code = `
-      agent IsolatedReviewer {
-        runner: opencode,
-        workspace: ".",
-        isolate: ${value}
-      }
-    `;
-
-    expect(() => new Parser(tokenize(code)).parse()).toThrow(
-      /Invalid 'isolate'/,
-    );
-  }
-});
-
-test("rejects isolate on provider agents", () => {
+test("rejects isolate on provider agents with a migration hint", () => {
   const code = `
     provider Groq {
       protocol: "openai-compatible",
@@ -1759,7 +1725,7 @@ test("rejects isolate on provider agents", () => {
   `;
 
   expect(() => new Parser(tokenize(code)).parse()).toThrow(
-    /'isolate' is not allowed when using an HTTP 'provider'/,
+    /'isolate' was removed/,
   );
 });
 

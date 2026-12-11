@@ -649,7 +649,7 @@ test("should generate Claude Code runner options for a local agent", () => {
       bare: true,
       reasoning_effort: "high",
       timeout: 30,
-      isolate: isolate,
+      capabilities: [Worktree],
       permissions {
         allowed_models: "sonnet, haiku",
         allow_writes: true,
@@ -657,13 +657,18 @@ test("should generate Claude Code runner options for a local agent", () => {
         auth: "api_key"
       }
     }
+
+    vcs Worktree {
+      provider: git,
+      mode: worktree
+    }
   `;
 
   const ast = new Parser(tokenize(code)).parse();
   const output = generateCode(ast);
 
   expect(output).toContain(
-    '{ name: "ClaudeReviewer", isolate: "isolate", runner: "claude", workspace: "./src", model: "sonnet", permissionMode: "acceptEdits", allowWrites: true, allowPaths: "src/**, tests/**", allowedModels: "sonnet, haiku", auth: "api_key", maxTurns: 4, fallbackModel: "haiku", allowedTools: "Read, Grep", disallowedTools: "Bash", maxBudgetUsd: 2.5, bare: true, reasoningEffort: "high", timeout: 30000 }',
+    '{ name: "ClaudeReviewer", runner: "claude", workspace: "./src", capabilities: ["Worktree"], model: "sonnet", permissionMode: "acceptEdits", allowWrites: true, allowPaths: "src/**, tests/**", allowedModels: "sonnet, haiku", auth: "api_key", maxTurns: 4, fallbackModel: "haiku", allowedTools: "Read, Grep", disallowedTools: "Bash", maxBudgetUsd: 2.5, bare: true, reasoningEffort: "high", timeout: 30000 }',
   );
 });
 
@@ -675,13 +680,18 @@ test("emits an authorized opus agent with API-key auth", () => {
       model: "opus",
       permission_mode: "acceptEdits",
       bare: true,
-      isolate: isolate,
+      capabilities: [Worktree],
       permissions {
         allowed_models: "opus, sonnet",
         allow_writes: true,
         allow_paths: "src/**",
         auth: "api_key"
       }
+    }
+
+    vcs Worktree {
+      provider: git,
+      mode: worktree
     }
   `;
 
@@ -1146,23 +1156,28 @@ test("should keep yield bound to a nested for-expression inside a worker", () =>
   expect(output).not.toContain('return { kind: "yield", value: entry };');
 });
 
-test("should generate isolate for a local runner agent", () => {
+test("should generate capabilities for a local runner agent", () => {
   const code = `
     agent LocalReviewer {
       runner: opencode
       workspace: "./src"
-      isolate: isolate
+      capabilities: [Worktree]
+    }
+
+    vcs Worktree {
+      provider: git
+      mode: worktree
     }
   `;
 
   const output = generateCode(new Parser(tokenize(code)).parse());
 
   expect(output).toContain(
-    '{ name: "LocalReviewer", isolate: "isolate", runner: "opencode", workspace: "./src" }',
+    '{ name: "LocalReviewer", runner: "opencode", workspace: "./src", capabilities: ["Worktree"] }',
   );
 });
 
-test("should omit isolate when it is not set", () => {
+test("should omit capabilities when it is not set", () => {
   const code = `
     agent LocalReviewer {
       runner: opencode
@@ -1172,23 +1187,7 @@ test("should omit isolate when it is not set", () => {
 
   const output = generateCode(new Parser(tokenize(code)).parse());
 
-  expect(output).not.toContain("isolate");
-});
-
-test("should generate isolate: none when explicitly disabled", () => {
-  const code = `
-    agent LocalReviewer {
-      runner: opencode
-      workspace: "./src"
-      isolate: none
-    }
-  `;
-
-  const output = generateCode(new Parser(tokenize(code)).parse());
-
-  expect(output).toContain(
-    '{ name: "LocalReviewer", isolate: "none", runner: "opencode", workspace: "./src" }',
-  );
+  expect(output).not.toContain("capabilities:");
 });
 
 test("emits explicit durations as milliseconds", () => {

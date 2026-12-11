@@ -1,10 +1,8 @@
 import {
   AgentRunner,
   CLAUDE_PERMISSION_MODES,
-  IsolateAgentRunner,
   type AgentRunnerKind,
   type ClaudePermissionMode,
-  type IsolateAgentRunnerKind,
 } from "@sam-lang/spec";
 import type {
   AgentNode,
@@ -42,7 +40,6 @@ const AGENT_PROPERTY_VALIDATORS: Record<string, AgentPropertyValidator> = {
   disallowed_tools: validateStringOrEnv,
   max_budget_usd: validatePositiveNumber,
   bare: validateBoolean,
-  isolate: validateIsolateAgentRunnerKind,
   permissions: validatePermissionsBlock,
   capabilities: validateCapabilityList,
 };
@@ -295,6 +292,11 @@ function validateAgentProperties(
     const validator = AGENT_PROPERTY_VALIDATORS[prop.name];
 
     if (!validator) {
+      if (prop.name === "isolate") {
+        throw new Error(
+          `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'isolate' was removed. Declare a 'vcs' capability with 'mode: worktree' and reference it with 'capabilities: [Name]'.`,
+        );
+      }
       throw new Error(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): Unknown property '${prop.name}'.`,
       );
@@ -321,17 +323,10 @@ function validateCapabilityCompatibility(
   const hasCapabilities =
     capabilities?.value.type === "CapabilityList" &&
     capabilities.value.value.length > 0;
-  const isolate = properties.find((prop) => prop.name === "isolate");
 
   if (hasProvider && hasCapabilities) {
     throw new Error(
       `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'capabilities' is only supported for local runner agents.`,
-    );
-  }
-
-  if (hasCapabilities && isolate !== undefined) {
-    throw new Error(
-      `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'isolate' and 'capabilities' are mutually exclusive. Use a 'vcs' capability instead of 'isolate'.`,
     );
   }
 }
@@ -375,18 +370,10 @@ function validateClaudeRunnerProperties(
     );
   }
 
-  const isolate = properties.find((prop) => prop.name === "isolate");
-  const isolateValue = isolate ? String(isolate.value.value) : undefined;
-
   if (permissions.allowWrites) {
     if (!permissions.allowPaths || splitCommaList(permissions.allowPaths).length === 0) {
       throw new Error(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'allow_writes: true' needs 'allow_paths' with at least one glob, for example 'allow_paths: "src/**, tests/**"'.`,
-      );
-    }
-    if (isolateValue !== IsolateAgentRunner.ISOLATE) {
-      throw new Error(
-        `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): write-capable agents must set 'isolate: isolate' so changes stay in a disposable worktree.`,
       );
     }
     if (!mode) {
@@ -502,16 +489,6 @@ function validateExecutionTarget(
       );
     }
 
-    // `isolate` is a brand-new property in this change. Before it existed,
-    // provider agents using it already failed with "Unknown property
-    // 'isolate'", so this targeted message does not reject any program that
-    // compiled under edition 2026; it only explains the same rejection better.
-    if (present.has("isolate")) {
-      throw new Error(
-        `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'isolate' is not allowed when using an HTTP 'provider'.`,
-      );
-    }
-
     if (!present.has("model")) {
       throw new Error(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'model' is required when using a 'provider'.`,
@@ -555,24 +532,6 @@ function validateProviderRef(value: AgentPropertyType, token: Token): void {
   if (value.type !== "Identifier") {
     throw new Error(
       `ValidationError in agent '${token.value}' (line ${token.line}): 'provider' must be an identifier referencing a declared provider (e.g., provider: Groq).`,
-    );
-  }
-}
-
-function validateIsolateAgentRunnerKind(
-  value: AgentPropertyType,
-  token: Token,
-): void {
-  if (
-    value.type !== "Identifier" ||
-    !Object.values(IsolateAgentRunner).includes(
-      value.value as IsolateAgentRunnerKind,
-    )
-  ) {
-    throw new Error(
-      `ValidationError in agent '${token.value}' (line ${token.line}): Invalid 'isolate'. Expected one of: ${Object.values(
-        IsolateAgentRunner,
-      ).join(", ")}`,
     );
   }
 }

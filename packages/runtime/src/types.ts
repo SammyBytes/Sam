@@ -33,8 +33,6 @@ export {
   type AgentRunnerKind,
   ProviderProtocol,
   type ProviderProtocolKind,
-  IsolateAgentRunner,
-  type IsolateAgentRunnerKind,
   CLAUDE_PERMISSION_MODES,
   type ClaudePermissionMode,
 } from "@sam-lang/spec";
