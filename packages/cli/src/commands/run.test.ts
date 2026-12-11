@@ -307,7 +307,7 @@ flow main() {
     const result = await runSam(source);
     const context = describeRun(result);
 
-    expect(result.exitCode, context).toBe(1);
+    expect(result.exitCode, context).toBe(10);
     expect(result.stderr, context).toContain("inside the workspace");
   });
 
@@ -340,7 +340,7 @@ flow main() {
     expect(result.stderr, context).toBe("");
   });
 
-  test("returns exitCode 1 when a flow resolves to a failed Result", async () => {
+  test("returns exitCode 4 when a flow resolves to an agent failure", async () => {
     const source = `
 agent BrokenReviewer {
   runner: mock,
@@ -356,13 +356,58 @@ flow main() {
     const result = await runSam(source);
     const context = describeRun(result);
 
-    expect(result.exitCode, context).toBe(1);
+    expect(result.exitCode, context).toBe(4);
     expect(result.stdout, context).toBe("");
     expect(JSON.parse(result.stderr), context).toMatchObject({
       code: "EXECUTION_ERROR",
       agentName: "BrokenReviewer",
     });
     expect(result.ephemeralFiles, context).toEqual([]);
+  });
+
+  test("returns exitCode 2 for invalid flow arguments", async () => {
+    const source = `
+flow main(count: number) {
+  return count
+}
+`;
+
+    const result = await runSam(source, { args: ["not-a-number"] });
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(2);
+    expect(result.stderr, context).toContain("Invalid number");
+  });
+
+  test("returns exitCode 3 for a syntax error", async () => {
+    const result = await runSam("flow main( {");
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(3);
+    expect(result.stderr, context).not.toBe("");
+  });
+
+  test("treats a check result as data, not as a failed Result", async () => {
+    const source = `
+check Fail {
+  run: "exit 3",
+  cwd: ".",
+  timeout: 30s
+}
+
+flow main() {
+  return check Fail
+}
+`;
+
+    const result = await runSam(source);
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(JSON.parse(result.stdout), context).toMatchObject({
+      ok: false,
+      exit_code: 3,
+    });
   });
 
   test("removes ephemeral sam-run files after a successful execution", async () => {

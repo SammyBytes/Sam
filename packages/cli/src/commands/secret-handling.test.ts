@@ -140,7 +140,7 @@ describe("secret handling", () => {
         SAM_TEST_SECRET: secret,
       });
 
-      expect(result.exitCode).toBe(1);
+      expect(result.exitCode).toBe(6);
       expect(result.stderr).toContain("[REDACTED]");
       expect(result.stderr).not.toContain(secret);
     });

@@ -40,6 +40,10 @@ const spec = await sam.file("spec.md");
   `{ ok, exit_code, output_tail }`; aplica el timeout y nunca lanza por fallos
   esperados.
 - `Result`, `SamError` — resultados y errores.
+- `errorCategory(code)` — clasifica un `error.code` en una categoría estable
+  (`usage`, `agent`, `timeout`, `provider`, `permission`, `capability`,
+  `budget`, `file`, `internal`) para que los hosts mapeen exit codes sin
+  duplicar listas.
 
 ## Qué garantiza
 

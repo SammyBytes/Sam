@@ -20,6 +20,14 @@ export interface PreparedProgram {
   sourceDir: string;
 }
 
+/** The caller supplied flow arguments that do not match the flow signature. */
+export class InvalidFlowArgsError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidFlowArgsError";
+  }
+}
+
 /**
  * Parses the source, resolves the entry flow and coerces its arguments.
  *
@@ -38,7 +46,15 @@ export function prepareProgram(
 ): PreparedProgram {
   const ast = new Parser(tokenize(source)).parse();
   const entryFlow = resolveEntryFlow(ast, flowName);
-  const typedArgs = coerceCliArgs(entryFlow, flowArgs, stdinText);
+
+  let typedArgs: unknown[];
+  try {
+    typedArgs = coerceCliArgs(entryFlow, flowArgs, stdinText);
+  } catch (error) {
+    throw new InvalidFlowArgsError(
+      error instanceof Error ? error.message : String(error),
+    );
+  }
 
   return {
     ast,

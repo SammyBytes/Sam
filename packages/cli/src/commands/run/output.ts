@@ -3,17 +3,26 @@ import type {
   FlowUsageReport,
   RunnerUsage,
 } from "@sam-lang/runtime";
+import { ExitCode, exitCodeForError } from "../../exitCodes";
 
 /** A failed `Result` as produced by the runtime. */
 function isFailedResult(
   value: unknown,
-): value is { ok: false; error: unknown } {
+): value is { ok: false; error: { code?: unknown } } {
   return (
     typeof value === "object" &&
     value !== null &&
     "ok" in value &&
-    (value as { ok: unknown }).ok === false
+    (value as { ok: unknown }).ok === false &&
+    "error" in value &&
+    typeof (value as { error: unknown }).error === "object" &&
+    (value as { error: unknown }).error !== null
   );
+}
+
+/** Reads a stable error code, if the failed result carries one. */
+function errorCode(error: { code?: unknown }): string | undefined {
+  return typeof error.code === "string" ? error.code : undefined;
 }
 
 /** Options that control how `sam run` prints its result. */
@@ -30,7 +39,8 @@ export interface ReportOptions {
  * Prints a flow result using the CLI contract.
  *
  * @remarks
- * - A failed `Result` prints its error as JSON and sets exit code `1`.
+ * - A failed `Result` prints its error as JSON and sets the documented exit
+ *   code for its category.
  * - A string prints raw, so it can be piped.
  * - Any other value prints indented JSON.
  * - `--json` wraps the result and usage in one object.
@@ -44,18 +54,20 @@ export function reportResult(
   options: ReportOptions = {},
 ): void {
   const failed = isFailedResult(result);
+  const code = failed ? errorCode(result.error) : undefined;
+  const exitCode = code ? exitCodeForError(code) : ExitCode.Internal;
 
   if (options.json) {
     console.log(
       JSON.stringify({ result, usage: options.usage ?? null }, null, 2),
     );
-    if (failed) process.exitCode = 1;
+    if (failed) process.exitCode = exitCode;
     return;
   }
 
   if (failed) {
     console.error(JSON.stringify(result.error, null, 2));
-    process.exitCode = 1;
+    process.exitCode = exitCode;
   } else if (typeof result === "string") {
     console.log(result);
   } else if (result !== undefined) {
