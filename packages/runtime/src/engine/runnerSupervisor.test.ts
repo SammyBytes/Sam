@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { createRunnerPool, type RunnerPool } from "./runnerPool";
+import { createRunnerSupervisor, type RunnerSupervisor } from "./runnerSupervisor";
 
-const pools: RunnerPool[] = [];
+const supervisors: RunnerSupervisor[] = [];
 
-function pool(options?: Parameters<typeof createRunnerPool>[0]): RunnerPool {
-  const created = createRunnerPool(options);
-  pools.push(created);
+function makeSupervisor(options?: Parameters<typeof createRunnerSupervisor>[0]): RunnerSupervisor {
+  const created = createRunnerSupervisor(options);
+  supervisors.push(created);
   return created;
 }
 
 afterEach(() => {
-  for (const created of pools.splice(0)) created.dispose();
+  for (const created of supervisors.splice(0)) created.dispose();
 });
 
 function deferred(): { promise: Promise<void>; resolve: () => void } {
@@ -47,15 +47,15 @@ async function within<T>(promise: Promise<T>, timeoutMs = 5000): Promise<T> {
   return Promise.race([promise, timeout]);
 }
 
-describe("RunnerPool", () => {
+describe("RunnerSupervisor", () => {
   test("bounds concurrency per runner and model", async () => {
-    const runnerPool = pool({ maxConcurrentPerRunner: 2 });
+    const supervisor = makeSupervisor({ maxConcurrentPerRunner: 2 });
     let active = 0;
     let maxActive = 0;
     const release = deferred();
 
     const tasks = Array.from({ length: 5 }, () =>
-      runnerPool.run("claude:sonnet", async () => {
+      supervisor.run("claude:sonnet", async () => {
         active += 1;
         maxActive = Math.max(maxActive, active);
         await release.promise;
@@ -71,14 +71,35 @@ describe("RunnerPool", () => {
     expect(maxActive).toBe(2);
   });
 
+  test("is unbounded by default", async () => {
+    const supervisor = createRunnerSupervisor();
+    supervisors.push(supervisor);
+    let active = 0;
+    const release = deferred();
+
+    const tasks = Array.from({ length: 6 }, () =>
+      supervisor.run("claude:sonnet", async () => {
+        active += 1;
+        await release.promise;
+        active -= 1;
+      }),
+    );
+
+    await waitFor(() => active === 6);
+    expect(active).toBe(6);
+
+    release.resolve();
+    await Promise.all(tasks);
+  });
+
   test("keeps independent slots per runner and model", async () => {
-    const runnerPool = pool({ maxConcurrentPerRunner: 1 });
+    const supervisor = makeSupervisor({ maxConcurrentPerRunner: 1 });
     let active = 0;
     let maxActive = 0;
     const release = deferred();
 
     const task = (key: string) =>
-      runnerPool.run(key, async () => {
+      supervisor.run(key, async () => {
         active += 1;
         maxActive = Math.max(maxActive, active);
         await release.promise;
@@ -94,44 +115,44 @@ describe("RunnerPool", () => {
   });
 
   test("tracks and releases child processes", async () => {
-    const runnerPool = pool();
+    const supervisor = makeSupervisor();
     const proc = longRunningProcess();
 
-    const unregister = runnerPool.track(proc);
-    expect(runnerPool.size()).toBe(1);
+    const unregister = supervisor.track(proc);
+    expect(supervisor.size()).toBe(1);
 
     unregister();
-    expect(runnerPool.size()).toBe(0);
+    expect(supervisor.size()).toBe(0);
 
     proc.kill("SIGKILL");
     await within(proc.exited);
   });
 
   test("dispose kills tracked process trees", async () => {
-    const runnerPool = pool();
+    const supervisor = makeSupervisor();
     const proc = longRunningProcess();
 
-    runnerPool.track(proc);
-    runnerPool.dispose();
+    supervisor.track(proc);
+    supervisor.dispose();
 
     await within(proc.exited);
-    expect(runnerPool.size()).toBe(0);
+    expect(supervisor.size()).toBe(0);
   });
 
   test("rejects work after dispose", async () => {
-    const runnerPool = pool();
-    runnerPool.dispose();
+    const supervisor = makeSupervisor();
+    supervisor.dispose();
 
-    await expect(runnerPool.run("claude:sonnet", async () => 1)).rejects.toThrow(
+    await expect(supervisor.run("claude:sonnet", async () => 1)).rejects.toThrow(
       "disposed",
     );
   });
 
   test("rejects invalid concurrency limits", () => {
-    expect(() => createRunnerPool({ maxConcurrentPerRunner: 0 })).toThrow(
+    expect(() => createRunnerSupervisor({ maxConcurrentPerRunner: 0 })).toThrow(
       RangeError,
     );
-    expect(() => createRunnerPool({ maxConcurrentPerRunner: 1.5 })).toThrow(
+    expect(() => createRunnerSupervisor({ maxConcurrentPerRunner: 1.5 })).toThrow(
       RangeError,
     );
   });

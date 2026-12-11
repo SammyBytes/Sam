@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import type { LocalAgentConfig } from "./agents/agentConfig";
 import { agentExecute } from "./processExecutor";
-import { createRunnerPool } from "./runnerPool";
+import { createRunnerSupervisor } from "./runnerSupervisor";
 
 const tempDirs: string[] = [];
 
@@ -116,7 +116,7 @@ test("kills a timed-out process group, including grandchildren", async () => {
   expect(isAlive(grandchild)).toBe(false);
 });
 
-test("kills the process group when the pool signal aborts", async () => {
+test("kills the process group when the supervisor signal aborts", async () => {
   const workspace = tempDir();
   const pidFile = path.join(workspace, "aborted.pid");
   const script = path.join(workspace, "spawner-abort.mjs");
@@ -154,20 +154,20 @@ test("kills the process group when the pool signal aborts", async () => {
   expect(isAlive(grandchild)).toBe(false);
 });
 
-test("tracks the child in the pool and releases it afterwards", async () => {
+test("tracks the child in the supervisor and releases it afterwards", async () => {
   const workspace = tempDir();
-  const runnerPool = createRunnerPool({ maxConcurrentPerRunner: 1 });
+  const runnerSupervisor = createRunnerSupervisor({ maxConcurrentPerRunner: 1 });
 
   const result = await agentExecute(
     agent(workspace),
     "sh",
     ["-c", "sleep 0.1"],
-    { pool: runnerPool },
+    { supervisor: runnerSupervisor },
   );
 
   expect(result.ok).toBe(true);
-  expect(runnerPool.size()).toBe(0);
-  runnerPool.dispose();
+  expect(runnerSupervisor.size()).toBe(0);
+  runnerSupervisor.dispose();
 });
 
 function isAlive(pid: number): boolean {

@@ -20,10 +20,10 @@ import {
   type UsageCollector,
 } from "../usage/usage";
 import {
-  createRunnerPool,
-  type RunnerPool,
-  type RunnerPoolOptions,
-} from "./runnerPool";
+  createRunnerSupervisor,
+  type RunnerSupervisor,
+  type RunnerSupervisorOptions,
+} from "./runnerSupervisor";
 
 /** Host options shared by every builtin in a runtime instance. */
 export interface RuntimeOptions {
@@ -39,12 +39,12 @@ export interface RuntimeOptions {
    */
   usage?: UsageCollector;
   /**
-   * Pool shared by this runtime instance. When omitted, the runtime creates
-   * one from {@link RuntimeOptions.runnerPoolOptions}.
+   * Supervisor shared by this runtime instance. When omitted, the runtime
+   * creates one from {@link RuntimeOptions.runnerSupervisorOptions}.
    */
-  runnerPool?: RunnerPool;
-  /** Configuration for the pool the runtime creates on its own. */
-  runnerPoolOptions?: RunnerPoolOptions;
+  runnerSupervisor?: RunnerSupervisor;
+  /** Configuration for the supervisor the runtime creates on its own. */
+  runnerSupervisorOptions?: RunnerSupervisorOptions;
 }
 
 export function createRuntime(
@@ -61,10 +61,10 @@ export function createRuntime(
   const usageCollector = runtimeOptions.usage ?? createUsageCollector();
   const recordUsage = (agentName: string, usage: Parameters<UsageCollector["record"]>[1]) =>
     usageCollector.record(agentName, usage);
-  const ownsRunnerPool = !runtimeOptions.runnerPool;
-  const runnerPool =
-    runtimeOptions.runnerPool ??
-    createRunnerPool(runtimeOptions.runnerPoolOptions);
+  const ownsRunnerSupervisor = !runtimeOptions.runnerSupervisor;
+  const runnerSupervisor =
+    runtimeOptions.runnerSupervisor ??
+    createRunnerSupervisor(runtimeOptions.runnerSupervisorOptions);
 
   return {
     async use<TSchema>(
@@ -92,7 +92,7 @@ export function createRuntime(
           forgeFetch: runtimeOptions.forgeFetch,
           forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
           recordUsage,
-          pool: runnerPool,
+          supervisor: runnerSupervisor,
         },
         capabilityMap,
       );
@@ -155,7 +155,7 @@ export function createRuntime(
           forgeFetch: runtimeOptions.forgeFetch,
           forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
           recordUsage,
-          pool: runnerPool,
+          supervisor: runnerSupervisor,
         },
         capabilityMap,
       );
@@ -174,7 +174,7 @@ export function createRuntime(
     },
 
     dispose(): void {
-      if (ownsRunnerPool) runnerPool.dispose();
+      if (ownsRunnerSupervisor) runnerSupervisor.dispose();
     },
 
     mapParallel: function <TInput, TOutput>(

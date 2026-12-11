@@ -31,10 +31,11 @@ const spec = await sam.file("spec.md");
 - `file` — lee un archivo de texto relativo al workspace con `readWorkspaceFile`;
   lanza `FileReadError` si la ruta escapa o el archivo no es válido.
 - `mapParallel` — pool acotado y ordenado.
-- `createRunnerPool` — acota procesos locales por runner y modelo (4 por
-  defecto), los registra y mata el grupo completo en timeout, abort o salida.
-  `createRuntime` crea uno si no se inyecta `runnerPool`; `runtime.dispose()`
-  libera los procesos que sigan vivos.
+- `createRunnerSupervisor` — registra procesos locales y mata el grupo completo
+  en timeout, abort o salida. La concurrencia es ilimitada por defecto; con
+  `maxConcurrentPerRunner` se acota por runner y modelo. `createRuntime` crea uno
+  si no se inyecta `runnerSupervisor`; `runtime.dispose()` libera los procesos
+  que sigan vivos.
 - `runCheck` — ejecuta un comando declarado con `check` y devuelve
   `{ ok, exit_code, output_tail }`; aplica el timeout y nunca lanza por fallos
   esperados.

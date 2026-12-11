@@ -1,45 +1,46 @@
 import type { Subprocess } from "bun";
 
 /**
- * Configuration for a {@link RunnerPool}.
+ * Configuration for a {@link RunnerSupervisor}.
  *
  * @remarks
- * The pool lives for one runtime instance. Hosts that run several flows can
- * create one pool, inject it with the `runnerPool` runtime option and dispose it
- * when the run ends.
+ * The supervisor lives for one runtime instance. Hosts that run several flows
+ * can create one supervisor, inject it with the `runnerSupervisor` runtime
+ * option and dispose it when the run ends.
  */
-export interface RunnerPoolOptions {
+export interface RunnerSupervisorOptions {
   /**
    * Maximum number of child processes per runner and model.
    *
    * @remarks
-   * Defaults to `4`. Use `Infinity` to keep the previous unbounded behaviour.
+   * Defaults to `Infinity` (unbounded), so existing flows keep their behaviour.
+   * Set a positive integer to bound concurrency for parallel flows.
    */
   maxConcurrentPerRunner?: number;
 }
 
-/** A tracked child process and the pool it belongs to. */
+/** A tracked child process and the supervisor it belongs to. */
 interface TrackedProcess {
   pid: number;
   process: Subprocess;
 }
 
 /**
- * Bounds and tracks local runner processes.
+ * Tracks and cleans up local runner processes.
  *
  * @remarks
  * Current runners (`claude -p`, `opencode run`) are one-shot commands, so the
- * pool does not keep a warm process between calls. What it reuses is a
- * concurrency slot: parallel flows no longer spawn one process per agent
- * unbounded, and every process it starts is registered so a timeout, abort or
- * `dispose()` can kill the whole tree.
+ * supervisor does not keep a warm process between calls. It guarantees that
+ * every child it starts is registered and that timeouts, aborts and
+ * `dispose()` kill the whole process tree. Concurrency is unbounded by default;
+ * `maxConcurrentPerRunner` opts into a per-runner/model limit.
  *
- * The pool is not a service locator. `createRuntime` owns one instance and
- * threads it explicitly through `executeAgent` to `agentExecute`.
+ * The supervisor is not a service locator. `createRuntime` owns one instance
+ * and threads it explicitly through `executeAgent` to `agentExecute`.
  */
-export interface RunnerPool {
+export interface RunnerSupervisor {
   /**
-   * Runs `fn` while holding a slot for `key`.
+   * Runs `fn` while holding a slot for `key` when a limit is configured.
    *
    * @param key - Runner and model identity, for example `claude:sonnet`.
    * @param fn - Work that spawns at most one child process.
@@ -61,7 +62,7 @@ export interface RunnerPool {
   dispose(): void;
 }
 
-const DEFAULT_MAX_CONCURRENT = 4;
+const DEFAULT_MAX_CONCURRENT = Number.POSITIVE_INFINITY;
 
 /**
  * Kills a child and every process it started.
@@ -98,17 +99,21 @@ export function killProcessTree(
 }
 
 /**
- * Creates a runner pool.
+ * Creates a runner supervisor.
  *
  * @example
  * ```ts
- * const pool = createRunnerPool({ maxConcurrentPerRunner: 2 });
- * const runtime = createRuntime(agents, providers, { runnerPool: pool });
+ * const supervisor = createRunnerSupervisor({ maxConcurrentPerRunner: 2 });
+ * const runtime = createRuntime(agents, providers, {
+ *   runnerSupervisor: supervisor,
+ * });
  * // ...
- * pool.dispose();
+ * supervisor.dispose();
  * ```
  */
-export function createRunnerPool(options: RunnerPoolOptions = {}): RunnerPool {
+export function createRunnerSupervisor(
+  options: RunnerSupervisorOptions = {},
+): RunnerSupervisor {
   const maxConcurrent = normalizeLimit(options.maxConcurrentPerRunner);
   const active = new Map<string, number>();
   const waiting = new Map<string, Array<() => void>>();
@@ -129,7 +134,7 @@ export function createRunnerPool(options: RunnerPoolOptions = {}): RunnerPool {
 
   const acquire = (key: string, signal?: AbortSignal): Promise<void> => {
     if (disposed) {
-      return Promise.reject(new Error("Runner pool has been disposed."));
+      return Promise.reject(new Error("Runner supervisor has been disposed."));
     }
     if (signal?.aborted) {
       return Promise.reject(signal.reason ?? new Error("Aborted."));

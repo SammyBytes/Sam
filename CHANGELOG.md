@@ -16,10 +16,11 @@ stopped.
 
 ### Added
 
-- `RunnerPool` in `@sam-lang/runtime`: bounds concurrent local runner processes
-  per runner and model (default `4`), tracks every child, and kills the whole
-  process group on timeout, abort or exit. `createRuntime` owns one pool and
-  exposes `runtime.dispose()`; `sam run` disposes it after the flow.
+- `RunnerSupervisor` in `@sam-lang/runtime`: tracks every local runner process
+  and kills the whole process group on timeout, abort or exit. Concurrency is
+  unbounded by default; `maxConcurrentPerRunner` opts into a per-runner/model
+  limit. `createRuntime` owns one supervisor and exposes `runtime.dispose()`;
+  `sam run` disposes it after the flow.
 - Run-scoped usage accounting in `@sam-lang/runtime`: `RunnerUsage`,
   `FlowUsageReport` and `createUsageCollector` aggregate tokens and cost per
   agent and per run without changing the `Runtime.use` signature. Claude,
@@ -64,9 +65,9 @@ stopped.
 
 - Local runner processes are spawned in their own process group and their whole
   tree is killed on timeout, abort and normal exit. Background grandchildren no
-  longer survive a flow. Concurrency defaults to `4` processes per runner and
-  model; set `runnerPoolOptions.maxConcurrentPerRunner` to `Infinity` to restore
-  the previous unbounded behaviour.
+  longer survive a flow. Concurrency stays unbounded by default; set
+  `runnerSupervisorOptions.maxConcurrentPerRunner` to a positive integer to bound
+  processes per runner and model.
 - `runner: opencode` now runs with `--format json` so usage can be captured.
   Sam reads the reply from the stream's `text` events and keeps the older
   last-JSON-object fallback for versions that ignore the flag.

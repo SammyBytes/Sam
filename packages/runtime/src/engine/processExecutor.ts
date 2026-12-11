@@ -3,7 +3,7 @@ import type { AgentError } from "../errors";
 import { err, ok, type Result } from "../result";
 import type { AgentConfig, LocalAgentConfig } from "./agents/agentConfig";
 import { resolve } from "node:path";
-import { killProcessTree, type RunnerPool } from "./runnerPool";
+import { killProcessTree, type RunnerSupervisor } from "./runnerSupervisor";
 
 const stripAnsi = (text: string): string =>
   text.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, "").trim();
@@ -13,7 +13,7 @@ export interface AgentExecuteOptions {
   /** Cancels the process tree. */
   signal?: AbortSignal;
   /** Bounds and tracks the child process. */
-  pool?: RunnerPool;
+  supervisor?: RunnerSupervisor;
 }
 
 /**
@@ -49,13 +49,13 @@ export async function agentExecute(
   const runProcess = () =>
     spawnAgent(agent, resolvedBinary, args, workspace, options, envOverrides);
 
-  if (!options?.pool) {
+  if (!options?.supervisor) {
     return runProcess();
   }
 
   const key = `${agent.runner}:${agent.model ?? "default"}`;
   try {
-    return await options.pool.run(key, runProcess, options.signal);
+    return await options.supervisor.run(key, runProcess, options.signal);
   } catch (error) {
     if (options.signal?.aborted) {
       return err({
@@ -109,7 +109,7 @@ async function spawnAgent(
       // Own process group so a timeout or abort can kill grandchildren too.
       detached: true,
     });
-    unregister = options?.pool?.track(proc);
+    unregister = options?.supervisor?.track(proc);
 
     let timedOut = false;
     let aborted = false;

@@ -25,7 +25,7 @@ import { resolveGithubAppEnv } from "./github/githubAppAuth";
 import { runCheck } from "../builtins/check";
 import { publishVcs } from "./publish/publishVcs";
 import { emptyUsage, type RunnerUsage } from "../usage/usage";
-import type { RunnerPool } from "./runnerPool";
+import type { RunnerSupervisor } from "./runnerSupervisor";
 
 /** Hard limit applied to each `verify` command. */
 const VERIFY_TIMEOUT_MS = 300_000;
@@ -40,7 +40,7 @@ export interface ExecuteOptions {
   /** Reports one completed runner call to the run-scoped collector. */
   recordUsage?: (agentName: string, usage: RunnerUsage) => void;
   /** Bounds and tracks local runner processes. */
-  pool?: RunnerPool;
+  supervisor?: RunnerSupervisor;
 }
 
 const strategyRegistry = new Map<string, IAgentStrategy>([
