@@ -4,15 +4,16 @@ All notable changes to Sam are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.8.0] - 2026-12-12
 
-**In plain terms:** Sam now refuses to run an agent in a mode that could write
-files unless the agent says, in its own source, that writes are allowed. Model
-selection and authentication are declared next to it instead of being left to
-whatever the CLI defaults to. Flows can also run tests and build commands
-themselves, so the result is an exit code instead of an agent's claim, and a
-bounded `loop` can repeat a repair step a fixed number of rounds and say why it
-stopped.
+**In plain terms:** this release makes a Sam run explainable from its source.
+Agents must now declare when they may write files, and those writes happen in a
+disposable git worktree selected by a `vcs` capability. Flows can run their own
+tests and build commands through `check`, read workspace files, and repeat a
+repair step a fixed number of rounds with `loop`/`stop`. Every local agent
+process is tracked and cleaned up, token and cost usage is reported per run, and
+failures exit with a stable code instead of always `1`. The old `isolate`
+property is gone because the `vcs` capability replaces it.
 
 ### Added
 
