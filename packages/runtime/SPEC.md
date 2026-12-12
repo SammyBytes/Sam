@@ -39,7 +39,10 @@ const spec = await sam.file("spec.md");
 - `runCheck` — ejecuta un comando declarado con `check` y devuelve
   `{ ok, exit_code, output_tail }`; aplica el timeout y nunca lanza por fallos
   esperados.
-- `Result`, `SamError` — resultados y errores.
+- `createUsageCollector` / `FlowUsageReport` — tokens y coste por agente y por
+  ejecución, sin cambiar la firma de `use`. `getUsageReport()` y `resetUsage()`
+  los exponen; ver `src/usage/SPEC.md`.
+- `Result`, `AgentError`, `FlowError` — resultados y errores tipados.
 - `errorCategory(code)` — clasifica un `error.code` en una categoría estable
   (`usage`, `agent`, `timeout`, `provider`, `permission`, `capability`,
   `budget`, `file`, `internal`) para que los hosts mapeen exit codes sin
@@ -48,18 +51,25 @@ const spec = await sam.file("spec.md");
 ## Qué garantiza
 
 - Los errores siempre son `Result` tipados; no hay excepciones silenciosas.
+- Cada error lleva un `code` estable; `errorCategory` nunca falla ante un código
+  nuevo (cae en `internal`).
 - La cancelación se propaga a HTTP y a procesos hijos.
 - Tras un `dispose`, no queda ningún proceso hijo iniciado por Sam. Los runners
-  actuales son one-shot, así que el pool reutiliza slots, no sesiones.
+  actuales son one-shot: el supervisor no reutiliza sesiones, solo limpia y
+  opcionalmente acota concurrencia.
 
 ## Qué no hace
 
 - No parsea `.sb` ni decide qué agente usar. Eso es del compilador y el host.
+- No aplica presupuestos ni presenta informes; recoge los datos y el host los
+  formatea.
+- No define exit codes: define categorías. El CLI traduce categorías a números.
 
 ## Dependencias y errores
 
 - `@sam-lang/spec`, `zod`.
-- Códigos en `errors.ts` (`AGENT_*`, `INPUT_TOO_LARGE`, `WORKSPACE_NOT_FOUND`).
+- Códigos en `errors.ts`; categorías en `errorCategory`. La tabla de exit codes
+  del CLI está en el README.
 
 ## Compatibilidad
 
