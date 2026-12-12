@@ -30,7 +30,7 @@ export function semanticError(message: string, span?: SourceSpan): never {
  * @returns A one-character span, or `undefined` when no line is present.
  */
 export function spanFromMessage(message: string): SourceSpan | undefined {
-  const match = /line\s+(\d+)(?:,\s*column\s*(\d+))?/i.exec(message);
+  const match = /line +(\d+)(?:, *column *(\d+))?/i.exec(message);
   if (!match) return undefined;
 
   const line = Number(match[1]);
@@ -60,11 +60,11 @@ function diagnostic(
 
 function cleanMessage(message: string): string {
   return message
-    .replace(/^(?:SyntaxError|SemanticError):\s*/i, "")
-    .replace(/^ValidationError\s*/i, "")
-    .replace(/\s+at\s+line\s+\d+(?:,\s*column\s*\d+)?/gi, "")
-    .replace(/\s*\(line\s+\d+\)/gi, "")
-    .replace(/\s+line\s+\d+(?:,\s*column\s*\d+)?/gi, "")
-    .replace(/\s+column\s*\d+/gi, "")
+    .replace(/^(?:SyntaxError|SemanticError): ?/i, "")
+    .replace(/^ValidationError ?/i, "")
+    .replace(/ ?at line \d+(?:, ?column ?\d+)?/gi, "")
+    .replace(/ ?\(line \d+\)/gi, "")
+    .replace(/ ?line \d+(?:, ?column ?\d+)?/gi, "")
+    .replace(/ ?column ?\d+/gi, "")
     .trim();
 }
