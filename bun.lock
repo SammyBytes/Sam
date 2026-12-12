@@ -14,7 +14,7 @@
     },
     "packages/cli": {
       "name": "@sam-lang/cli",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "bin": {
         "sam": "./src/cli.ts",
       },
@@ -28,7 +28,7 @@
     },
     "packages/compiler": {
       "name": "@sam-lang/compiler",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "dependencies": {
         "@sam-lang/spec": "workspace:*",
         "zod": "^4.6.7",
@@ -40,7 +40,7 @@
     },
     "packages/runtime": {
       "name": "@sam-lang/runtime",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "dependencies": {
         "@sam-lang/spec": "workspace:*",
         "zod": "^4.6.7",
@@ -52,7 +52,7 @@
     },
     "packages/spec": {
       "name": "@sam-lang/spec",
-      "version": "0.7.0",
+      "version": "0.8.0",
     },
   },
   "packages": {

@@ -1,6 +1,6 @@
 # Sam (`.sb`)
 
-[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](https://github.com/SammyBytes/Sam/releases)
+[![Version](https://img.shields.io/badge/version-0.8.0-blue.svg)](https://github.com/SammyBytes/Sam/releases)
 [![Runtime](https://img.shields.io/badge/runtime-Bun-000000.svg?logo=bun&logoColor=white)](https://bun.sh)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](./LICENSE-MIT)
 
@@ -209,7 +209,7 @@ mkdir -p ~/.local/bin
 cp dist/sam ~/.local/bin/sam
 
 sam --version
-# 0.7.0
+# 0.8.0
 
 ```
 
@@ -1036,12 +1036,13 @@ gh attestation verify sam-linux-x64 --repo SammyBytes/Sam
 * **v0.5.0 — Providers** *(Done)*: top-level `provider` declarations, OpenAI-compatible HTTP execution, `env()` expansion, `strict_schema` structured outputs, native `retries` with `Retry-After` backoff, `max_tokens` limits, `reasoning_effort` budgets, and full backward compatibility with local `opencode` and `mock` runners.
 * **v0.6.0 — Chunking & Sequential Iteration** *(Done)*: `max_input` context safeguards, native `chunk(text, maxChars)` splitting builtin in `@sam-lang/runtime`, and sequential `for <item> in <iterable>` loops with `break`, `continue`, and loop-scope validation.
 * **v0.7.0 — Immutable Collection & Bounded Concurrency** *(Done)*: immutable `for` expressions with `yield` (`let results = for ...`) and bounded concurrency on loops via `with { parallel: N, ordered: boolean }`, including abort-signal propagation to HTTP providers and local runners, ordered/unordered collection, and nested pools. Structured fan-out `parallel { ... }` blocks are pending review for a later release.
-* **v0.8.0 — Integrations & Analyzer** *(Planned)*: additional provider protocols, richer `model` configuration, webhook triggers, contract validation loops, a compiler-level `sam check` analyzer for best-practice warnings, and a repository-level technical whitepaper.
-* **Claude Code runner hardening** *(v0.8.0)*: the `claude` runner (`runner: claude`, branch `feat/claude-code-runner`) is functional for structured and `use unsafe` calls on Windows. [#19](https://github.com/SammyBytes/Sam/issues/19) added explicit DSL timeout units and [#20](https://github.com/SammyBytes/Sam/issues/20) added the `permissions` block for models, workspace writes and authentication. [#18](https://github.com/SammyBytes/Sam/issues/18) added a `RunnerSupervisor` that tracks runner processes and kills their process groups on timeout, abort and exit. A small cost benchmark found about $0.08 of fixed overhead per separate `claude -p` call; batching six reviews into one call cost about one fifth of six separate calls, while `haiku` was not cheaper per call than `sonnet` in that run.
-* **v0.9.0 — Deeper Analysis** *(Planned)*: analyzer output as JSON, project-level rule configuration, inline suppressions (which require comment syntax in the lexer), an extensible model capability table, editor/CI integrations, and a website edition of the whitepaper maintained as the project's long-form history. Warnings stay non-blocking by default; `sam check --strict` promotes them to errors.
-* **v0.10.0 — Sam Studio** *(Planned)*: a low-code visual canvas and flow inspector powered by the JSON AST/analyzer for visually authoring, stepping through, debugging, and exporting `.sb` pipelines.
-* **v0.11.0 — Agent Harness & Embedded Runtime (Experimental)** *(Planned)*: initial agent harness foundations (deterministic fixtures, trace replay, and assertion suites for `.sb` flows) alongside an experimental bare-metal/embedded runtime target to run compiled Sam workflows on microcontrollers (e.g., ESP32 via lightweight JS/C bindings over HTTP/serial).
-* **v1.0.0 — Self-Hosting** *(Planned)*: a compiler written in Sam itself, retiring `@sam-lang/compiler` and removing the TypeScript bootstrap toolchain.
+* **v0.8.0 — Stabilization & Capabilities** *(Done)*: explicit agent permissions and duration units; typed list and enum schemas; `check` declarations and expressions; bounded `loop` with `stop`; workspace `file()` reads; `vcs` and `forge` capabilities with worktrees, verify gates and publish; run-scoped token and cost usage; `RunnerSupervisor` process cleanup; and stable CLI exit codes. The `isolate` property was removed in favour of `vcs` worktrees.
+* **Claude Code runner hardening** *(Done in v0.8.0)*: explicit timeout units, `permissions` blocks, write-scope validation and process-tree cleanup. A small benchmark found about $0.08 of fixed overhead per separate `claude -p` call; batching six reviews into one call cost about one fifth of six separate calls.
+* **v0.9.0 — Tooling & Diagnostics** *(Planned)*: a standalone `@sam-lang/diagnostics` contract shared by the compiler, CLI and editor host; offline `sam check` with `--json` and `--strict`; project rules and inline suppressions; `sam fmt` with `--check`; `sam run --dry-run`; and a complete `sam run --json` envelope.
+* **v0.10.0 — Editor Support** *(Planned)*: an LSP server with diagnostics, symbols, hover and formatting; a published TextMate grammar; and a thin VS Code client.
+* **v1.0.0 — Stable Closeout** *(Planned)*: formatter and LSP hardening, a published compatibility and upgrade policy, full documentation, and a signed release with SBOM and provenance.
+
+Sam Studio, a self-hosted compiler written in Sam, the web runtime and the embedded agent harness are post-1.0 work: the TypeScript toolchain is stabilized first.
 
 The analyzer is intentionally compiler-side and offline: it never calls a model. Its first rules cover reasoning-model budgets (`reasoning_effort`, `max_tokens`), `strict_schema` adoption, missing `retries` or `timeout` on HTTP agents, literal API keys, and hardcoded model names. Sam does not inject provider-specific defaults into flows; the analyzer recommends explicit values instead.
 

@@ -1,7 +1,8 @@
 # Architecture: language, runtime and host
 
-Status: proposed. This document defines the layering and the capability model.
-The concrete capability syntax lives in
+Status: implemented for the language/runtime layering and the `vcs`/`forge`
+capabilities; `sandbox` remains proposed. This document defines the layering and
+the capability model. The concrete capability syntax lives in
 [`agent-capabilities.md`](./agent-capabilities.md).
 
 ## 1. The problem
