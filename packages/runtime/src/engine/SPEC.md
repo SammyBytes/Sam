@@ -1,9 +1,9 @@
 # engine
 
-Orquesta una llamada a agente: valida configuración, elige estrategia, aplica
-timeout y cancelación, y devuelve un `Result`.
+Orchestrates an agent call: validates configuration, picks a strategy, applies
+timeout and cancellation, and returns a `Result`.
 
-## Uso
+## Usage
 
 ```ts
 const result = await executeAgent(config, prompt, { signal });
@@ -11,27 +11,43 @@ const result = await executeAgent(config, prompt, { signal });
 
 ## API
 
-- `createRuntime` — tabla de agentes y providers.
-- `executeAgent` / `executeRunner` — despacho por estrategia.
-- `mapParallel` — concurrencia acotada.
-- `httpExecutor`, `processExecutor` — transporte.
-- `worktree`, `github` — capacidades.
+- `createRuntime` — agent and provider table; creates or injects the usage
+  collector and the `RunnerSupervisor`.
+- `executeAgent` / `executeRunner` — dispatch by strategy.
+- `mapParallel` — bounded concurrency.
+- `httpExecutor`, `processExecutor` — transport.
+- `RunnerSupervisor` — registration and cleanup of local processes;
+  `maxConcurrentPerRunner` is optional and unbounded by default.
+- `worktree`, `github` — capabilities.
+- `recordUsage` — side channel that carries runner usage into the execution's
+  collector; it does not change the public signature of `use`.
 
-## Qué garantiza
+## What it guarantees
 
-- Un agente usa exactamente un modo: provider o runner.
-- El timeout y la señal llegan al proceso y a la petición.
-- No hay estado global: el colector y la señal se pasan por contexto.
+- An agent uses exactly one mode: provider or runner.
+- The timeout and the signal reach the process and the request.
+- There is no global state: the collector, the supervisor and the signal are
+  passed through context.
+- Every local process is registered and its whole group is killed on timeout,
+  abort, normal exit or `dispose()`.
+- Agent errors carry a stable `code`; `errorCategory(code)` groups them so the
+  host can decide presentation and exit code.
 
-## Qué no hace
+## What it does not do
 
-- No conoce la sintaxis `.sb`.
+- It does not know the `.sb` syntax.
+- It does not reuse runner sessions: current runners are one-shot processes.
+- It does not enforce budgets; it only collects usage.
 
-## Dependencias y errores
+## Dependencies and errors
 
-- `@sam-lang/spec`, estrategias, `errors.ts`.
-- `AGENT_*`, `PROVIDER_*`, `WORKSPACE_NOT_FOUND`.
+- `@sam-lang/spec`, strategies, `errors.ts`, `usage/`.
+- Error categories: `usage`, `agent`, `timeout`, `provider`, `permission`,
+  `capability`, `budget`, `file`, `internal`.
+- Concrete codes in `errors.ts` (`AGENT_*`, `PROVIDER_*`,
+  `WORKSPACE_NOT_FOUND`, `PUBLISH_FAILED`, `BUDGET_EXHAUSTED`, ...).
 
-## Compatibilidad
+## Compatibility
 
-- Cambiar la firma de `executeAgent` o la forma de `AgentConfig` es breaking.
+- Changing the signature of `executeAgent` or the shape of `AgentConfig` is
+  breaking.

@@ -1,9 +1,9 @@
 # @sam-lang/compiler
 
-Convierte un programa `.sb` en TypeScript: léxico, parseo, validación y
-generación de código. No ejecuta nada.
+Turns a `.sb` program into TypeScript: lexing, parsing, validation and code
+generation. It executes nothing.
 
-## Uso
+## Usage
 
 ```ts
 import { Parser, generateCode, tokenize } from "@sam-lang/compiler";
@@ -14,25 +14,26 @@ const ts = generateCode(ast, { sourceDir: "." });
 
 ## API
 
-- `tokenize` / `lexer` — texto a tokens.
-- `Parser` / `parser` — tokens a AST tipado.
-- `generateCode` / `codegen` — AST a TypeScript.
-- `resolveEntryFlow`, `coerceCliArgs` — selección de flujo y argumentos.
+- `tokenize` / `lexer` — text to tokens.
+- `Parser` / `parser` — tokens to a typed AST.
+- `generateCode` / `codegen` — AST to TypeScript.
+- `resolveEntryFlow`, `coerceCliArgs` — flow selection and arguments.
 
-## Qué garantiza
+## What it guarantees
 
-- Depende solo de `@sam-lang/spec` y `zod`; nunca del runtime.
-- Mismo AST y mismo código para la misma entrada.
+- It depends only on `@sam-lang/spec` and `zod`; never on the runtime.
+- Same AST and same code for the same input.
 
-## Qué no hace
+## What it does not do
 
-- No ejecuta flujos, no lee entorno ni red. Eso vive en el runtime y el host.
+- It does not execute flows and does not read the environment or the network.
+  That lives in the runtime and the host.
 
-## Dependencias y errores
+## Dependencies and errors
 
 - `@sam-lang/spec`, `zod`.
-- `SyntaxError` / `ValidationError` con línea y nombre de declaración.
+- `SyntaxError` / `ValidationError` with line and declaration name.
 
-## Compatibilidad
+## Compatibility
 
-- Cambiar el AST público o el TypeScript emitido es breaking.
+- Changing the public AST or the emitted TypeScript is breaking.
