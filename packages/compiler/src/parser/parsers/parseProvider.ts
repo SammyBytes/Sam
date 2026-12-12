@@ -116,7 +116,7 @@ function validateProviderProperties(
   for (const property of properties) {
     if (!allowedProperties.has(property.name)) {
       syntaxError(
-        `SyntaxError: Invalid property name '${property.name}' in provider '${providerName}'. Allowed properties are: ${Array.from(
+        `SyntaxError: Invalid property name '${property.name}' in provider '${providerName.value}' at line ${providerName.line}, column ${providerName.column}. Allowed properties are: ${Array.from(
           allowedProperties,
         ).join(", ")}`,
       );

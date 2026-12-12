@@ -71,9 +71,11 @@ export interface Diagnostic {
 diagnostic value can be rendered by the CLI or mapped to an LSP URI without
 rewriting it.
 
-`span` is optional. Lexer and parser diagnostics always carry one. Validator and
-analyzer diagnostics carry one when the AST exposes the relevant tokens; the
-format supports improving that incrementally without a breaking change.
+`span` is optional. Lexer diagnostics always carry one. Parser diagnostics carry
+one when the error is tied to a token; during migration the bridge also reads a
+location from the legacy message when none is passed. Validator and analyzer
+diagnostics carry one when the AST exposes the relevant tokens; the format
+supports improving that incrementally without a breaking change.
 
 ## 4. Positions
 

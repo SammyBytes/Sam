@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { isDiagnosticError } from "@sam-lang/diagnostics";
 import { Parser } from "../parser";
 import { tokenize } from "../lexer";
-import { spanFromMessage } from "./index";
+import { semanticError, spanFromMessage, syntaxError } from "./index";
 
 function capture(run: () => unknown): unknown {
   try {
@@ -90,5 +90,54 @@ describe("spanFromMessage", () => {
 
   test("returns undefined without a line", () => {
     expect(spanFromMessage("Provider is unused.")).toBeUndefined();
+  });
+});
+
+describe("diagnostic helpers", () => {
+  test("syntaxError always throws a syntax diagnostic", () => {
+    const error = capture(() => syntaxError("unexpected '}'"));
+
+    expect(isDiagnosticError(error)).toBe(true);
+    if (!isDiagnosticError(error)) return;
+
+    expect(error.diagnostic.code).toBe("syntax");
+    expect(error.diagnostic.severity).toBe("error");
+    expect(error.message).toBe("unexpected '}'");
+    expect(error.diagnostic.span).toBeUndefined();
+  });
+
+  test("semanticError always throws a semantic diagnostic", () => {
+    const error = capture(() => semanticError("duplicate name"));
+
+    expect(isDiagnosticError(error)).toBe(true);
+    if (!isDiagnosticError(error)) return;
+
+    expect(error.diagnostic.code).toBe("semantic");
+    expect(error.diagnostic.severity).toBe("error");
+    expect(error.message).toBe("duplicate name");
+  });
+
+  test("a parser syntax error stops parsing the remaining source", () => {
+    const source = [
+      "provider Main {",
+      "  protocol: \"openai-compatible\",",
+      "  base_url: \"https://example.test\",",
+      "  api_key: env(\"TEST_KEY\"),",
+      "  unknown_property: true",
+      "}",
+      "agent Reviewer {",
+      "  provider: Main,",
+      "  model: \"test\"",
+      "}",
+    ].join("\n");
+
+    const error = capture(() => new Parser(tokenize(source)).parse());
+
+    expect(isDiagnosticError(error)).toBe(true);
+    if (!isDiagnosticError(error)) return;
+
+    expect(error.diagnostic.code).toBe("syntax");
+    expect(error.diagnostic.message).toContain("provider 'Main'");
+    expect(error.diagnostic.span).toBeDefined();
   });
 });
