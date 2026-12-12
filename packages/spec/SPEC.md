@@ -1,9 +1,10 @@
 # @sam-lang/spec
 
-Contratos puros que comparten el compilador y el runtime. Define qué runners,
-protocolos y modos de permiso existen, sin leer ficheros, entorno ni red.
+Pure contracts shared by the compiler and the runtime. Defines which runners,
+protocols and permission modes exist, without reading files, environment or
+network.
 
-## Uso
+## Usage
 
 ```ts
 import { AgentRunner, type AgentRunnerKind } from "@sam-lang/spec";
@@ -13,28 +14,29 @@ const kind: AgentRunnerKind = AgentRunner.OPENCODE;
 
 ## API
 
-- `AgentRunner` / `AgentRunnerKind` — estrategias de ejecución local.
-- `ProviderProtocol` / `ProviderProtocolKind` — protocolos HTTP.
-- `CLAUDE_PERMISSION_MODES` / `ClaudePermissionMode` — modos de Claude Code.
-- `IsolateAgentRunner` / `IsolateAgentRunnerKind` — aislamiento de workspace.
+- `AgentRunner` / `AgentRunnerKind` — local execution strategies.
+- `ProviderProtocol` / `ProviderProtocolKind` — HTTP protocols.
+- `CLAUDE_PERMISSION_MODES` / `ClaudePermissionMode` — Claude Code modes.
+- `IsolateAgentRunner` / `IsolateAgentRunnerKind` — workspace isolation.
 - `CapabilityKind`, `VcsProvider`, `VcsMode`, `VcsPublish`, `ForgeProvider`,
-  `ForgeAuth`, `SandboxProvider` — kinds y providers de capabilities. El
-  lenguaje nombra el kind (`vcs`); el backend (`git`) es un provider.
+  `ForgeAuth`, `SandboxProvider` — capability kinds and providers. The language
+  names the kind (`vcs`); the backend (`git`) is a provider.
 
-## Qué garantiza
+## What it guarantees
 
-- No importa `node:*`, `Bun.*` ni ningún otro paquete del workspace.
-- No tiene efectos ni estado mutable.
+- It imports no `node:*`, `Bun.*` or any other workspace package.
+- It has no effects and no mutable state.
 
-## Qué no hace
+## What it does not do
 
-- No ejecuta nada ni valida configuración de usuario. Eso vive en `compiler`.
+- It executes nothing and validates no user configuration. That lives in
+  `compiler`.
 
-## Dependencias y errores
+## Dependencies and errors
 
-- Sin dependencias. No emite errores.
+- No dependencies. It emits no errors.
 
-## Compatibilidad
+## Compatibility
 
-- Quitar o renombrar una constante es breaking para el compilador, el runtime y
-  los programas `.sb` que la usan.
+- Removing or renaming a constant is breaking for the compiler, the runtime and
+  the `.sb` programs that use it.

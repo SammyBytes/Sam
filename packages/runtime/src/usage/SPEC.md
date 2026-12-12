@@ -1,8 +1,8 @@
 # usage
 
-Captura, normaliza y agrega los tokens y el coste que reportan los runners.
+Captures, normalizes and aggregates the tokens and cost reported by runners.
 
-## Uso
+## Usage
 
 ```ts
 import { createUsageCollector } from "@sam-lang/runtime";
@@ -12,47 +12,48 @@ usage.record("Fixer", reportedUsage);
 const report = usage.report(); // { totals, agents }
 ```
 
-El host crea un colector por ejecución y lo inyecta con
-`createRuntime(agents, providers, { usage })`. `createRuntime` también crea uno
-propio y expone `getUsageReport()` / `resetUsage()`.
+The host creates one collector per execution and injects it with
+`createRuntime(agents, providers, { usage })`. `createRuntime` also creates its
+own and exposes `getUsageReport()` / `resetUsage()`.
 
 ## API
 
 - `RunnerUsage` — `inputTokens`, `outputTokens`, `cacheReadTokens`,
   `cacheWriteTokens`, `reasoningTokens`, `costUsd`, `source`.
-- `AgentUsageReport` — agente, número de llamadas y uso agregado.
-- `FlowUsageReport` — totales y desglose por agente.
+- `AgentUsageReport` — agent, number of calls and aggregated usage.
+- `FlowUsageReport` — totals and per-agent breakdown.
 - `createUsageCollector()` — `record`, `report`, `reset`.
 - `mergeUsage`, `totalTokens`, `emptyUsage`.
 
-## Fuentes
+## Sources
 
-- Claude: envelope `--output-format json` (`usage`, `total_cost_usd`).
-- opencode: NDJSON `--format json`, suma de `step_finish.part.tokens` y `cost`.
-- OpenAI-compatible: `usage` del cuerpo HTTP.
-- mock: ceros reportados, para probar agregación sin coste.
+- Claude: `--output-format json` envelope (`usage`, `total_cost_usd`).
+- opencode: NDJSON `--format json`, sum of `step_finish.part.tokens` and `cost`.
+- OpenAI-compatible: `usage` from the HTTP body.
+- mock: reported zeros, to test aggregation without cost.
 
-## Qué garantiza
+## What it guarantees
 
-- El colector pertenece a una ejecución, no al proceso; los fan-outs
-  concurrentes se atribuyen por agente.
-- `cacheRead`/`cacheWrite` y `reasoning` no se suman dentro de `input`/`output`.
-- Un coste desconocido queda en `null`; nunca se inventa una tabla de precios.
-- `source` distingue `reported` de `estimated`.
-- `Runtime.use` no cambia de firma: el uso viaja como canal lateral.
+- The collector belongs to an execution, not to the process; concurrent
+  fan-outs are attributed per agent.
+- `cacheRead`/`cacheWrite` and `reasoning` are not folded into `input`/`output`.
+- An unknown cost stays `null`; a price table is never invented.
+- `source` distinguishes `reported` from `estimated`.
+- `Runtime.use` keeps its signature: usage travels as a side channel.
 
-## Qué no hace
+## What it does not do
 
-- No hay sintaxis `.sb` para usage.
-- No aplica presupuestos; solo recoge los datos que necesita un futuro budget.
-- No persiste informes ni exporta telemetría. Eso es responsabilidad del host.
+- There is no `.sb` syntax for usage.
+- It does not enforce budgets; it only collects the data a future budget needs.
+- It does not persist reports or export telemetry. That is the host's
+  responsibility.
 
-## Dependencias y errores
+## Dependencies and errors
 
-- Sin dependencias externas; los errores de runner se manejan antes de llegar
-  aquí. Un runner que no reporta uso se registra como ceros reportados.
+- No external dependencies; runner errors are handled before reaching here. A
+  runner that reports no usage is recorded as reported zeros.
 
-## Compatibilidad
+## Compatibility
 
-- Cambiar los campos de `RunnerUsage` o la semántica de los buckets es breaking
-  para los hosts que leen `FlowUsageReport`.
+- Changing the fields of `RunnerUsage` or the semantics of the buckets is
+  breaking for hosts that read `FlowUsageReport`.

@@ -1,8 +1,8 @@
 # lexer
 
-Convierte el texto `.sb` en una lista de tokens con línea y columna.
+Turns `.sb` text into a list of tokens with line and column.
 
-## Uso
+## Usage
 
 ```ts
 const tokens = tokenize('agent A { runner: mock }');
@@ -11,22 +11,22 @@ const tokens = tokenize('agent A { runner: mock }');
 ## API
 
 - `tokenize(source: string): Token[]`
-- `Token`, `TokenKind` — tipos compartidos con el parser.
-- `Scanner` — cursor interno de caracteres.
+- `Token`, `TokenKind` — types shared with the parser.
+- `Scanner` — internal character cursor.
 
-## Qué garantiza
+## What it guarantees
 
-- Los comentarios `//`, los strings y los templates no se confunden.
-- Todo token lleva la línea de origen para los errores.
+- `//` comments, strings and templates are never confused.
+- Every token carries its source line for errors.
 
-## Qué no hace
+## What it does not do
 
-- No valida gramática ni construye AST. Eso es del parser.
+- It does not validate grammar or build an AST. That is the parser's job.
 
-## Dependencias y errores
+## Dependencies and errors
 
-- Sin dependencias. Emite `SyntaxError` con línea y carácter inesperado.
+- No dependencies. Emits `SyntaxError` with line and unexpected character.
 
-## Compatibilidad
+## Compatibility
 
-- Añadir un token es compatible; renombrarlo o cambiar su forma es breaking.
+- Adding a token is compatible; renaming it or changing its shape is breaking.

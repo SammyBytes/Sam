@@ -1,9 +1,9 @@
 # pipeline
 
-Compone las etapas del compilador con el patrón Composite: una etapa y un grupo
-de etapas se tratan igual.
+Composes the compiler stages with the Composite pattern: a single stage and a
+group of stages are treated the same.
 
-## Uso
+## Usage
 
 ```ts
 const compiler = sequence("compiler", lex, parse, validate, emit);
@@ -12,24 +12,26 @@ const output = compiler.run(source);
 
 ## API
 
-- `Pass<TIn, TOut>` — contrato de una etapa (`name`, `run`).
-- `pass(name, fn)` — etapa a partir de una función.
-- `PassSequence` / `sequence` — grupo que también es un `Pass`.
+- `Pass<TIn, TOut>` — contract of a stage (`name`, `run`).
+- `pass(name, fn)` — a stage from a function.
+- `PassSequence` / `sequence` — a group that is also a `Pass`.
 
-## Qué garantiza
+## What it guarantees
 
-- Las etapas se ejecutan en orden; la primera que falla detiene la cadena.
-- La lista de etapas se copia: mutar el array original no cambia el pipeline.
-- Un grupo se puede anidar como cualquier etapa.
+- Stages run in order; the first one to fail stops the chain.
+- The stage list is copied: mutating the original array does not change the
+  pipeline.
+- A group can be nested like any other stage.
 
-## Qué no hace
+## What it does not do
 
-- No conoce etapas concretas ni el AST. Solo depende del contrato `Pass`.
+- It knows no concrete stages and no AST. It depends only on the `Pass`
+  contract.
 
-## Dependencias y errores
+## Dependencies and errors
 
-- Sin dependencias. Propaga el error de la etapa que falla.
+- No dependencies. It propagates the error of the failing stage.
 
-## Compatibilidad
+## Compatibility
 
-- Cambiar `Pass` o `PassSequence` es breaking para el compilador.
+- Changing `Pass` or `PassSequence` is breaking for the compiler.

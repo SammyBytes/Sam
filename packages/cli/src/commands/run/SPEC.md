@@ -1,9 +1,9 @@
 # run
 
-Comando `sam run`: lee el `.sb`, prepara el flujo y lo ejecuta en un módulo
-temporal.
+`sam run` command: reads the `.sb` file, prepares the flow and executes it in a
+temporary module.
 
-## Uso
+## Usage
 
 ```bash
 sam run review.sb "diff"
@@ -14,36 +14,39 @@ git diff | sam run review.sb
 
 - `args.ts` — `extractFlowArgs`.
 - `input.ts` — `readSource`, `readPipedStdin`, `MissingSourceFileError`.
-- `program.ts` — `prepareProgram` (parse, entry flow, coerción);
-  `InvalidFlowArgsError` separa argumentos inválidos de errores de fuente.
-- `execute.ts` — `executeProgram` (codegen, módulo temporal, runtime global,
-  usage y `runtime.dispose()`).
-- `output.ts` — `reportResult` (string, JSON o error con el exit code de su
-  categoría).
-- `run.ts` — solo orquesta; no contiene lógica de ninguno de los anteriores.
+- `program.ts` — `prepareProgram` (parse, entry flow, coercion);
+  `InvalidFlowArgsError` separates invalid arguments from source errors.
+- `execute.ts` — `executeProgram` (codegen, temporary module, global runtime,
+  usage and `runtime.dispose()`).
+- `output.ts` — `reportResult` (string, JSON or error with the exit code of its
+  category).
+- `run.ts` — orchestration only; it contains none of the logic above.
 
-## Qué garantiza
+## What it guarantees
 
-- El fichero temporal se borra siempre, incluso si el flujo falla.
-- El runtime se destruye siempre, así que no quedan procesos de runner vivos.
-- Un `Result` fallido escribe su error en stderr y sale con el código estable de
-  su categoría (`2` uso, `3` compilación, `4` agente, `5` timeout, `6`
-  provider, `7` permisos, `8` capability, `9` presupuesto, `10` fichero).
-- Un `check` con `ok: false` es dato, no un `Result` fallido: se imprime como
-  JSON y el comando sale `0` si el flujo lo devuelve.
-- Leer stdin solo ocurre si no hay argumentos posicionales y stdin no es TTY.
+- The temporary file is always deleted, even if the flow fails.
+- The runtime is always disposed, so no runner processes are left alive.
+- A failed `Result` writes its error to stderr and exits with the stable code of
+  its category (`2` usage, `3` compilation, `4` agent, `5` timeout, `6`
+  provider, `7` permission, `8` capability, `9` budget, `10` file).
+- A `check` with `ok: false` is data, not a failed `Result`: it is printed as
+  JSON and the command exits `0` if the flow returns it.
+- Reading stdin only happens when there are no positional arguments and stdin is
+  not a TTY.
 
-## Qué no hace
+## What it does not do
 
-- No implementa el parser ni el runtime; los usa a través de sus paquetes.
+- It does not implement the parser or the runtime; it uses them through their
+  packages.
 
-## Dependencias y errores
+## Dependencies and errors
 
 - `@sam-lang/compiler`, `@sam-lang/runtime`, `citty`, `zod`.
-- `MissingSourceFileError` e `InvalidFlowArgsError` -> exit `2`; errores de
-  parseo/codegen -> exit `3`; errores de agente -> `errorCategory`. La tabla
-  completa está en el README.
+- `MissingSourceFileError` and `InvalidFlowArgsError` -> exit `2`;
+  parse/codegen errors -> exit `3`; agent errors -> `errorCategory`. The full
+  table is in the README.
 
-## Compatibilidad
+## Compatibility
 
-- Cambiar la forma de `reportResult` o los exit codes es breaking para scripts.
+- Changing the shape of `reportResult` or the exit codes is breaking for
+  scripts.

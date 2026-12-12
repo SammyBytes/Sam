@@ -1,9 +1,9 @@
 # flow
 
-Compone un flujo como una cadena inmutable de pasos: cada paso recibe el valor
-del anterior y devuelve un `Result`.
+Composes a flow as an immutable chain of steps: each step receives the previous
+value and returns a `Result`.
 
-## Uso
+## Usage
 
 ```ts
 const flow = createFlow("main")
@@ -17,33 +17,34 @@ const result = await flow.run({ ticket: "..." }, { workspace: "." });
 
 ## API
 
-- `createFlow(name)` / `FlowBuilder` — cadena inmutable con `input`, `step`,
-  `branch`, `loop` y `build`.
-- `Flow` — flujo congelado con `run(input, ctx)`.
-- `Step`, `Sequence`, `Branch`, `Loop`, `step()` — Composite de pasos.
-- `agentStep` / `unsafeAgentStep` — paso que invoca un agente por el puerto
-  `Runtime`.
+- `createFlow(name)` / `FlowBuilder` — immutable chain with `input`, `step`,
+  `branch`, `loop` and `build`.
+- `Flow` — frozen flow with `run(input, ctx)`.
+- `Step`, `Sequence`, `Branch`, `Loop`, `step()` — Composite of steps.
+- `agentStep` / `unsafeAgentStep` — step that invokes an agent through the
+  `Runtime` port.
 
-## Qué garantiza
+## What it guarantees
 
-- Cada método devuelve un builder nuevo; nada muta.
-- El loop tiene un máximo obligatorio.
-- La entrada se valida con Zod antes del primer paso.
-- Un paso fallido detiene la cadena y conserva su error original.
+- Each method returns a new builder; nothing mutates.
+- The loop has a mandatory maximum.
+- Input is validated with Zod before the first step.
+- A failed step stops the chain and keeps its original error.
 
-## Qué no hace
+## What it does not do
 
-- No conoce `.sb`, ni el parser, ni variables globales. Recibe el runtime por
-  parámetro.
-- No lleva `stop_reason`; el `loop` del lenguaje lo emite en el código generado.
-- El uso de agentes se recoge en el runtime y viaja como canal lateral; este
-  módulo no lo agrega.
+- It does not know `.sb`, the parser or global variables. It receives the
+  runtime as a parameter.
+- It does not carry `stop_reason`; the language `loop` emits it in the generated
+  code.
+- Agent usage is collected in the runtime and travels as a side channel; this
+  module does not aggregate it.
 
-## Dependencias y errores
+## Dependencies and errors
 
 - `zod`, `Result`, `AgentError`.
-- `FLOW_INPUT_INVALID` para entradas inválidas; el resto se propaga del paso.
+- `FLOW_INPUT_INVALID` for invalid inputs; the rest propagates from the step.
 
-## Compatibilidad
+## Compatibility
 
-- Cambiar `Step`, `FlowBuilder` o `Flow.run` es breaking para los hosts.
+- Changing `Step`, `FlowBuilder` or `Flow.run` is breaking for hosts.

@@ -1,8 +1,8 @@
 # codegen
 
-Convierte el AST en TypeScript ejecutable por el runtime de Sam.
+Turns the AST into TypeScript executable by the Sam runtime.
 
-## Uso
+## Usage
 
 ```ts
 const ts = generateCode(ast, { sourceDir: ".", useGlobalRuntime: true });
@@ -10,25 +10,25 @@ const ts = generateCode(ast, { sourceDir: ".", useGlobalRuntime: true });
 
 ## API
 
-- `generateCode(ast, options?)` — punto de entrada.
+- `generateCode(ast, options?)` — entry point.
 - `generateAgent`, `generateProvider`, `generateSchema`, `generateFlow`.
-- `systemPromptFile` — carga y sanea un prompt en compilación.
+- `systemPromptFile` — loads and sanitizes a prompt at compile time.
 
-## Qué garantiza
+## What it guarantees
 
-- Nombres de variables deterministas y sin colisiones.
-- El código emitido no contiene valores de secretos: solo `env("NOMBRE")`.
-- Cualquier runner sobre el que se emite código existe en `spec`.
+- Deterministic, collision-free variable names.
+- The emitted code contains no secret values: only `env("NAME")`.
+- Any runner it emits code for exists in `spec`.
 
-## Qué no hace
+## What it does not do
 
-- No ejecuta el código ni resuelve el entorno.
+- It does not execute the code or resolve the environment.
 
-## Dependencias y errores
+## Dependencies and errors
 
 - AST, `@sam-lang/spec`.
-- `CodegenError` para propiedades imposibles de emitir.
+- `CodegenError` for properties that cannot be emitted.
 
-## Compatibilidad
+## Compatibility
 
-- Cambiar el código emitido de forma observable es breaking.
+- Changing the emitted code in an observable way is breaking.

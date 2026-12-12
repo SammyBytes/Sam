@@ -1,8 +1,8 @@
 # parser
 
-Convierte tokens en el AST tipado de Sam y valida la estructura del programa.
+Turns tokens into Sam's typed AST and validates the structure of the program.
 
-## Uso
+## Usage
 
 ```ts
 const ast = new Parser(tokenize(source)).parse();
@@ -12,23 +12,24 @@ const flow = resolveEntryFlow(ast);
 ## API
 
 - `Parser` — `parse(): ProgramNode`.
-- `parse*` por declaración: schema, provider, agent, flow.
-- `validators` — reglas de alcance, control de flujo y llamadas.
+- `parse*` per declaration: schema, provider, agent, flow.
+- `validators` — scoping, control-flow and call rules.
 
-## Qué garantiza
+## What it guarantees
 
-- Un AST estable por edición del lenguaje.
-- Errores con línea y nombre de la declaración que falla.
+- A stable AST per language edition.
+- Errors with the line and name of the failing declaration.
 
-## Qué no hace
+## What it does not do
 
-- No genera código ni ejecuta. Tampoco lee ficheros: el parser recibe texto.
+- It does not generate code or execute. It does not read files either: the
+  parser receives text.
 
-## Dependencias y errores
+## Dependencies and errors
 
 - `@sam-lang/spec`, lexer.
 - `SyntaxError`, `ValidationError`.
 
-## Compatibilidad
+## Compatibility
 
-- Cambiar la forma del AST es breaking para codegen y para `sam ast`.
+- Changing the shape of the AST is breaking for codegen and for `sam ast`.
