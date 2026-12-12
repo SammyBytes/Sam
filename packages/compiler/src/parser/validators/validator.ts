@@ -1,3 +1,4 @@
+import { semanticError } from "../../diagnostics";
 import {
   CapabilityKind,
   VcsMode,
@@ -31,19 +32,19 @@ function validateTypeAnnotation(
 
   if (type.kind === "EnumType") {
     if (type.values.length === 0) {
-      throw new Error(
+      semanticError(
         `SemanticError: ${contextLabel} has an enum type with no values.`,
       );
     }
     const seen = new Set<string>();
     for (const value of type.values) {
       if (value.trim() === "") {
-        throw new Error(
+        semanticError(
           `SemanticError: ${contextLabel} has an empty enum value.`,
         );
       }
       if (seen.has(value)) {
-        throw new Error(
+        semanticError(
           `SemanticError: ${contextLabel} repeats enum value '${value}'.`,
         );
       }
@@ -53,7 +54,7 @@ function validateTypeAnnotation(
   }
 
   if (!PRIMITIVE_TYPES.has(type.name) && !schemas.has(type.name)) {
-    throw new Error(
+    semanticError(
       `SemanticError: ${contextLabel} uses an undeclared type '${type.name}'.`,
     );
   }
@@ -64,7 +65,7 @@ function validateForLoop(
   ctx: ValidationContext,
 ): void {
   if (ctx.declaredSymbols.has(loopNode.iterator)) {
-    throw new Error(
+    semanticError(
       `SemanticError: Loop iterator '${loopNode.iterator}' in flow '${ctx.flowName}' conflicts with a reserved or declared identifier.`,
     );
   }
@@ -76,7 +77,7 @@ function validateForLoop(
     if (loopNode.parallel.type === "Literal") {
       const val = loopNode.parallel.value;
       if (typeof val !== "number" || !Number.isInteger(val) || val <= 0) {
-        throw new Error(
+        semanticError(
           `SemanticError: 'parallel' concurrency limit in flow '${ctx.flowName}' must be a positive integer.`,
         );
       }
@@ -101,13 +102,13 @@ function validateForLoop(
   });
 
   if (loopContext.ordered !== undefined && loopContext.parallel === undefined) {
-    throw new Error(
+    semanticError(
       `SemanticError: 'for' loop in flow '${ctx.flowName}' has 'ordered' option without 'parallel' option.`,
     );
   }
 
   if (isExpression && !loopContext.hasYield) {
-    throw new Error(
+    semanticError(
       `SemanticError: 'for' expression in flow '${ctx.flowName}' must contain at least one 'yield' statement.`,
     );
   }
@@ -126,7 +127,7 @@ function validateLoopExpression(
       !Number.isInteger(value) ||
       value <= 0
     ) {
-      throw new Error(
+      semanticError(
         `SemanticError: 'max_rounds' in flow '${ctx.flowName}' must be a positive integer.`,
       );
     }
@@ -175,7 +176,7 @@ function validateStatements(
       case "YieldStatement": {
         const currentLoop = ctx.loopStack[ctx.loopStack.length - 1];
         if (!currentLoop || !currentLoop.isExpression) {
-          throw new Error(
+          semanticError(
             `SemanticError: 'yield' in flow '${ctx.flowName}' can only be used inside a 'for' expression (e.g. 'let x = for ...').`,
           );
         }
@@ -183,7 +184,7 @@ function validateStatements(
         currentLoop.yieldCount = (currentLoop.yieldCount || 0) + 1;
 
         if (currentLoop.yieldCount > 1) {
-          throw new Error(
+          semanticError(
             `SemanticError: 'for' expression in flow '${ctx.flowName}' can only contain one 'yield' statement.`,
           );
         }
@@ -194,18 +195,18 @@ function validateStatements(
 
       case "BreakStatement":
         if (ctx.loopStack.length === 0) {
-          throw new Error(
+          semanticError(
             `SemanticError: 'break' in flow '${ctx.flowName}' can only be used inside a 'for' loop.`,
           );
         }
         const currentLoop = ctx.loopStack[ctx.loopStack.length - 1];
         if (currentLoop?.kind === "bounded") {
-          throw new Error(
+          semanticError(
             `SemanticError: 'break' cannot leave a bounded 'loop' in flow '${ctx.flowName}'. Use 'stop \"reason\"' instead.`,
           );
         }
         if (currentLoop?.parallel !== undefined) {
-          throw new Error(
+          semanticError(
             `SemanticError: 'break' is not allowed inside a parallel 'for' loop in flow '${ctx.flowName}'.`,
           );
         }
@@ -213,7 +214,7 @@ function validateStatements(
       case "StopStatement": {
         const nearestLoop = ctx.loopStack[ctx.loopStack.length - 1];
         if (!nearestLoop || nearestLoop.kind !== "bounded") {
-          throw new Error(
+          semanticError(
             `SemanticError: 'stop' in flow '${ctx.flowName}' can only be used directly inside a bounded 'loop'.`,
           );
         }
@@ -223,7 +224,7 @@ function validateStatements(
       }
       case "ContinueStatement":
         if (ctx.loopStack.length === 0) {
-          throw new Error(
+          semanticError(
             `SemanticError: 'continue' in flow '${ctx.flowName}' can only be used inside a 'for' loop.`,
           );
         }
@@ -255,14 +256,14 @@ function validateExpression(
     case "CallExpression": {
       if (expr.callee.type === "Identifier" && expr.callee.name === "file") {
         if (expr.arguments.length !== 1) {
-          throw new Error(
+          semanticError(
             `SemanticError: Builtin 'file' in flow '${ctx.flowName}' expects 1 argument (path), got ${expr.arguments.length}.`,
           );
         }
         const pathArg = expr.arguments[0];
         if (pathArg?.type === "Literal") {
           if (typeof pathArg.value !== "string" || pathArg.value.trim() === "") {
-            throw new Error(
+            semanticError(
               `SemanticError: Builtin 'file' in flow '${ctx.flowName}' expects a non-empty relative path.`,
             );
           }
@@ -270,7 +271,7 @@ function validateExpression(
       }
       if (expr.callee.type === "Identifier" && expr.callee.name === "chunk") {
         if (expr.arguments.length !== 2) {
-          throw new Error(
+          semanticError(
             `SemanticError: Builtin 'chunk' in flow '${ctx.flowName}' expects 2 arguments (text, maxChars), got ${expr.arguments.length}.`,
           );
         }
@@ -281,7 +282,7 @@ function validateExpression(
             !Number.isInteger(maxCharsArg.value) ||
             maxCharsArg.value <= 0
           ) {
-            throw new Error(
+            semanticError(
               `SemanticError: Builtin 'chunk' in flow '${ctx.flowName}' expects a positive integer for 'maxChars'.`,
             );
           }
@@ -315,7 +316,7 @@ function validateExpression(
 
     case "CheckExpression": {
       if (ctx.declaredSymbols.get(expr.checkName) !== "Check") {
-        throw new Error(
+        semanticError(
           `SemanticError: Flow '${ctx.flowName}' references an undeclared check '${expr.checkName}'.`,
         );
       }
@@ -345,12 +346,12 @@ function validateAgentCapabilities(
     for (const name of prop.value.value) {
       const capability = capabilities.get(name);
       if (!capability) {
-        throw new Error(
+        semanticError(
           `SemanticError: Agent '${agent.name}' references an undeclared capability '${name}'.`,
         );
       }
       if (kinds.has(capability.kind)) {
-        throw new Error(
+        semanticError(
           `SemanticError: Agent '${agent.name}' declares more than one '${capability.kind}' capability.`,
         );
       }
@@ -367,7 +368,7 @@ function validateAgentCapabilities(
     permissions.value.value.allowWrites === true;
 
   if (allowWrites && vcsMode(vcs) !== VcsMode.WORKTREE) {
-    throw new Error(
+    semanticError(
       `SemanticError: Agent '${agent.name}' has 'allow_writes: true' but no 'vcs' capability with 'mode: worktree'. Writes need a disposable worktree.`,
     );
   }
@@ -394,19 +395,19 @@ function validateVcsCapability(capability: CapabilityNode): void {
 
   if (mode !== VcsMode.WORKTREE) {
     if (props.has("root")) {
-      throw new Error(
+      semanticError(
         `SemanticError: 'root' in vcs '${capability.name}' only applies to 'mode: worktree'.`,
       );
     }
     if (props.has("base")) {
-      throw new Error(
+      semanticError(
         `SemanticError: 'base' in vcs '${capability.name}' only applies to 'mode: worktree'.`,
       );
     }
   }
 
   if (publish !== VcsPublish.NONE && mode !== VcsMode.WORKTREE) {
-    throw new Error(
+    semanticError(
       `SemanticError: 'publish: ${publish}' in vcs '${capability.name}' requires 'mode: worktree'.`,
     );
   }
@@ -430,7 +431,7 @@ export function validateProgram(program: ProgramNode): void {
     const kind = node.type.replace("Declaration", "");
     if (declaredSymbols.has(node.name)) {
       const existingKind = declaredSymbols.get(node.name);
-      throw new Error(
+      semanticError(
         `SemanticError: Duplicate identifier '${node.name}'. Already declared as ${existingKind}.`,
       );
     }
@@ -450,7 +451,7 @@ export function validateProgram(program: ProgramNode): void {
 
   for (const capability of capabilities.values()) {
     if (capability.kind === CapabilityKind.SANDBOX) {
-      throw new Error(
+      semanticError(
         `SemanticError: Sandbox capability '${capability.name}' is not implemented yet.`,
       );
     }
@@ -471,7 +472,7 @@ export function validateProgram(program: ProgramNode): void {
 
     const providerName = String(providerProp.value.value);
     if (!providers.has(providerName)) {
-      throw new Error(
+      semanticError(
         `SemanticError: Agent '${agent.name}' references an undeclared provider '${providerName}'.`,
       );
     }
@@ -506,7 +507,7 @@ export function validateProgram(program: ProgramNode): void {
 
   for (const provider of providers) {
     if (!usedProviders.has(provider)) {
-      throw new Error(
+      semanticError(
         `SemanticError: Provider '${provider}' declared but not used by any agent.`,
       );
     }

@@ -1,3 +1,4 @@
+import { syntaxError } from "../../../diagnostics";
 import type { LoopExpressionNode } from "../../ast";
 import type { IParserContext } from "../../types";
 import { parseBlock } from "./parseBlock";
@@ -21,7 +22,7 @@ export function parseLoopExpression(context: IParserContext): LoopExpressionNode
     "Expected 'with' after 'loop'",
   );
   if (withToken.value !== "with") {
-    throw new Error(
+    syntaxError(
       `SyntaxError: Expected 'with' after 'loop' at line ${withToken.line}, column ${withToken.column}.`,
     );
   }
@@ -38,12 +39,12 @@ export function parseLoopExpression(context: IParserContext): LoopExpressionNode
     );
 
     if (keyToken.value !== "max_rounds") {
-      throw new Error(
+      syntaxError(
         `ValidationError in loop (line ${keyToken.line}): Unknown option '${keyToken.value}'. Expected 'max_rounds'.`,
       );
     }
     if (seenKeys.has(keyToken.value)) {
-      throw new Error(
+      syntaxError(
         `ValidationError in loop (line ${keyToken.line}): Duplicate option '${keyToken.value}'.`,
       );
     }
@@ -62,7 +63,7 @@ export function parseLoopExpression(context: IParserContext): LoopExpressionNode
   context.consume("RBRACE", "Expected '}' after 'loop with { ... }'");
 
   if (!maxRounds) {
-    throw new Error(
+    syntaxError(
       "ValidationError in loop: 'max_rounds' is required, for example 'loop with { max_rounds: 3 }'.",
     );
   }

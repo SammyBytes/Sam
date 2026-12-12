@@ -1,3 +1,4 @@
+import { syntaxError } from "../../diagnostics";
 import { ProviderProtocol, type ProviderProtocolKind } from "@sam-lang/spec";
 import type { ProviderNode, ProviderPropertyNode, ProviderTypes } from "../ast";
 import type { IParserContext } from "../types";
@@ -20,7 +21,7 @@ export function parseProvider(context: IParserContext): ProviderNode {
     );
 
     if (propertiesNameSet.has(propertyNameToken.value)) {
-      throw new Error(
+      syntaxError(
         `SyntaxError: Duplicate property name '${propertyNameToken.value}' at line ${propertyNameToken.line}, column ${propertyNameToken.column}. Each property name must be unique within a provider declaration.`,
       );
     }
@@ -63,7 +64,7 @@ export function parseProvider(context: IParserContext): ProviderNode {
         value = { type: "EnvLiteral", value: envVarToken.value };
         break;
       default:
-        throw new Error(
+        syntaxError(
           `SyntaxError: Unexpected token '${valueToken.value}' of type '${valueToken.type}' at line ${valueToken.line}, column ${valueToken.column}. Expected a string, number, boolean, identifier, or environment variable.`,
         );
     }
@@ -97,7 +98,7 @@ function parseProviderKind(identifier: string): ProviderTypes {
   );
 
   if (!isValidKind) {
-    throw new Error(
+    syntaxError(
       `SyntaxError: Invalid provider kind '${identifier}'. Expected one of: ${Object.values(ProviderProtocol).join(", ")}`,
     );
   }
@@ -114,7 +115,7 @@ function validateProviderProperties(
 
   for (const property of properties) {
     if (!allowedProperties.has(property.name)) {
-      throw new Error(
+      syntaxError(
         `SyntaxError: Invalid property name '${property.name}' in provider '${providerName}'. Allowed properties are: ${Array.from(
           allowedProperties,
         ).join(", ")}`,
@@ -136,7 +137,7 @@ function validateProviderProperties(
         );
 
       if (!isValidProtocol) {
-        throw new Error(
+        syntaxError(
           `SyntaxError: Invalid value '${protocolValue.value}' for 'protocol' in provider '${providerName.value}' at line ${providerName.line}, column ${providerName.column}. Expected one of: ${Object.values(
             ProviderProtocol,
           ).join(", ")}`,
@@ -148,7 +149,7 @@ function validateProviderProperties(
       property.name === "strict_schema" &&
       property.value.type !== "BooleanLiteral"
     ) {
-      throw new Error(
+      syntaxError(
         `SyntaxError: Invalid value for 'strict_schema' in provider '${providerName.value}' at line ${providerName.line}, column ${providerName.column}. Expected true or false.`,
       );
     }
@@ -158,7 +159,7 @@ function validateProviderProperties(
       property.value.type !== "StringLiteral" &&
       property.value.type !== "EnvLiteral"
     ) {
-      throw new Error(
+      syntaxError(
         `SyntaxError: Invalid value for '${property.name}' in provider '${providerName.value}' at line ${providerName.line}, column ${providerName.column}. Expected a string literal or an environment variable.`,
       );
     }
@@ -170,7 +171,7 @@ function validateProviderProperties(
   );
 
   if (missingProperties.length > 0) {
-    throw new Error(
+    syntaxError(
       `SyntaxError: Missing required properties ${missingProperties.join(
         ", ",
       )} in provider '${providerName.value}'.`,

@@ -1,3 +1,4 @@
+import { syntaxError } from "../../diagnostics";
 import type { FlowNode } from "../ast";
 import type { IParserContext } from "../types";
 import { parseBlock } from "./flow/parseBlock";
@@ -28,7 +29,7 @@ export function parseFlow(context: IParserContext): FlowNode {
       context.consume("COMMA", "Expected ',' between parameters");
 
       if (context.peek().type === "RPAREN" || context.peek().type === "COMMA") {
-        throw new Error(
+        syntaxError(
           `SyntaxError: Unexpected token '${context.peek().value}' at line ${context.peek().line}, column ${context.peek().column}. Expected a parameter name.`,
         );
       }

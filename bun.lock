@@ -30,6 +30,7 @@
       "name": "@sam-lang/compiler",
       "version": "0.8.0",
       "dependencies": {
+        "@sam-lang/diagnostics": "workspace:*",
         "@sam-lang/spec": "workspace:*",
         "zod": "^4.6.7",
       },
