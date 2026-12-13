@@ -1,0 +1,5 @@
+# Examples intentionally hardcode provider models so each file stays runnable
+# as documentation. Production projects should use `[check.rules]` to route
+# `lint/hardcoded-model` to a team-specific policy instead.
+[check.rules]
+"lint/hardcoded-model" = "off"
