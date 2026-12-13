@@ -1,6 +1,12 @@
 import { defineCommand } from "citty";
-import { resolve } from "node:path";
-import { Parser, analyze, tokenize } from "@sam-lang/compiler";
+import { dirname, resolve } from "node:path";
+import {
+  Parser,
+  analyze,
+  applySuppressions,
+  parseSuppressions,
+  tokenize,
+} from "@sam-lang/compiler";
 import {
   createDiagnosticReport,
   formatDiagnostic,
@@ -9,6 +15,12 @@ import {
 } from "@sam-lang/diagnostics";
 import { ExitCode } from "../../exitCodes";
 import { MissingSourceFileError, readSource } from "../run/input";
+import {
+  CheckConfigError,
+  applyConfig,
+  findConfigPath,
+  loadConfig,
+} from "./config";
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -26,9 +38,15 @@ export function applyStrict(diagnostics: readonly Diagnostic[]): Diagnostic[] {
 async function checkFile(
   file: string,
   strict: boolean,
+  configPath: string | undefined,
 ): Promise<Diagnostic[]> {
   const sourcePath = resolve(file);
   const source = await readSource(sourcePath, file);
+  const configPathToUse =
+    configPath !== undefined
+      ? resolve(configPath)
+      : await findConfigPath(dirname(sourcePath));
+  const config = await loadConfig(configPathToUse, configPath !== undefined);
 
   let diagnostics: Diagnostic[];
   try {
@@ -42,7 +60,10 @@ async function checkFile(
     }
   }
 
-  return strict ? applyStrict(diagnostics) : diagnostics;
+  const configured = applyConfig(diagnostics, config.rules);
+  const filtered = applySuppressions(configured, parseSuppressions(source));
+
+  return strict ? applyStrict(filtered) : filtered;
 }
 
 export default defineCommand({
@@ -56,6 +77,11 @@ export default defineCommand({
       description: "Path to the .sb source file",
       required: true,
     },
+    config: {
+      type: "string",
+      description:
+        "Path to sam.toml (defaults to the nearest one above the file)",
+    },
     json: {
       type: "boolean",
       description: "Print the versioned diagnostic report as JSON",
@@ -68,9 +94,17 @@ export default defineCommand({
   async run({ args }) {
     let diagnostics: Diagnostic[];
     try {
-      diagnostics = await checkFile(args.file, args.strict ?? false);
+      diagnostics = await checkFile(
+        args.file,
+        args.strict ?? false,
+        args.config,
+      );
     } catch (error) {
       if (error instanceof MissingSourceFileError) {
+        console.error(error.message);
+        process.exit(ExitCode.Usage);
+      }
+      if (error instanceof CheckConfigError) {
         console.error(error.message);
         process.exit(ExitCode.Usage);
       }

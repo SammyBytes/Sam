@@ -6,6 +6,9 @@ import type {
   ProviderPropertyNode,
 } from "../parser/ast";
 
+export * from "./codes";
+export * from "./suppressions";
+
 /** One hour, the threshold above which a declared timeout is suspicious. */
 export const ABSURD_TIMEOUT_MS = 60 * 60 * 1000;
 
