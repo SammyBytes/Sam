@@ -1,3 +1,4 @@
+import { RETRY_LIMIT } from "@sam-lang/spec";
 import { isContextLimitError, type AgentError } from "../errors";
 import { err, ok, type Result } from "../result";
 import type {
@@ -12,7 +13,7 @@ const RETRYABLE_STATUS_CODES = new Set([408, 429, 502, 503, 504]);
 const BASE_BACKOFF_MS = 1_000;
 const MAX_BACKOFF_MS = 30_000;
 // Guardrail: a runaway `retries` value in a flow must not hang the process.
-export const MAX_RETRIES = 5;
+export const MAX_RETRIES = RETRY_LIMIT;
 
 function redactSecret(text: string, secret?: string): string {
   if (!secret) return text;

@@ -343,6 +343,10 @@ Initial rules:
 | `lint/literal-secret` | error | `api_key` written as a string literal. |
 | `lint/hardcoded-model` | warning | `model` written as a string literal. |
 | `lint/absurd-timeout` | warning | An agent `timeout` above one hour. |
+| `lint/absurd-max-tokens` | warning | An agent `max_tokens` above 200000 or below 64. |
+| `lint/reasoning-budget` | warning | `reasoning_effort: medium`/`high` with `max_tokens` below 512. |
+| `lint/retries-clamped` | warning | An agent `retries` above the runtime limit of 5. |
+| `lint/unenforced-schema` | warning | A schema-backed `use` whose provider lacks `strict_schema: true`. |
 
 #### Configuration
 

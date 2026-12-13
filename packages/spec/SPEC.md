@@ -21,6 +21,8 @@ const kind: AgentRunnerKind = AgentRunner.OPENCODE;
 - `CapabilityKind`, `VcsProvider`, `VcsMode`, `VcsPublish`, `ForgeProvider`,
   `ForgeAuth`, `SandboxProvider` — capability kinds and providers. The language
   names the kind (`vcs`); the backend (`git`) is a provider.
+- `RETRY_LIMIT` — the maximum retries the runtime performs for one provider
+  request. The analyzer warns when a declaration exceeds it.
 
 ## What it guarantees
 
