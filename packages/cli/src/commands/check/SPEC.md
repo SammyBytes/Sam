@@ -32,8 +32,9 @@ sam check review.sb --config ./ci/sam.config.json
 - `--config` selects another file; a missing explicit file exits `2`.
 - `rules` maps a code or `lint/*` prefix to `off`, `error`, `warning`, `info`
   or `hint`. Exact codes win over prefixes.
-- Inline `// sam-ignore` and `// sam-ignore-next-line` directives remove
-  matching diagnostics before `--strict` runs.
+- Inline `@ignore(...)` directives remove matching diagnostics before
+  `--strict` runs. A trailing directive covers its own line; a standalone
+  directive covers the next line.
 
 ## What it does not do
 

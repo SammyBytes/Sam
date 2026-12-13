@@ -279,16 +279,19 @@ before emitting.
 ### Inline suppressions
 
 ```sb
-// sam-ignore lint/hardcoded-model
-// sam-ignore-next-line lint/literal-secret
+api_key: "literal" @ignore(lint/literal-secret)
+
+@ignore(lint/hardcoded-model)
+model: "gpt-test"
 ```
 
-- `sam-ignore` applies to the line that contains the comment.
-- `sam-ignore-next-line` applies to the following line.
+- A trailing `@ignore(...)` applies to the line that contains it.
+- A directive alone on its line applies to the following line.
 - Codes are comma-separated and may be exact or a prefix (`lint/*`).
-- A directive without codes is ignored, so a stray `// sam-ignore` cannot hide
-  every rule.
-- Markers inside strings and templates are not directives.
+- A directive without codes is ignored, so `@ignore()` cannot hide every rule.
+- Markers inside strings, templates and `//` comments are not directives.
+- The lexer masks directives before tokenizing, so the grammar and positions are
+  unchanged.
 
 ### Order
 

@@ -157,7 +157,7 @@ describe("sam check configuration and suppressions", () => {
   test("suppresses a same-line diagnostic", async () => {
     const source = literalSecret.replace(
       '  api_key: "sk-live-secret",',
-      '  api_key: "sk-live-secret", // sam-ignore lint/literal-secret',
+      '  api_key: "sk-live-secret", @ignore(lint/literal-secret)',
     );
 
     const result = await runCheck(source, ["--json"]);
@@ -170,7 +170,7 @@ describe("sam check configuration and suppressions", () => {
   test("suppresses the next line", async () => {
     const source = hardcodedModel.replace(
       '  model: "gpt-test"',
-      "  // sam-ignore-next-line lint/hardcoded-model\n  model: \"gpt-test\"",
+      "  @ignore(lint/hardcoded-model)\n  model: \"gpt-test\"",
     );
 
     const result = await runCheck(source, ["--json"]);

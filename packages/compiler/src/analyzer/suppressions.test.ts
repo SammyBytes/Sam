@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Diagnostic } from "@sam-lang/diagnostics";
+import { tokenize } from "../lexer";
 import { applySuppressions, parseSuppressions } from "./suppressions";
 import { matchesDiagnosticCode } from "./codes";
 
@@ -21,7 +22,9 @@ function diagnostic(
 
 describe("matchesDiagnosticCode", () => {
   test("matches exact codes, namespaces and the wildcard", () => {
-    expect(matchesDiagnosticCode("lint/literal-secret", "lint/literal-secret")).toBe(true);
+    expect(
+      matchesDiagnosticCode("lint/literal-secret", "lint/literal-secret"),
+    ).toBe(true);
     expect(matchesDiagnosticCode("lint/*", "lint/hardcoded-model")).toBe(true);
     expect(matchesDiagnosticCode("lint/*", "syntax")).toBe(false);
     expect(matchesDiagnosticCode("*", "anything")).toBe(true);
@@ -30,44 +33,52 @@ describe("matchesDiagnosticCode", () => {
 });
 
 describe("parseSuppressions", () => {
-  test("reads same-line and next-line directives", () => {
+  test("reads trailing and standalone directives", () => {
     const source = [
       "agent A {",
-      '  model: "x" // sam-ignore lint/hardcoded-model',
-      "  // sam-ignore-next-line lint/absurd-timeout, lint/hardcoded-model",
+      '  model: "x" @ignore(lint/hardcoded-model)',
+      "  @ignore(lint/absurd-timeout, lint/hardcoded-model)",
       "  timeout: 7200s",
       "}",
     ].join("\n");
 
     expect(parseSuppressions(source)).toEqual([
-      { line: 2, codes: ["lint/hardcoded-model"], nextLine: false },
+      {
+        line: 2,
+        codes: ["lint/hardcoded-model"],
+        standalone: false,
+      },
       {
         line: 3,
         codes: ["lint/absurd-timeout", "lint/hardcoded-model"],
-        nextLine: true,
+        standalone: true,
       },
     ]);
   });
 
-  test("ignores markers inside strings and directives without codes", () => {
+  test("ignores markers inside strings and empty directives", () => {
     const source = [
-      'let text = "// sam-ignore lint/literal-secret"',
-      "// sam-ignore",
-      "// sam-ignore-next-line",
+      'let text = "@ignore(lint/literal-secret)"',
+      '@ignore()',
+      "// @ignore(lint/literal-secret)",
     ].join("\n");
 
     expect(parseSuppressions(source)).toEqual([]);
   });
 
-  test("recognizes a comment after a multi-line template", () => {
+  test("ignores markers inside a multi-line template", () => {
     const source = [
       "let text = `line one",
-      '  // sam-ignore lint/literal-secret',
-      "` // sam-ignore lint/literal-secret",
+      "  @ignore(lint/literal-secret)",
+      "` @ignore(lint/literal-secret)",
     ].join("\n");
 
     expect(parseSuppressions(source)).toEqual([
-      { line: 3, codes: ["lint/literal-secret"], nextLine: false },
+      {
+        line: 3,
+        codes: ["lint/literal-secret"],
+        standalone: false,
+      },
     ]);
   });
 });
@@ -82,8 +93,9 @@ describe("applySuppressions", () => {
     const directives = parseSuppressions(
       [
         "// line 1",
-        'model: "x" // sam-ignore lint/hardcoded-model',
-        "// sam-ignore-next-line lint/*",
+        'model: "x" @ignore(lint/hardcoded-model)',
+        "@ignore(lint/*)",
+        'api_key: "x"',
       ].join("\n"),
     );
 
@@ -99,8 +111,37 @@ describe("applySuppressions", () => {
       message: "file-level",
     };
 
-    expect(applySuppressions([fileLevel], parseSuppressions("// sam-ignore *"))).toEqual([
-      fileLevel,
-    ]);
+    expect(
+      applySuppressions([fileLevel], parseSuppressions("@ignore(*)")),
+    ).toEqual([fileLevel]);
+  });
+});
+
+describe("tokenize with directives", () => {
+  test("masks a trailing directive without changing positions", () => {
+    const source = [
+      "agent A {",
+      '  model: "x" @ignore(lint/hardcoded-model)',
+      "}",
+    ].join("\n");
+
+    const tokens = tokenize(source);
+
+    expect(tokens.some((token) => token.type === "IDENTIFIER" && token.value === "ignore")).toBe(false);
+    expect(tokens.find((token) => token.value === "model")).toMatchObject({
+      line: 2,
+      column: 3,
+    });
+  });
+
+  test("masks a standalone directive on its own line", () => {
+    const source = [
+      "@ignore(lint/hardcoded-model)",
+      'agent A { model: "x" }',
+    ].join("\n");
+
+    const tokens = tokenize(source);
+
+    expect(tokens[0]).toMatchObject({ type: "AGENT", line: 2, column: 1 });
   });
 });

@@ -1,5 +1,6 @@
 import { syntaxError } from "@sam-lang/diagnostics";
 import { Scanner } from "./scanner";
+import { stripDirectives } from "./directives";
 import {
   KEYWORDS,
   SINGLE_CHAR_TOKENS,
@@ -11,7 +12,8 @@ import {
 export type { Token, TokenType };
 
 export function tokenize(input: string): Token[] {
-  const scanner = new Scanner(input);
+  const source = stripDirectives(input);
+  const scanner = new Scanner(source);
   const tokens: Token[] = [];
 
   while (!scanner.isAtEnd) {

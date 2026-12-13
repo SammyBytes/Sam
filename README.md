@@ -361,17 +361,18 @@ point at another file.
 Accepted severities are `off`, `error`, `warning`, `info` and `hint`. Codes can
 be exact or a `lint/*` prefix.
 
-Inline suppressions apply to one line:
+Inline suppressions use `@ignore(...)`:
 
 ```sb
-api_key: "literal" // sam-ignore lint/literal-secret
+api_key: "literal" @ignore(lint/literal-secret)
 
-// sam-ignore-next-line lint/hardcoded-model
+@ignore(lint/hardcoded-model)
 model: "gpt-test"
 ```
 
-A directive without codes is ignored, so `// sam-ignore` alone cannot hide
-every rule.
+A trailing directive applies to its own line; a standalone directive applies to
+the next line. A directive without codes is ignored, so `@ignore()` alone cannot
+hide every rule.
 
 ### `sam compile <file> [-o <output>]`
 

@@ -22,10 +22,11 @@ const filtered = applySuppressions(
 ```
 
 `matchesDiagnosticCode(pattern, code)` implements exact and `lint/*` matching.
-`parseSuppressions(source)` reads `// sam-ignore` and
-`// sam-ignore-next-line` directives without treating markers inside strings as
-comments. `applySuppressions` removes diagnostics whose span starts on the
-target line and whose code matches.
+`parseSuppressions(source)` reads `@ignore(...)` directives without treating
+markers inside strings, templates or `//` comments as directives.
+`applySuppressions` removes diagnostics whose span starts on the target line and
+whose code matches. A trailing directive targets its own line; a standalone
+directive targets the next line.
 
 ## Rules
 

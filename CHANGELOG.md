@@ -25,8 +25,9 @@ All notable changes to Sam are documented in this file. The format follows
   `lint/absurd-timeout`.
 - `sam check` project configuration and inline suppressions:
   `sam.config.json` maps codes or `lint/*` prefixes to `off`, `error`,
-  `warning`, `info` or `hint`; `// sam-ignore` and `// sam-ignore-next-line`
-  remove a diagnostic on one line. A directive without codes is ignored.
+  `warning`, `info` or `hint`; `@ignore(...)` removes a diagnostic on one line,
+  or on the next line when the directive is standalone. A directive without
+  codes is ignored.
 - Source spans on agent and provider declarations and properties, so analyzer
   diagnostics can point at the exact property.
 
