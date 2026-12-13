@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import type { AgentError } from "../errors";
 import { err, ok, type Result } from "../result";
-import type { AgentConfig, LocalAgentConfig } from "./agents/agentConfig";
+import type { LocalAgentConfig } from "./agents/agentConfig";
 import { resolve } from "node:path";
 import { killProcessTree, type RunnerSupervisor } from "./runnerSupervisor";
 

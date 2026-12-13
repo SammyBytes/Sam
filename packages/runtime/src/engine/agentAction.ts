@@ -12,7 +12,6 @@ import type { IProviderStrategy } from "../strategies/provider/providerStrategy"
 import { OpenAICompatibleStrategy } from "../strategies/provider/openaiCompatibleStrategy";
 import type { ProviderConfig } from "./provider/providerConfig";
 import { providerExecute } from "./httpExecutor";
-import type { Runtime } from "../types";
 import type {
   CapabilityConfig,
   ForgeCapabilityConfig,
