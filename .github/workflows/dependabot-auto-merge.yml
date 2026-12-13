@@ -1,0 +1,107 @@
+name: Dependabot auto-merge
+
+# `main` has no branch protection rules, so GitHub's native auto-merge cannot
+# be enabled. This job is the gate instead: it runs after CI finishes green and
+# merges only pull requests that the label workflow marked as `automerge`.
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  merge:
+    name: Merge green patch/minor updates
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Find the Dependabot pull request
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          pr=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${HEAD_SHA}/pulls" \
+            --jq '.[] | select(.user.login == "dependabot[bot]") | .number' \
+            | head -n 1)
+
+          if [ -z "$pr" ]; then
+            echo "No Dependabot pull request for $HEAD_SHA."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Merge when labeled, green and unchanged
+        if: steps.find.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.find.outputs.number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # The label workflow runs on pull request events. Give it a moment in
+          # case this CI run finished first.
+          for attempt in 1 2 3; do
+            labels=$(gh pr view "$PR_NUMBER" --json labels --jq '.labels[].name')
+
+            if printf '%s\n' "$labels" | grep -qx "automerge"; then
+              break
+            fi
+
+            if [ "$attempt" -lt 3 ]; then
+              echo "Waiting for the label workflow (attempt ${attempt}/3)..."
+              sleep 10
+            fi
+          done
+
+          pr=$(gh pr view "$PR_NUMBER" \
+            --json state,isDraft,headRefOid,mergeable,labels)
+          state=$(printf '%s' "$pr" | jq -r '.state')
+          draft=$(printf '%s' "$pr" | jq -r '.isDraft')
+          head=$(printf '%s' "$pr" | jq -r '.headRefOid')
+          mergeable=$(printf '%s' "$pr" | jq -r '.mergeable')
+          labels=$(printf '%s' "$pr" | jq -r '.labels[].name')
+
+          if [ "$state" != "OPEN" ]; then
+            echo "Pull request is $state; nothing to merge."
+            exit 0
+          fi
+
+          if [ "$draft" = "true" ]; then
+            echo "Pull request is a draft."
+            exit 0
+          fi
+
+          if [ "$head" != "$HEAD_SHA" ]; then
+            echo "Pull request moved to $head; waiting for its own CI run."
+            exit 0
+          fi
+
+          if [ "$mergeable" = "CONFLICTING" ]; then
+            echo "Pull request has conflicts."
+            exit 0
+          fi
+
+          if printf '%s\n' "$labels" | grep -qx "needs-review"; then
+            echo "Pull request is marked needs-review."
+            exit 0
+          fi
+
+          if ! printf '%s\n' "$labels" | grep -qx "automerge"; then
+            echo "Pull request is not marked automerge; leaving it open."
+            exit 0
+          fi
+
+          gh pr merge "$PR_NUMBER" --squash --delete-branch
