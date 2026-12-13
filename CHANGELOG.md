@@ -18,6 +18,13 @@ All notable changes to Sam are documented in this file. The format follows
   `DiagnosticError` with a `syntax` or `semantic` code and, when available, a
   source span. Their human-readable messages are unchanged, so existing callers
   keep working during the migration.
+- `sam check`, an offline analyzer that never calls a model. It prints human
+  diagnostics to `stderr`, supports `--json` with the versioned
+  `DiagnosticReport` envelope, and `--strict` promotes warnings to errors.
+  Initial rules: `lint/literal-secret`, `lint/hardcoded-model` and
+  `lint/absurd-timeout`.
+- Source spans on agent and provider declarations and properties, so analyzer
+  diagnostics can point at the exact property.
 
 ## [0.8.0] - 2026-12-12
 

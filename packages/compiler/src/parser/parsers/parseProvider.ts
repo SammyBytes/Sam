@@ -3,9 +3,10 @@ import { ProviderProtocol, type ProviderProtocolKind } from "@sam-lang/spec";
 import type { ProviderNode, ProviderPropertyNode, ProviderTypes } from "../ast";
 import type { IParserContext } from "../types";
 import type { Token } from "../../lexer/tokens";
+import { spanFrom } from "../span";
 
 export function parseProvider(context: IParserContext): ProviderNode {
-  context.consume("PROVIDER", "Expected 'provider' keyword");
+  const providerStart = context.consume("PROVIDER", "Expected 'provider' keyword");
 
   const nameToken = context.consume("IDENTIFIER", "Expected provider name");
 
@@ -73,6 +74,7 @@ export function parseProvider(context: IParserContext): ProviderNode {
       type: "ProviderProperty",
       name: propertyNameToken.value,
       value,
+      span: spanFrom(propertyNameToken, context.previous()),
     });
 
     if (context.peek().type === "COMMA") {
@@ -80,7 +82,10 @@ export function parseProvider(context: IParserContext): ProviderNode {
     }
   }
 
-  context.consume("RBRACE", "Expected '}' after provider properties");
+  const closingBrace = context.consume(
+    "RBRACE",
+    "Expected '}' after provider properties",
+  );
 
   // Validate required properties
   validateProviderProperties(nameToken, properties);
@@ -89,6 +94,7 @@ export function parseProvider(context: IParserContext): ProviderNode {
     type: "ProviderDeclaration",
     name: nameToken.value,
     properties,
+    span: spanFrom(providerStart, closingBrace),
   };
 }
 

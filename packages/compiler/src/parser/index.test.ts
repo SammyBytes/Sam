@@ -1,6 +1,27 @@
 import { test, expect } from "bun:test";
 import { Parser, tokenize } from "@sam-lang/compiler";
 
+/**
+ * Removes `span` fields so AST shape assertions stay independent of positions.
+ *
+ * @remarks
+ * Spans are tested directly in the analyzer and diagnostics suites. Structural
+ * tests care about the node shape, not where it sits in the source.
+ */
+function withoutSpans<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => withoutSpans(item)) as T;
+  }
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => key !== "span")
+        .map(([key, item]) => [key, withoutSpans(item)]),
+    ) as T;
+  }
+  return value;
+}
+
 test("should build a valid AST from an empty public flow", () => {
   const code = `flow Basic() {}`;
 
@@ -168,7 +189,7 @@ test("should parse vcs/forge capabilities and agent references", () => {
 
   const agent = ast.body[2];
   if (agent?.type === "AgentDeclaration") {
-    expect(agent.properties).toContainEqual({
+    expect(withoutSpans(agent.properties)).toContainEqual({
       type: "AgentProperty",
       name: "capabilities",
       value: { type: "CapabilityList", value: ["Worktree", "Origin"] },
@@ -831,7 +852,7 @@ test("should parse a valid ProviderDeclaration connected to an AgentDeclaration"
 
   if (provider.type === "ProviderDeclaration") {
     expect(provider.name).toBe("Groq");
-    expect(provider.properties).toEqual([
+    expect(withoutSpans(provider.properties)).toEqual([
       {
         type: "ProviderProperty",
         name: "protocol",
@@ -858,7 +879,7 @@ test("should parse a valid ProviderDeclaration connected to an AgentDeclaration"
 
   if (agent.type === "AgentDeclaration") {
     expect(agent.name).toBe("Reviewer");
-    expect(agent.properties).toContainEqual({
+    expect(withoutSpans(agent.properties)).toContainEqual({
       type: "AgentProperty",
       name: "provider",
       value: { type: "Identifier", value: "Groq" },
@@ -881,17 +902,17 @@ test("should allow env() for agent model, workspace, and system_prompt", () => {
 
   expect(agent.type).toBe("AgentDeclaration");
   if (agent.type === "AgentDeclaration") {
-    expect(agent.properties).toContainEqual({
+    expect(withoutSpans(agent.properties)).toContainEqual({
       type: "AgentProperty",
       name: "workspace",
       value: { type: "EnvLiteral", value: "AGENT_WORKSPACE" },
     });
-    expect(agent.properties).toContainEqual({
+    expect(withoutSpans(agent.properties)).toContainEqual({
       type: "AgentProperty",
       name: "model",
       value: { type: "EnvLiteral", value: "AGENT_MODEL" },
     });
-    expect(agent.properties).toContainEqual({
+    expect(withoutSpans(agent.properties)).toContainEqual({
       type: "AgentProperty",
       name: "system_prompt",
       value: { type: "EnvLiteral", value: "AGENT_SYSTEM_PROMPT" },
@@ -1040,7 +1061,7 @@ test("should parse provider strict_schema and agent max_tokens and retries", () 
   const agent = ast.body[1];
 
   if (provider?.type === "ProviderDeclaration") {
-    expect(provider.properties).toContainEqual({
+    expect(withoutSpans(provider.properties)).toContainEqual({
       type: "ProviderProperty",
       name: "strict_schema",
       value: { type: "BooleanLiteral", value: true },
@@ -1050,17 +1071,17 @@ test("should parse provider strict_schema and agent max_tokens and retries", () 
   }
 
   if (agent?.type === "AgentDeclaration") {
-    expect(agent.properties).toContainEqual({
+    expect(withoutSpans(agent.properties)).toContainEqual({
       type: "AgentProperty",
       name: "max_tokens",
       value: { type: "NumberLiteral", value: 2048 },
     });
-    expect(agent.properties).toContainEqual({
+    expect(withoutSpans(agent.properties)).toContainEqual({
       type: "AgentProperty",
       name: "retries",
       value: { type: "NumberLiteral", value: 3 },
     });
-    expect(agent.properties).toContainEqual({
+    expect(withoutSpans(agent.properties)).toContainEqual({
       type: "AgentProperty",
       name: "reasoning_effort",
       value: { type: "StringLiteral", value: "low" },
@@ -1110,7 +1131,7 @@ test("should parse the agent max_input_chars property", () => {
   const agent = ast.body[1];
 
   if (agent?.type === "AgentDeclaration") {
-    expect(agent.properties).toContainEqual({
+    expect(withoutSpans(agent.properties)).toContainEqual({
       type: "AgentProperty",
       name: "max_input_chars",
       value: { type: "NumberLiteral", value: 8000 },
@@ -1133,7 +1154,7 @@ test("should accept max_input_chars for a local runner agent", () => {
   const agent = ast.body[0];
 
   if (agent?.type === "AgentDeclaration") {
-    expect(agent.properties).toContainEqual({
+    expect(withoutSpans(agent.properties)).toContainEqual({
       type: "AgentProperty",
       name: "max_input_chars",
       value: { type: "NumberLiteral", value: 12000 },
@@ -1693,7 +1714,7 @@ flow main(diff: string) {
   const commentedAst = new Parser(tokenize(withComments)).parse();
   const plainAst = new Parser(tokenize(withoutComments)).parse();
 
-  expect(commentedAst).toEqual(plainAst);
+  expect(withoutSpans(commentedAst)).toEqual(withoutSpans(plainAst));
 });
 test("rejects the removed isolate property", () => {
   const code = `

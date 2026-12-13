@@ -7,6 +7,7 @@ import type {
   CapabilityKindValue,
   ProviderProtocolKind,
 } from "@sam-lang/spec";
+import type { SourceSpan } from "@sam-lang/diagnostics";
 
 export type CommonTypes =
   | { type: "Identifier"; value: string } // e.g., "string", "number", "boolean"
@@ -60,12 +61,16 @@ export interface AgentPropertyNode {
   type: "AgentProperty";
   name: string; // e.g., "name", "version"
   value: AgentPropertyType; // The value of the property, which can be one of the defined types
+  /** Source range from the property name through its value. */
+  span?: SourceSpan;
 }
 
 export interface AgentNode {
   type: "AgentDeclaration";
   name: string; // e.g., "MyAgent"
   properties: AgentPropertyNode[]; // Array of agent properties
+  /** Source range from the `agent` keyword through the closing brace. */
+  span?: SourceSpan;
 }
 
 // ------------------------------------------------------------------
@@ -169,12 +174,16 @@ export interface ProviderPropertyNode {
   type: "ProviderProperty";
   name: string; // e.g., "protocol", "apiKey"
   value: ProviderTypes; // The value of the property, which can be one of the defined types
+  /** Source range from the property name through its value. */
+  span?: SourceSpan;
 }
 
 export interface ProviderNode {
   type: "ProviderDeclaration";
   name: string; // e.g., "MyProvider"
   properties: ProviderPropertyNode[]; // Array of provider properties
+  /** Source range from the `provider` keyword through the closing brace. */
+  span?: SourceSpan;
 }
 
 //------------------------------------------------------------------

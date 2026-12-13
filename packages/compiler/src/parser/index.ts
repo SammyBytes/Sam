@@ -56,6 +56,16 @@ export class Parser implements IParserContext {
   isAtEnd(): boolean {
     return this.current >= this.tokens.length || this.peek().type === "EOF";
   }
+  public previous(): Token {
+    return (
+      this.tokens[this.current - 1] || {
+        type: "EOF",
+        value: "",
+        line: -1,
+        column: -1,
+      }
+    );
+  }
   public consume(type: TokenType, errorMessage: string): Token {
     const token = this.peek();
     if (token.type === type) {

@@ -14,6 +14,7 @@ import type {
 import type { IParserContext } from "../types";
 import type { Token } from "../../lexer/tokens";
 import { parseDuration, resolveTimeoutMs } from "../duration";
+import { spanFrom } from "../span";
 
 type AgentPropertyValidator = (
   value: AgentPropertyType,
@@ -46,7 +47,7 @@ const AGENT_PROPERTY_VALIDATORS: Record<string, AgentPropertyValidator> = {
 };
 
 export function parseAgent(context: IParserContext): AgentNode {
-  context.consume("AGENT", "Expected 'agent' keyword");
+  const agentStart = context.consume("AGENT", "Expected 'agent' keyword");
 
   const nameToken = context.consume("IDENTIFIER", "Expected agent name");
 
@@ -82,6 +83,7 @@ export function parseAgent(context: IParserContext): AgentNode {
       type: "AgentProperty",
       name: propertyNameToken.value,
       value,
+      span: spanFrom(propertyNameToken, context.previous()),
     });
 
     if (context.peek().type === "COMMA") {
@@ -89,7 +91,10 @@ export function parseAgent(context: IParserContext): AgentNode {
     }
   }
 
-  context.consume("RBRACE", "Expected '}' after agent properties");
+  const closingBrace = context.consume(
+    "RBRACE",
+    "Expected '}' after agent properties",
+  );
 
   // Validate required properties
   validateAgentProperties(nameToken, properties);
@@ -98,6 +103,7 @@ export function parseAgent(context: IParserContext): AgentNode {
     type: "AgentDeclaration",
     name: nameToken.value,
     properties,
+    span: spanFrom(agentStart, closingBrace),
   };
 }
 

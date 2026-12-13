@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "@sam-lang/compiler": "workspace:*",
+    "@sam-lang/diagnostics": "workspace:*",
     "@sam-lang/runtime": "workspace:*",
     "@sam-lang/spec": "workspace:*",
     "citty": "0.2.2",
