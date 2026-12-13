@@ -35,6 +35,10 @@ directive targets the next line.
 | `lint/literal-secret` | error | A provider `api_key` written as a string literal instead of `env(...)`. |
 | `lint/hardcoded-model` | warning | An agent `model` written as a string literal. |
 | `lint/absurd-timeout` | warning | An agent `timeout` above one hour. |
+| `lint/absurd-max-tokens` | warning | An agent `max_tokens` above 200000 or below 64. |
+| `lint/reasoning-budget` | warning | `reasoning_effort: medium` or `high` with `max_tokens` below 512. |
+| `lint/retries-clamped` | warning | An agent `retries` above the runtime limit of 5. |
+| `lint/unenforced-schema` | warning | A schema-backed `use` whose provider does not set `strict_schema: true`. |
 
 Codes are stable and are never reused. `--strict` promotion belongs to the host,
 not to this module.
@@ -51,9 +55,11 @@ not to this module.
 - It does not parse or read files.
 - It does not decide the process exit code or print anything.
 - It does not read `sam.toml`; severity overrides belong to the CLI.
-- It does not run rules that need whole-project knowledge or the runtime.
+- It does not call the runtime or the network. The schema rule only walks the
+  parsed program to resolve agents and providers.
 
 ## Dependencies and errors
 
-- `@sam-lang/diagnostics` and the compiler AST.
+- `@sam-lang/diagnostics`, `@sam-lang/spec` and the compiler AST.
+- `RETRY_LIMIT` lives in `spec` so the analyzer and the runtime cannot drift.
 - It never throws for a valid parsed program.

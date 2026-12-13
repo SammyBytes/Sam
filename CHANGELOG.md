@@ -28,6 +28,10 @@ All notable changes to Sam are documented in this file. The format follows
   `info` or `hint` in its `[check.rules]` table; `@ignore(...)` removes a
   diagnostic on one line, or on the next line when the directive is standalone.
   A directive without codes is ignored.
+- `sam check` lint rules for tuning and structured output:
+  `lint/absurd-max-tokens`, `lint/reasoning-budget`, `lint/retries-clamped`
+  and `lint/unenforced-schema`. `RETRY_LIMIT` now lives in `@sam-lang/spec`,
+  so the analyzer and the runtime share one retry cap.
 - Source spans on agent and provider declarations and properties, so analyzer
   diagnostics can point at the exact property.
 

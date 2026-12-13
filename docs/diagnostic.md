@@ -96,7 +96,7 @@ Codes are stable identifiers in the form `phase/rule`:
 | lexer | `syntax`, `syntax/unterminated-string` |
 | parser | `syntax/unexpected-token`, `syntax/missing-property` |
 | validator | `semantic/undeclared-provider`, `semantic/allow-writes-without-worktree` |
-| analyzer | `lint/literal-secret`, `lint/hardcoded-model`, `lint/absurd-timeout` |
+| analyzer | `lint/literal-secret`, `lint/hardcoded-model`, `lint/absurd-timeout`, `lint/absurd-max-tokens`, `lint/reasoning-budget`, `lint/retries-clamped`, `lint/unenforced-schema` |
 | codegen | `codegen/missing-model` |
 
 Rules:
