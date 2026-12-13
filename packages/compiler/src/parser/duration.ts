@@ -1,3 +1,4 @@
+import { semanticError } from "@sam-lang/diagnostics";
 import type { Token } from "../lexer/tokens";
 
 /** Largest accepted timeout: 24 hours. */
@@ -14,7 +15,7 @@ export const MAX_BARE_TIMEOUT_SECONDS = 3600;
 export function parseDuration(raw: string, token: Token): number {
   const match = /^(\d+(?:\.\d+)?)(ms|s)$/.exec(raw);
   if (!match) {
-    throw new Error(
+    semanticError(
       `SyntaxError: Invalid duration '${raw}' at line ${token.line}, column ${token.column}. Use '60s' or '500ms'.`,
     );
   }
@@ -52,7 +53,7 @@ export function resolveTimeoutMs(
   if (value.type === "DurationLiteral") {
     const ms = value.value as number;
     if (!Number.isFinite(ms) || ms < 1 || ms > MAX_TIMEOUT_MS) {
-      throw new Error(
+      semanticError(
         `${prefix}: 'timeout' must be between 1ms and 24h (got ${ms}ms).`,
       );
     }
@@ -62,19 +63,19 @@ export function resolveTimeoutMs(
   if (value.type === "NumberLiteral") {
     const seconds = value.value as number;
     if (!Number.isFinite(seconds) || seconds <= 0) {
-      throw new Error(
+      semanticError(
         `${prefix}: 'timeout' must be a positive number of seconds.`,
       );
     }
     if (seconds > MAX_BARE_TIMEOUT_SECONDS) {
-      throw new Error(
+      semanticError(
         `${prefix}: 'timeout: ${seconds}' means ${seconds} seconds (${Math.round(seconds / 3600)}h). Add an explicit unit, for example 'timeout: ${seconds}ms' or 'timeout: ${seconds}s'.`,
       );
     }
     return seconds * 1000;
   }
 
-  throw new Error(
+  semanticError(
     `${prefix}: 'timeout' must be a duration like '60s' or '500ms', or a number of seconds.`,
   );
 }

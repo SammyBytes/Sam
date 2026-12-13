@@ -1,3 +1,4 @@
+import { syntaxError } from "@sam-lang/diagnostics";
 import {
   AgentRunner,
   CLAUDE_PERMISSION_MODES,
@@ -58,7 +59,7 @@ export function parseAgent(context: IParserContext): AgentNode {
     const propertyNameToken = consumeAgentPropertyName(context);
 
     if (propertiesNameSet.has(propertyNameToken.value)) {
-      throw new Error(
+      syntaxError(
         `SyntaxError: Duplicate property name '${propertyNameToken.value}' at line ${propertyNameToken.line}, column ${propertyNameToken.column}. Each property name must be unique within an agent declaration.`,
       );
     }
@@ -109,7 +110,7 @@ function parseAgentPropertyValue(
 
   if (valueToken.type === "LBRACE") {
     if (propertyName !== "permissions") {
-      throw new Error(
+      syntaxError(
         `SyntaxError: Unexpected block for property '${propertyName}' at line ${valueToken.line}, column ${valueToken.column}. Only 'permissions' accepts a block.`,
       );
     }
@@ -118,7 +119,7 @@ function parseAgentPropertyValue(
 
   if (valueToken.type === "LBRACKET") {
     if (propertyName !== "capabilities") {
-      throw new Error(
+      syntaxError(
         `SyntaxError: Unexpected list for property '${propertyName}' at line ${valueToken.line}, column ${valueToken.column}. Only 'capabilities' accepts a list.`,
       );
     }
@@ -156,7 +157,7 @@ function parseAgentPropertyValue(
       return { type: "EnvLiteral", value: envVarToken.value };
     }
     default:
-      throw new Error(
+      syntaxError(
         `SyntaxError: Unexpected token '${valueToken.value}' at line ${valueToken.line}, column ${valueToken.column} for property '${propertyName}'.`,
       );
   }
@@ -185,12 +186,12 @@ function parsePermissionsBlock(context: IParserContext): AgentPropertyType {
     );
 
     if (!PERMISSION_KEYS.has(key.value)) {
-      throw new Error(
+      syntaxError(
         `SyntaxError: Unknown permission '${key.value}' at line ${key.line}, column ${key.column}. Expected one of: ${[...PERMISSION_KEYS].join(", ")}.`,
       );
     }
     if (seen.has(key.value)) {
-      throw new Error(
+      syntaxError(
         `SyntaxError: Duplicate permission '${key.value}' at line ${key.line}, column ${key.column}.`,
       );
     }
@@ -229,7 +230,7 @@ function parsePermissionsBlock(context: IParserContext): AgentPropertyType {
           "Expected a quoted authentication mode for 'auth'",
         );
         if (value.value !== "session" && value.value !== "api_key") {
-          throw new Error(
+          syntaxError(
             `ValidationError at line ${value.line}, column ${value.column}: Invalid 'auth' value '${value.value}'. Expected 'session' or 'api_key'.`,
           );
         }
@@ -258,7 +259,7 @@ function parseCapabilityList(context: IParserContext): AgentPropertyType {
       "Expected a capability name inside 'capabilities'",
     );
     if (names.includes(name.value)) {
-      throw new Error(
+      syntaxError(
         `SyntaxError: Duplicate capability '${name.value}' at line ${name.line}, column ${name.column}.`,
       );
     }
@@ -273,7 +274,7 @@ function parseCapabilityList(context: IParserContext): AgentPropertyType {
 
   context.consume("RBRACKET", "Expected ']' after 'capabilities'");
   if (names.length === 0) {
-    throw new Error(
+    syntaxError(
       "SyntaxError: 'capabilities' must list at least one capability.",
     );
   }
@@ -293,11 +294,11 @@ function validateAgentProperties(
 
     if (!validator) {
       if (prop.name === "isolate") {
-        throw new Error(
+        syntaxError(
           `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'isolate' was removed. Declare a 'vcs' capability with 'mode: worktree' and reference it with 'capabilities: [Name]'.`,
         );
       }
-      throw new Error(
+      syntaxError(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): Unknown property '${prop.name}'.`,
       );
     }
@@ -325,7 +326,7 @@ function validateCapabilityCompatibility(
     capabilities.value.value.length > 0;
 
   if (hasProvider && hasCapabilities) {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'capabilities' is only supported for local runner agents.`,
     );
   }
@@ -350,7 +351,7 @@ function validateClaudeRunnerProperties(
 
   for (const prop of properties) {
     if (CLAUDE_UNSUPPORTED_PROPERTIES.has(prop.name)) {
-      throw new Error(
+      syntaxError(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): '${prop.name}' is not supported by runner 'claude'. Remove it, or use a 'provider' for HTTP models.`,
       );
     }
@@ -365,24 +366,24 @@ function validateClaudeRunnerProperties(
     : undefined;
 
   if (mode && WRITE_PERMISSION_MODES.has(mode) && !permissions.allowWrites) {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): permission_mode '${mode}' can write to the workspace. Add 'permissions { allow_writes: true }' to acknowledge it, or use 'permission_mode: "plan"'.`,
     );
   }
 
   if (permissions.allowWrites) {
     if (!permissions.allowPaths || splitCommaList(permissions.allowPaths).length === 0) {
-      throw new Error(
+      syntaxError(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'allow_writes: true' needs 'allow_paths' with at least one glob, for example 'allow_paths: "src/**, tests/**"'.`,
       );
     }
     if (!mode) {
-      throw new Error(
+      syntaxError(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'allow_writes: true' needs an explicit write-capable 'permission_mode', for example 'permission_mode: "acceptEdits"'.`,
       );
     }
   } else if (permissions.allowPaths !== undefined) {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'allow_paths' is only meaningful with 'allow_writes: true'.`,
     );
   }
@@ -391,7 +392,7 @@ function validateClaudeRunnerProperties(
   if (model?.value.type === "StringLiteral" && permissions.allowedModels) {
     const allowed = splitCommaList(permissions.allowedModels);
     if (!allowed.includes(model.value.value)) {
-      throw new Error(
+      syntaxError(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): model '${model.value.value}' is not in allowed_models (${allowed.join(", ")}).`,
       );
     }
@@ -403,7 +404,7 @@ function validateClaudeRunnerProperties(
     bare.value.value === true &&
     permissions.auth !== "api_key"
   ) {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'bare: true' needs API-key authentication. Add 'permissions { auth: "api_key" }'.`,
     );
   }
@@ -455,7 +456,7 @@ function validateRunnerSpecificProperties(
 
   for (const prop of properties) {
     if (CLAUDE_ONLY_PROPERTIES.has(prop.name)) {
-      throw new Error(
+      syntaxError(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): '${prop.name}' is only supported by runner 'claude'.`,
       );
     }
@@ -471,26 +472,26 @@ function validateExecutionTarget(
   const hasRunner = present.has("runner");
 
   if (hasProvider && hasRunner) {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'provider' and 'runner' are mutually exclusive.`,
     );
   }
 
   if (!hasProvider && !hasRunner) {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): Agent must specify either 'provider' or 'runner'.`,
     );
   }
 
   if (hasProvider) {
     if (present.has("workspace")) {
-      throw new Error(
+      syntaxError(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'workspace' is not allowed when using an HTTP 'provider'.`,
       );
     }
 
     if (!present.has("model")) {
-      throw new Error(
+      syntaxError(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'model' is required when using a 'provider'.`,
       );
     }
@@ -498,7 +499,7 @@ function validateExecutionTarget(
 
   if (hasRunner) {
     if (!present.has("workspace")) {
-      throw new Error(
+      syntaxError(
         `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): Missing required property 'workspace' for local runner.`,
       );
     }
@@ -510,7 +511,7 @@ function validatePromptExclusivity(
   present: Set<string>,
 ): void {
   if (present.has("system_prompt") && present.has("system_prompt_file")) {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'system_prompt' and 'system_prompt_file' are mutually exclusive.`,
     );
   }
@@ -522,7 +523,7 @@ function validateRunnerKind(value: AgentPropertyType, token: Token): void {
     value.type !== "Identifier" ||
     !Object.values(AgentRunner).includes(value.value as AgentRunnerKind)
   ) {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${token.value}' (line ${token.line}): Invalid 'runner'. Expected one of: ${Object.values(AgentRunner).join(", ")}`,
     );
   }
@@ -530,7 +531,7 @@ function validateRunnerKind(value: AgentPropertyType, token: Token): void {
 
 function validateProviderRef(value: AgentPropertyType, token: Token): void {
   if (value.type !== "Identifier") {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${token.value}' (line ${token.line}): 'provider' must be an identifier referencing a declared provider (e.g., provider: Groq).`,
     );
   }
@@ -538,7 +539,7 @@ function validateProviderRef(value: AgentPropertyType, token: Token): void {
 
 function validateString(value: AgentPropertyType, token: Token): void {
   if (value.type !== "StringLiteral") {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${token.value}' (line ${token.line}): Expected a string value.`,
     );
   }
@@ -546,7 +547,7 @@ function validateString(value: AgentPropertyType, token: Token): void {
 
 function validateStringOrEnv(value: AgentPropertyType, token: Token): void {
   if (value.type !== "StringLiteral" && value.type !== "EnvLiteral") {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${token.value}' (line ${token.line}): Expected a string or env("VAR") value.`,
     );
   }
@@ -554,7 +555,7 @@ function validateStringOrEnv(value: AgentPropertyType, token: Token): void {
 
 function validateNumber(value: AgentPropertyType, token: Token): void {
   if (value.type !== "NumberLiteral") {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${token.value}' (line ${token.line}): Expected a numeric value.`,
     );
   }
@@ -570,7 +571,7 @@ function validatePositiveInteger(value: AgentPropertyType, token: Token): void {
     !Number.isInteger(value.value) ||
     value.value <= 0
   ) {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${token.value}' (line ${token.line}): Expected a positive integer value.`,
     );
   }
@@ -582,7 +583,7 @@ function validatePositiveNumber(value: AgentPropertyType, token: Token): void {
     !Number.isFinite(value.value) ||
     value.value <= 0
   ) {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${token.value}' (line ${token.line}): Expected a positive number value.`,
     );
   }
@@ -590,7 +591,7 @@ function validatePositiveNumber(value: AgentPropertyType, token: Token): void {
 
 function validateBoolean(value: AgentPropertyType, token: Token): void {
   if (value.type !== "BooleanLiteral") {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${token.value}' (line ${token.line}): Expected a boolean value.`,
     );
   }
@@ -605,7 +606,7 @@ function validateNonNegativeInteger(
     !Number.isInteger(value.value) ||
     value.value < 0
   ) {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${token.value}' (line ${token.line}): Expected a non-negative integer value.`,
     );
   }
@@ -616,7 +617,7 @@ function validateCapabilityList(
   token: Token,
 ): void {
   if (value.type !== "CapabilityList") {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${token.value}' (line ${token.line}): 'capabilities' must be a list of declared capability names.`,
     );
   }
@@ -627,7 +628,7 @@ function validatePermissionsBlock(
   token: Token,
 ): void {
   if (value.type !== "PermissionsBlock") {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${token.value}' (line ${token.line}): 'permissions' must be a block, for example 'permissions { allow_writes: true }'.`,
     );
   }
@@ -645,7 +646,7 @@ function validateReasoningEffort(value: AgentPropertyType, token: Token): void {
       String(value.value) as (typeof REASONING_EFFORTS)[number],
     )
   ) {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${token.value}' (line ${token.line}): Invalid 'reasoning_effort'. Expected one of: ${REASONING_EFFORTS.join(", ")}.`,
     );
   }
@@ -661,7 +662,7 @@ function validatePermissionMode(value: AgentPropertyType, token: Token): void {
       String(value.value) as ClaudePermissionMode,
     )
   ) {
-    throw new Error(
+    syntaxError(
       `ValidationError in agent '${token.value}' (line ${token.line}): Invalid 'permission_mode'. Expected one of: ${CLAUDE_PERMISSION_MODES.join(", ")}.`,
     );
   }
@@ -672,7 +673,7 @@ function consumeAgentPropertyName(context: IParserContext): Token {
   if (token.type === "IDENTIFIER" || token.type === "PROVIDER") {
     return context.advance();
   }
-  throw new Error(
+  syntaxError(
     `SyntaxError: Expected property name at line ${token.line}, column ${token.column}`,
   );
 }

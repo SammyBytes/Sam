@@ -4,6 +4,21 @@ All notable changes to Sam are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `@sam-lang/diagnostics`: a dependency-free contract for structured
+  diagnostics, with 1-based UTF-16 positions, exclusive spans, stable `code`
+  identifiers, human formatting, and the versioned `sam check --json` report
+  envelope. The design is documented in `docs/diagnostic.md`.
+- A shared diagnostics bridge in `@sam-lang/diagnostics`:
+  `createDiagnosticError`, `syntaxError`, `semanticError` and
+  `spanFromMessage`. The compiler's lexer, parser, and validator now throw
+  `DiagnosticError` with a `syntax` or `semantic` code and, when available, a
+  source span. Their human-readable messages are unchanged, so existing callers
+  keep working during the migration.
+
 ## [0.8.0] - 2026-12-12
 
 **In plain terms:** this release makes a Sam run explainable from its source.

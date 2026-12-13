@@ -1,3 +1,4 @@
+import { syntaxError } from "@sam-lang/diagnostics";
 import {
   CapabilityKind,
   ForgeAuth,
@@ -66,7 +67,7 @@ export function parseCapability(context: IParserContext): CapabilityNode {
   );
 
   if (!CAPABILITY_KINDS.has(kindToken.value)) {
-    throw new Error(
+    syntaxError(
       `SyntaxError: Unknown capability kind '${kindToken.value}' at line ${kindToken.line}, column ${kindToken.column}. Expected one of: ${[...CAPABILITY_KINDS].join(", ")}.`,
     );
   }
@@ -82,12 +83,12 @@ export function parseCapability(context: IParserContext): CapabilityNode {
     const propertyToken = consumePropertyName(context);
 
     if (!allowedProperties?.has(propertyToken.value)) {
-      throw new Error(
+      syntaxError(
         `SyntaxError: Unknown property '${propertyToken.value}' in ${kindToken.value} '${nameToken.value}' at line ${propertyToken.line}, column ${propertyToken.column}. Expected one of: ${[...(allowedProperties ?? [])].join(", ")}.`,
       );
     }
     if (seen.has(propertyToken.value)) {
-      throw new Error(
+      syntaxError(
         `SyntaxError: Duplicate property '${propertyToken.value}' in ${kindToken.value} '${nameToken.value}' at line ${propertyToken.line}, column ${propertyToken.column}.`,
       );
     }
@@ -125,7 +126,7 @@ function consumePropertyName(context: IParserContext): Token {
   if (token.type === "IDENTIFIER" || token.type === "PROVIDER") {
     return context.advance();
   }
-  throw new Error(
+  syntaxError(
     `SyntaxError: Expected capability property name at line ${token.line}, column ${token.column}`,
   );
 }
@@ -160,13 +161,13 @@ function parseCapabilityValue(
       return { type: "EnvLiteral", value: envToken.value };
     case "LBRACKET":
       if (propertyName !== "verify") {
-        throw new Error(
+        syntaxError(
           `SyntaxError: A list is only accepted for 'verify' at line ${token.line}, column ${token.column}.`,
         );
       }
       return parseStringList(context);
     default:
-      throw new Error(
+      syntaxError(
         `SyntaxError: Unexpected token '${token.value}' at line ${token.line}, column ${token.column} for capability property '${propertyName}'.`,
       );
   }
@@ -179,14 +180,14 @@ function parseStringList(context: IParserContext): CapabilityPropertyValue {
   while (!context.isAtEnd() && context.peek().type !== "RBRACKET") {
     const item = context.peek();
     if (item.type !== "STRING") {
-      throw new Error(
+      syntaxError(
         `SyntaxError: Expected a string inside 'verify' at line ${item.line}, column ${item.column}.`,
       );
     }
     context.advance();
 
     if (item.value.trim().length === 0) {
-      throw new Error(
+      syntaxError(
         `SyntaxError: 'verify' commands cannot be empty at line ${item.line}, column ${item.column}.`,
       );
     }
@@ -203,7 +204,7 @@ function parseStringList(context: IParserContext): CapabilityPropertyValue {
   context.consume("RBRACKET", "Expected ']' after 'verify' commands");
 
   if (values.length === 0) {
-    throw new Error(
+    syntaxError(
       `SyntaxError: 'verify' must contain at least one command at line ${open.line}, column ${open.column}.`,
     );
   }
@@ -220,7 +221,7 @@ function validateCapability(
   const provider = byName.get("provider");
 
   if (!provider) {
-    throw new Error(
+    syntaxError(
       `SyntaxError: Missing required property 'provider' in ${kindToken.value} '${nameToken.value}'.`,
     );
   }
@@ -253,7 +254,7 @@ function validateCapability(
         byName.has("verify") &&
         byName.get("verify")?.value.type !== "StringList"
       ) {
-        throw new Error(
+        syntaxError(
           `SyntaxError: 'verify' in ${label} must be a list of strings, e.g. verify: ["bun test"].`,
         );
       }
@@ -287,7 +288,7 @@ function assertOneOf(
   label: string,
 ): void {
   if (!allowed.has(value)) {
-    throw new Error(
+    syntaxError(
       `SyntaxError: Invalid '${property}' value '${value}' in ${label}. Expected one of: ${[...allowed].join(", ")}.`,
     );
   }
@@ -303,7 +304,7 @@ function assertStringOrEnv(
     property.value.type !== "StringLiteral" &&
     property.value.type !== "EnvLiteral"
   ) {
-    throw new Error(
+    syntaxError(
       `SyntaxError: '${name}' in ${label} must be a string or env("...").`,
     );
   }

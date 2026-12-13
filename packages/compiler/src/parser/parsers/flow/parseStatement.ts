@@ -1,3 +1,4 @@
+import { syntaxError } from "@sam-lang/diagnostics";
 import type {
   ExpressionNode,
   FlowNode,
@@ -66,7 +67,7 @@ function parseForStatement(context: IParserContext): StatementNode {
     context.consume("LBRACE", "Expected '{' after 'with'");
 
     if (context.peek().type === "RBRACE") {
-      throw new Error("Expected 'parallel' or 'ordered' inside 'with { ... }'");
+      syntaxError("Expected 'parallel' or 'ordered' inside 'with { ... }'");
     }
 
     const seenKeys = new Set<string>();
@@ -80,14 +81,14 @@ function parseForStatement(context: IParserContext): StatementNode {
         keyToken.value === "ordered";
 
       if (!isOptionName) {
-        throw new Error(
+        syntaxError(
           `Expected option name ('parallel' or 'ordered') in 'with' block`,
         );
       }
       context.advance();
 
       if (seenKeys.has(keyToken.value)) {
-        throw new Error(`Duplicate option '${keyToken.value}' in 'with' block`);
+        syntaxError(`Duplicate option '${keyToken.value}' in 'with' block`);
       }
       seenKeys.add(keyToken.value);
 
@@ -98,14 +99,14 @@ function parseForStatement(context: IParserContext): StatementNode {
       } else if (keyToken.value === "ordered") {
         const boolToken = context.peek();
         if (boolToken.type !== "BOOLEAN") {
-          throw new Error(
+          syntaxError(
             "Expected boolean literal ('true' or 'false') for 'ordered'",
           );
         }
         context.advance();
         ordered = boolToken.value === "true";
       } else {
-        throw new Error(`Unknown option '${keyToken.value}' in 'with' block`);
+        syntaxError(`Unknown option '${keyToken.value}' in 'with' block`);
       }
 
       if (context.peek().type === "COMMA") {
@@ -147,7 +148,7 @@ function parseYieldStatement(context: IParserContext): StatementNode {
   }
 
   if (!value) {
-    throw new Error("Expected an expression after 'yield'");
+    syntaxError("Expected an expression after 'yield'");
   }
 
   return {
