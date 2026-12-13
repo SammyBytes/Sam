@@ -1,0 +1,165 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  CONFIG_FILE,
+  CheckConfigError,
+  applyConfig,
+  findConfigPath,
+  loadConfig,
+} from "./config";
+
+const cleanups: string[] = [];
+
+async function sandbox(): Promise<string> {
+  const directory = await mkdtemp(join(tmpdir(), "sam-config-"));
+  cleanups.push(directory);
+  return directory;
+}
+
+async function writeConfig(
+  directory: string,
+  contents: string,
+): Promise<string> {
+  const path = join(directory, CONFIG_FILE);
+  await writeFile(path, contents, "utf8");
+  return path;
+}
+
+afterEach(async () => {
+  await Promise.all(
+    cleanups.splice(0).map((directory) =>
+      rm(directory, { recursive: true, force: true }),
+    ),
+  );
+});
+
+describe("loadConfig", () => {
+  test("returns empty rules when no file is given", async () => {
+    expect(await loadConfig(undefined, false)).toEqual({ rules: {} });
+  });
+
+  test("reads the [check.rules] table", async () => {
+    const directory = await sandbox();
+    const path = await writeConfig(
+      directory,
+      [
+        "# Project rules",
+        "[check.rules]",
+        '"lint/literal-secret" = "error"',
+        '"lint/*" = "warning"',
+        "",
+      ].join("\n"),
+    );
+
+    expect(await loadConfig(path, true)).toEqual({
+      rules: {
+        "lint/literal-secret": "error",
+        "lint/*": "warning",
+      },
+      path,
+    });
+  });
+
+  test("accepts a file without a [check] table", async () => {
+    const directory = await sandbox();
+    const path = await writeConfig(directory, "[fmt]\nline-width = 80\n");
+
+    expect(await loadConfig(path, true)).toEqual({ rules: {}, path });
+  });
+
+  test("throws for a missing required file", async () => {
+    const directory = await sandbox();
+    const path = join(directory, CONFIG_FILE);
+
+    await expect(loadConfig(path, true)).rejects.toThrow(CheckConfigError);
+  });
+
+  test("throws for malformed TOML", async () => {
+    const directory = await sandbox();
+    const path = await writeConfig(directory, "[check.rules\n");
+
+    await expect(loadConfig(path, true)).rejects.toThrow(/Invalid TOML/);
+  });
+
+  test("throws when check is not a table", async () => {
+    const directory = await sandbox();
+    const path = await writeConfig(directory, 'check = "nope"\n');
+
+    await expect(loadConfig(path, true)).rejects.toThrow(/'check' must be a table/);
+  });
+
+  test("throws when check.rules is not a table", async () => {
+    const directory = await sandbox();
+    const path = await writeConfig(directory, "[check]\nrules = 1\n");
+
+    await expect(loadConfig(path, true)).rejects.toThrow(
+      /'check.rules' must be a table/,
+    );
+  });
+
+  test("throws when a severity is not a string", async () => {
+    const directory = await sandbox();
+    const path = await writeConfig(
+      directory,
+      '[check.rules]\n"lint/literal-secret" = true\n',
+    );
+
+    await expect(loadConfig(path, true)).rejects.toThrow(/must be one of/);
+  });
+});
+
+describe("findConfigPath", () => {
+  test("returns the nearest sam.toml", async () => {
+    const root = await sandbox();
+    const nested = join(root, "packages", "app");
+    await mkdir(nested, { recursive: true });
+    const rootConfig = await writeConfig(root, "");
+    await writeConfig(join(root, "packages"), "");
+
+    expect(await findConfigPath(nested)).toBe(join(root, "packages", CONFIG_FILE));
+    expect(await findConfigPath(root)).toBe(rootConfig);
+  });
+
+  test("returns undefined when no sam.toml exists", async () => {
+    const directory = await sandbox();
+
+    expect(await findConfigPath(directory)).toBeUndefined();
+  });
+});
+
+describe("applyConfig", () => {
+  const diagnostic = {
+    code: "lint/hardcoded-model",
+    severity: "warning" as const,
+    message: "hardcoded",
+  };
+
+  test("changes a severity and drops off rules", () => {
+    expect(
+      applyConfig([diagnostic], { "lint/hardcoded-model": "error" }),
+    ).toEqual([{ ...diagnostic, severity: "error" }]);
+    expect(applyConfig([diagnostic], { "lint/*": "off" })).toEqual([]);
+  });
+
+  test("prefers an exact code over a prefix", () => {
+    expect(
+      applyConfig([diagnostic], {
+        "lint/*": "error",
+        "lint/hardcoded-model": "hint",
+      }),
+    ).toEqual([{ ...diagnostic, severity: "hint" }]);
+  });
+
+  test("prefers the longer prefix", () => {
+    expect(
+      applyConfig([{ ...diagnostic, code: "lint/agent/hardcoded-model" }], {
+        "lint/*": "error",
+        "lint/agent/*": "info",
+      }),
+    ).toEqual([
+      { ...diagnostic, code: "lint/agent/hardcoded-model", severity: "info" },
+    ]);
+  });
+});

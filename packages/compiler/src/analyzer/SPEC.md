@@ -7,10 +7,26 @@ filesystem.
 ## API
 
 ```ts
-import { analyze } from "@sam-lang/compiler";
+import {
+  analyze,
+  applySuppressions,
+  matchesDiagnosticCode,
+  parseSuppressions,
+} from "@sam-lang/compiler";
 
 const diagnostics = analyze(program);
+const filtered = applySuppressions(
+  diagnostics,
+  parseSuppressions(source),
+);
 ```
+
+`matchesDiagnosticCode(pattern, code)` implements exact and `lint/*` matching.
+`parseSuppressions(source)` reads `@ignore(...)` directives without treating
+markers inside strings, templates or `//` comments as directives.
+`applySuppressions` removes diagnostics whose span starts on the target line and
+whose code matches. A trailing directive targets its own line; a standalone
+directive targets the next line.
 
 ## Rules
 
@@ -34,7 +50,8 @@ not to this module.
 
 - It does not parse or read files.
 - It does not decide the process exit code or print anything.
-- It does not apply project configuration or inline suppressions yet.
+- It does not read `sam.toml`; severity overrides belong to the CLI.
+- It does not run rules that need whole-project knowledge or the runtime.
 
 ## Dependencies and errors
 

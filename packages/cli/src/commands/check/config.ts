@@ -1,0 +1,173 @@
+import { dirname, join, resolve } from "node:path";
+import { matchesDiagnosticCode } from "@sam-lang/compiler";
+import type { Diagnostic, DiagnosticSeverity } from "@sam-lang/diagnostics";
+
+/** Severities accepted in `sam.toml`. `off` drops the diagnostic. */
+export type ConfiguredSeverity = "off" | DiagnosticSeverity;
+
+/** The project configuration read by `sam check`. */
+export interface CheckConfig {
+  rules: Record<string, ConfiguredSeverity>;
+  /** Absolute path of the file that was read, when one was found. */
+  path?: string;
+}
+
+/** Name of the project configuration file. */
+export const CONFIG_FILE = "sam.toml";
+
+/** Raised when `sam.toml` is missing, malformed or invalid. */
+export class CheckConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "CheckConfigError";
+  }
+}
+
+const SEVERITIES = new Set<ConfiguredSeverity>([
+  "off",
+  "error",
+  "warning",
+  "info",
+  "hint",
+]);
+
+/**
+ * Finds `sam.toml` starting at `startDir` and walking up to the root.
+ *
+ * @remarks
+ * The search is deterministic: the nearest ancestor wins. It never reads the
+ * current working directory or environment variables.
+ *
+ * @param startDir - Absolute directory of the checked file.
+ * @returns Absolute path of the nearest `sam.toml`, or `undefined`.
+ */
+export async function findConfigPath(
+  startDir: string,
+): Promise<string | undefined> {
+  let directory = resolve(startDir);
+
+  for (;;) {
+    const candidate = join(directory, CONFIG_FILE);
+    if (await Bun.file(candidate).exists()) return candidate;
+
+    const parent = dirname(directory);
+    if (parent === directory) return undefined;
+    directory = parent;
+  }
+}
+
+/**
+ * Loads the `[check]` table of `sam.toml`.
+ *
+ * @param path - Absolute path to the configuration file, or `undefined` to skip
+ *   loading.
+ * @param required - When `true`, a missing file is an error.
+ * @returns Parsed configuration. Without a file it returns `{ rules: {} }`.
+ * @throws {@link CheckConfigError} when the file is missing or invalid.
+ */
+export async function loadConfig(
+  path: string | undefined,
+  required: boolean,
+): Promise<CheckConfig> {
+  if (path === undefined) {
+    if (required) {
+      throw new CheckConfigError(`Config file not found: ${CONFIG_FILE}`);
+    }
+    return { rules: {} };
+  }
+
+  const file = Bun.file(path);
+
+  if (!(await file.exists())) {
+    if (required) {
+      throw new CheckConfigError(`Config file not found: ${path}`);
+    }
+    return { rules: {} };
+  }
+
+  let raw: unknown;
+  try {
+    raw = Bun.TOML.parse(await file.text());
+  } catch (error) {
+    throw new CheckConfigError(
+      `Invalid TOML in ${path}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+
+  return { ...parseConfig(raw, path), path };
+}
+
+/** Validates the `[check]` table. */
+function parseConfig(raw: unknown, path: string): CheckConfig {
+  if (!isTable(raw)) {
+    throw new CheckConfigError(`Invalid config in ${path}: expected a table`);
+  }
+
+  const check = raw.check;
+  if (check === undefined) return { rules: {} };
+  if (!isTable(check)) {
+    throw new CheckConfigError(
+      `Invalid config in ${path}: 'check' must be a table`,
+    );
+  }
+
+  const rules = check.rules;
+  if (rules === undefined) return { rules: {} };
+  if (!isTable(rules)) {
+    throw new CheckConfigError(
+      `Invalid config in ${path}: 'check.rules' must be a table`,
+    );
+  }
+
+  const parsed: Record<string, ConfiguredSeverity> = {};
+  for (const [code, severity] of Object.entries(rules)) {
+    if (
+      typeof severity !== "string" ||
+      !SEVERITIES.has(severity as ConfiguredSeverity)
+    ) {
+      throw new CheckConfigError(
+        `Invalid config in ${path}: rule '${code}' must be one of off, error, warning, info, hint`,
+      );
+    }
+    parsed[code] = severity as ConfiguredSeverity;
+  }
+
+  return { rules: parsed };
+}
+
+/** Narrows a TOML value to a table. */
+function isTable(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
+ * Applies configured severities to diagnostics.
+ *
+ * @remarks
+ * Exact codes win over `/*` prefixes, and longer prefixes win over shorter
+ * ones, so configuration stays deterministic. `off` removes the diagnostic.
+ *
+ * @param diagnostics - Diagnostics after analysis.
+ * @param rules - Rule map from the `[check.rules]` table.
+ * @returns A new array with effective severities.
+ */
+export function applyConfig(
+  diagnostics: readonly Diagnostic[],
+  rules: Record<string, ConfiguredSeverity>,
+): Diagnostic[] {
+  const patterns = Object.keys(rules).sort(
+    (a, b) => b.length - a.length || a.localeCompare(b),
+  );
+
+  return diagnostics.flatMap((diagnostic) => {
+    const pattern = patterns.find((candidate) =>
+      matchesDiagnosticCode(candidate, diagnostic.code),
+    );
+    const severity = pattern ? rules[pattern] : undefined;
+
+    if (severity === "off") return [];
+    if (severity === undefined) return [diagnostic];
+
+    return [{ ...diagnostic, severity }];
+  });
+}
