@@ -1,4 +1,4 @@
-import type { FlowNode, ProgramNode, TypeAnnotation } from "./parser/ast";
+import type { FlowNode, ProgramNode } from "./parser/ast";
 
 export function resolveEntryFlow(
   ast: ProgramNode,
