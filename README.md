@@ -325,6 +325,7 @@ hosts do not hard-code strings.
 sam check review.sb
 sam check review.sb --json
 sam check review.sb --strict
+sam check review.sb --config ./ci/sam.config.json
 ```
 
 Runs the offline analyzer. It never calls a model or the network.
@@ -333,7 +334,7 @@ Runs the offline analyzer. It never calls a model or the network.
   on `stdout`.
 - `--strict` promotes warnings to errors.
 - Exit code is `0` when no error remains and `3` when one does. A missing file
-  exits `2`.
+  or an invalid config exits `2`.
 
 Initial rules:
 
@@ -342,6 +343,35 @@ Initial rules:
 | `lint/literal-secret` | error | `api_key` written as a string literal. |
 | `lint/hardcoded-model` | warning | `model` written as a string literal. |
 | `lint/absurd-timeout` | warning | An agent `timeout` above one hour. |
+
+#### Configuration
+
+`sam check` reads `sam.config.json` next to the checked file. Use `--config` to
+point at another file.
+
+```json
+{
+  "rules": {
+    "lint/hardcoded-model": "off",
+    "lint/*": "warning"
+  }
+}
+```
+
+Accepted severities are `off`, `error`, `warning`, `info` and `hint`. Codes can
+be exact or a `lint/*` prefix.
+
+Inline suppressions apply to one line:
+
+```sb
+api_key: "literal" // sam-ignore lint/literal-secret
+
+// sam-ignore-next-line lint/hardcoded-model
+model: "gpt-test"
+```
+
+A directive without codes is ignored, so `// sam-ignore` alone cannot hide
+every rule.
 
 ### `sam compile <file> [-o <output>]`
 

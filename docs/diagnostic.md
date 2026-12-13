@@ -253,15 +253,52 @@ severity are encoded for the protocol.
 ## 11. Suppressions and configuration
 
 The contract is filterable by `code` and `severity`. The host applies policy
-before emitting:
+before emitting.
 
-- project configuration maps `code` or a prefix to `off`, `warning` or `error`;
-- inline comments use `// sam-ignore lint/literal-secret` or
-  `// sam-ignore-next-line lint/literal-secret`;
-- a suppressed diagnostic is not emitted and does not count in `summary`.
+### Project configuration
 
-The exact configuration file and comment grammar belong to the `sam check`
-rules slice. The diagnostic shape does not change.
+`sam check` reads `sam.config.json` from the checked file's directory. Use
+`--config <path>` to point at a different file.
+
+```json
+{
+  "rules": {
+    "lint/hardcoded-model": "off",
+    "lint/absurd-timeout": "warning",
+    "lint/literal-secret": "error",
+    "lint/*": "warning"
+  }
+}
+```
+
+- Accepted severities: `off`, `error`, `warning`, `info`, `hint`.
+- Codes are matched exactly or by a namespace prefix ending in `/*`.
+- Exact matches win over prefixes; longer prefixes win over shorter ones.
+- An invalid file, rule shape or severity exits `2` (`Usage`) before analysis.
+
+### Inline suppressions
+
+```sb
+// sam-ignore lint/hardcoded-model
+// sam-ignore-next-line lint/literal-secret
+```
+
+- `sam-ignore` applies to the line that contains the comment.
+- `sam-ignore-next-line` applies to the following line.
+- Codes are comma-separated and may be exact or a prefix (`lint/*`).
+- A directive without codes is ignored, so a stray `// sam-ignore` cannot hide
+  every rule.
+- Markers inside strings and templates are not directives.
+
+### Order
+
+1. Analyzer produces diagnostics.
+2. `sam.config.json` applies `off` or a new severity.
+3. Inline suppressions remove matching diagnostics.
+4. `--strict` promotes remaining warnings to errors.
+
+A suppressed or configured-`off` diagnostic is not emitted and does not count
+in `summary`.
 
 ## 12. Compatibility
 

@@ -16,6 +16,7 @@ interface CheckResult {
 async function runCheck(
   source: string,
   args: string[] = [],
+  files: Record<string, string> = {},
 ): Promise<CheckResult> {
   const workDir = await mkdtemp(join(tmpdir(), "sam-check-"));
   const sourceFile = join(workDir, "program.sb");
@@ -23,6 +24,9 @@ async function runCheck(
   const stderrFile = join(workDir, "stderr.log");
 
   await writeFile(sourceFile, source, "utf8");
+  for (const [name, contents] of Object.entries(files)) {
+    await writeFile(join(workDir, name), contents, "utf8");
+  }
 
   let stdoutFd: number | undefined;
   let stderrFd: number | undefined;
@@ -146,5 +150,72 @@ describe("sam check parse errors", () => {
     expect(report.version).toBe(1);
     expect(report.files[0].diagnostics[0].code).toBe("syntax");
     expect(report.summary.error).toBe(1);
+  });
+});
+
+describe("sam check configuration and suppressions", () => {
+  test("suppresses a same-line diagnostic", async () => {
+    const source = literalSecret.replace(
+      '  api_key: "sk-live-secret",',
+      '  api_key: "sk-live-secret", // sam-ignore lint/literal-secret',
+    );
+
+    const result = await runCheck(source, ["--json"]);
+
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout).summary.error).toBe(0);
+    expect(JSON.parse(result.stdout).summary.warning).toBe(1);
+  });
+
+  test("suppresses the next line", async () => {
+    const source = hardcodedModel.replace(
+      '  model: "gpt-test"',
+      "  // sam-ignore-next-line lint/hardcoded-model\n  model: \"gpt-test\"",
+    );
+
+    const result = await runCheck(source, ["--json"]);
+
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout).summary.warning).toBe(0);
+  });
+
+  test("reads sam.config.json next to the source file", async () => {
+    const result = await runCheck(literalSecret, ["--json"], {
+      "sam.config.json": JSON.stringify({
+        rules: {
+          "lint/literal-secret": "off",
+          "lint/hardcoded-model": "off",
+        },
+      }),
+    });
+
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout).summary).toEqual({
+      error: 0,
+      warning: 0,
+      info: 0,
+      hint: 0,
+    });
+  });
+
+  test("rejects an invalid configured severity", async () => {
+    const result = await runCheck(literalSecret, ["--json"], {
+      "sam.config.json": JSON.stringify({
+        rules: { "lint/literal-secret": "loud" },
+      }),
+    });
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain("must be one of");
+  });
+
+  test("rejects a missing explicit config", async () => {
+    const result = await runCheck(literalSecret, [
+      "--config",
+      "/definitely/missing/sam.config.json",
+    ]);
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain("Config file not found");
   });
 });

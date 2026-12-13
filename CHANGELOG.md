@@ -23,6 +23,10 @@ All notable changes to Sam are documented in this file. The format follows
   `DiagnosticReport` envelope, and `--strict` promotes warnings to errors.
   Initial rules: `lint/literal-secret`, `lint/hardcoded-model` and
   `lint/absurd-timeout`.
+- `sam check` project configuration and inline suppressions:
+  `sam.config.json` maps codes or `lint/*` prefixes to `off`, `error`,
+  `warning`, `info` or `hint`; `// sam-ignore` and `// sam-ignore-next-line`
+  remove a diagnostic on one line. A directive without codes is ignored.
 - Source spans on agent and provider declarations and properties, so analyzer
   diagnostics can point at the exact property.
 

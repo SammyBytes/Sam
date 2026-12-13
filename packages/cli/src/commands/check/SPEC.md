@@ -10,6 +10,7 @@ runtime.
 sam check review.sb
 sam check review.sb --json
 sam check review.sb --strict
+sam check review.sb --config ./ci/sam.config.json
 ```
 
 ## Contract
@@ -20,15 +21,23 @@ sam check review.sb --strict
 - `--strict` promotes warnings to errors before serializing or computing the
   exit code.
 - Exit code is `0` when no effective error remains and `3` (`Compile`) when at
-  least one does. A missing file exits `2` (`Usage`).
+  least one does. A missing file or an invalid config exits `2` (`Usage`).
 - A parse or semantic error becomes a single diagnostic and still uses the
   report envelope.
 - No color, no timing and no ambient configuration.
 
+## Configuration
+
+- Reads `sam.config.json` from the source file's directory by default.
+- `--config` selects another file; a missing explicit file exits `2`.
+- `rules` maps a code or `lint/*` prefix to `off`, `error`, `warning`, `info`
+  or `hint`. Exact codes win over prefixes.
+- Inline `// sam-ignore` and `// sam-ignore-next-line` directives remove
+  matching diagnostics before `--strict` runs.
+
 ## What it does not do
 
-- It does not recurse into directories or read project configuration yet.
-- It does not suppress diagnostics from comments yet.
+- It does not recurse into directories yet.
 - It does not run flows or agents.
 
 ## Dependencies
