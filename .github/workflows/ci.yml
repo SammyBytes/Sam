@@ -54,6 +54,19 @@ jobs:
             bun packages/cli/src/cli.ts check --strict "$source"
           done
 
+      # Canonical formatting is part of the repository contract, so `sam fmt`
+      # and `sam fmt --check` evolve together with the formatter package.
+      - name: Check Sam formatting
+        run: |
+          mapfile -t sources < <(git ls-files '*.sb')
+          if [ "${#sources[@]}" -eq 0 ]; then
+            echo "No .sb sources found."
+            exit 0
+          fi
+          for source in "${sources[@]}"; do
+            bun packages/cli/src/cli.ts fmt --check "$source"
+          done
+
       - name: Compile Sam sources
         run: |
           mapfile -t sources < <(git ls-files '*.sb')

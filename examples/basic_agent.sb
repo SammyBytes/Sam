@@ -1,4 +1,4 @@
 agent MockAuditor {
-    runner: mock
-    workspace: "./src"
+  runner: mock,
+  workspace: "./src"
 }

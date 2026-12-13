@@ -13,6 +13,7 @@ agent DiffInspector {
   system_prompt: "Inspect the file for blockers, secrets, or broken exports and return FileGateResult JSON.",
   timeout: 60
 }
+
 flow VerifyFilesBeforeUpload(changedFiles: string[]) {
   for filePath in changedFiles with { parallel: 3, ordered: false } {
     let gate = use DiffInspector<FileGateResult>(`Check file before upload: ${filePath}`)

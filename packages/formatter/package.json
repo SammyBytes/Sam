@@ -1,0 +1,43 @@
+{
+  "name": "@sam-lang/formatter",
+  "version": "0.9.0",
+  "license": "MIT OR Apache-2.0",
+  "description": "Deterministic source formatter for the Sam (.sb) language.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "bun": "./src/index.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "src",
+    "dist",
+    "SPEC.md"
+  ],
+  "scripts": {
+    "build": "bun build ./src/index.ts --outdir ./dist --target node",
+    "test": "bun test",
+    "prepublishOnly": "bun run build"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "sam",
+    "dsl",
+    "formatter",
+    "pretty-print"
+  ],
+  "dependencies": {
+    "@sam-lang/compiler": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^7"
+  }
+}
