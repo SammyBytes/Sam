@@ -1,3 +1,4 @@
+import { semanticError } from "@sam-lang/diagnostics";
 import type { CheckNode } from "../ast";
 import type { IParserContext } from "../types";
 import { parseDuration, resolveTimeoutMs, type TimeoutCandidate } from "../duration";
@@ -31,12 +32,12 @@ export function parseCheck(context: IParserContext): CheckNode {
     );
 
     if (!CHECK_PROPERTIES.has(keyToken.value)) {
-      throw new Error(
+      semanticError(
         `ValidationError in check '${nameToken.value}' (line ${keyToken.line}): Unknown property '${keyToken.value}'. Expected one of: run, cwd, timeout.`,
       );
     }
     if (seen.has(keyToken.value)) {
-      throw new Error(
+      semanticError(
         `ValidationError in check '${nameToken.value}' (line ${keyToken.line}): Duplicate property '${keyToken.value}'.`,
       );
     }
@@ -75,17 +76,17 @@ export function parseCheck(context: IParserContext): CheckNode {
   const timeoutMs = values.get("timeout");
 
   if (typeof command !== "string" || command.trim() === "") {
-    throw new Error(
+    semanticError(
       `ValidationError in check '${nameToken.value}' (line ${nameToken.line}): 'run' is required and must be a non-empty command.`,
     );
   }
   if (typeof cwd !== "string" || cwd.trim() === "") {
-    throw new Error(
+    semanticError(
       `ValidationError in check '${nameToken.value}' (line ${nameToken.line}): 'cwd' is required and must be a non-empty path.`,
     );
   }
   if (typeof timeoutMs !== "number") {
-    throw new Error(
+    semanticError(
       `ValidationError in check '${nameToken.value}' (line ${nameToken.line}): 'timeout' is required, for example 'timeout: 120s'.`,
     );
   }
@@ -119,7 +120,7 @@ function parseTimeoutValue(
     };
   }
 
-  throw new Error(
+  semanticError(
     `SyntaxError: Expected a duration ('120s', '500ms') or a number of seconds at line ${valueToken.line}, column ${valueToken.column}.`,
   );
 }

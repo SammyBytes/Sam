@@ -42,6 +42,11 @@ const report = createDiagnosticReport([
 - `Diagnostic`, `DiagnosticSeverity`, `SourcePosition`, `SourceSpan`,
   `RelatedInformation` — the contract.
 - `DiagnosticError`, `isDiagnosticError` — bridge for code that throws.
+- `createDiagnosticError(code, message, options)` — shared factory for any
+  producer (compiler, runtime, analyzer) that needs an error diagnostic.
+- `syntaxError(message, span?)` / `semanticError(message, span?)` — compiler
+  bridges that preserve the legacy message and read a location from it.
+- `spanFromMessage(message)` — best-effort `line N[, column M]` extraction.
 - `formatDiagnostic(diagnostic, { file })` — deterministic human output.
 - `sortDiagnostics(diagnostics)` — orders by line, column, code, message.
 - `createDiagnosticReport(files)` — versioned `sam check --json` envelope.
@@ -55,10 +60,14 @@ const report = createDiagnosticReport([
 - Formatting and report construction are deterministic.
 - `--json` reports carry `version: 1` and a computed summary.
 - A diagnostic without a span is valid and renders at file level.
+- Every producer uses the same package: the compiler's bridges live here, and
+  runtime or analyzer code can build diagnostics with `createDiagnosticError`.
 
 ## What it does not do
 
 - It does not parse `.sb`, build an AST or run rules.
+- It does not import the compiler or the runtime, so neither depends on the
+  other through diagnostics.
 - It does not know about LSP enums, URIs or JSON-RPC.
 - It does not read configuration files or apply suppressions. The host filters
   before emitting.

@@ -1,3 +1,4 @@
+import { syntaxError } from "@sam-lang/diagnostics";
 import type { Token, TokenType } from "../lexer/tokens";
 import {
   DEFAULT_EDITION,
@@ -61,7 +62,7 @@ export class Parser implements IParserContext {
       this.advance();
       return token;
     }
-    throw new Error(
+    syntaxError(
       `SyntaxError: ${errorMessage} at line ${token.line}, column ${token.column}`,
     );
   }
@@ -80,7 +81,7 @@ export class Parser implements IParserContext {
 
       switch (token.type) {
         case "EDITION":
-          throw new Error(
+          syntaxError(
             `SyntaxError: 'edition' directive must appear only once at the top of the file (line ${token.line}, column ${token.column})`,
           );
         case "SCHEMA":
@@ -104,11 +105,11 @@ export class Parser implements IParserContext {
             body.push(parseCapability(this));
             break;
           }
-          throw new Error(
+          syntaxError(
             `SyntaxError: Unexpected token '${token.value}' at line ${token.line}, column ${token.column}`,
           );
         default:
-          throw new Error(
+          syntaxError(
             `SyntaxError: Unexpected token '${token.value}' at line ${token.line}, column ${token.column}`,
           );
       }
@@ -149,7 +150,7 @@ export class Parser implements IParserContext {
 
     const editionValue = editionValueToken.value;
     if (!SUPPORTED_EDITIONS.includes(editionValue as SamEdition)) {
-      throw new Error(
+      syntaxError(
         `SyntaxError: Unsupported edition '${editionValue}' at line ${editionValueToken.line}, column ${editionValueToken.column}. Supported editions: ${SUPPORTED_EDITIONS.join(", ")}`,
       );
     }

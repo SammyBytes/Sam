@@ -1,3 +1,4 @@
+import { syntaxError } from "@sam-lang/diagnostics";
 import type { ExpressionNode } from "../../ast";
 import type { IParserContext } from "../../types";
 
@@ -141,7 +142,7 @@ function parseTemplateLiteral(context: IParserContext): ExpressionNode {
       break;
     }
 
-    throw new Error(
+    syntaxError(
       `SyntaxError: Expected template literal continuation at line ${next.line}, column ${next.column}, got '${next.value}' (${next.type}).`,
     );
   }
@@ -239,7 +240,7 @@ function parsePrimary(context: IParserContext): ExpressionNode {
         context.consume("GREATER_THAN", "Expected '>' after schema name");
       } else if (context.peek().type === "LESS_THAN") {
         const ltToken = context.peek();
-        throw new Error(
+        syntaxError(
           `SyntaxError: Cannot specify a schema '<...>' when using 'unsafe' on agent '${agentName}' at line ${ltToken.line}, column ${ltToken.column}.`,
         );
       }
@@ -277,7 +278,7 @@ function parsePrimary(context: IParserContext): ExpressionNode {
     }
 
     default:
-      throw new Error(
+      syntaxError(
         `SyntaxError: Unexpected token '${token.value}' (${token.type}) at line ${token.line}, column ${token.column}. Expected an expression.`,
       );
   }

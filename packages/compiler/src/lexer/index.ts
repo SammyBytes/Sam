@@ -1,3 +1,4 @@
+import { syntaxError } from "@sam-lang/diagnostics";
 import { Scanner } from "./scanner";
 import {
   KEYWORDS,
@@ -83,7 +84,7 @@ export function tokenize(input: string): Token[] {
       continue;
     }
 
-    throw new Error(
+    syntaxError(
       `Unexpected character '${char}' at line ${line}, column${column}`,
     );
   }
@@ -105,7 +106,7 @@ function scanString(scanner: Scanner, line: number, column: number): Token {
 
   while (!scanner.isAtEnd && scanner.peek() !== quoteType) {
     if (scanner.peek() === "\n") {
-      throw new Error(`Unterminated string at line ${line}, column ${column}`);
+      syntaxError(`Unterminated string at line ${line}, column ${column}`);
     }
     // Handle escape sequences "\" or "\n" or "\t" within the string literal. If an escape character is encountered, the next character is processed accordingly.
     if (scanner.peek() === "\\") {
@@ -119,7 +120,7 @@ function scanString(scanner: Scanner, line: number, column: number): Token {
   }
 
   if (scanner.isAtEnd) {
-    throw new Error(`Unterminated string at line ${line}, column ${column}`);
+    syntaxError(`Unterminated string at line ${line}, column ${column}`);
   }
 
   scanner.advance(); // Consume the closing quote
@@ -193,7 +194,7 @@ function scanTemplateLiteral(
       }
 
       if (braceDepth !== 0) {
-        throw new Error(
+        syntaxError(
           `Unclosed template interpolation at line ${startLine}, column ${startColumn}`,
         );
       }
@@ -227,7 +228,7 @@ function scanTemplateLiteral(
     chunk += scanner.advance();
   }
 
-  throw new Error(
+  syntaxError(
     `Unterminated template literal at line ${startLine}, column ${startColumn}`,
   );
 }

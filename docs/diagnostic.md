@@ -71,9 +71,11 @@ export interface Diagnostic {
 diagnostic value can be rendered by the CLI or mapped to an LSP URI without
 rewriting it.
 
-`span` is optional. Lexer and parser diagnostics always carry one. Validator and
-analyzer diagnostics carry one when the AST exposes the relevant tokens; the
-format supports improving that incrementally without a breaking change.
+`span` is optional. Lexer diagnostics always carry one. Parser diagnostics carry
+one when the error is tied to a token; during migration the bridge also reads a
+location from the legacy message when none is passed. Validator and analyzer
+diagnostics carry one when the AST exposes the relevant tokens; the format
+supports improving that incrementally without a breaking change.
 
 ## 4. Positions
 
@@ -131,6 +133,24 @@ export class DiagnosticError extends Error {
   );
 }
 ```
+
+The package also exposes the shared bridge used by every producer:
+
+```ts
+export function createDiagnosticError(
+  code: string,
+  message: string,
+  options?: { span?: SourceSpan; help?: string; cause?: unknown; message?: string },
+): DiagnosticError;
+
+export function syntaxError(message: string, span?: SourceSpan): never;
+export function semanticError(message: string, span?: SourceSpan): never;
+export function spanFromMessage(message: string): SourceSpan | undefined;
+```
+
+`createDiagnosticError` is generic: runtime and analyzer code use it directly
+with their own codes. `syntaxError` and `semanticError` are compiler conveniences
+that keep the legacy message and read a location from it when none is given.
 
 During migration, a producer may pass `message` to preserve the current
 human-readable string, while `diagnostic` carries the structured data. Once all
@@ -263,6 +283,8 @@ packages/diagnostics/
     index.ts
     types.ts
     error.ts
+    bridge.ts
+    bridge.test.ts
     format.ts
     report.ts
     diagnostics.test.ts
@@ -270,6 +292,9 @@ packages/diagnostics/
 
 - `types.ts` — the contract.
 - `error.ts` — `DiagnosticError` and `isDiagnosticError`.
+- `bridge.ts` — `createDiagnosticError`, `syntaxError`, `semanticError`, and
+  `spanFromMessage`. This is the single bridge for compiler, runtime, and
+  analyzer producers.
 - `format.ts` — human formatting and deterministic ordering.
 - `report.ts` — summary and `DiagnosticReport` construction.
 - `index.ts` — public exports.
