@@ -40,7 +40,9 @@ jobs:
 
       # Every `.sb` file in the repository is part of the product: examples are
       # documentation, fixtures lock editions, and `ci/sam` runs on pull
-      # requests. `sam check` only fails on errors; lint warnings stay visible.
+      # requests. Strict mode keeps lint warnings from accumulating; intentional
+      # findings are suppressed at the source with `@ignore(...)` or scoped in
+      # `sam.toml`.
       - name: Check Sam sources
         run: |
           mapfile -t sources < <(git ls-files '*.sb')
@@ -49,7 +51,7 @@ jobs:
             exit 0
           fi
           for source in "${sources[@]}"; do
-            bun packages/cli/src/cli.ts check "$source"
+            bun packages/cli/src/cli.ts check --strict "$source"
           done
 
       - name: Compile Sam sources

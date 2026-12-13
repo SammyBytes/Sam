@@ -20,7 +20,7 @@ schema DetailedReview {
 
 agent QuickChecker {
   provider: Groq,
-  model: "openai/gpt-oss-20b",
+  model: "openai/gpt-oss-20b" @ignore(lint/hardcoded-model),
   system_prompt: "Return a quick safety assessment as JSON.",
   max_tokens: 300,
   timeout: 20,
@@ -29,7 +29,7 @@ agent QuickChecker {
 
 agent DetailedReviewer {
   provider: Groq,
-  model: "openai/gpt-oss-20b",
+  model: "openai/gpt-oss-20b" @ignore(lint/hardcoded-model),
   system_prompt: "Return a detailed review as JSON.",
   max_tokens: 800,
   timeout: 45,

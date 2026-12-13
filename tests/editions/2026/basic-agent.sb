@@ -1,3 +1,4 @@
+@ignore(lint/unenforced-schema)
 provider Groq {
   protocol: "openai-compatible",
   base_url: env("GROQ_BASE_URL"),
@@ -11,7 +12,7 @@ schema Answer {
 
 agent Assistant {
   provider: Groq,
-  model: "openai/gpt-oss-20b",
+  model: "openai/gpt-oss-20b" @ignore(lint/hardcoded-model),
   system_prompt: "Answer the question and return the requested JSON.",
   max_tokens: 400,
   timeout: 20,
