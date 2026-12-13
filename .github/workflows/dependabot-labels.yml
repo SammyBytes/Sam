@@ -1,0 +1,50 @@
+name: Dependabot labels
+
+# `pull_request_target` gives this job a writable token, which Dependabot PRs
+# do not get on `pull_request`. The job never checks out or executes code from
+# the pull request: it only reads metadata through the API and edits labels.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: dependabot-labels-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    name: Classify update
+    if: github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+    steps:
+      - name: Read Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: Ensure labels exist
+        run: |
+          gh label create automerge \
+            --color 0e8a16 \
+            --description "Merge after CI passes" \
+            --force
+          gh label create needs-review \
+            --color fbca04 \
+            --description "Dependency major bump that needs a human" \
+            --force
+
+      - name: Mark patch and minor updates
+        if: contains(fromJSON('["version-update:semver-patch","version-update:semver-minor"]'), steps.metadata.outputs.update-type)
+        run: gh pr edit "$PR_URL" --add-label automerge
+
+      - name: Mark major updates
+        if: steps.metadata.outputs.update-type == 'version-update:semver-major'
+        run: gh pr edit "$PR_URL" --add-label needs-review

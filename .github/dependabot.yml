@@ -8,9 +8,19 @@ updates:
       day: "monday"
     open-pull-requests-limit: 5
     groups:
-      bun-dependencies:
+      # Patch and minor bumps share one PR so CI validates them once and the
+      # auto-merge workflow can merge the whole batch.
+      bun-minor-patch:
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      bun-major:
+        patterns:
+          - "*"
+        update-types:
+          - "major"
     commit-message:
       prefix: "chore"
       include: "scope"
@@ -22,8 +32,16 @@ updates:
       day: "monday"
     open-pull-requests-limit: 5
     groups:
-      github-actions:
+      actions-minor-patch:
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      actions-major:
+        patterns:
+          - "*"
+        update-types:
+          - "major"
     commit-message:
       prefix: "ci"
