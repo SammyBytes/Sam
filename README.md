@@ -274,6 +274,7 @@ sam <command> [options]
 | Command | Description |
 | --- | --- |
 | `sam run <file> [args]` | Compile and execute a `.sb` file directly. |
+| `sam check <file>` | Analyze a `.sb` file without running it. |
 | `sam compile <file> [-o <output>]` | Compile a `.sb` file to TypeScript. Prints to stdout when `-o` is omitted. |
 | `sam ast <file>` | Print the parsed AST as JSON. |
 | `sam --version` | Print the CLI version. |
@@ -317,6 +318,30 @@ code. Scripts should branch on the code, not the message.
 The same mapping applies to `sam compile` and `sam ast` for codes `2` and `3`.
 The runtime exports `errorCategory(code)` and the CLI exports `ExitCode` so
 hosts do not hard-code strings.
+
+### `sam check <file>`
+
+```bash
+sam check review.sb
+sam check review.sb --json
+sam check review.sb --strict
+```
+
+Runs the offline analyzer. It never calls a model or the network.
+
+- Diagnostics go to `stderr`; `--json` emits the versioned `DiagnosticReport`
+  on `stdout`.
+- `--strict` promotes warnings to errors.
+- Exit code is `0` when no error remains and `3` when one does. A missing file
+  exits `2`.
+
+Initial rules:
+
+| Code | Severity | Finds |
+| --- | --- | --- |
+| `lint/literal-secret` | error | `api_key` written as a string literal. |
+| `lint/hardcoded-model` | warning | `model` written as a string literal. |
+| `lint/absurd-timeout` | warning | An agent `timeout` above one hour. |
 
 ### `sam compile <file> [-o <output>]`
 
