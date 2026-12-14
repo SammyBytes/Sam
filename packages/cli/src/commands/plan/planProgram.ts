@@ -1,0 +1,283 @@
+import type {
+  AgentNode,
+  CheckNode,
+  ExpressionNode,
+  FlowNode,
+  ProgramNode,
+  StatementNode,
+} from "@sam-lang/compiler";
+import { renderExpression, staticString } from "./renderExpression";
+
+/** A planned agent call. */
+export interface PlanAgentStep {
+  kind: "agent";
+  agent: string;
+  /** `safe` validates a schema; `unsafe` trusts the runner output. */
+  variant: "safe" | "unsafe";
+  schema?: string;
+  /** Exact prompt, or `null` when it depends on execution. */
+  prompt: string | null;
+  runner?: string;
+  provider?: string;
+  model?: string;
+}
+
+/** A planned check execution. */
+export interface PlanCheckStep {
+  kind: "check";
+  name: string;
+  /** Command declared by the check, if the declaration is present. */
+  command?: string;
+}
+
+/** Both sides of a conditional, at least one of which contains a call. */
+export interface PlanBranchStep {
+  kind: "branch";
+  condition: string;
+  then: PlanStep[];
+  else: PlanStep[];
+}
+
+/** A bounded loop, planned once and annotated with its round cap. */
+export interface PlanLoopStep {
+  kind: "loop";
+  maxRounds: string;
+  body: PlanStep[];
+}
+
+/** A `for` body, planned once. */
+export interface PlanForStep {
+  kind: "for";
+  iterator: string;
+  iterable: string;
+  parallel: boolean;
+  body: PlanStep[];
+}
+
+/** One node in the static plan. */
+export type PlanStep =
+  | PlanAgentStep
+  | PlanCheckStep
+  | PlanBranchStep
+  | PlanLoopStep
+  | PlanForStep;
+
+/** The static call graph of one flow. */
+export interface PlanReport {
+  flow: string;
+  /** Number of agent call sites, not loop repetitions. */
+  agents: number;
+  /** Number of check call sites, not loop repetitions. */
+  checks: number;
+  steps: PlanStep[];
+}
+
+interface PlanContext {
+  agents: Map<string, AgentNode>;
+  checks: Map<string, CheckNode>;
+}
+
+/**
+ * Builds the static call graph of a flow.
+ *
+ * @remarks
+ * Both sides of every conditional are walked. Loops and `for` bodies are
+ * walked once, so the plan describes the cycle instead of repeating identical
+ * calls `max_rounds` times. Statements without agent or check calls are
+ * omitted, except for the conditions and bounds that explain the calls that
+ * remain.
+ *
+ * @param program - Parsed program, used to resolve agent and check declarations.
+ * @param flow - Entry flow selected by the caller.
+ * @returns A deterministic tree of planned calls.
+ */
+export function planFlow(program: ProgramNode, flow: FlowNode): PlanReport {
+  const context: PlanContext = { agents: new Map(), checks: new Map() };
+
+  for (const node of program.body) {
+    if (node.type === "AgentDeclaration") context.agents.set(node.name, node);
+    if (node.type === "CheckDeclaration") context.checks.set(node.name, node);
+  }
+
+  const steps = walkStatements(flow.body, context);
+  return {
+    flow: flow.name,
+    agents: countKind(steps, "agent"),
+    checks: countKind(steps, "check"),
+    steps,
+  };
+}
+
+function walkStatements(
+  statements: readonly StatementNode[],
+  context: PlanContext,
+): PlanStep[] {
+  return statements.flatMap((statement) => walkStatement(statement, context));
+}
+
+function walkStatement(
+  statement: StatementNode,
+  context: PlanContext,
+): PlanStep[] {
+  switch (statement.type) {
+    case "LetStatement":
+      return walkExpression(statement.value, context);
+    case "ReturnStatement":
+      return statement.value ? walkExpression(statement.value, context) : [];
+    case "ExpressionStatement":
+      return walkExpression(statement.expression, context);
+    case "YieldStatement":
+      return walkExpression(statement.value, context);
+    case "IfStatement": {
+      const conditionSteps = walkExpression(statement.condition, context);
+      const thenSteps = walkStatements(statement.thenBranch, context);
+      const elseSteps = walkStatements(statement.elseBranch ?? [], context);
+      if (thenSteps.length === 0 && elseSteps.length === 0) {
+        return conditionSteps;
+      }
+      return [
+        ...conditionSteps,
+        {
+          kind: "branch",
+          condition: renderExpression(statement.condition),
+          then: thenSteps,
+          else: elseSteps,
+        },
+      ];
+    }
+    case "ForStatement":
+      return walkFor(statement, context);
+    case "StopStatement": {
+      const steps = walkExpression(statement.reason, context);
+      return statement.value
+        ? [...steps, ...walkExpression(statement.value, context)]
+        : steps;
+    }
+    case "BreakStatement":
+    case "ContinueStatement":
+      return [];
+  }
+}
+
+function walkExpression(
+  expression: ExpressionNode,
+  context: PlanContext,
+): PlanStep[] {
+  switch (expression.type) {
+    case "UseExpression": {
+      const promptSteps = walkExpression(expression.inputPrompt, context);
+      const declared = context.agents.get(expression.agentName);
+      return [agentStep(expression, declared), ...promptSteps];
+    }
+    case "CheckExpression": {
+      const declared = context.checks.get(expression.checkName);
+      return [
+        {
+          kind: "check",
+          name: expression.checkName,
+          ...(declared === undefined ? {} : { command: declared.command }),
+        },
+      ];
+    }
+    case "TemplateLiteral":
+      return expression.expressions.flatMap((item) =>
+        walkExpression(item, context),
+      );
+    case "BinaryExpression":
+      return [
+        ...walkExpression(expression.left, context),
+        ...walkExpression(expression.right, context),
+      ];
+    case "UnaryExpression":
+      return walkExpression(expression.argument, context);
+    case "MemberExpression":
+      return walkExpression(expression.object, context);
+    case "CallExpression":
+      return [
+        ...walkExpression(expression.callee, context),
+        ...expression.arguments.flatMap((item) =>
+          walkExpression(item, context),
+        ),
+      ];
+    case "ArrayExpression":
+      return expression.elements.flatMap((item) =>
+        walkExpression(item, context),
+      );
+    case "LoopExpression": {
+      const body = walkStatements(expression.body, context);
+      if (body.length === 0) return [];
+      return [
+        {
+          kind: "loop",
+          maxRounds: renderExpression(expression.maxRounds),
+          body,
+        },
+      ];
+    }
+    case "ForStatement":
+      return walkFor(expression, context);
+    case "Identifier":
+    case "Literal":
+      return [];
+  }
+}
+
+function walkFor(
+  statement: Extract<StatementNode, { type: "ForStatement" }>,
+  context: PlanContext,
+): PlanStep[] {
+  const body = walkStatements(statement.body, context);
+  if (body.length === 0) return [];
+
+  return [
+    {
+      kind: "for",
+      iterator: statement.iterator,
+      iterable: renderExpression(statement.iterable),
+      parallel: statement.parallel !== undefined,
+      body,
+    },
+  ];
+}
+
+function agentStep(
+  expression: Extract<ExpressionNode, { type: "UseExpression" }>,
+  declared: AgentNode | undefined,
+): PlanAgentStep {
+  const step: PlanAgentStep = {
+    kind: "agent",
+    agent: expression.agentName,
+    variant: expression.variant,
+    prompt: staticString(expression.inputPrompt),
+  };
+
+  if (expression.schema !== undefined) step.schema = expression.schema;
+  if (declared === undefined) return step;
+
+  const runner = property(declared, "runner");
+  const provider = property(declared, "provider");
+  const model = property(declared, "model");
+  if (typeof runner === "string") step.runner = runner;
+  if (typeof provider === "string") step.provider = provider;
+  if (typeof model === "string") step.model = model;
+  return step;
+}
+
+function property(agent: AgentNode, name: string): unknown {
+  return agent.properties.find((propertyNode) => propertyNode.name === name)
+    ?.value.value;
+}
+
+function countKind(steps: readonly PlanStep[], kind: "agent" | "check"): number {
+  let total = 0;
+  for (const step of steps) {
+    if (step.kind === kind) total++;
+    if (step.kind === "branch") {
+      total += countKind(step.then, kind) + countKind(step.else, kind);
+    }
+    if (step.kind === "loop" || step.kind === "for") {
+      total += countKind(step.body, kind);
+    }
+  }
+  return total;
+}

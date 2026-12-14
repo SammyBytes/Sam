@@ -1,0 +1,57 @@
+# plan
+
+`sam plan` prints the static call graph of a flow: every agent and check call
+site reachable from the entry flow, including both sides of every conditional.
+It never executes the program.
+
+## Usage
+
+```bash
+sam plan review.sb
+sam plan review.sb --flow Repair
+sam plan review.sb --json
+```
+
+## API
+
+- `index.ts` — command definition (read, parse, resolve entry flow, print).
+- `planProgram.ts` — `planFlow` walks the AST and builds `PlanReport`.
+- `formatPlan.ts` — human tree rendering.
+- `renderExpression.ts` — `renderExpression` (display) and `staticString`
+  (exact prompts only).
+
+## What it guarantees
+
+- No agent, check, provider, network, filesystem read from the flow or
+  worktree effect runs. Only the `.sb` source is read.
+- Both branches of an `if` are included when they contain calls.
+- A `loop` and a `for` body appear once, annotated with `max_rounds` or the
+  iterator, rather than repeated.
+- Prompts that depend on parameters or results are reported as `null` (human
+  output: `<dynamic>`); only literals and templates made of literals are
+  resolved.
+- Counts are call sites, not loop repetitions.
+- Missing file or bad flags exit `2`; parse or entry-flow errors exit `3`;
+  unexpected failures exit `1`.
+- Output order follows the AST, so repeated runs are identical.
+
+## What it does not do
+
+- It does not simulate values or estimate tokens; `sam run --dry-run` owns
+  that.
+- It does not follow a call into another flow. Flows are entry points, not
+  callable functions.
+- `renderExpression` is a compact display of conditions and bounds, not a
+  lossless printer; it can drop optional parentheses.
+- It does not print source line numbers yet.
+
+## Dependencies and errors
+
+- `@sam-lang/compiler` for parsing and entry-flow resolution,
+  `@sam-lang/diagnostics` for error formatting.
+- Entry-flow errors are source errors (`3`), not host errors.
+
+## Compatibility
+
+- The JSON shape (`flow`, `agents`, `checks`, `steps`) is a machine contract;
+  adding step kinds is additive, renaming fields is breaking.
