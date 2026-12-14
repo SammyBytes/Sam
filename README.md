@@ -437,6 +437,26 @@ symlinks are not followed.
 - It requires a program that passes the compiler's current validation, including
   semantic checks. A parse-only mode is future work.
 
+### `sam plan <file> [--flow <name>] [--json]`
+
+```bash
+sam plan repair.sb
+sam plan repair.sb --flow Repair --json
+```
+
+Prints the static call graph of the entry flow: every `use` agent and `check`
+reachable from it. Both sides of an `if` are included; a `loop` or `for` body
+appears once with its `max_rounds` or iterator. Nothing executes, so a plan
+never calls a model, runs a check or touches a worktree.
+
+Prompts built only from literals are resolved; prompts that depend on flow
+parameters or results appear as `<dynamic>` in human output and as `prompt:
+null` in JSON. The JSON shape is `{ flow, agents, checks, steps }`, where counts
+are call sites, not loop repetitions.
+
+Invalid source or an unresolvable entry flow exits `3`; a missing file exits
+`2`.
+
 ### `sam compile <file> [-o <output>]`
 
 ```bash

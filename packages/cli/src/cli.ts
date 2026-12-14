@@ -11,6 +11,7 @@ const main = defineCommand({
     run: () => import("./commands/run").then((m) => m.default),
     compile: () => import("./commands/compile").then((m) => m.default),
     check: () => import("./commands/check").then((m) => m.default),
+    plan: () => import("./commands/plan").then((m) => m.default),
     fmt: () => import("./commands/fmt").then((m) => m.default),
     ast: () => import("./commands/ast").then((m) => m.default).catch(() => {
       console.error("AST command module not found.");
