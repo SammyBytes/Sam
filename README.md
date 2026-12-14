@@ -409,11 +409,13 @@ A trailing directive applies to its own line; a standalone directive applies to
 the next line. A directive without codes is ignored, so `@ignore()` alone cannot
 hide every rule.
 
-### `sam fmt <file> [--check]`
+### `sam fmt <path> [--check]`
 
 ```bash
 sam fmt review.sb
-sam fmt --check review.sb
+sam fmt .
+sam fmt --check .
+sam fmt --stdin < review.sb
 ```
 
 Formats `review.sb` in place using two-space indentation and canonical spacing.
@@ -421,9 +423,15 @@ Comments, blank lines inside blocks and `@ignore(...)` directives are preserved,
 and string/template escapes are never rewritten. The style is fixed; there are
 no per-project formatting modes yet.
 
-- `--check` writes nothing and exits `1` when the file is not formatted.
+A directory is walked recursively in sorted order. Only `.sb` files are
+formatted; hidden directories and `node_modules`/`dist` are skipped, and
+symlinks are not followed.
+
+- `--check` writes nothing and exits `1` when any file is not formatted.
+- `--stdin` reads source from stdin and writes the result to stdout; it does not
+  accept a path. `--stdin --check` exits `1` when stdin is unformatted.
 - Invalid source exits `3`; an internal formatter failure exits `1`; a missing
-  file exits `2`.
+  path exits `2`.
 - Formatting is idempotent, re-parses its own output and never changes the
   parsed AST.
 - It requires a program that passes the compiler's current validation, including
