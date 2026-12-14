@@ -4,7 +4,7 @@ import { defineCommand, runMain } from "citty";
 const main = defineCommand({
   meta: {
     name: "sam",
-    version: "0.8.0",
+    version: "0.9.0",
     description: "Sam (.sb) declarative DSL compiler & runtime runner",
   },
   subCommands: {
