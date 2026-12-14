@@ -4,7 +4,13 @@ All notable changes to Sam are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.9.0] - 2026-12-14
+
+**In plain terms:** this release makes Sam usable without running it. The CLI
+can now check a program for problems, format it, preview a whole run, list every
+agent and check it can reach, and create a new project — all offline. Errors
+also carry stable codes and exact source positions, so tools can report them
+the same way the compiler does.
 
 ### Added
 
@@ -34,6 +40,35 @@ All notable changes to Sam are documented in this file. The format follows
   so the analyzer and the runtime share one retry cap.
 - Source spans on agent and provider declarations and properties, so analyzer
   diagnostics can point at the exact property.
+- `@sam-lang/formatter` and `sam fmt`, with `--check` for CI, deterministic
+  directory walking (`sam fmt .`) and `--stdin` for editors. The formatter
+  preserves comments, source spans and template literals, verifies that its
+  output re-parses to the same AST, and the repository's `.sb` sources are
+  formatted with it.
+- `sam run --dry-run` compiles and evaluates the flow without starting a
+  runner, provider request, check or worktree. It reports planned agent and
+  check calls, estimates input tokens (`source: "estimated"`), and leaves cost
+  as unknown.
+- `--dry-run-check` and `--dry-run-agent` select synthetic outcomes globally or
+  per declared name (`fail,Smoke:pass`), so dry runs can exercise failure
+  branches and repair loops deterministically.
+- The complete `sam run --json` envelope: `{ result, usage, error?,
+  stop_reason?, dry_run? }`. It includes per-agent and total usage, the loop
+  stop reason, and the dry-run request plan without changing the flow result.
+- `sam plan`, a static call graph that walks both sides of every conditional
+  and plans a `loop`/`for` body once with its bound. It resolves literal
+  prompts, marks execution-dependent prompts as dynamic, never executes a
+  runner or check, and emits `{ flow, agents, checks, steps }` with `--json`.
+- `sam init`, a minimal project template (`main.sb` + `.env.example`) that runs
+  with the mock runner and already passes `sam check --strict` and
+  `sam fmt --check`. It refuses to overwrite existing files.
+
+### Changed
+
+- CI enforces `sam check --strict` and `sam fmt --check` over every tracked
+  `.sb` source, and compiles the examples as part of the main workflow.
+- `sam check` exposes tuning and schema rules and the analyzer shares the
+  runtime retry cap from `@sam-lang/spec`.
 
 ## [0.8.0] - 2026-12-12
 

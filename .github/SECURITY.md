@@ -2,12 +2,14 @@
 
 ## Supported versions
 
-Security fixes target the latest released minor line.
+Security fixes target the latest released minor line. Before `1.0.0`, breaking
+changes may ship in a minor release, but patch releases stay
+backwards-compatible.
 
 | Version | Supported |
 | :--- | :--- |
-| 0.5.x | ✅ |
-| < 0.5 | ❌ |
+| 0.9.x | ✅ |
+| < 0.9 | ❌ |
 
 ## Reporting a vulnerability
 
