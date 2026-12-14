@@ -1,6 +1,7 @@
-import { Parser, tokenize } from "@sam-lang/compiler";
+import { Parser, tokenize, type ProgramNode } from "@sam-lang/compiler";
 import { formatProgram } from "./declarations";
 import { lineStarts, scanTrivia } from "./source";
+import { FormatterInvariantError, sameAst } from "./verify";
 import { Writer } from "./writer";
 import type { FormatContext } from "./core";
 
@@ -12,13 +13,18 @@ import type { FormatContext } from "./core";
  * being partially rewritten. Comments and `@ignore(...)` directives are
  * preserved. The result is deterministic and idempotent.
  *
+ * The formatted text is parsed again and compared with the original AST. A
+ * mismatch means the printer is broken, so it throws
+ * {@link FormatterInvariantError} instead of returning corrupted source.
+ *
  * @param source - Original `.sb` text.
  * @returns Canonical `.sb` text with one trailing newline.
  * @throws {@link DiagnosticError} when the source cannot be parsed.
+ * @throws {@link FormatterInvariantError} when the output fails verification.
  */
 export function formatSource(source: string): string {
   const tokens = tokenize(source);
-  new Parser(tokens).parse();
+  const program = new Parser(tokens).parse();
 
   const writer = new Writer();
   const context: FormatContext = {
@@ -33,7 +39,29 @@ export function formatSource(source: string): string {
   };
 
   formatProgram(context);
-  return writer.finish();
+  const formatted = writer.finish();
+  verifyOutput(program, formatted);
+  return formatted;
+}
+
+/** Re-parses the output and rejects any printer that changes the AST. */
+function verifyOutput(program: ProgramNode, formatted: string): void {
+  let reparsed: ProgramNode;
+
+  try {
+    reparsed = new Parser(tokenize(formatted)).parse();
+  } catch (error) {
+    throw new FormatterInvariantError(
+      "Formatter produced output that the parser rejects",
+      { cause: error },
+    );
+  }
+
+  if (!sameAst(program, reparsed)) {
+    throw new FormatterInvariantError(
+      "Formatter changed the program AST while printing",
+    );
+  }
 }
 
 /** Returns `true` when the source is already in canonical form. */
