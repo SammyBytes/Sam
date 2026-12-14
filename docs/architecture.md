@@ -104,22 +104,26 @@ forge adapter and never reads `SAM_GITHUB_APP_*`.
 ```
 packages/spec        pure contracts (no I/O)
 packages/compiler    parse -> resolve -> validate -> emit
+packages/formatter   canonical .sb formatter (uses compiler syntax)
 packages/runtime     ports, domain, built-in adapters
 packages/cli         host: arguments, filesystem, process
 ```
 
 ```
 compiler ──> spec <── runtime
-     ^                   ^
-     └────── cli ────────┘
+    ^   ^                 ^
+    │   └─ formatter      │
+    └──────── cli ────────┘
 ```
 
 Rules:
 
 - `spec` depends on nothing.
 - `compiler` depends on `spec`, never on `runtime`.
+- `formatter` depends on `compiler` for tokens and parsing, never on `runtime`
+  or `cli`. It receives text and returns text; the CLI owns file I/O.
 - `runtime` depends on `spec`, never on `compiler`.
-- `cli` (and future hosts) depend on both.
+- `cli` (and future hosts) depend on the compiler, formatter and runtime.
 
 ### 4.1 What belongs in `@sam-lang/spec`
 

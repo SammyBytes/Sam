@@ -386,11 +386,16 @@ sam fmt --check review.sb
 
 Formats `review.sb` in place using two-space indentation and canonical spacing.
 Comments, blank lines inside blocks and `@ignore(...)` directives are preserved,
-and string/template escapes are never rewritten.
+and string/template escapes are never rewritten. The style is fixed; there are
+no per-project formatting modes yet.
 
 - `--check` writes nothing and exits `1` when the file is not formatted.
-- Invalid source exits `3`; a missing file exits `2`.
-- Formatting is idempotent and never changes the parsed AST.
+- Invalid source exits `3`; an internal formatter failure exits `1`; a missing
+  file exits `2`.
+- Formatting is idempotent, re-parses its own output and never changes the
+  parsed AST.
+- It requires a program that passes the compiler's current validation, including
+  semantic checks. A parse-only mode is future work.
 
 ### `sam compile <file> [-o <output>]`
 
