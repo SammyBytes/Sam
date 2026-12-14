@@ -13,6 +13,8 @@ const result = await executeAgent(config, prompt, { signal });
 
 - `createRuntime` — agent and provider table; creates or injects the usage
   collector and the `RunnerSupervisor`.
+- `mockValueFromSchema` — deterministic example value for the mock runner and
+  `sam run --dry-run`.
 - `executeAgent` / `executeRunner` — dispatch by strategy.
 - `mapParallel` — bounded concurrency.
 - `httpExecutor`, `processExecutor` — transport.

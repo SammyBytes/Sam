@@ -1,6 +1,7 @@
 export * from "./engine/agentAction";
 
 export * from "./engine/agents/agentConfig";
+export { mockValueFromSchema } from "./engine/agents/mockValue";
 export * from "./errors";
 export * from "./types";
 
