@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { DiagnosticError } from "@sam-lang/diagnostics";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { exitCodeForFormatError } from "./fmt";
 
 const ROOT = join(import.meta.dir, "../../../..");
 const CLI = join(import.meta.dir, "../cli.ts");
@@ -113,7 +115,7 @@ describe("sam fmt", () => {
     try {
       const result = await runFmt([file]);
       expect(result.exitCode).toBe(3);
-      expect(result.stderr.length).toBeGreaterThan(0);
+      expect(result.stderr).toContain("error [syntax]");
     } finally {
       await rm(workDir, { recursive: true, force: true });
     }
@@ -122,5 +124,16 @@ describe("sam fmt", () => {
   test("reports a missing file with the usage exit code", async () => {
     const result = await runFmt(["does-not-exist.sb"]);
     expect(result.exitCode).toBe(2);
+  });
+
+  test("separates invalid source from internal formatter failures", () => {
+    const invalid = new DiagnosticError({
+      code: "syntax",
+      severity: "error",
+      message: "Unexpected token",
+    });
+
+    expect(exitCodeForFormatError(invalid)).toBe(3);
+    expect(exitCodeForFormatError(new Error("printer bug"))).toBe(1);
   });
 });

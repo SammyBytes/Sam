@@ -1,11 +1,30 @@
 import { defineCommand } from "citty";
 import { resolve } from "node:path";
 import { formatSource } from "@sam-lang/formatter";
+import {
+  formatDiagnostic,
+  isDiagnosticError,
+} from "@sam-lang/diagnostics";
 import { ExitCode } from "../exitCodes";
 import { MissingSourceFileError, readSource } from "./run/input";
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Maps a formatter failure to the CLI contract.
+ *
+ * @remarks
+ * A `DiagnosticError` means the source is invalid, so it is a compile
+ * failure. Any other error is a formatter bug and must not be reported as a
+ * user source error.
+ *
+ * @param error - Value thrown by `formatSource`.
+ * @returns The compile or internal exit code.
+ */
+export function exitCodeForFormatError(error: unknown): number {
+  return isDiagnosticError(error) ? ExitCode.Compile : ExitCode.Internal;
 }
 
 export default defineCommand({
@@ -43,8 +62,12 @@ export default defineCommand({
     try {
       formatted = formatSource(source);
     } catch (error) {
-      console.error(errorMessage(error));
-      process.exit(ExitCode.Compile);
+      if (isDiagnosticError(error)) {
+        console.error(formatDiagnostic(error.diagnostic, { file: args.file }));
+      } else {
+        console.error(`Internal formatter error: ${errorMessage(error)}`);
+      }
+      process.exit(exitCodeForFormatError(error));
     }
 
     if (args.check) {
