@@ -8,6 +8,27 @@ import {
   tokenize,
 } from "@sam-lang/compiler";
 
+/** Names that `--dry-run-check` and `--dry-run-agent` may reference. */
+export interface DeclaredNames {
+  checks: string[];
+  agents: string[];
+}
+
+/**
+ * Collects the check and agent names declared by a program.
+ *
+ * @param ast - Parsed program.
+ * @returns Names in declaration order.
+ */
+export function declaredNames(ast: ProgramNode): DeclaredNames {
+  const names: DeclaredNames = { checks: [], agents: [] };
+  for (const node of ast.body) {
+    if (node.type === "CheckDeclaration") names.checks.push(node.name);
+    if (node.type === "AgentDeclaration") names.agents.push(node.name);
+  }
+  return names;
+}
+
 /** Everything needed to invoke the entry flow. */
 export interface PreparedProgram {
   /** Parsed program. */

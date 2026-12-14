@@ -595,7 +595,7 @@ flow main() {
 
     expect(result.exitCode, context).toBe(0);
     expect(result.stderr, context).toContain("dry-run:");
-    expect(result.stderr, context).toContain('check "exit 7"');
+    expect(result.stderr, context).toContain('check Fail "exit 7"');
     expect(JSON.parse(result.stdout), context).toMatchObject({
       ok: true,
       exit_code: 0,
@@ -693,6 +693,201 @@ flow main() {
       model: "test-model",
       prompt: "ping",
     });
+  });
+
+  test("--dry-run-check=fail follows the failure branch into the agent", async () => {
+    const source = `
+schema Patch {
+  summary: string
+}
+
+agent Fixer {
+  runner: mock,
+  workspace: "."
+}
+
+check Tests {
+  run: "exit 1",
+  cwd: ".",
+  timeout: 30s
+}
+
+flow main() {
+  let repair = loop with { max_rounds: 2 } {
+    let run = check Tests
+    if (run.ok) {
+      stop "passed", run
+    }
+    let fix = use Fixer<Patch>("fix")
+    if (!fix.ok) {
+      stop "budget"
+    }
+  }
+  return repair
+}
+`;
+
+    const result = await runSam(source, {
+      args: ["--dry-run", "--dry-run-check=fail", "--json"],
+    });
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    const parsed = JSON.parse(result.stdout) as {
+      result: { stop_reason: string };
+      dry_run: { requests: Array<Record<string, unknown>> };
+    };
+    expect(parsed.result.stop_reason, context).toBe("max_rounds");
+    expect(
+      parsed.dry_run.requests.map((request) => request.kind),
+      context,
+    ).toEqual(["check", "agent", "check", "agent"]);
+    expect(parsed.dry_run.requests[0], context).toMatchObject({
+      kind: "check",
+      name: "Tests",
+      outcome: "fail",
+    });
+    expect(parsed.dry_run.requests[1], context).toMatchObject({
+      kind: "agent",
+      agent: "Fixer",
+      outcome: "pass",
+    });
+  });
+
+  test("--dry-run-check selects checks by name", async () => {
+    const source = `
+check Smoke {
+  run: "exit 1",
+  cwd: ".",
+  timeout: 30s
+}
+
+check Tests {
+  run: "exit 1",
+  cwd: ".",
+  timeout: 30s
+}
+
+flow main() {
+  let smoke = check Smoke
+  if (!smoke.ok) {
+    return "smoke-failed"
+  }
+  let tests = check Tests
+  if (!tests.ok) {
+    return "tests-failed"
+  }
+  return "all-passed"
+}
+`;
+
+    const failedSmoke = await runSam(source, {
+      args: ["--dry-run", "--dry-run-check=Smoke:fail", "--json"],
+    });
+    const failedTests = await runSam(source, {
+      args: ["--dry-run", "--dry-run-check=Tests:fail", "--json"],
+    });
+
+    expect(failedSmoke.exitCode, describeRun(failedSmoke)).toBe(0);
+    expect(JSON.parse(failedSmoke.stdout).result).toBe("smoke-failed");
+    expect(JSON.parse(failedSmoke.stdout).dry_run.requests).toHaveLength(1);
+
+    expect(failedTests.exitCode, describeRun(failedTests)).toBe(0);
+    expect(JSON.parse(failedTests.stdout).result).toBe("tests-failed");
+    expect(
+      JSON.parse(failedTests.stdout).dry_run.requests.map(
+        (request: { name?: string }) => request.name,
+      ),
+    ).toEqual(["Smoke", "Tests"]);
+  });
+
+  test("--dry-run-agent=fail follows the failed-agent branch", async () => {
+    const source = `
+schema Patch {
+  summary: string
+}
+
+agent Fixer {
+  runner: mock,
+  workspace: "."
+}
+
+check Tests {
+  run: "exit 1",
+  cwd: ".",
+  timeout: 30s
+}
+
+flow main() {
+  let repair = loop with { max_rounds: 3 } {
+    let run = check Tests
+    if (run.ok) {
+      stop "passed", run
+    }
+    let fix = use Fixer<Patch>("fix")
+    if (!fix.ok) {
+      stop "budget"
+    }
+  }
+  return repair
+}
+`;
+
+    const result = await runSam(source, {
+      args: [
+        "--dry-run",
+        "--dry-run-check=fail",
+        "--dry-run-agent=Fixer:fail",
+        "--json",
+      ],
+    });
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    const parsed = JSON.parse(result.stdout) as {
+      result: { stop_reason: string; rounds: number };
+      dry_run: { requests: Array<Record<string, unknown>> };
+    };
+    expect(parsed.result.stop_reason, context).toBe("budget");
+    expect(parsed.dry_run.requests[1], context).toMatchObject({
+      kind: "agent",
+      agent: "Fixer",
+      outcome: "fail",
+    });
+  });
+
+  test("--dry-run selections require --dry-run", async () => {
+    const result = await runSam("flow main() { return 1 }", {
+      args: ["--dry-run-check=fail"],
+    });
+
+    expect(result.exitCode, describeRun(result)).toBe(2);
+    expect(result.stderr).toContain("require --dry-run");
+  });
+
+  test("--dry-run selections reject unknown names", async () => {
+    const result = await runSam("flow main() { return 1 }", {
+      args: ["--dry-run", "--dry-run-check=Nope:fail"],
+    });
+
+    expect(result.exitCode, describeRun(result)).toBe(2);
+    expect(result.stderr).toContain("unknown check 'Nope'");
+  });
+
+  test("--dry-run selection flags are not passed as flow arguments", async () => {
+    const source = `
+flow main(input: string) {
+  return input
+}
+`;
+
+    const result = await runSam(source, {
+      args: ["--dry-run", "--dry-run-check=fail", "hello"],
+    });
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(result.stdout.trim(), context).toBe("hello");
   });
 
   test("--dry-run is not passed as a flow argument", async () => {

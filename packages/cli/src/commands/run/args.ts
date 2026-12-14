@@ -32,6 +32,16 @@ export function extractFlowArgs(rawArgs: string[], fileArg: string): string[] {
     if (token === "--dry-run" || token.startsWith("--dry-run=")) {
       continue;
     }
+    if (token === "--dry-run-check" || token === "--dry-run-agent") {
+      i++;
+      continue;
+    }
+    if (
+      token.startsWith("--dry-run-check=") ||
+      token.startsWith("--dry-run-agent=")
+    ) {
+      continue;
+    }
     if (!fileConsumed && token === fileArg) {
       fileConsumed = true;
       continue;

@@ -1,0 +1,151 @@
+import type { z } from "zod";
+import {
+  err,
+  mockValueFromSchema,
+  ok,
+  type AgentConfig,
+  type AgentError,
+  type Result,
+  type Runtime,
+  type RunnerUsage,
+  type UsageCollector,
+} from "@sam-lang/runtime";
+import type { DryRunAgentRequest, DryRunCollector } from "./dryRun";
+import {
+  outcomeFor,
+  type DryRunOutcomePolicy,
+  type SyntheticOutcome,
+} from "./dryRunPolicy";
+
+const PASS = {
+  default: "pass" as const,
+  overrides: new Map<string, SyntheticOutcome>(),
+};
+
+/**
+ * Replaces the agent side of a runtime with a non-executing plan.
+ *
+ * @remarks
+ * `use` and `useUnsafe` record the prompt they would send and return either a
+ * schema-shaped mock or a synthetic `EXECUTION_ERROR`. No runner process,
+ * provider request, worktree or publish operation is started. Read-only
+ * runtime methods such as `file` are preserved.
+ *
+ * @param base - Real runtime whose non-agent methods are reused.
+ * @param agents - Agent declarations from the compiled module.
+ * @param collector - Sink for planned requests.
+ * @param usage - Collector that receives the rough token estimate.
+ * @param policy - Outcomes for each agent; defaults to every agent passing.
+ * @returns A runtime that never executes an agent.
+ */
+export function createDryRunRuntime(
+  base: Runtime,
+  agents: readonly AgentConfig[],
+  collector: DryRunCollector,
+  usage: UsageCollector,
+  policy?: DryRunOutcomePolicy,
+): Runtime {
+  const findAgent = (name: string): AgentConfig | undefined =>
+    agents.find((agent) => agent.name === name);
+
+  const missingAgent = (agentName: string): Result<never, AgentError> =>
+    err({
+      code: "AGENT_NOT_FOUND",
+      agentName,
+      message: `Agent ${agentName} not found.`,
+    });
+
+  const planAgent = (
+    agent: AgentConfig,
+    inputPrompt: string,
+    schema: boolean,
+  ): SyntheticOutcome => {
+    const outcome = outcomeFor(policy?.agents ?? PASS, agent.name);
+    recordAgentRequest(collector, usage, agent, inputPrompt, schema, outcome);
+    return outcome;
+  };
+
+  return {
+    ...base,
+
+    use: async <TSchema>(
+      agentName: string,
+      inputPrompt: string,
+      schema: z.ZodType<TSchema>,
+    ) => {
+      const agent = findAgent(agentName);
+      if (!agent) return missingAgent(agentName);
+
+      if (planAgent(agent, inputPrompt, true) === "fail") {
+        return forcedAgentFailure(agent);
+      }
+      return ok(mockValueFromSchema(schema) as TSchema);
+    },
+
+    useUnsafe: async (agentName: string, inputPrompt: string) => {
+      const agent = findAgent(agentName);
+      if (!agent) return missingAgent(agentName);
+
+      if (planAgent(agent, inputPrompt, false) === "fail") {
+        return forcedAgentFailure(agent);
+      }
+      return ok(`Mock output for: ${inputPrompt}`);
+    },
+  };
+}
+
+function forcedAgentFailure(
+  agent: AgentConfig,
+): Result<never, AgentError> {
+  return err({
+    code: "EXECUTION_ERROR",
+    agentName: agent.name,
+    runner: "dry-run",
+    exitCode: 1,
+    stderr: "dry-run: forced agent failure",
+    message: `Agent '${agent.name}' was forced to fail by --dry-run-agent.`,
+  });
+}
+
+function recordAgentRequest(
+  collector: DryRunCollector,
+  usage: UsageCollector,
+  agent: AgentConfig,
+  inputPrompt: string,
+  schema: boolean,
+  outcome: SyntheticOutcome,
+): void {
+  const request: DryRunAgentRequest = {
+    kind: "agent",
+    agent: agent.name,
+    prompt: inputPrompt,
+    schema,
+    outcome,
+  };
+
+  if ("provider" in agent) {
+    request.provider = agent.provider;
+    request.model = agent.model;
+  } else {
+    request.runner = agent.runner;
+    request.workspace = agent.workspace;
+    if (agent.model !== undefined) request.model = agent.model;
+  }
+
+  collector.record(request);
+  usage.record(agent.name, estimateUsage(agent, inputPrompt));
+}
+
+/** Rough input estimate: four characters per token, cost unknown. */
+function estimateUsage(agent: AgentConfig, inputPrompt: string): RunnerUsage {
+  const characters = inputPrompt.length + (agent.systemPrompt?.length ?? 0);
+  return {
+    inputTokens: Math.ceil(characters / 4),
+    outputTokens: 0,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    reasoningTokens: 0,
+    costUsd: null,
+    source: "estimated",
+  };
+}

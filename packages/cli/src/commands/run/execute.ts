@@ -12,18 +12,18 @@ import {
   type FlowUsageReport,
 } from "@sam-lang/runtime";
 import { cleanupEphemeralFile } from "../ephemeral";
-import {
-  DryRunCollector,
-  createDryRunCheck,
-  createDryRunRuntime,
-  type DryRunReport,
-} from "./dryRun";
+import { DryRunCollector, type DryRunReport } from "./dryRun";
+import { createDryRunCheck } from "./dryRunCheck";
+import type { DryRunOutcomePolicy } from "./dryRunPolicy";
+import { createDryRunRuntime } from "./dryRunRuntime";
 import type { PreparedProgram } from "./program";
 
 /** Options that change how the prepared program is executed. */
 export interface ExecuteProgramOptions {
   /** Record planned agent and check calls without executing them. */
   dryRun?: boolean;
+  /** Synthetic outcomes for a dry run. Ignored when `dryRun` is false. */
+  dryRunOutcomes?: DryRunOutcomePolicy;
 }
 
 /** Result of executing a prepared program, including runtime-owned usage. */
@@ -90,6 +90,7 @@ export async function executeProgram(
           agents,
           dryRunCollector,
           usageCollector,
+          options.dryRunOutcomes,
         )
       : runtime;
   };
@@ -106,7 +107,7 @@ export async function executeProgram(
       createRuntime: createRuntimeWithUsage,
       chunk,
       runCheck: dryRunCollector
-        ? createDryRunCheck(dryRunCollector)
+        ? createDryRunCheck(dryRunCollector, options.dryRunOutcomes)
         : runCheck,
     });
     await Bun.write(tempFile, tsCode);
