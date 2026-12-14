@@ -291,6 +291,8 @@ sam <command> [options]
 | `--report` | Print token and cost usage to stderr, keeping stdout as the flow result. |
 | `--json` | Print the run envelope as one JSON object. |
 | `--dry-run` | Record planned agent and check calls without executing them. |
+| `--dry-run-check` | Synthetic check outcome: `pass`, `fail`, or comma-separated `Name:outcome`. |
+| `--dry-run-agent` | Synthetic agent outcome: `pass`, `fail`, or comma-separated `Name:outcome`. |
 | `--` | Pass values that begin with `-` as flow arguments. |
 
 If no flow arguments are provided and stdin is not a TTY, a single `string` parameter is populated from stdin.
@@ -302,8 +304,26 @@ the runner reports them; otherwise the report says `cost unknown`.
 schema-shaped mocks, checks return `{ ok: true, exit_code: 0 }`, and no runner
 process, provider request, worktree or publish operation starts. The plan is
 printed to stderr; `--json` adds a `dry_run.requests` array and labels the usage
-as `estimated`. Branches follow the synthetic results, so the plan is the path
-that would run with those results, not a static call graph.
+as `estimated`.
+
+Branches follow the synthetic results, so the plan is the path that would run
+with those results. The default is everything passing; use `--dry-run-check` and
+`--dry-run-agent` to force failures and inspect the other branch:
+
+```bash
+# Every check fails, so a repair loop reaches the agent.
+sam run repair.sb --dry-run --dry-run-check=fail "fix"
+
+# Only `Tests` fails; every other check passes.
+sam run repair.sb --dry-run --dry-run-check=Tests:fail
+
+# Checks fail and the agent's own Result fails, reaching `stop "budget"`.
+sam run repair.sb --dry-run --dry-run-check=fail --dry-run-agent=Fixer:fail
+```
+
+Entries are comma-separated. `pass` or `fail` alone changes the default for that
+kind; `Name:outcome` overrides one declaration. Unknown names and malformed
+outcomes exit `2`. These flags require `--dry-run`.
 
 `--json` emits `{ result, usage, error?, stop_reason?, dry_run? }`. The top-level
 `error` repeats a failed `Result` error, `stop_reason` appears when the flow

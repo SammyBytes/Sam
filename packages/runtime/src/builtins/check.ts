@@ -5,6 +5,8 @@ export const MAX_OUTPUT_TAIL = 4000;
 
 /** What a `check` declaration compiles to. */
 export interface CheckSpec {
+  /** Declared name, used by hosts for reporting and dry runs. */
+  name?: string;
   /** Shell command to run. */
   command: string;
   /** Working directory, relative to the host process or absolute. */

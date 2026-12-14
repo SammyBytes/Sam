@@ -1236,7 +1236,7 @@ test("emits a check descriptor and awaits it from flows", () => {
   const output = generateCode(new Parser(tokenize(code)).parse());
 
   expect(output).toContain(
-    'const checkTests = {"command":"bun test","cwd":".","timeoutMs":120000};',
+    'const checkTests = {"name":"Tests","command":"bun test","cwd":".","timeoutMs":120000};',
   );
   expect(output).toContain("const run = await runCheck(checkTests);");
   expect(output).toContain('import { createRuntime, chunk, runCheck } from "@sam-lang/runtime";');

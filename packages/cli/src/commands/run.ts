@@ -2,14 +2,59 @@ import { defineCommand } from "citty";
 import { resolve } from "node:path";
 import { ExitCode } from "../exitCodes";
 import { extractFlowArgs } from "./run/args";
-import { formatDryRunReport } from "./run/dryRun";
+import { formatDryRunReport } from "./run/dryRunFormat";
+import {
+  InvalidDryRunOutcomeError,
+  parseOutcomeSelector,
+  validatePolicyNames,
+  type DryRunOutcomePolicy,
+} from "./run/dryRunPolicy";
 import { executeProgram } from "./run/execute";
 import { MissingSourceFileError, readPipedStdin, readSource } from "./run/input";
 import { reportResult } from "./run/output";
-import { InvalidFlowArgsError, prepareProgram } from "./run/program";
+import {
+  declaredNames,
+  InvalidFlowArgsError,
+  prepareProgram,
+} from "./run/program";
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+function failUsage(message: string): never {
+  console.error(message);
+  process.exit(ExitCode.Usage);
+}
+
+/**
+ * Parses `--dry-run-check` and `--dry-run-agent`.
+ *
+ * @remarks
+ * Selection flags are only meaningful together with `--dry-run`; accepting
+ * them silently without it would suggest an effect that never happens.
+ */
+function readDryRunOutcomes(args: {
+  dryRun?: boolean;
+  dryRunCheck?: string;
+  dryRunAgent?: string;
+}): DryRunOutcomePolicy | undefined {
+  if (args.dryRunCheck === undefined && args.dryRunAgent === undefined) {
+    return undefined;
+  }
+  if (!args.dryRun) {
+    failUsage("--dry-run-check and --dry-run-agent require --dry-run.");
+  }
+
+  try {
+    return {
+      checks: parseOutcomeSelector(args.dryRunCheck, "--dry-run-check"),
+      agents: parseOutcomeSelector(args.dryRunAgent, "--dry-run-agent"),
+    };
+  } catch (error) {
+    if (error instanceof InvalidDryRunOutcomeError) failUsage(error.message);
+    throw error;
+  }
 }
 
 export default defineCommand({
@@ -40,9 +85,21 @@ export default defineCommand({
       type: "boolean",
       description: "Print planned agent and check calls without executing them",
     },
+    dryRunCheck: {
+      type: "string",
+      description:
+        "Synthetic check outcome: pass, fail, or comma-separated Name:outcome entries",
+    },
+    dryRunAgent: {
+      type: "string",
+      description:
+        "Synthetic agent outcome: pass, fail, or comma-separated Name:outcome entries",
+    },
   },
   async run({ args, rawArgs }) {
     const sourcePath = resolve(args.file);
+
+    const dryRunOutcomes = readDryRunOutcomes(args);
 
     let source: string;
     try {
@@ -77,7 +134,19 @@ export default defineCommand({
       process.exit(ExitCode.Compile);
     }
 
-    const outcome = await executeProgram(program, { dryRun: args.dryRun });
+    if (dryRunOutcomes) {
+      try {
+        validatePolicyNames(dryRunOutcomes, declaredNames(program.ast));
+      } catch (error) {
+        if (error instanceof InvalidDryRunOutcomeError) failUsage(error.message);
+        throw error;
+      }
+    }
+
+    const outcome = await executeProgram(program, {
+      dryRun: args.dryRun,
+      dryRunOutcomes,
+    });
 
     if (args.dryRun && !args.json && outcome.dryRun) {
       console.error(formatDryRunReport(outcome.dryRun));

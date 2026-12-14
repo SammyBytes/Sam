@@ -15,8 +15,13 @@ sam run review.sb --json
 ## API
 
 - `args.ts` — `extractFlowArgs`.
-- `dryRun.ts` — `DryRunCollector`, `createDryRunRuntime`, `createDryRunCheck`
-  and `formatDryRunReport`.
+- `dryRun.ts` — request types and `DryRunCollector`.
+- `dryRunRuntime.ts` — `createDryRunRuntime` (mocks and forced agent failures).
+- `dryRunCheck.ts` — `createDryRunCheck` (recorded check results).
+- `dryRunPolicy.ts` — `parseOutcomeSelector`, `outcomeFor`,
+  `validatePolicyNames`; turns `--dry-run-check`/`--dry-run-agent` into a
+  queryable policy.
+- `dryRunFormat.ts` — `formatDryRunReport`.
 - `input.ts` — `readSource`, `readPipedStdin`, `MissingSourceFileError`.
 - `program.ts` — `prepareProgram` (parse, entry flow, coercion);
   `InvalidFlowArgsError` separates invalid arguments from source errors.
@@ -39,15 +44,17 @@ sam run review.sb --json
   not a TTY.
 - `--dry-run` never starts a runner process, provider request, check, worktree
   or publish operation. Agents return schema-shaped mocks and checks return
-  `{ ok: true, exit_code: 0 }`.
+  `{ ok: true, exit_code: 0 }` unless a selection flag forces a failure.
+- `--dry-run-check` and `--dry-run-agent` choose the synthetic outcome globally
+  or per declared name; they require `--dry-run` and reject unknown names.
 - `--json` emits `{ result, usage, error?, stop_reason?, dry_run? }`.
 
 ## What it does not do
 
 - It does not implement the parser or the runtime; it uses them through their
   packages.
-- `--dry-run` is not a static call graph: branches follow the synthetic agent
-  and check results.
+- `--dry-run` is not a static call graph: branches follow the selected synthetic
+  results. Planning every possible branch at once is future work.
 
 ## Dependencies and errors
 
