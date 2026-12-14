@@ -12,7 +12,19 @@ import {
   type FlowUsageReport,
 } from "@sam-lang/runtime";
 import { cleanupEphemeralFile } from "../ephemeral";
+import {
+  DryRunCollector,
+  createDryRunCheck,
+  createDryRunRuntime,
+  type DryRunReport,
+} from "./dryRun";
 import type { PreparedProgram } from "./program";
+
+/** Options that change how the prepared program is executed. */
+export interface ExecuteProgramOptions {
+  /** Record planned agent and check calls without executing them. */
+  dryRun?: boolean;
+}
 
 /** Result of executing a prepared program, including runtime-owned usage. */
 export interface ExecuteOutcome {
@@ -20,6 +32,8 @@ export interface ExecuteOutcome {
   result: unknown;
   /** Aggregated token and cost usage for this run. */
   usage: FlowUsageReport;
+  /** Planned effects, present only for a dry run. */
+  dryRun?: DryRunReport;
 }
 
 /**
@@ -32,11 +46,17 @@ export interface ExecuteOutcome {
  * injected `createRuntime` shares one usage collector, so the CLI can report
  * every agent call without changing the flow result.
  *
+ * In dry-run mode the injected runtime records agent calls and returns
+ * schema-shaped mocks, and `runCheck` returns a synthetic success. No runner
+ * process, provider request, worktree or publish operation is started.
+ *
  * @param program - Parsed program and coerced arguments.
- * @returns The flow result and the aggregated usage.
+ * @param options - Execution mode.
+ * @returns The flow result, aggregated usage and, for dry runs, the plan.
  */
 export async function executeProgram(
   program: PreparedProgram,
+  options: ExecuteProgramOptions = {},
 ): Promise<ExecuteOutcome> {
   const tsCode = generateCode(program.ast, {
     useGlobalRuntime: true,
@@ -45,6 +65,7 @@ export async function executeProgram(
 
   const tempFile = join(tmpdir(), `sam-run-${crypto.randomUUID()}.ts`);
   const usageCollector = createUsageCollector();
+  const dryRunCollector = options.dryRun ? new DryRunCollector() : undefined;
   let runtime: ReturnType<typeof createRuntime> | undefined;
 
   const createRuntimeWithUsage: typeof createRuntime = (
@@ -62,33 +83,46 @@ export async function executeProgram(
       },
       capabilities,
     );
-    return runtime;
+
+    return dryRunCollector
+      ? createDryRunRuntime(
+          runtime,
+          agents,
+          dryRunCollector,
+          usageCollector,
+        )
+      : runtime;
   };
+
+  const outcome = (result: unknown): ExecuteOutcome => ({
+    result,
+    usage: usageCollector.report(),
+    ...(dryRunCollector ? { dryRun: dryRunCollector.report() } : {}),
+  });
 
   try {
     Object.assign(globalThis, {
       z,
       createRuntime: createRuntimeWithUsage,
       chunk,
-      runCheck,
+      runCheck: dryRunCollector
+        ? createDryRunCheck(dryRunCollector)
+        : runCheck,
     });
     await Bun.write(tempFile, tsCode);
     const mod = await import(pathToFileURL(tempFile).href);
     try {
       const result = await mod[program.entryFlow.name](...program.typedArgs);
-      return { result, usage: usageCollector.report() };
+      return outcome(result);
     } catch (error) {
       if (error instanceof FileReadError) {
-        return {
-          result: {
-            ok: false,
-            error: {
-              code: "FILE_READ_ERROR",
-              message: error.message,
-            },
+        return outcome({
+          ok: false,
+          error: {
+            code: "FILE_READ_ERROR",
+            message: error.message,
           },
-          usage: usageCollector.report(),
-        };
+        });
       }
       throw error;
     }

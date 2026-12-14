@@ -577,6 +577,168 @@ flow main() {
     expect(parsed.usage.agents[0]?.agent).toBe("MockPing");
   });
 
+  test("--dry-run records a check without running it", async () => {
+    const source = `
+check Fail {
+  run: "exit 7",
+  cwd: ".",
+  timeout: 30s
+}
+
+flow main() {
+  return check Fail
+}
+`;
+
+    const result = await runSam(source, { args: ["--dry-run"] });
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(result.stderr, context).toContain("dry-run:");
+    expect(result.stderr, context).toContain('check "exit 7"');
+    expect(JSON.parse(result.stdout), context).toMatchObject({
+      ok: true,
+      exit_code: 0,
+    });
+  });
+
+  test("--dry-run --json includes requests, estimate and stop reason", async () => {
+    const source = `
+schema Ping {
+  message: string
+}
+
+agent MockPing {
+  runner: mock,
+  workspace: "."
+}
+
+flow main() {
+  let repair = loop with { max_rounds: 2 } {
+    let result = use MockPing<Ping>("ping")
+    stop "passed", result
+  }
+  return repair
+}
+`;
+
+    const result = await runSam(source, {
+      args: ["--dry-run", "--json"],
+    });
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    const parsed = JSON.parse(result.stdout) as {
+      result: { stop_reason: string };
+      stop_reason: string;
+      usage: { totals: { source: string } };
+      dry_run: {
+        requests: Array<Record<string, unknown>>;
+      };
+    };
+    expect(parsed.result.stop_reason, context).toBe("passed");
+    expect(parsed.stop_reason, context).toBe("passed");
+    expect(parsed.usage.totals.source, context).toBe("estimated");
+    expect(parsed.dry_run.requests[0], context).toMatchObject({
+      kind: "agent",
+      agent: "MockPing",
+      prompt: "ping",
+      schema: true,
+      runner: "mock",
+    });
+  });
+
+  test("--dry-run does not call a provider", async () => {
+    const source = `
+schema Ping {
+  message: string
+}
+
+provider Remote {
+  protocol: "openai-compatible",
+  base_url: "http://127.0.0.1:9",
+  api_key: "test"
+}
+
+agent Reviewer {
+  provider: Remote,
+  model: "test-model",
+  system_prompt: "Review"
+}
+
+flow main() {
+  let result = use Reviewer<Ping>("ping")
+  if (!result.ok) {
+    return "error"
+  }
+  return result.value.message
+}
+`;
+
+    const result = await runSam(source, {
+      args: ["--dry-run", "--json"],
+    });
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    const parsed = JSON.parse(result.stdout) as {
+      result: string;
+      dry_run: { requests: Array<Record<string, unknown>> };
+    };
+    expect(parsed.result, context).toBe("mock_message");
+    expect(parsed.dry_run.requests[0], context).toMatchObject({
+      kind: "agent",
+      agent: "Reviewer",
+      provider: "Remote",
+      model: "test-model",
+      prompt: "ping",
+    });
+  });
+
+  test("--dry-run is not passed as a flow argument", async () => {
+    const source = `
+flow main(input: string) {
+  return input
+}
+`;
+
+    const result = await runSam(source, {
+      args: ["--dry-run", "hello"],
+    });
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(result.stdout.trim(), context).toBe("hello");
+    expect(result.stderr, context).toContain("dry-run:");
+    expect(result.stderr, context).toContain("no agent or check calls");
+  });
+
+  test("--json includes a top-level error for a failed result", async () => {
+    const source = `
+agent Broken {
+  runner: mock,
+  workspace: "./package.json"
+}
+
+flow main() {
+  let result = use unsafe Broken("ping")
+  return result
+}
+`;
+
+    const result = await runSam(source, { args: ["--json"] });
+    const context = describeRun(result);
+
+    expect(result.exitCode, context).toBe(4);
+    const parsed = JSON.parse(result.stdout) as {
+      error: { code: string; agentName: string };
+    };
+    expect(parsed.error, context).toMatchObject({
+      code: "EXECUTION_ERROR",
+      agentName: "Broken",
+    });
+  });
+
   test("keeps usage out of the flow arguments", async () => {
     const source = `
 flow main(input: string) {
