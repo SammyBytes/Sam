@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { Parser, tokenize } from "@sam-lang/compiler";
+import {
+  Parser,
+  analyze,
+  applySuppressions,
+  parseSuppressions,
+  tokenize,
+} from "@sam-lang/compiler";
 import { formatSource, isFormatted } from "../index";
 
 const messy = [
@@ -66,6 +72,14 @@ function withoutSpans(value: unknown): unknown {
   return value;
 }
 
+/** Lint diagnostics that survive the source's inline suppressions. */
+function lintCodes(source: string): string[] {
+  const program = new Parser(tokenize(source)).parse();
+  return applySuppressions(analyze(program), parseSuppressions(source)).map(
+    (diagnostic) => diagnostic.code,
+  );
+}
+
 describe("formatSource", () => {
   test("prints canonical declarations, properties and statements", () => {
     expect(formatSource(messy)).toBe(canonical);
@@ -75,6 +89,96 @@ describe("formatSource", () => {
     expect(formatSource(canonical)).toBe(canonical);
     expect(isFormatted(canonical)).toBe(true);
     expect(isFormatted(messy)).toBe(false);
+  });
+
+  test("formats empty input to empty output", () => {
+    expect(formatSource("")).toBe("");
+  });
+
+  test("adds exactly one trailing newline", () => {
+    const output = formatSource("schema S{text:string}");
+    expect(output).toBe("schema S {\n  text: string\n}\n");
+    expect(output.endsWith("\n\n")).toBe(false);
+  });
+
+  test("normalizes CRLF input to LF output", () => {
+    const source = "// top\r\nschema S{\r\n  text: string\r\n}\r\n";
+    expect(formatSource(source)).toBe(
+      "// top\nschema S {\n  text: string\n}\n",
+    );
+  });
+
+  test("keeps a trailing comment after a top-level brace", () => {
+    const source = [
+      "schema S {",
+      "  text: string",
+      "} // done",
+      "",
+      "flow main() {",
+      "  return 1",
+      "}",
+      "",
+    ].join("\n");
+
+    expect(formatSource(source)).toBe(source);
+  });
+
+  test("keeps a comment between a closing brace and else", () => {
+    const source = [
+      "flow main(x: string) {",
+      "  if (x) {",
+      "    return 1",
+      "  }",
+      "  // note",
+      "  else {",
+      "    return 2",
+      "  }",
+      "}",
+      "",
+    ].join("\n");
+
+    expect(formatSource(source)).toBe(source);
+  });
+
+  test("keeps a standalone directive before the next declaration", () => {
+    const source = [
+      'provider P{protocol:"openai-compatible",base_url:env("U")}',
+      "@ignore(lint/hardcoded-model)",
+      'agent A{provider:P,model:"x",system_prompt:"hi"}',
+      "",
+    ].join("\n");
+
+    const output = formatSource(source);
+    expect(output).toContain("@ignore(lint/hardcoded-model)\nagent A {");
+    expect(formatSource(output)).toBe(output);
+  });
+
+  test("keeps inline suppressions effective after formatting", () => {
+    const unsuppressed = [
+      "provider P {",
+      '  protocol: "openai-compatible",',
+      '  base_url: env("URL")',
+      "}",
+      "",
+      "agent A {",
+      "  provider: P,",
+      '  model: "gpt-test",',
+      '  system_prompt: "hi"',
+      "}",
+      "",
+    ].join("\n");
+    const suppressed = unsuppressed.replace(
+      'model: "gpt-test",',
+      'model: "gpt-test" @ignore(lint/hardcoded-model),',
+    );
+
+    expect(lintCodes(unsuppressed)).toContain("lint/hardcoded-model");
+    const formatted = formatSource(suppressed);
+    expect(formatted).toContain(
+      'model: "gpt-test" @ignore(lint/hardcoded-model),',
+    );
+    expect(lintCodes(formatted)).not.toContain("lint/hardcoded-model");
+    expect(formatSource(formatted)).toBe(formatted);
   });
 
   test("preserves comments and ignore directives", () => {
