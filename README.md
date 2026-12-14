@@ -275,6 +275,7 @@ sam <command> [options]
 | --- | --- |
 | `sam run <file> [args]` | Compile and execute a `.sb` file directly. |
 | `sam check <file>` | Analyze a `.sb` file without running it. |
+| `sam fmt <file> [--check]` | Format a `.sb` file in place, or check it without writing. |
 | `sam compile <file> [-o <output>]` | Compile a `.sb` file to TypeScript. Prints to stdout when `-o` is omitted. |
 | `sam ast <file>` | Print the parsed AST as JSON. |
 | `sam --version` | Print the CLI version. |
@@ -375,6 +376,26 @@ model: "gpt-test"
 A trailing directive applies to its own line; a standalone directive applies to
 the next line. A directive without codes is ignored, so `@ignore()` alone cannot
 hide every rule.
+
+### `sam fmt <file> [--check]`
+
+```bash
+sam fmt review.sb
+sam fmt --check review.sb
+```
+
+Formats `review.sb` in place using two-space indentation and canonical spacing.
+Comments, blank lines inside blocks and `@ignore(...)` directives are preserved,
+and string/template escapes are never rewritten. The style is fixed; there are
+no per-project formatting modes yet.
+
+- `--check` writes nothing and exits `1` when the file is not formatted.
+- Invalid source exits `3`; an internal formatter failure exits `1`; a missing
+  file exits `2`.
+- Formatting is idempotent, re-parses its own output and never changes the
+  parsed AST.
+- It requires a program that passes the compiler's current validation, including
+  semantic checks. A parse-only mode is future work.
 
 ### `sam compile <file> [-o <output>]`
 
@@ -1014,7 +1035,9 @@ The temporary file is always removed, including when the flow returns a failed `
 | Package | Responsibility |
 | --- | --- |
 | [`@sam-lang/spec`](./packages/spec) | Pure contracts shared by the compiler and runtime: runner kinds, provider protocols, permission modes. |
-| [`@sam-lang/cli`](./packages/cli) | Citty command surface: `run`, `compile`, and `ast`. |
+| [`@sam-lang/diagnostics`](./packages/diagnostics) | Shared diagnostic contract, formatting, suppression bridge and versioned JSON report. |
+| [`@sam-lang/formatter`](./packages/formatter) | Deterministic `sam fmt` implementation with comment and directive preservation. |
+| [`@sam-lang/cli`](./packages/cli) | Citty command surface: `run`, `compile`, `check`, `fmt`, and `ast`. |
 | [`@sam-lang/compiler`](./packages/compiler) | Lexer, parser, AST, codegen, entry resolution, and CLI argument coercion. |
 | [`@sam-lang/runtime`](./packages/runtime) | `createRuntime`, local runner and HTTP provider strategies, process/HTTP execution, retries, timeouts, and `Result` values. |
 
@@ -1027,6 +1050,8 @@ The compiler is a bootstrap implementation in TypeScript. It will be retired in 
 ├── packages/
 │   ├── cli/          # @sam-lang/cli — Citty commands
 │   ├── compiler/     # @sam-lang/compiler — lexer, parser, codegen
+│   ├── diagnostics/  # @sam-lang/diagnostics — shared diagnostic contract
+│   ├── formatter/    # @sam-lang/formatter — canonical .sb formatting
 │   ├── runtime/      # @sam-lang/runtime — execution SDK
 │   └── spec/         # @sam-lang/spec — shared pure contracts
 ├── ci/

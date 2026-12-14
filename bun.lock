@@ -21,6 +21,7 @@
       "dependencies": {
         "@sam-lang/compiler": "workspace:*",
         "@sam-lang/diagnostics": "workspace:*",
+        "@sam-lang/formatter": "workspace:*",
         "@sam-lang/runtime": "workspace:*",
         "@sam-lang/spec": "workspace:*",
         "citty": "0.2.2",
@@ -43,6 +44,17 @@
     "packages/diagnostics": {
       "name": "@sam-lang/diagnostics",
       "version": "0.9.0",
+    },
+    "packages/formatter": {
+      "name": "@sam-lang/formatter",
+      "version": "0.9.0",
+      "dependencies": {
+        "@sam-lang/compiler": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+        "typescript": "^7",
+      },
     },
     "packages/runtime": {
       "name": "@sam-lang/runtime",
@@ -67,6 +79,8 @@
     "@sam-lang/compiler": ["@sam-lang/compiler@workspace:packages/compiler"],
 
     "@sam-lang/diagnostics": ["@sam-lang/diagnostics@workspace:packages/diagnostics"],
+
+    "@sam-lang/formatter": ["@sam-lang/formatter@workspace:packages/formatter"],
 
     "@sam-lang/runtime": ["@sam-lang/runtime@workspace:packages/runtime"],
 
