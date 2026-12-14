@@ -14,6 +14,7 @@ export function checkVariableName(name: string): string {
  */
 export function generateCheck(node: CheckNode): string {
   const spec = {
+    name: node.name,
     command: node.command,
     cwd: node.cwd,
     timeoutMs: node.timeoutMs,

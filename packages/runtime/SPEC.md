@@ -39,7 +39,8 @@ const spec = await sam.file("spec.md");
   any processes still alive.
 - `runCheck` — runs a command declared with `check` and returns
   `{ ok, exit_code, output_tail }`; applies the timeout and never throws on
-  expected failures.
+  expected failures. `CheckSpec.name` is optional and lets hosts report or
+  select a check without parsing its command.
 - `createUsageCollector` / `FlowUsageReport` — tokens and cost per agent and per
   execution, without changing the `use` signature. `getUsageReport()` and
   `resetUsage()` expose them; see `src/usage/SPEC.md`.
