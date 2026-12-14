@@ -232,8 +232,8 @@ Example:
 ```
 
 This envelope belongs to `sam check`. `sam run --json` keeps its own shape
-(`result`, `usage`, `error`) because it describes an execution, not static
-analysis.
+(`result`, `usage`, optional `error`, `stop_reason` and `dry_run`) because it
+describes an execution, not static analysis.
 
 ## 10. LSP mapping
 

@@ -289,13 +289,25 @@ sam <command> [options]
 | `[args...]` | Positional flow arguments, coerced to the declared parameter types. |
 | `--flow`, `-f` | Select a specific public flow instead of automatic resolution. |
 | `--report` | Print token and cost usage to stderr, keeping stdout as the flow result. |
-| `--json` | Print `{ result, usage }` as one JSON object. |
+| `--json` | Print the run envelope as one JSON object. |
+| `--dry-run` | Record planned agent and check calls without executing them. |
 | `--` | Pass values that begin with `-` as flow arguments. |
 
 If no flow arguments are provided and stdin is not a TTY, a single `string` parameter is populated from stdin.
 
 Usage is collected by the runtime for each agent call. Costs are only shown when
 the runner reports them; otherwise the report says `cost unknown`.
+
+`--dry-run` still compiles and evaluates the flow, but agents return
+schema-shaped mocks, checks return `{ ok: true, exit_code: 0 }`, and no runner
+process, provider request, worktree or publish operation starts. The plan is
+printed to stderr; `--json` adds a `dry_run.requests` array and labels the usage
+as `estimated`. Branches follow the synthetic results, so the plan is the path
+that would run with those results, not a static call graph.
+
+`--json` emits `{ result, usage, error?, stop_reason?, dry_run? }`. The top-level
+`error` repeats a failed `Result` error, `stop_reason` appears when the flow
+returns a bounded-loop object, and `dry_run` appears only with `--dry-run`.
 
 #### Exit codes
 

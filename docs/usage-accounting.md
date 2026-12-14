@@ -204,6 +204,8 @@ Rules:
 
 - `--report` writes to stderr so stdout stays the flow result.
 - `--json` includes usage without changing the flow result shape.
+- `--dry-run` marks usage as `estimated` and records the planned agent and
+  check calls under `dry_run.requests`; no runner, provider or check executes.
 - A missing cost prints `unknown`, not `$0`.
 - An `estimated` source is labeled as such.
 
