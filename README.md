@@ -273,13 +273,30 @@ sam <command> [options]
 
 | Command | Description |
 | --- | --- |
+| `sam init [dir]` | Create a minimal, runnable `.sb` project. |
 | `sam run <file> [args]` | Compile and execute a `.sb` file directly. |
 | `sam check <file>` | Analyze a `.sb` file without running it. |
-| `sam fmt <file> [--check]` | Format a `.sb` file in place, or check it without writing. |
+| `sam fmt <path> [--check]` | Format a file or directory, check it, or format stdin. |
+| `sam plan <file>` | Print the static call graph of a flow without running it. |
 | `sam compile <file> [-o <output>]` | Compile a `.sb` file to TypeScript. Prints to stdout when `-o` is omitted. |
 | `sam ast <file>` | Print the parsed AST as JSON. |
 | `sam --version` | Print the CLI version. |
 | `sam --help` | Show global or command-specific help. |
+
+### `sam init [dir]`
+
+```bash
+sam init
+sam init my-project
+```
+
+Creates `main.sb` and `.env.example` in `dir` (the current directory by
+default), creating parent directories as needed. The template uses the `mock`
+runner, so `sam run main.sb "hello"` works without credentials, and it already
+passes `sam check --strict` and `sam fmt --check`.
+
+Existing files are never overwritten: if either target exists, nothing is
+written and the command exits `2`. Write failures exit `1`.
 
 ### `sam run <file> [args]`
 

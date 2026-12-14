@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -63,7 +64,14 @@ export async function executeProgram(
     sourceDir: program.sourceDir,
   });
 
-  const tempFile = join(tmpdir(), `sam-run-${crypto.randomUUID()}.ts`);
+  // `tmpdir()` is a symlink on macOS (`/var` -> `/private/var`). Import
+  // canonicalizes the path, so writing to the unresolved directory produces a
+  // module that Bun cannot find later. Resolve once and use the same path for
+  // writing, importing and cleanup.
+  const tempFile = join(
+    realpathSync(tmpdir()),
+    `sam-run-${crypto.randomUUID()}.ts`,
+  );
   const usageCollector = createUsageCollector();
   const dryRunCollector = options.dryRun ? new DryRunCollector() : undefined;
   let runtime: ReturnType<typeof createRuntime> | undefined;
