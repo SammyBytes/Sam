@@ -8,11 +8,15 @@ temporary module.
 ```bash
 sam run review.sb "diff"
 git diff | sam run review.sb
+sam run review.sb --dry-run
+sam run review.sb --json
 ```
 
 ## API
 
 - `args.ts` — `extractFlowArgs`.
+- `dryRun.ts` — `DryRunCollector`, `createDryRunRuntime`, `createDryRunCheck`
+  and `formatDryRunReport`.
 - `input.ts` — `readSource`, `readPipedStdin`, `MissingSourceFileError`.
 - `program.ts` — `prepareProgram` (parse, entry flow, coercion);
   `InvalidFlowArgsError` separates invalid arguments from source errors.
@@ -33,11 +37,17 @@ git diff | sam run review.sb
   JSON and the command exits `0` if the flow returns it.
 - Reading stdin only happens when there are no positional arguments and stdin is
   not a TTY.
+- `--dry-run` never starts a runner process, provider request, check, worktree
+  or publish operation. Agents return schema-shaped mocks and checks return
+  `{ ok: true, exit_code: 0 }`.
+- `--json` emits `{ result, usage, error?, stop_reason?, dry_run? }`.
 
 ## What it does not do
 
 - It does not implement the parser or the runtime; it uses them through their
   packages.
+- `--dry-run` is not a static call graph: branches follow the synthetic agent
+  and check results.
 
 ## Dependencies and errors
 
@@ -48,5 +58,5 @@ git diff | sam run review.sb
 
 ## Compatibility
 
-- Changing the shape of `reportResult` or the exit codes is breaking for
-  scripts.
+- Changing the shape of `reportResult`, the JSON envelope or the exit codes is
+  breaking for scripts.

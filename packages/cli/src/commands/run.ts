@@ -2,6 +2,7 @@ import { defineCommand } from "citty";
 import { resolve } from "node:path";
 import { ExitCode } from "../exitCodes";
 import { extractFlowArgs } from "./run/args";
+import { formatDryRunReport } from "./run/dryRun";
 import { executeProgram } from "./run/execute";
 import { MissingSourceFileError, readPipedStdin, readSource } from "./run/input";
 import { reportResult } from "./run/output";
@@ -34,6 +35,10 @@ export default defineCommand({
     json: {
       type: "boolean",
       description: "Print the flow result and usage as one JSON object",
+    },
+    dryRun: {
+      type: "boolean",
+      description: "Print planned agent and check calls without executing them",
     },
   },
   async run({ args, rawArgs }) {
@@ -72,11 +77,17 @@ export default defineCommand({
       process.exit(ExitCode.Compile);
     }
 
-    const outcome = await executeProgram(program);
+    const outcome = await executeProgram(program, { dryRun: args.dryRun });
+
+    if (args.dryRun && !args.json && outcome.dryRun) {
+      console.error(formatDryRunReport(outcome.dryRun));
+    }
+
     reportResult(outcome.result, {
       usage: outcome.usage,
       report: args.report,
       json: args.json,
+      dryRun: outcome.dryRun,
     });
   },
 });

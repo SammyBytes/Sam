@@ -4,6 +4,7 @@ import type {
   RunnerUsage,
 } from "@sam-lang/runtime";
 import { ExitCode, exitCodeForError } from "../../exitCodes";
+import type { DryRunReport } from "./dryRun";
 
 /** A failed `Result` as produced by the runtime. */
 function isFailedResult(
@@ -25,14 +26,23 @@ function errorCode(error: { code?: unknown }): string | undefined {
   return typeof error.code === "string" ? error.code : undefined;
 }
 
+/** Reads the bounded-loop stop reason when the flow returned one. */
+function stopReasonOf(result: unknown): string | undefined {
+  if (typeof result !== "object" || result === null) return undefined;
+  const reason = (result as { stop_reason?: unknown }).stop_reason;
+  return typeof reason === "string" ? reason : undefined;
+}
+
 /** Options that control how `sam run` prints its result. */
 export interface ReportOptions {
   /** Aggregated usage for the run. Omitted when the host did not collect any. */
   usage?: FlowUsageReport;
   /** Print a human summary to stderr. */
   report?: boolean;
-  /** Print `{ result, usage }` as one JSON object on stdout. */
+  /** Print the run envelope as one JSON object on stdout. */
   json?: boolean;
+  /** Planned effects captured by `--dry-run`. */
+  dryRun?: DryRunReport;
 }
 
 /**
@@ -43,7 +53,8 @@ export interface ReportOptions {
  *   code for its category.
  * - A string prints raw, so it can be piped.
  * - Any other value prints indented JSON.
- * - `--json` wraps the result and usage in one object.
+ * - `--json` wraps the result, usage, error, stop reason and dry-run plan in
+ *   one object.
  * - `--report` writes the usage summary to stderr, keeping stdout clean.
  *
  * @param result - Value returned by the entry flow.
@@ -56,11 +67,17 @@ export function reportResult(
   const failed = isFailedResult(result);
   const code = failed ? errorCode(result.error) : undefined;
   const exitCode = code ? exitCodeForError(code) : ExitCode.Internal;
+  const stopReason = stopReasonOf(result);
 
   if (options.json) {
-    console.log(
-      JSON.stringify({ result, usage: options.usage ?? null }, null, 2),
-    );
+    const envelope = {
+      result,
+      usage: options.usage ?? null,
+      ...(failed ? { error: result.error } : {}),
+      ...(stopReason === undefined ? {} : { stop_reason: stopReason }),
+      ...(options.dryRun ? { dry_run: options.dryRun } : {}),
+    };
+    console.log(JSON.stringify(envelope, null, 2));
     if (failed) process.exitCode = exitCode;
     return;
   }
