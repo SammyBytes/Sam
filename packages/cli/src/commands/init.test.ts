@@ -27,6 +27,8 @@ async function runCli(
   const proc = Bun.spawn({
     cmd: [process.execPath, CLI, ...args],
     cwd,
+    // Keep stdin closed so `sam run` never waits for piped flow input.
+    stdin: "ignore",
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -93,6 +95,7 @@ describe("sam init", () => {
       expect((await runCli(["init", project])).exitCode).toBe(0);
 
       const run = await runCli(["run", "main.sb", "hello"], project);
+      if (run.exitCode !== 0) console.error("sam run stderr:", run.stderr);
       expect(run.exitCode).toBe(0);
       expect(run.stdout.trim()).toBe("mock_message");
 
