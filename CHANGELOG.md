@@ -4,6 +4,61 @@ All notable changes to Sam are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.10.0] - 2026-12-15
+
+**In plain terms:** Sam now works inside your editor. Visual Studio Code
+highlights `.sb` files, underlines mistakes while you type, lists the agents,
+flows and checks in a file, explains declarations when you hover them, and can
+reformat the file with Sam's own formatter. All of this talks to one language
+server inside the Sam binary, so the editor and the command line always report
+the same problems.
+
+### Added
+
+- `sam lsp`, a zero-dependency language server over stdio. It implements a
+  hand-written JSON-RPC transport, full-document synchronization, diagnostics,
+  document symbols for schemas, providers, agents, flows, checks and
+  capabilities, hover on declaration names, and `textDocument/formatting`
+  through `@sam-lang/formatter`. The package is private (`@sam-lang/lsp`) and is
+  exposed only through the published CLI binary.
+- `@sam-lang/analysis`, the host-facing offline analysis layer. It owns project
+  configuration, lint rules, severity mapping and `@ignore(...)` suppressions,
+  so `sam check` and `sam lsp` produce the same diagnostics. `sam check`
+  delegates to it instead of duplicating configuration and rule logic.
+- Compiler `parseOnly` and an exported `validateProgram`, plus declaration
+  spans and `nameSpan` on schemas, providers, agents, flows, checks and
+  capabilities. They give the LSP precise ranges without re-parsing.
+- A TextMate grammar for `source.sam` in `editors/vscode/syntaxes`, covering
+  editions, declarations, types, properties, keywords, expressions, templates
+  and comments. Grammar tests keep the scopes stable.
+- The `sam-vscode` `0.10.0` extension in `editors/vscode`: a thin
+  `vscode-languageclient` host that contributes the `sam` language, the `.sb`
+  extension, language configuration and the TextMate grammar, and starts
+  `sam lsp`. It adds the `sam.serverPath` setting and packages locally as a
+  `.vsix` without a Marketplace publication.
+
+### Changed
+
+- Editor and CLI diagnostics now share the analysis package, including
+  `sam.toml` rule severities and inline suppressions.
+- Version bumped to `0.10.0` across the root workspace and published packages.
+  The VS Code extension uses the same `0.10.0` line and requires a matching CLI.
+
+### Tests
+
+- New LSP tests drive `initialize`, `didOpen`, diagnostics, document symbols,
+  hover and formatting over stdio, and assert the advertised sync mode and
+  capabilities.
+- New grammar tests validate the TextMate scopes and declaration coverage. The
+  VS Code extension tests cover manifest contributions, server-path
+  normalization and the bundled CommonJS build contract.
+- Manually verified in a clean VS Code profile with a local Sam binary:
+  `onLanguage:sam` activation, `sam lsp` startup, one error for an undeclared
+  identifier, syntax highlighting and **Format Document** through `sam fmt`.
+- Repository validation: `bun test` (667 pass, 1 skip), `bun run typecheck`,
+  `check:specs`, `test:coverage` (86.78% lines, 91.68% functions), and
+  `sam check --strict` / `sam fmt --check` over every tracked `.sb` source.
+
 ## [0.9.0] - 2026-12-14
 
 **In plain terms:** this release makes Sam usable without running it. The CLI
