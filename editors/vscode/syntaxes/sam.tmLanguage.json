@@ -1,0 +1,255 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Sam",
+  "scopeName": "source.sam",
+  "fileTypes": ["sb"],
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#directives" },
+    { "include": "#declarations" },
+    { "include": "#expression" }
+  ],
+  "repository": {
+    "comments": {
+      "name": "comment.line.double-slash.sam",
+      "match": "//.*$"
+    },
+    "directives": {
+      "name": "meta.directive.ignore.sam",
+      "match": "(@ignore)(\\()([^)\\n]*)(\\))",
+      "captures": {
+        "1": { "name": "keyword.control.directive.ignore.sam" },
+        "2": { "name": "punctuation.section.parens.begin.sam" },
+        "3": { "name": "constant.language.diagnostic-code.sam" },
+        "4": { "name": "punctuation.section.parens.end.sam" }
+      }
+    },
+    "declarations": {
+      "patterns": [
+        { "include": "#declaration-private-flow" },
+        { "include": "#declaration-flow" },
+        { "include": "#declaration-schema" },
+        { "include": "#declaration-agent" },
+        { "include": "#declaration-provider" },
+        { "include": "#declaration-check" },
+        { "include": "#declaration-capability" },
+        { "include": "#declaration-edition" }
+      ]
+    },
+    "declaration-edition": {
+      "match": "^(\\s*)(edition)\\b",
+      "captures": {
+        "2": { "name": "keyword.declaration.edition.sam" }
+      }
+    },
+    "declaration-private-flow": {
+      "match": "^(\\s*)(private)\\s+(flow)\\s+([A-Za-z_]\\w*)(?=\\s*\\()",
+      "captures": {
+        "2": { "name": "keyword.modifier.sam" },
+        "3": { "name": "keyword.declaration.flow.sam" },
+        "4": { "name": "entity.name.function.flow.sam" }
+      }
+    },
+    "declaration-flow": {
+      "match": "^(\\s*)(flow)\\s+([A-Za-z_]\\w*)(?=\\s*\\()",
+      "captures": {
+        "2": { "name": "keyword.declaration.flow.sam" },
+        "3": { "name": "entity.name.function.flow.sam" }
+      }
+    },
+    "declaration-schema": {
+      "match": "^(\\s*)(schema)\\s+([A-Za-z_]\\w*)(?=\\s*\\{)",
+      "captures": {
+        "2": { "name": "keyword.declaration.schema.sam" },
+        "3": { "name": "entity.name.type.schema.sam" }
+      }
+    },
+    "declaration-agent": {
+      "match": "^(\\s*)(agent)\\s+([A-Za-z_]\\w*)(?=\\s*\\{)",
+      "captures": {
+        "2": { "name": "keyword.declaration.agent.sam" },
+        "3": { "name": "entity.name.type.agent.sam" }
+      }
+    },
+    "declaration-provider": {
+      "match": "^(\\s*)(provider)\\s+([A-Za-z_]\\w*)(?=\\s*\\{)",
+      "captures": {
+        "2": { "name": "keyword.declaration.provider.sam" },
+        "3": { "name": "entity.name.type.provider.sam" }
+      }
+    },
+    "declaration-check": {
+      "match": "^(\\s*)(check)\\s+([A-Za-z_]\\w*)(?=\\s*\\{)",
+      "captures": {
+        "2": { "name": "keyword.declaration.check.sam" },
+        "3": { "name": "entity.name.function.check.sam" }
+      }
+    },
+    "declaration-capability": {
+      "match": "^(\\s*)(vcs|forge|sandbox)\\s+([A-Za-z_]\\w*)(?=\\s*\\{)",
+      "captures": {
+        "2": { "name": "keyword.declaration.capability.sam" },
+        "3": { "name": "entity.name.type.capability.sam" }
+      }
+    },
+    "expression": {
+      "patterns": [
+        { "include": "#comments" },
+        { "include": "#template" },
+        { "include": "#string-double" },
+        { "include": "#string-single" },
+        { "include": "#durations" },
+        { "include": "#numbers" },
+        { "include": "#constants" },
+        { "include": "#builtins" },
+        { "include": "#keywords" },
+        { "include": "#operators" },
+        { "include": "#types" },
+        { "include": "#property-names" },
+        { "include": "#punctuation" },
+        { "include": "#type-names" },
+        { "include": "#identifiers" }
+      ]
+    },
+    "template": {
+      "name": "string.template.sam",
+      "begin": "`",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.string.begin.sam" }
+      },
+      "end": "`",
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.string.end.sam" }
+      },
+      "patterns": [
+        { "include": "#template-escape" },
+        { "include": "#template-expression" }
+      ]
+    },
+    "template-escape": {
+      "name": "constant.character.escape.sam",
+      "match": "\\\\."
+    },
+    "template-expression": {
+      "name": "meta.embedded.interpolation.sam",
+      "begin": "\\$\\{",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.template-expression.begin.sam" }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.template-expression.end.sam" }
+      },
+      "patterns": [{ "include": "#expression" }]
+    },
+    "string-double": {
+      "name": "string.quoted.double.sam",
+      "match": "\"((?:\\\\.|[^\"\\\\\\n])*)\"",
+      "captures": {
+        "1": {
+          "patterns": [
+            { "match": "\\\\.", "name": "constant.character.escape.sam" }
+          ]
+        }
+      }
+    },
+    "string-single": {
+      "name": "string.quoted.single.sam",
+      "match": "'((?:\\\\.|[^'\\\\\\n])*)'",
+      "captures": {
+        "1": {
+          "patterns": [
+            { "match": "\\\\.", "name": "constant.character.escape.sam" }
+          ]
+        }
+      }
+    },
+    "durations": {
+      "name": "constant.numeric.duration.sam",
+      "match": "\\b\\d+(?:\\.\\d+)?(?:ms|s)\\b"
+    },
+    "numbers": {
+      "name": "constant.numeric.sam",
+      "match": "\\b\\d+(?:\\.\\d+)?\\b"
+    },
+    "constants": {
+      "name": "constant.language.boolean.sam",
+      "match": "\\b(?:true|false)\\b"
+    },
+    "builtins": {
+      "name": "support.function.builtin.sam",
+      "match": "\\b(?:env|chunk|file)\\b(?=\\s*\\()"
+    },
+    "keywords": {
+      "patterns": [
+        { "include": "#keyword-let" },
+        { "include": "#keyword-modifier" },
+        { "include": "#keyword-control" }
+      ]
+    },
+    "keyword-let": {
+      "name": "keyword.declaration.variable.sam",
+      "match": "\\blet\\b"
+    },
+    "keyword-modifier": {
+      "name": "keyword.modifier.sam",
+      "match": "\\b(?:private|unsafe)\\b"
+    },
+    "keyword-control": {
+      "name": "keyword.control.sam",
+      "match": "\\b(?:if|else|for|in|return|yield|break|continue|stop|loop|with|use|check)\\b"
+    },
+    "operators": {
+      "name": "keyword.operator.sam",
+      "match": "==|!=|<=|>=|[=!<>|]"
+    },
+    "types": {
+      "name": "support.type.primitive.sam",
+      "match": "\\b(?:string|number|boolean)\\b"
+    },
+    "property-names": {
+      "name": "support.type.property-name.sam",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*:)"
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.section.block.sam",
+          "match": "[{}]"
+        },
+        {
+          "name": "punctuation.section.parens.sam",
+          "match": "[()]"
+        },
+        {
+          "name": "punctuation.section.brackets.sam",
+          "match": "[\\[\\]]"
+        },
+        {
+          "name": "punctuation.separator.comma.sam",
+          "match": ","
+        },
+        {
+          "name": "punctuation.terminator.sam",
+          "match": ";"
+        },
+        {
+          "name": "punctuation.separator.key-value.sam",
+          "match": ":"
+        },
+        {
+          "name": "punctuation.accessor.sam",
+          "match": "\\."
+        }
+      ]
+    },
+    "type-names": {
+      "name": "entity.name.type.sam",
+      "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+    },
+    "identifiers": {
+      "name": "variable.other.sam",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
+    }
+  }
+}
