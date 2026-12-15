@@ -8,8 +8,8 @@ backwards-compatible.
 
 | Version | Supported |
 | :--- | :--- |
-| 0.9.x | ✅ |
-| < 0.9 | ❌ |
+| 0.10.x | ✅ |
+| < 0.10 | ❌ |
 
 ## Reporting a vulnerability
 

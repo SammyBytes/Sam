@@ -1,6 +1,6 @@
 {
   "name": "@sam-lang/analysis",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "license": "MIT OR Apache-2.0",
   "description": "Host-facing offline analysis for Sam (.sb) sources: project config, lint rules and suppressions.",
   "type": "module",
