@@ -29,6 +29,10 @@ export interface SchemaNode {
   type: "SchemaDeclaration";
   name: string; // e.g., "TestSchema"
   fields: FieldNode[]; // Array of field definitions within the schema example: [{ name: "active", fieldType: "boolean" }]
+  /** Source range from the `schema` keyword through the closing brace. */
+  span?: SourceSpan;
+  /** Source range of the schema name. */
+  nameSpan?: SourceSpan;
 }
 
 // ------------------------------------------------------------------
@@ -71,6 +75,8 @@ export interface AgentNode {
   properties: AgentPropertyNode[]; // Array of agent properties
   /** Source range from the `agent` keyword through the closing brace. */
   span?: SourceSpan;
+  /** Source range of the agent name. */
+  nameSpan?: SourceSpan;
 }
 
 // ------------------------------------------------------------------
@@ -83,6 +89,10 @@ export interface FlowNode {
   params: Array<{ name: string; type: TypeAnnotation }>; // Array of flow parameters with their names and types
   isPrivate: boolean; // Indicates if the flow is private
   body: StatementNode[]; // Array of statements that make up the body of the flow
+  /** Source range from `flow` (or `private`) through the closing brace. */
+  span?: SourceSpan;
+  /** Source range of the flow name. */
+  nameSpan?: SourceSpan;
 }
 
 export type StatementNode =
@@ -184,6 +194,8 @@ export interface ProviderNode {
   properties: ProviderPropertyNode[]; // Array of provider properties
   /** Source range from the `provider` keyword through the closing brace. */
   span?: SourceSpan;
+  /** Source range of the provider name. */
+  nameSpan?: SourceSpan;
 }
 
 //------------------------------------------------------------------
@@ -217,6 +229,10 @@ export interface CapabilityNode {
   kind: CapabilityKindValue | (string & {});
   name: string;
   properties: CapabilityPropertyNode[];
+  /** Source range from the capability kind through the closing brace. */
+  span?: SourceSpan;
+  /** Source range of the capability name. */
+  nameSpan?: SourceSpan;
 }
 
 //------------------------------------------------------------------
@@ -335,6 +351,10 @@ export interface CheckNode {
   cwd: string;
   /** Maximum runtime in milliseconds. */
   timeoutMs: number;
+  /** Source range from the `check` keyword through the closing brace. */
+  span?: SourceSpan;
+  /** Source range of the check name. */
+  nameSpan?: SourceSpan;
 }
 
 //------------------------------------------------------------------

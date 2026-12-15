@@ -1,11 +1,13 @@
 import { syntaxError } from "@sam-lang/diagnostics";
 import type { FlowNode } from "../ast";
 import type { IParserContext } from "../types";
+import { spanFrom } from "../span";
 import { parseBlock } from "./flow/parseBlock";
 import { parseTypeAnnotation } from "./flow/parseTypeAnnotation";
 
 export function parseFlow(context: IParserContext): FlowNode {
-  const isPrivate = context.peek().type === "PRIVATE";
+  const flowStart = context.peek();
+  const isPrivate = flowStart.type === "PRIVATE";
   if (isPrivate) {
     context.advance();
   }
@@ -39,6 +41,8 @@ export function parseFlow(context: IParserContext): FlowNode {
   context.consume("RPAREN", "Expected ')' after flow parameters");
 
   const body = parseBlock(context);
+  // `parseBlock` consumes the closing brace; `previous()` is that token.
+  const closingBrace = context.previous();
 
   return {
     type: "FlowDeclaration",
@@ -46,5 +50,7 @@ export function parseFlow(context: IParserContext): FlowNode {
     params,
     isPrivate,
     body,
+    span: spanFrom(flowStart, closingBrace),
+    nameSpan: spanFrom(nameToken),
   };
 }

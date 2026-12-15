@@ -50,6 +50,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** Keys that take part in AST equality; spans are deliberately excluded. */
 function astKeys(value: Record<string, unknown>): string[] {
   return Object.keys(value).filter(
-    (key) => key !== "span" && value[key] !== undefined,
+    (key) => key !== "span" && key !== "nameSpan" && value[key] !== undefined,
   );
 }

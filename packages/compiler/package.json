@@ -2,7 +2,7 @@
   "name": "@sam-lang/compiler",
   "version": "0.9.0",
   "license": "MIT OR Apache-2.0",
-  "description": "Bootstrap TypeScript compiler for the Sam (.sb) DSL. TEMPORARY TOOLCHAIN: it will be deprecated and retired in v1.0.0 when Sam achieves self-hosting.",
+  "description": "Reference TypeScript compiler for the Sam (.sb) DSL: lexer, parser, validator, analyzer and code generator.",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

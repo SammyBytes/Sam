@@ -17,6 +17,7 @@ import type { IParserContext } from "./types";
 import { validateProgram } from "./validators/validator";
 
 export * from "./ast";
+export { validateProgram } from "./validators/validator";
 
 export class Parser implements IParserContext {
   private tokens: Token[];
@@ -77,7 +78,29 @@ export class Parser implements IParserContext {
     );
   }
 
+  /**
+   * Parses the token stream and runs semantic validation.
+   *
+   * @remarks
+   * Equivalent to {@link parseOnly} followed by {@link validateProgram}. Most
+   * callers want this. Editors that need a partial AST for invalid programs
+   * should call `parseOnly()` and validate separately.
+   */
   public parse(): ProgramNode {
+    const program = this.parseOnly();
+    validateProgram(program);
+    return program;
+  }
+
+  /**
+   * Parses the token stream without semantic validation.
+   *
+   * @remarks
+   * Syntax errors still throw `DiagnosticError`. Semantic rules such as
+   * duplicate declarations, undeclared types and unknown references are not
+   * checked; call `validateProgram` on the result when they are needed.
+   */
+  public parseOnly(): ProgramNode {
     const body: ASTNode[] = [];
 
     // The edition directive, when present, must be the first token.
@@ -125,14 +148,11 @@ export class Parser implements IParserContext {
       }
     }
 
-    const programNode: ProgramNode = {
+    return {
       type: "Program",
       edition: this.edition,
       body,
     };
-
-    validateProgram(programNode);
-    return programNode;
   }
 
   /**

@@ -15,7 +15,7 @@ function withoutSpans<T>(value: T): T {
   if (value !== null && typeof value === "object") {
     return Object.fromEntries(
       Object.entries(value)
-        .filter(([key]) => key !== "span")
+        .filter(([key]) => key !== "span" && key !== "nameSpan")
         .map(([key, item]) => [key, withoutSpans(item)]),
     ) as T;
   }
@@ -159,7 +159,7 @@ test("should parse vcs/forge capabilities and agent references", () => {
 
   const ast = new Parser(tokenize(code)).parse();
 
-  expect(ast.body[0]).toEqual({
+  expect(withoutSpans(ast.body[0])).toEqual({
     type: "CapabilityDeclaration",
     kind: "vcs",
     name: "Worktree",
@@ -242,7 +242,7 @@ test("should parse verify commands and reject invalid verify lists", () => {
     `),
   ).parse();
 
-  expect(ast.body[0]).toEqual({
+  expect(withoutSpans(ast.body[0])).toEqual({
     type: "CapabilityDeclaration",
     kind: "vcs",
     name: "Worktree",

@@ -2,6 +2,7 @@ import { semanticError } from "@sam-lang/diagnostics";
 import type { CheckNode } from "../ast";
 import type { IParserContext } from "../types";
 import { parseDuration, resolveTimeoutMs, type TimeoutCandidate } from "../duration";
+import { spanFrom } from "../span";
 
 const CHECK_PROPERTIES = new Set(["run", "cwd", "timeout"]);
 
@@ -18,7 +19,7 @@ const CHECK_PROPERTIES = new Set(["run", "cwd", "timeout"]);
  * ```
  */
 export function parseCheck(context: IParserContext): CheckNode {
-  context.consume("CHECK", "Expected 'check' keyword");
+  const checkStart = context.consume("CHECK", "Expected 'check' keyword");
   const nameToken = context.consume("IDENTIFIER", "Expected check name");
   context.consume("LBRACE", "Expected '{' after check name");
 
@@ -69,7 +70,10 @@ export function parseCheck(context: IParserContext): CheckNode {
     }
   }
 
-  context.consume("RBRACE", "Expected '}' after check properties");
+  const closingBrace = context.consume(
+    "RBRACE",
+    "Expected '}' after check properties",
+  );
 
   const command = values.get("run");
   const cwd = values.get("cwd");
@@ -97,6 +101,8 @@ export function parseCheck(context: IParserContext): CheckNode {
     command,
     cwd,
     timeoutMs,
+    span: spanFrom(checkStart, closingBrace),
+    nameSpan: spanFrom(nameToken),
   };
 }
 

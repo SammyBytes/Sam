@@ -95,6 +95,7 @@ export function parseProvider(context: IParserContext): ProviderNode {
     name: nameToken.value,
     properties,
     span: spanFrom(providerStart, closingBrace),
+    nameSpan: spanFrom(nameToken),
   };
 }
 
