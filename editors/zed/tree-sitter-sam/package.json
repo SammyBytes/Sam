@@ -1,0 +1,35 @@
+{
+  "name": "tree-sitter-sam",
+  "version": "0.1.0",
+  "description": "Tree-sitter grammar for Sam (.sb)",
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SammyBytes/Sam.git",
+    "directory": "editors/zed/tree-sitter-sam"
+  },
+  "keywords": [
+    "tree-sitter",
+    "sam"
+  ],
+  "files": [
+    "grammar.js",
+    "queries",
+    "src"
+  ],
+  "tree-sitter": [
+    {
+      "scope": "source.sam",
+      "file-types": [
+        "sb"
+      ],
+      "highlights": "queries/highlights.scm",
+      "brackets": "queries/brackets.scm",
+      "indents": "queries/indents.scm",
+      "outline": "queries/outline.scm"
+    }
+  ],
+  "devDependencies": {
+    "tree-sitter-cli": "^0.27.3"
+  }
+}

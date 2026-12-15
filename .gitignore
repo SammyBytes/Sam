@@ -12,6 +12,7 @@ dist/
 build/
 bin/
 out/
+target/
 *.tsbuildinfo
 
 # Compiler output / generated artifacts

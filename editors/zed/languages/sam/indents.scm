@@ -1,0 +1,15 @@
+(schema_declaration) @indent
+(agent_declaration) @indent
+(provider_declaration) @indent
+(check_declaration) @indent
+(capability_declaration) @indent
+(flow_declaration) @indent
+(if_statement) @indent
+(for_statement) @indent
+(loop_expression) @indent
+(permissions_block) @indent
+(parameter_list) @indent
+(arguments) @indent
+(array_expression) @indent
+(string_list) @indent
+(capability_list) @indent

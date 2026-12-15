@@ -1,0 +1,303 @@
+==================
+edition and schema types
+==================
+
+edition "2026"
+
+// enum, array and primitive fields
+schema Reply {
+  verdict: "approved" | "rejected",
+  reasons: string[],
+  score: number
+}
+
+---
+
+(source_file
+  (edition_directive
+    (string
+      (double_quoted_string)))
+  (comment)
+  (schema_declaration
+    (identifier)
+    (schema_field
+      (identifier)
+      (enum_type
+        (string
+          (double_quoted_string))
+        (string
+          (double_quoted_string))))
+    (schema_field
+      (identifier)
+      (array_type
+        (base_type
+          (identifier))))
+    (schema_field
+      (identifier)
+      (base_type
+        (identifier)))))
+
+==================
+provider and agent properties
+==================
+
+provider Groq {
+  protocol: "openai-compatible",
+  base_url: env("GROQ_BASE_URL"),
+  api_key: env("GROQ_API_KEY"),
+  strict_schema: true
+}
+
+agent Reviewer {
+  provider: Groq,
+  model: env("MODEL"),
+  system_prompt: "Review the change.",
+  timeout: 45s,
+  max_tokens: 256,
+  retries: 2,
+  temperature: 0.1,
+  capabilities: [Worktree],
+  permissions {
+    allowed_models: "a,b",
+    allow_writes: false,
+    allow_paths: "src/**",
+    auth: "api_key"
+  }
+}
+
+---
+
+(source_file
+  (provider_declaration
+    (identifier)
+    (provider_property
+      (identifier)
+      (string
+        (double_quoted_string)))
+    (provider_property
+      (identifier)
+      (env_call
+        (string
+          (double_quoted_string))))
+    (provider_property
+      (identifier)
+      (env_call
+        (string
+          (double_quoted_string))))
+    (provider_property
+      (identifier)
+      (boolean)))
+  (agent_declaration
+    (identifier)
+    (agent_property
+      (identifier))
+    (agent_property
+      (identifier)
+      (env_call
+        (string
+          (double_quoted_string))))
+    (agent_property
+      (identifier)
+      (string
+        (double_quoted_string)))
+    (agent_property
+      (identifier)
+      (duration))
+    (agent_property
+      (identifier)
+      (number))
+    (agent_property
+      (identifier)
+      (number))
+    (agent_property
+      (identifier)
+      (number))
+    (agent_property
+      (identifier)
+      (capability_list
+        (identifier)))
+    (permissions_block
+      (identifier)
+      (permission
+        (identifier)
+        (string
+          (double_quoted_string)))
+      (permission
+        (identifier)
+        (boolean))
+      (permission
+        (identifier)
+        (string
+          (double_quoted_string)))
+      (permission
+        (identifier)
+        (string
+          (double_quoted_string))))))
+
+==================
+capability and check declarations
+==================
+
+vcs Worktree {
+  provider: git,
+  mode: worktree,
+  publish: none,
+  verify: ["bun --version", "bun test"]
+}
+
+check Tests {
+  run: "bun test",
+  cwd: ".",
+  timeout: 120s
+}
+
+---
+
+(source_file
+  (capability_declaration
+    (identifier)
+    (identifier)
+    (capability_property
+      (identifier))
+    (capability_property
+      (identifier)
+      (identifier))
+    (capability_property
+      (identifier)
+      (identifier))
+    (capability_property
+      (identifier)
+      (string_list
+        (string
+          (double_quoted_string))
+        (string
+          (double_quoted_string)))))
+  (check_declaration
+    (identifier)
+    (check_property
+      (identifier)
+      (string
+        (double_quoted_string)))
+    (check_property
+      (identifier)
+      (string
+        (double_quoted_string)))
+    (check_property
+      (identifier)
+      (duration))))
+
+==================
+flow statements and templates
+==================
+
+flow Repair(task: string, flags: string[]) {
+  let repair = loop with { max_rounds: 3 } {
+    let run = check Tests
+    if (run.ok) {
+      stop "passed", run
+    }
+    let fixed = use unsafe Fixer(`Fix: ${task}`)
+    if (!fixed.ok) {
+      continue
+    }
+    yield fixed.value // keep the fix
+  }
+
+  @ignore(lint/no-slow-loop)
+  for item in repair with { parallel: 2, ordered: false } {
+    if (item == "x") {
+      break
+    }
+  }
+
+  let reviewed = use Reviewer<Reply>(task)
+  return reviewed.value
+}
+
+---
+
+(source_file
+  (flow_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (identifier)
+        (base_type
+          (identifier)))
+      (parameter
+        (identifier)
+        (array_type
+          (base_type
+            (identifier)))))
+    (block
+      (let_statement
+        (identifier)
+        (loop_expression
+          (identifier)
+          (loop_option
+            (identifier)
+            (number))
+          (block
+            (let_statement
+              (identifier)
+              (check_expression
+                (identifier)))
+            (if_statement
+              (member_expression
+                (identifier)
+                (identifier))
+              (block
+                (stop_statement
+                  (string
+                    (double_quoted_string))
+                  (identifier))))
+            (let_statement
+              (identifier)
+              (use_expression
+                (identifier)
+                (template_literal
+                  (template_chunk)
+                  (template_interpolation
+                    (identifier)))))
+            (if_statement
+              (unary_expression
+                (member_expression
+                  (identifier)
+                  (identifier)))
+              (block
+                (continue_statement)))
+            (yield_statement
+              (member_expression
+                (identifier)
+                (identifier)))
+            (comment))))
+      (directive)
+      (for_statement
+        (identifier)
+        (identifier)
+        (with_clause
+          (identifier)
+          (with_option
+            (identifier)
+            (number))
+          (with_option
+            (identifier)
+            (boolean)))
+        (block
+          (if_statement
+            (binary_expression
+              (identifier)
+              (string
+                (double_quoted_string)))
+            (block
+              (break_statement)))))
+      (let_statement
+        (identifier)
+        (use_expression
+          (identifier)
+          (identifier)
+          (identifier)))
+      (return_statement
+        (member_expression
+          (identifier)
+          (identifier))))))

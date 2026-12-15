@@ -1,0 +1,5 @@
+name = "Sam"
+grammar = "sam"
+path_suffixes = ["sb"]
+line_comments = ["// "]
+tab_size = 2
