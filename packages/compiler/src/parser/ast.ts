@@ -23,6 +23,8 @@ export interface FieldNode {
   type: "FieldDefinition";
   name: string; // e.g., "active", "name"
   fieldType: TypeAnnotation; // e.g., "string", "number", "boolean"
+  /** Source range from the field name through its type annotation. */
+  span?: SourceSpan;
 }
 
 export interface SchemaNode {
@@ -214,6 +216,8 @@ export interface CapabilityPropertyNode {
   type: "CapabilityProperty";
   name: string;
   value: CapabilityPropertyValue;
+  /** Source range from the property name through its value. */
+  span?: SourceSpan;
 }
 
 /**

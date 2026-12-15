@@ -17,9 +17,10 @@ const diagnostics = await analyzeSource(source, {
 
 ## API
 
-- `analyzeSource(source, { startDir, configPath? })` — parse, validate,
+- `analyzeSource(source, { startDir?, configPath? })` — parse, validate,
   analyze, apply config and suppressions; returns diagnostics sorted
-  deterministically.
+  deterministically. When `startDir` is omitted no `sam.toml` is searched
+  (default rules apply); an explicit `configPath` is still honored.
 - `findConfigPath(startDir)` — nearest `sam.toml` walking up, or `undefined`.
 - `loadConfig(path, required)` — reads `[check.rules]` with `Bun.TOML`.
 - `applyConfig(diagnostics, rules)` — applies `off`/`error`/`warning`/`info`/

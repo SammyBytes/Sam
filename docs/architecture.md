@@ -106,6 +106,7 @@ packages/spec        pure contracts (no I/O)
 packages/compiler    parse -> resolve -> validate -> emit
 packages/analysis    host-facing offline analysis: config, lint rules, suppressions
 packages/formatter   canonical .sb formatter (uses compiler syntax)
+packages/lsp         language server: diagnostics, symbols, hover, formatting
 packages/runtime     ports, domain, built-in adapters
 packages/cli         host: arguments, filesystem, process
 ```
@@ -114,6 +115,8 @@ packages/cli         host: arguments, filesystem, process
 compiler ──> spec <── runtime
     ^   ^                 ^
     │   └─ formatter      │
+    ├─ analysis           │
+    │   └─ lsp            │
     └──────── cli ────────┘
 ```
 
@@ -126,8 +129,12 @@ Rules:
   so the CLI and editor hosts report the same diagnostics.
 - `formatter` depends on `compiler` for tokens and parsing, never on `runtime`
   or `cli`. It receives text and returns text; the CLI owns file I/O.
+- `lsp` depends on `analysis`, `compiler`, `diagnostics` and `formatter`, never
+  on `runtime` or `cli`. It is private and exposed only through `sam lsp`; it
+  owns no I/O policy beyond mapping document URIs to config lookup directories.
 - `runtime` depends on `spec`, never on `compiler`.
-- `cli` (and future hosts) depend on the compiler, formatter and runtime.
+- `cli` (and future hosts) depend on the compiler, formatter, analysis, lsp
+  and runtime.
 
 ### 4.1 What belongs in `@sam-lang/spec`
 

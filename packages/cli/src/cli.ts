@@ -14,6 +14,7 @@ const main = defineCommand({
     plan: () => import("./commands/plan").then((m) => m.default),
     init: () => import("./commands/init").then((m) => m.default),
     fmt: () => import("./commands/fmt").then((m) => m.default),
+    lsp: () => import("./commands/lsp").then((m) => m.default),
     ast: () => import("./commands/ast").then((m) => m.default).catch(() => {
       console.error("AST command module not found.");
       process.exit(1);

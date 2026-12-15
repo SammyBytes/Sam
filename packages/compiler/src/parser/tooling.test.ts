@@ -161,6 +161,36 @@ describe("declaration spans", () => {
     });
   });
 
+  test("records spans for schema fields and capability properties", () => {
+    const schema = declaration(
+      parseOnly("schema Reply {\n  message: string\n}"),
+      0,
+    );
+    expect(schema.type).toBe("SchemaDeclaration");
+    if (schema.type === "SchemaDeclaration") {
+      expect(schema.fields[0]?.span).toEqual({
+        start: { line: 2, column: 3 },
+        end: { line: 2, column: 18 },
+      });
+    }
+
+    const capability = declaration(
+      parseOnly('vcs Worktree {\n  provider: git,\n  verify: ["bun test"]\n}'),
+      0,
+    );
+    expect(capability.type).toBe("CapabilityDeclaration");
+    if (capability.type === "CapabilityDeclaration") {
+      expect(capability.properties[0]?.span).toEqual({
+        start: { line: 2, column: 3 },
+        end: { line: 2, column: 16 },
+      });
+      expect(capability.properties[1]?.span).toEqual({
+        start: { line: 3, column: 3 },
+        end: { line: 3, column: 23 },
+      });
+    }
+  });
+
   test("counts columns in UTF-16 code units", () => {
     const program = parseOnly('flow main() {\n  return "😀"\n}');
     const flow = declaration(program, 0);

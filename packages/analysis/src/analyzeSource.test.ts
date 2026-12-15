@@ -98,6 +98,15 @@ describe("analyzeSource", () => {
     ).rejects.toThrow(CheckConfigError);
   });
 
+  test("uses default rules when no startDir is given", async () => {
+    const diagnostics = await analyzeSource(literalSecret, {});
+
+    expect(diagnostics.map((item) => item.code)).toEqual([
+      "lint/literal-secret",
+      "lint/hardcoded-model",
+    ]);
+  });
+
   test("removes diagnostics suppressed inline", async () => {
     const directory = await sandbox();
     const source = literalSecret

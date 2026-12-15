@@ -57,9 +57,9 @@ the formatter does not read `sam.toml` or per-project preferences today.
 - It does not read `sam.toml` or apply per-project style options.
 - It does not write files or print output. The `sam fmt` command in
   `@sam-lang/cli` owns I/O and exit codes.
-- It does not format syntactically valid programs that fail semantic
-  validation. The compiler currently validates the whole program before the
-  AST is returned; a parse-only mode is future work.
+- It does not format programs that fail semantic validation. It still parses
+  with full validation, so editor hosts receive no formatting edit for an
+  invalid source even though the parser exposes a parse-only mode.
 
 ## Dependencies and errors
 

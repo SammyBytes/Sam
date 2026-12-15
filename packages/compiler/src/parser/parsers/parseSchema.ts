@@ -21,6 +21,7 @@ export function parseSchema(context: IParserContext): SchemaNode {
       type: "FieldDefinition",
       name: fieldNameToken.value,
       fieldType,
+      span: spanFrom(fieldNameToken, context.previous()),
     });
 
     if (context.peek().type === "COMMA") {

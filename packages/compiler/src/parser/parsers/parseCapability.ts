@@ -102,6 +102,7 @@ export function parseCapability(context: IParserContext): CapabilityNode {
       type: "CapabilityProperty",
       name: propertyToken.value,
       value,
+      span: spanFrom(propertyToken, context.previous()),
     });
 
     if (context.peek().type === "COMMA") {
