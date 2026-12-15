@@ -1,26 +1,13 @@
 import { defineCommand } from "citty";
 import { dirname, resolve } from "node:path";
-import {
-  Parser,
-  analyze,
-  applySuppressions,
-  parseSuppressions,
-  tokenize,
-} from "@sam-lang/compiler";
+import { CheckConfigError, analyzeSource } from "@sam-lang/analysis";
 import {
   createDiagnosticReport,
   formatDiagnostic,
-  isDiagnosticError,
   type Diagnostic,
 } from "@sam-lang/diagnostics";
 import { ExitCode } from "../../exitCodes";
 import { MissingSourceFileError, readSource } from "../run/input";
-import {
-  CheckConfigError,
-  applyConfig,
-  findConfigPath,
-  loadConfig,
-} from "./config";
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -42,28 +29,12 @@ async function checkFile(
 ): Promise<Diagnostic[]> {
   const sourcePath = resolve(file);
   const source = await readSource(sourcePath, file);
-  const configPathToUse =
-    configPath !== undefined
-      ? resolve(configPath)
-      : await findConfigPath(dirname(sourcePath));
-  const config = await loadConfig(configPathToUse, configPath !== undefined);
+  const diagnostics = await analyzeSource(source, {
+    startDir: dirname(sourcePath),
+    ...(configPath === undefined ? {} : { configPath: resolve(configPath) }),
+  });
 
-  let diagnostics: Diagnostic[];
-  try {
-    const program = new Parser(tokenize(source)).parse();
-    diagnostics = analyze(program);
-  } catch (error) {
-    if (isDiagnosticError(error)) {
-      diagnostics = [error.diagnostic];
-    } else {
-      throw error;
-    }
-  }
-
-  const configured = applyConfig(diagnostics, config.rules);
-  const filtered = applySuppressions(configured, parseSuppressions(source));
-
-  return strict ? applyStrict(filtered) : filtered;
+  return strict ? applyStrict(diagnostics) : diagnostics;
 }
 
 export default defineCommand({

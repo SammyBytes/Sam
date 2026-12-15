@@ -1113,12 +1113,13 @@ The temporary file is always removed, including when the flow returns a failed `
 | --- | --- |
 | [`@sam-lang/spec`](./packages/spec) | Pure contracts shared by the compiler and runtime: runner kinds, provider protocols, permission modes. |
 | [`@sam-lang/diagnostics`](./packages/diagnostics) | Shared diagnostic contract, formatting, suppression bridge and versioned JSON report. |
+| [`@sam-lang/analysis`](./packages/analysis) | Host-facing offline analysis: project config, lint rules and suppressions shared by `sam check` and editor hosts. |
 | [`@sam-lang/formatter`](./packages/formatter) | Deterministic `sam fmt` implementation with comment and directive preservation. |
-| [`@sam-lang/cli`](./packages/cli) | Citty command surface: `run`, `compile`, `check`, `fmt`, and `ast`. |
+| [`@sam-lang/cli`](./packages/cli) | Citty command surface: `init`, `run`, `check`, `fmt`, `plan`, `compile`, and `ast`. |
 | [`@sam-lang/compiler`](./packages/compiler) | Lexer, parser, AST, codegen, entry resolution, and CLI argument coercion. |
 | [`@sam-lang/runtime`](./packages/runtime) | `createRuntime`, local runner and HTTP provider strategies, process/HTTP execution, retries, timeouts, and `Result` values. |
 
-The compiler is a bootstrap implementation in TypeScript. It will be retired in `v1.0.0` when Sam becomes self-hosted.
+The compiler is the reference implementation in TypeScript. Self-hosting remains planned for after `1.0.0`.
 
 ## Repository Layout
 

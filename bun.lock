@@ -12,6 +12,18 @@
         "typescript": "^7",
       },
     },
+    "packages/analysis": {
+      "name": "@sam-lang/analysis",
+      "version": "0.9.0",
+      "dependencies": {
+        "@sam-lang/compiler": "workspace:*",
+        "@sam-lang/diagnostics": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+        "typescript": "^7",
+      },
+    },
     "packages/cli": {
       "name": "@sam-lang/cli",
       "version": "0.9.0",
@@ -19,6 +31,7 @@
         "sam": "./dist/cli.js",
       },
       "dependencies": {
+        "@sam-lang/analysis": "workspace:*",
         "@sam-lang/compiler": "workspace:*",
         "@sam-lang/diagnostics": "workspace:*",
         "@sam-lang/formatter": "workspace:*",
@@ -74,6 +87,8 @@
     },
   },
   "packages": {
+    "@sam-lang/analysis": ["@sam-lang/analysis@workspace:packages/analysis"],
+
     "@sam-lang/cli": ["@sam-lang/cli@workspace:packages/cli"],
 
     "@sam-lang/compiler": ["@sam-lang/compiler@workspace:packages/compiler"],

@@ -48,5 +48,7 @@ sam check review.sb --config ./ci/sam.toml
 
 ## Dependencies
 
-- `@sam-lang/compiler` for parsing and analysis.
-- `@sam-lang/diagnostics` for the report, formatting and error bridge.
+- `@sam-lang/analysis` for config lookup, parsing/validation, analyzer rules
+  and suppressions (shared with editor hosts).
+- `@sam-lang/diagnostics` for the report and formatting.
+- The config and analysis semantics live in `@sam-lang/analysis/SPEC.md`.
