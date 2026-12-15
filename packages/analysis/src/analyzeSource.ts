@@ -19,8 +19,14 @@ import {
 
 /** Inputs for {@link analyzeSource}. */
 export interface AnalyzeSourceOptions {
-  /** Absolute directory of the source file, used to find the nearest `sam.toml`. */
-  startDir: string;
+  /**
+   * Absolute directory of the source file, used to find the nearest `sam.toml`.
+   *
+   * @remarks
+   * When omitted no config is searched and default rules apply. An explicit
+   * `configPath` is still honored.
+   */
+  startDir?: string;
   /**
    * Absolute path of an explicit config file.
    *
@@ -57,7 +63,9 @@ export async function analyzeSource(
   const explicitConfig = options.configPath !== undefined;
   const configPath = explicitConfig
     ? options.configPath
-    : await findConfigPath(options.startDir);
+    : options.startDir === undefined
+      ? undefined
+      : await findConfigPath(options.startDir);
   const config = await loadConfig(configPath, explicitConfig);
 
   return analyzeWithConfig(source, config);

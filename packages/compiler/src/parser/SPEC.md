@@ -28,8 +28,9 @@ validateProgram(parsed);
 - Errors with the line and name of the failing declaration.
 - Declaration nodes carry `span` (first keyword through closing brace) and
   `nameSpan` (the declared name). Schema, agent, provider, flow, check and
-  capability declarations include both. Spans are 1-based UTF-16, exclusive
-  end, and are excluded from formatter AST equality.
+  capability declarations include both. Schema fields and all declaration
+  property nodes carry `span` from the name through the value. Spans are
+  1-based UTF-16, exclusive end, and are excluded from formatter AST equality.
 - `parseOnly()` never runs semantic validation; `parse()` always does.
 
 ## What it does not do
