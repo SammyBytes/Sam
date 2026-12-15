@@ -65,7 +65,9 @@ function withoutSpans(value: unknown): unknown {
   if (value !== null && typeof value === "object") {
     const result: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(value)) {
-      if (key !== "span") result[key] = withoutSpans(item);
+      if (key !== "span" && key !== "nameSpan") {
+        result[key] = withoutSpans(item);
+      }
     }
     return result;
   }

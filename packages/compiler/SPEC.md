@@ -15,7 +15,9 @@ const ts = generateCode(ast, { sourceDir: "." });
 ## API
 
 - `tokenize` / `lexer` — text to tokens.
-- `Parser` / `parser` — tokens to a typed AST.
+- `Parser` / `parser` — tokens to a typed AST. `parse()` validates;
+  `parseOnly()` skips semantic rules. `validateProgram(ast)` exposes the
+  validation step for editor hosts.
 - `generateCode` / `codegen` — AST to TypeScript.
 - `resolveEntryFlow`, `coerceCliArgs` — flow selection and arguments.
 

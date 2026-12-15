@@ -15,6 +15,7 @@ import type {
 } from "../ast";
 import type { IParserContext } from "../types";
 import type { Token } from "../../lexer/tokens";
+import { spanFrom } from "../span";
 
 const CAPABILITY_KINDS = new Set<string>(Object.values(CapabilityKind));
 
@@ -108,7 +109,10 @@ export function parseCapability(context: IParserContext): CapabilityNode {
     }
   }
 
-  context.consume("RBRACE", "Expected '}' after capability properties");
+  const closingBrace = context.consume(
+    "RBRACE",
+    "Expected '}' after capability properties",
+  );
 
   validateCapability(kindToken, nameToken, properties);
 
@@ -117,6 +121,8 @@ export function parseCapability(context: IParserContext): CapabilityNode {
     kind: kindToken.value,
     name: nameToken.value,
     properties,
+    span: spanFrom(kindToken, closingBrace),
+    nameSpan: spanFrom(nameToken),
   };
 }
 

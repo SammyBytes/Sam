@@ -1,9 +1,10 @@
 import type { FieldNode, SchemaNode } from "../ast";
 import type { IParserContext } from "../types";
+import { spanFrom } from "../span";
 import { parseTypeAnnotation } from "./flow/parseTypeAnnotation";
 
 export function parseSchema(context: IParserContext): SchemaNode {
-  context.consume("SCHEMA", "Expected 'schema' keyword");
+  const schemaStart = context.consume("SCHEMA", "Expected 'schema' keyword");
 
   const nameToken = context.consume("IDENTIFIER", "Expected schema name");
 
@@ -27,11 +28,16 @@ export function parseSchema(context: IParserContext): SchemaNode {
     }
   }
 
-  context.consume("RBRACE", "Expected '}' after schema fields");
+  const closingBrace = context.consume(
+    "RBRACE",
+    "Expected '}' after schema fields",
+  );
 
   return {
     type: "SchemaDeclaration",
     name: nameToken.value,
     fields,
+    span: spanFrom(schemaStart, closingBrace),
+    nameSpan: spanFrom(nameToken),
   };
 }

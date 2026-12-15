@@ -104,6 +104,7 @@ export function parseAgent(context: IParserContext): AgentNode {
     name: nameToken.value,
     properties,
     span: spanFrom(agentStart, closingBrace),
+    nameSpan: spanFrom(nameToken),
   };
 }
 
