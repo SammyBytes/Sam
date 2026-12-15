@@ -1,0 +1,16 @@
+id = "sam"
+name = "Sam"
+version = "0.1.0"
+schema_version = 1
+authors = ["Samuel Luciano Beato Flete"]
+description = "Sam language support: tree-sitter highlighting, outline, brackets and the sam lsp language server."
+repository = "https://github.com/SammyBytes/Sam"
+
+[grammars.sam]
+repository = "https://github.com/SammyBytes/Sam"
+rev = "main"
+path = "editors/zed/tree-sitter-sam"
+
+[language_servers.sam]
+name = "sam"
+languages = ["Sam"]

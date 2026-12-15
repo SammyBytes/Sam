@@ -135,6 +135,10 @@ Rules:
 - `editors/vscode` is a thin host: it contributes the TextMate grammar and
   launches `sam lsp`, but contains no compiler, analysis or formatting logic.
   Every language feature stays in the published CLI binary and the LSP.
+- `editors/zed` is a thin host: it contributes the Tree-sitter grammar and
+  queries and launches `sam lsp` through the Zed extension API. The grammar
+  shapes highlighting and editing affordances only; diagnostics, symbols, hover
+  and formatting still come from the LSP, so Zed and the CLI agree.
 - `runtime` depends on `spec`, never on `compiler`.
 - `cli` (and future hosts) depend on the compiler, formatter, analysis, lsp
   and runtime.

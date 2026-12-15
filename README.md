@@ -235,13 +235,14 @@ The generated binary is self-contained: it bundles the CLI, compiler, runtime, Z
 
 ## Editor support
 
-The [`editors/vscode`](./editors/vscode) extension adds Sam language support to
-Visual Studio Code: syntax highlighting, diagnostics from `sam check`, document
-symbols, hover and **Format Document** through `sam fmt`. It is a thin client
-for `sam lsp`, so the editor and the CLI share the same analysis.
+Sam ships editor integrations that are thin hosts for `sam lsp`, so syntax
+highlighting, diagnostics, symbols, hover and formatting agree with the CLI.
 
-The extension is packaged locally as a `.vsix`; it is not published to the
-Marketplace yet. With Sam `0.10` or newer on `PATH`:
+### Visual Studio Code
+
+The [`editors/vscode`](./editors/vscode) extension adds Sam language support to
+Visual Studio Code. It is packaged locally as a `.vsix`; it is not published to
+the Marketplace yet. With Sam `0.10` or newer on `PATH`:
 
 ```bash
 bun install
@@ -251,8 +252,22 @@ code --install-extension sam-vscode-0.10.0.vsix
 ```
 
 Set `sam.serverPath` when the binary is not on `PATH`. See the
-[extension README](./editors/vscode/README.md) for settings, features and
+[VS Code README](./editors/vscode/README.md) for settings, features and
 current limits.
+
+### Zed
+
+The [`editors/zed`](./editors/zed) extension adds Sam support to
+[Zed](https://zed.dev) with a Tree-sitter grammar and `sam lsp`. It is not in
+the Zed extension registry yet; install it as a dev extension:
+
+1. Run **zed: install dev extension**.
+2. Select `editors/zed`.
+3. Open any `.sb` file.
+
+Zed compiles the grammar and extension glue on install. Sam `0.10` or newer must
+be on `PATH`. See the [Zed README](./editors/zed/README.md) for grammar
+development and current limits.
 
 ## Running programs
 
@@ -1158,7 +1173,8 @@ The compiler is the reference implementation in TypeScript. Self-hosting remains
 │   ├── runtime/      # @sam-lang/runtime — execution SDK
 │   └── spec/         # @sam-lang/spec — shared pure contracts
 ├── editors/
-│   └── vscode/       # Thin VS Code client and TextMate grammar
+│   ├── vscode/       # Thin VS Code client and TextMate grammar
+│   └── zed/          # Thin Zed extension and Tree-sitter grammar
 ├── ci/
 │   └── sam/          # Sam flows that automate this repository
 ├── examples/         # Sample .sb programs
