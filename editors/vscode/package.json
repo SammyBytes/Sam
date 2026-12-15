@@ -1,0 +1,73 @@
+{
+  "name": "sam-vscode",
+  "displayName": "Sam",
+  "description": "Sam language support: diagnostics, document symbols, hover and formatting through sam lsp.",
+  "version": "0.10.0",
+  "publisher": "sam-lang",
+  "license": "MIT OR Apache-2.0",
+  "private": true,
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "sam",
+    "language-server",
+    "lsp",
+    "agents"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SammyBytes/Sam.git",
+    "directory": "editors/vscode"
+  },
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:sam"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "sam",
+        "aliases": [
+          "Sam"
+        ],
+        "extensions": [
+          ".sb"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "sam",
+        "scopeName": "source.sam",
+        "path": "./syntaxes/sam.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "Sam",
+      "properties": {
+        "sam.serverPath": {
+          "type": "string",
+          "default": "sam",
+          "markdownDescription": "Path to the Sam executable used to start `sam lsp`. Defaults to `sam` on `PATH`. Relative paths resolve from the first workspace folder."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "bun build ./src/extension.ts --outdir ./dist --target node --format cjs --external vscode",
+    "typecheck": "tsc --noEmit",
+    "package": "bun run build && bunx @vscode/vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^12.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.91.0"
+  }
+}

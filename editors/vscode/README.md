@@ -1,0 +1,90 @@
+# Sam for VS Code
+
+Language support for Sam (`.sb`) files. The extension is a thin client for the
+official language server, `sam lsp`: parsing, diagnostics, symbols, hover and
+formatting all run in the Sam binary, so editors and `sam check` agree.
+
+## Requirements
+
+- Visual Studio Code `1.91` or newer.
+- The Sam CLI `0.10` or newer on `PATH`, or an absolute path configured in
+  `sam.serverPath`.
+
+Check the binary version in a terminal:
+
+```bash
+sam --version
+```
+
+## Install the local `.vsix`
+
+The extension is not published to the Marketplace yet. Build or receive the
+`.vsix`, then install it from the command line:
+
+```bash
+code --install-extension sam-vscode-0.10.0.vsix
+```
+
+Or use **Extensions → … → Install from VSIX…** in VS Code.
+
+Reload the window after installing. Opening any `.sb` file activates the
+language server.
+
+## Settings
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `sam.serverPath` | `sam` | Executable used to start `sam lsp`. Relative paths resolve from the first workspace folder. |
+
+If the binary is not on `PATH`, set an absolute path in `settings.json`:
+
+```json
+{
+  "sam.serverPath": "/home/you/.local/bin/sam"
+}
+```
+
+Then run **Developer: Reload Window**.
+
+## Features
+
+- Syntax highlighting from the published TextMate grammar (`source.sam`).
+- Diagnostics from the same analysis used by `sam check`, including
+  `sam.toml` rule severities and `@ignore(...)` suppressions.
+- Document symbols for schemas, providers, agents, flows, checks and
+  capabilities, including fields and properties.
+- Hover on declaration names with their kind, fields, properties or parameters.
+- **Format Document** delegates to `sam fmt` and uses the canonical style.
+- Full-document synchronization: edits are analyzed as you type.
+
+## Current limits
+
+- Hover and document symbols cover declarations only; references are not
+  resolved yet.
+- Formatting returns no edit while the file is invalid, matching `sam fmt`.
+- The extension starts one language server per VS Code window.
+- No Marketplace publication. Install the `.vsix` locally.
+
+## Development
+
+From the repository root:
+
+```bash
+bun install
+cd editors/vscode
+bun run typecheck
+bun run build
+```
+
+The bundle is written to `editors/vscode/dist/extension.js`. It embeds
+`vscode-languageclient` and keeps only the `vscode` module external, which is
+provided by the VS Code extension host.
+
+Package the extension locally:
+
+```bash
+bun run package
+```
+
+This runs the build and produces `sam-vscode-<version>.vsix` in this directory.
+The artifact is gitignored and is not uploaded anywhere.

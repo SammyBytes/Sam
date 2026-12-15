@@ -132,6 +132,9 @@ Rules:
 - `lsp` depends on `analysis`, `compiler`, `diagnostics` and `formatter`, never
   on `runtime` or `cli`. It is private and exposed only through `sam lsp`; it
   owns no I/O policy beyond mapping document URIs to config lookup directories.
+- `editors/vscode` is a thin host: it contributes the TextMate grammar and
+  launches `sam lsp`, but contains no compiler, analysis or formatting logic.
+  Every language feature stays in the published CLI binary and the LSP.
 - `runtime` depends on `spec`, never on `compiler`.
 - `cli` (and future hosts) depend on the compiler, formatter, analysis, lsp
   and runtime.

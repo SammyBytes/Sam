@@ -54,6 +54,7 @@ coverage/
 *.swo
 *.sublime-workspace
 *.sublime-project
+*.vsix
 
 # OS
 .DS_Store

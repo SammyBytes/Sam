@@ -233,6 +233,27 @@ Add `%USERPROFILE%\.local\bin` to the user `PATH` as shown in the Windows sectio
 
 The generated binary is self-contained: it bundles the CLI, compiler, runtime, Zod, and Citty, and runs on Linux, macOS, or Windows without a runtime `node_modules`.
 
+## Editor support
+
+The [`editors/vscode`](./editors/vscode) extension adds Sam language support to
+Visual Studio Code: syntax highlighting, diagnostics from `sam check`, document
+symbols, hover and **Format Document** through `sam fmt`. It is a thin client
+for `sam lsp`, so the editor and the CLI share the same analysis.
+
+The extension is packaged locally as a `.vsix`; it is not published to the
+Marketplace yet. With Sam `0.10` or newer on `PATH`:
+
+```bash
+bun install
+cd editors/vscode
+bun run package
+code --install-extension sam-vscode-0.10.0.vsix
+```
+
+Set `sam.serverPath` when the binary is not on `PATH`. See the
+[extension README](./editors/vscode/README.md) for settings, features and
+current limits.
+
 ## Running programs
 
 ### Direct execution
@@ -1136,6 +1157,8 @@ The compiler is the reference implementation in TypeScript. Self-hosting remains
 │   ├── lsp/          # @sam-lang/lsp — language server (sam lsp)
 │   ├── runtime/      # @sam-lang/runtime — execution SDK
 │   └── spec/         # @sam-lang/spec — shared pure contracts
+├── editors/
+│   └── vscode/       # Thin VS Code client and TextMate grammar
 ├── ci/
 │   └── sam/          # Sam flows that automate this repository
 ├── examples/         # Sample .sb programs
