@@ -113,11 +113,19 @@ function parseProviderKind(identifier: string): ProviderTypes {
   return { type: "Identifier", value: identifier as ProviderProtocolKind };
 }
 
+/** Every property name accepted inside a `provider` declaration. */
+export const PROVIDER_PROPERTIES = [
+  "protocol",
+  "base_url",
+  "api_key",
+  "strict_schema",
+] as const;
+
 function validateProviderProperties(
   providerName: Token,
   properties: ProviderPropertyNode[],
 ): void {
-  const allowedProperties = new Set(["protocol", "base_url", "api_key", "strict_schema"]);
+  const allowedProperties = new Set<string>(PROVIDER_PROPERTIES);
   const presentProperties = new Set<string>();
 
   for (const property of properties) {

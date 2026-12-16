@@ -4,6 +4,16 @@ All notable changes to Sam are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Contextual completion in `sam lsp` (`textDocument/completion`). It suggests
+  top-level declarations, properties for the enclosing declaration, closed enum
+  values, capability names inside `capabilities: [...]`, agent and check
+  references inside flows, and schema types. Property names and enum values come
+  from the parser catalog and `@sam-lang/spec`, so suggestions match validation.
+
 ## [0.10.0] - 2026-12-15
 
 **In plain terms:** Sam now works inside your editor. Visual Studio Code

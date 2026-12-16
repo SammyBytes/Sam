@@ -4,7 +4,7 @@ import type { IParserContext } from "../types";
 import { parseDuration, resolveTimeoutMs, type TimeoutCandidate } from "../duration";
 import { spanFrom } from "../span";
 
-const CHECK_PROPERTIES = new Set(["run", "cwd", "timeout"]);
+export const CHECK_PROPERTIES = new Set(["run", "cwd", "timeout"]);
 
 /**
  * Parses a top-level runtime-executed command.

@@ -134,6 +134,46 @@ export interface TextEdit {
   newText: string;
 }
 
+/** LSP completion item kinds used by the server. */
+export const CompletionItemKind = {
+  Method: 2,
+  Function: 3,
+  Field: 5,
+  Variable: 6,
+  Class: 7,
+  Module: 9,
+  Property: 10,
+  Value: 12,
+  Enum: 13,
+  Keyword: 14,
+  Reference: 18,
+  EnumMember: 20,
+  Struct: 22,
+} as const;
+
+/** One completion suggestion. */
+export interface CompletionItem {
+  label: string;
+  kind?: number;
+  detail?: string;
+  documentation?: MarkupContent | string;
+  sortText?: string;
+  filterText?: string;
+  insertText?: string;
+  textEdit?: TextEdit;
+}
+
+/** A list of completion suggestions. */
+export interface CompletionList {
+  isIncomplete: boolean;
+  items: CompletionItem[];
+}
+
+/** Parameters for `textDocument/completion`. */
+export interface CompletionParams extends TextDocumentPositionParams {
+  context?: unknown;
+}
+
 /** Parameters shared by text-document requests. */
 export interface TextDocumentIdentifier {
   uri: string;

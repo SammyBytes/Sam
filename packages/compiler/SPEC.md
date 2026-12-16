@@ -20,6 +20,10 @@ const ts = generateCode(ast, { sourceDir: "." });
   validation step for editor hosts.
 - `generateCode` / `codegen` — AST to TypeScript.
 - `resolveEntryFlow`, `coerceCliArgs` — flow selection and arguments.
+- The parser catalog (`AGENT_PROPERTIES`, `CAPABILITY_PROPERTY_NAMES`,
+  `CHECK_PROPERTIES`, `PROVIDER_PROPERTIES` and enum values) is the shared
+  source for editor completion. The parser and the catalog never keep separate
+  lists.
 
 ## What it guarantees
 

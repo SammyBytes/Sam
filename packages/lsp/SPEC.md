@@ -21,6 +21,7 @@ go to stderr; stdout belongs to the protocol.
 - `documentSymbolProvider: true`.
 - `hoverProvider: true`.
 - `documentFormattingProvider: true`.
+- `completionProvider` with `triggerCharacters: [":", "[", "\""]`.
 - `positionEncoding: "utf-16"`.
 
 Lifecycle requests and notifications: `initialize`, `initialized`, `shutdown`
@@ -46,6 +47,12 @@ Invalid JSON-RPC frames produce a `ParseError` response.
   contains the position, including its kind, name and fields/properties/
   parameters/command details. Returns `null` on any other position or when the
   document is not open or does not parse.
+- `textDocument/completion` — returns contextual suggestions with a
+  replacement range: top-level declarations, properties for the enclosing
+  declaration, closed enum values, capability names inside
+  `capabilities: [...]`, agent and check references inside flows, and schema
+  types. Returns an empty list for unknown documents. Invalid source still gets
+  structural suggestions; declared names fall back to a lexical scan.
 - `textDocument/formatting` — returns a single full-document `TextEdit` with
   `formatSource` output, `[]` when already formatted, and `null` when the source
   is invalid (`DiagnosticError`) or the document is not open. The canonical
@@ -79,6 +86,8 @@ zero-width range at the start of the document.
   local, deterministic code.
 - Diagnostics match `sam check --json` for the same source and config (without
   strict promotion).
+- Completion property names and enum values come from the compiler catalog and
+  `@sam-lang/spec`, the same sources the parser validates against.
 - Full-document formatting is deterministic and idempotent, matching
   `formatSource`.
 - Internal errors never produce source diagnostics; formatter invariant
@@ -89,8 +98,10 @@ zero-width range at the start of the document.
 ## What it does not do
 
 - It does not execute flows, call models or use the network.
-- It does not implement incremental text edits, references, completion,
-  code actions or workspace symbol search.
+- It does not implement incremental text edits, references, code actions or
+  workspace symbol search.
+- Completion is contextual, not type-aware: it does not resolve local variables
+  inside flows or infer expression types, and it does not insert snippets.
 - It does not apply `sam check --strict` severity promotion.
 
 ## Dependencies and errors
