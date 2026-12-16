@@ -1177,6 +1177,24 @@ test("should generate capabilities for a local runner agent", () => {
   );
 });
 
+test("should generate draft and keep for a vcs capability", () => {
+  const code = `
+    vcs Review {
+      provider: git
+      mode: worktree
+      publish: pr
+      draft: true
+      keep: never
+    }
+  `;
+
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain(
+    '{ name: "Review", kind: "vcs", provider: "git", mode: "worktree", publish: "pr", keep: "never", draft: true }',
+  );
+});
+
 test("should omit capabilities when it is not set", () => {
   const code = `
     agent LocalReviewer {

@@ -302,6 +302,96 @@ test("should reject publish without a worktree", () => {
   ).not.toThrow();
 });
 
+test("should parse draft and keep on vcs", () => {
+  const ast = new Parser(
+    tokenize(`
+      vcs Review {
+        provider: git,
+        mode: worktree,
+        publish: pr,
+        draft: true,
+        keep: never
+      }
+    `),
+  ).parse();
+
+  const capability = ast.body[0];
+  if (capability?.type !== "CapabilityDeclaration") {
+    throw new Error("Expected a capability declaration");
+  }
+
+  expect(withoutSpans(capability)).toEqual({
+    type: "CapabilityDeclaration",
+    kind: "vcs",
+    name: "Review",
+    properties: [
+      {
+        type: "CapabilityProperty",
+        name: "provider",
+        value: { type: "Identifier", value: "git" },
+      },
+      {
+        type: "CapabilityProperty",
+        name: "mode",
+        value: { type: "Identifier", value: "worktree" },
+      },
+      {
+        type: "CapabilityProperty",
+        name: "publish",
+        value: { type: "Identifier", value: "pr" },
+      },
+      {
+        type: "CapabilityProperty",
+        name: "draft",
+        value: { type: "BooleanLiteral", value: true },
+      },
+      {
+        type: "CapabilityProperty",
+        name: "keep",
+        value: { type: "Identifier", value: "never" },
+      },
+    ],
+  });
+});
+
+test("should reject invalid draft and keep combinations", () => {
+  expect(() =>
+    new Parser(
+      tokenize(`
+        vcs Review { provider: git, mode: worktree, publish: pr, draft: "yes" }
+      `),
+    ).parse(),
+  ).toThrow(/must be true or false/);
+
+  expect(() =>
+    new Parser(
+      tokenize(`
+        vcs Review { provider: git, mode: worktree, publish: commit, draft: true }
+      `),
+    ).parse(),
+  ).toThrow(/requires 'publish: pr'/);
+
+  expect(() =>
+    new Parser(
+      tokenize(`
+        vcs Review { provider: git, mode: worktree, publish: pr, draft: true, keep: sometimes }
+      `),
+    ).parse(),
+  ).toThrow(/Invalid 'keep' value/);
+
+  expect(() =>
+    new Parser(
+      tokenize(`vcs Review { provider: git, keep: always }`),
+    ).parse(),
+  ).toThrow(/requires 'mode: worktree'/);
+
+  expect(() =>
+    new Parser(
+      tokenize(`forge Origin { provider: github, draft: true }`),
+    ).parse(),
+  ).toThrow(/Unknown property 'draft'/);
+});
+
 test("should parse enum type annotations in schema fields and flow parameters", () => {
   const code = `
     schema Verdict {

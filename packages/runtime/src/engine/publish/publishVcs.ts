@@ -251,6 +251,7 @@ export async function publishVcs(
     body,
     head: input.session.branch,
     base: base.value,
+    draft: input.vcs.draft === true,
     token,
     fetchImpl: input.fetchImpl,
     apiBaseUrl: input.apiBaseUrl,
@@ -261,6 +262,7 @@ export async function publishVcs(
     forge: {
       pr_url: pullRequest.value.url,
       number: pullRequest.value.number,
+      draft: pullRequest.value.draft,
     },
   });
 }

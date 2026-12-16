@@ -21,6 +21,12 @@ export function generateCapability(node: CapabilityNode): string {
     fields.push(`publish: ${JSON.stringify(String(publish.value.value))}`);
   }
 
+  const keep = props.get("keep");
+  if (keep) fields.push(`keep: ${JSON.stringify(String(keep.value.value))}`);
+
+  const draft = props.get("draft");
+  if (draft) fields.push(`draft: ${JSON.stringify(draft.value.value)}`);
+
   const auth = props.get("auth");
   if (auth) fields.push(`auth: ${JSON.stringify(String(auth.value.value))}`);
 

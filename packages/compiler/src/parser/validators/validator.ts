@@ -404,6 +404,17 @@ function validateVcsCapability(capability: CapabilityNode): void {
         `SemanticError: 'base' in vcs '${capability.name}' only applies to 'mode: worktree'.`,
       );
     }
+    if (props.has("keep")) {
+      semanticError(
+        `SemanticError: 'keep' in vcs '${capability.name}' requires 'mode: worktree'.`,
+      );
+    }
+  }
+
+  if (props.has("draft") && publish !== VcsPublish.PR) {
+    semanticError(
+      `SemanticError: 'draft' in vcs '${capability.name}' requires 'publish: pr'.`,
+    );
   }
 
   if (publish !== VcsPublish.NONE && mode !== VcsMode.WORKTREE) {

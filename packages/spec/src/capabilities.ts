@@ -50,6 +50,16 @@ export const VcsPublish = {
 /** A value from {@link VcsPublish}. */
 export type VcsPublishKind = (typeof VcsPublish)[keyof typeof VcsPublish];
 
+/** Whether a `vcs` worktree survives teardown. */
+export const VcsKeep = {
+  ALWAYS: "always",
+  ON_SUCCESS: "on-success",
+  NEVER: "never",
+} as const;
+
+/** A value from {@link VcsKeep}. */
+export type VcsKeepKind = (typeof VcsKeep)[keyof typeof VcsKeep];
+
 /** Hosting backends accepted by `forge { provider: ... }`. */
 export const ForgeProvider = {
   GITHUB: "github",

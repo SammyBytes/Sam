@@ -111,6 +111,32 @@ describe("WorktreeManager", () => {
     expect(run(repo, ["branch", "-D", branch]).exitCode).toBe(0);
   });
 
+  test("keeps a branch with commits when the worktree is discarded", async () => {
+    const repo = makeRepo();
+    const manager = createWorktreeManager(config(repo), undefined, {
+      mode: "worktree",
+    });
+
+    const prepared = await manager.prepare();
+    if (!prepared.ok || !prepared.value) throw new Error("Expected a session");
+
+    const { worktreePath, branch } = prepared.value;
+    fs.writeFileSync(path.join(worktreePath, "work.txt"), "agent output\n");
+    expect(run(worktreePath, ["add", "work.txt"]).exitCode).toBe(0);
+    expect(run(worktreePath, ["commit", "-m", "agent work"]).exitCode).toBe(0);
+
+    const disposed = manager.dispose(false);
+    expect(disposed.ok).toBe(true);
+    expect(fs.existsSync(worktreePath)).toBe(false);
+    expect(branchExists(repo, branch)).toBe(true);
+
+    // The surviving branch still points at the agent commit.
+    const count = run(repo, ["rev-list", "--count", `HEAD..${branch}`]);
+    expect(count.stdout.toString().trim()).toBe("1");
+
+    expect(run(repo, ["branch", "-D", branch]).exitCode).toBe(0);
+  });
+
   test("creates the worktree under a declared root and checks out base", async () => {
     const repo = makeRepo();
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "sam-worktree-root-"));
