@@ -4,15 +4,48 @@ All notable changes to Sam are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.11.0] - 2026-12-16
+
+**In plain terms:** when you write a Sam file in your editor, the editor now
+suggests what you can type next. It offers the blocks you can create, the
+options inside each block, the values those options accept, and the names you
+already defined in the file. You no longer have to memorize the syntax or copy
+names by hand, and everything the editor suggests is exactly what Sam accepts.
 
 ### Added
 
-- Contextual completion in `sam lsp` (`textDocument/completion`). It suggests
-  top-level declarations, properties for the enclosing declaration, closed enum
-  values, capability names inside `capabilities: [...]`, agent and check
-  references inside flows, and schema types. Property names and enum values come
-  from the parser catalog and `@sam-lang/spec`, so suggestions match validation.
+- `textDocument/completion` in `sam lsp`, with `:` `[` and `"` as trigger
+  characters. It suggests top-level declarations, properties for the enclosing
+  declaration, closed enum values, capability names inside `capabilities: [...]`,
+  agent and check references inside flows, and primitive or declared schema
+  types. Each item carries a `textEdit` range, so accepting a suggestion
+  replaces the typed prefix instead of duplicating it.
+- A shared parser catalog in `packages/compiler/src/parser/catalog.ts`. It
+  re-exports the property sets and `@sam-lang/spec` enum values that validation
+  already uses, so completion and validation cannot drift apart.
+- Completion keeps working while the source is invalid: structural suggestions
+  still appear, and declared names fall back to a lexical scan.
+- The `sam-vscode` `0.11.0` extension advertises completion through the same
+  language client. Zed and other editors receive it through standard LSP, with
+  no client-side changes.
+
+### Changed
+
+- Version bumped to `0.11.0` across the root workspace, published packages and
+  the VS Code extension. The extension requires a matching CLI for completion.
+- The VS Code extension README documents completion and its limits.
+
+### Tests
+
+- New completion unit tests cover top-level filtering, agent and capability
+  properties, enum values, capability references, `use`/`check` references,
+  schema types and the lexical fallback for invalid source.
+- New server tests drive `textDocument/completion` over stdio and assert the
+  advertised `completionProvider` and the returned replacement range.
+- Manually verified over stdio with the compiled binary: `initialize`,
+  `didOpen` and `textDocument/completion` return the expected items and ranges.
+- Repository validation: `bun test` (686 pass, 1 skip), `bun run typecheck` and
+  `bun run check:specs`.
 
 ## [0.10.0] - 2026-12-15
 

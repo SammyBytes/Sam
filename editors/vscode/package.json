@@ -1,8 +1,8 @@
 {
   "name": "sam-vscode",
   "displayName": "Sam",
-  "description": "Sam language support: diagnostics, document symbols, hover and formatting through sam lsp.",
-  "version": "0.10.0",
+  "description": "Sam language support: diagnostics, document symbols, hover, completion and formatting through sam lsp.",
+  "version": "0.11.0",
   "publisher": "sam-lang",
   "license": "MIT OR Apache-2.0",
   "private": true,

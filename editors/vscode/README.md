@@ -1,13 +1,14 @@
 # Sam for VS Code
 
 Language support for Sam (`.sb`) files. The extension is a thin client for the
-official language server, `sam lsp`: parsing, diagnostics, symbols, hover and
-formatting all run in the Sam binary, so editors and `sam check` agree.
+official language server, `sam lsp`: parsing, diagnostics, symbols, hover,
+completion and formatting all run in the Sam binary, so editors and `sam check`
+agree.
 
 ## Requirements
 
 - Visual Studio Code `1.91` or newer.
-- The Sam CLI `0.10` or newer on `PATH`, or an absolute path configured in
+- The Sam CLI `0.11` or newer on `PATH`, or an absolute path configured in
   `sam.serverPath`.
 
 Check the binary version in a terminal:
@@ -22,7 +23,7 @@ The extension is not published to the Marketplace yet. Build or receive the
 `.vsix`, then install it from the command line:
 
 ```bash
-code --install-extension sam-vscode-0.10.0.vsix
+code --install-extension sam-vscode-0.11.0.vsix
 ```
 
 Or use **Extensions → … → Install from VSIX…** in VS Code.
@@ -54,6 +55,8 @@ Then run **Developer: Reload Window**.
 - Document symbols for schemas, providers, agents, flows, checks and
   capabilities, including fields and properties.
 - Hover on declaration names with their kind, fields, properties or parameters.
+- Contextual completion for declarations, declaration properties, closed enum
+  values, capability names, agent and check references, and schema types.
 - **Format Document** delegates to `sam fmt` and uses the canonical style.
 - Full-document synchronization: edits are analyzed as you type.
 
@@ -61,6 +64,8 @@ Then run **Developer: Reload Window**.
 
 - Hover and document symbols cover declarations only; references are not
   resolved yet.
+- Completion is contextual, not type-aware: it does not resolve local variables
+  inside flows, infer expression types or insert snippets.
 - Formatting returns no edit while the file is invalid, matching `sam fmt`.
 - The extension starts one language server per VS Code window.
 - No Marketplace publication. Install the `.vsix` locally.
