@@ -103,6 +103,7 @@ property, so the agent does not grow when a kind is added:
 | `base` | string | `"HEAD"` | Commit or branch to check out |
 | `branch` | string template or `auto` | `auto` | Branch name; `auto` derives from the agent name |
 | `publish` | `none`, `commit`, `push`, `pr` | `none` | What the runtime does after a successful run |
+| `draft` | `true`, `false` | `false` | Open the pull request as a draft; requires `publish: pr` |
 | `verify` | list of commands | none | Runtime commands that must exit `0` before success |
 | `keep` | `always`, `on-success`, `never` | `on-success` | Whether the checkout survives teardown |
 
@@ -134,12 +135,39 @@ After verification, `publish` runs:
 - `publish: commit` stages and commits them on the branch the runtime created.
 - `publish: push` also pushes that branch to `origin`.
 - `publish: pr` also opens a pull request through the forge and exposes
-  `res.forge.pr_url`.
+  `res.forge.pr_url`. With `draft: true`, the pull request opens as a draft;
+  `res.forge.draft` reports the value that was sent.
 
 A commit, push or forge failure returns `PUBLISH_FAILED` with the stage and
 keeps the worktree for inspection. The agent can provide `commit_message`,
 `pr_title`, `pr_body` and `summary` in its JSON; it never supplies the branch,
 the repository or the URL.
+
+### 3.1.1 Teardown and `keep`
+
+`keep` decides whether the worktree survives after the runtime finishes with
+it. Teardown runs on success, agent failure, verify failure, publish failure and
+abort.
+
+| `keep` | Agent failure or rejection | Verify or publish failure | Success |
+|---|---|---|---|
+| `always` | keep | keep | keep |
+| `on-success` (default) | remove | keep | keep |
+| `never` | remove | remove | remove |
+
+"Success" means the agent run itself succeeded. A verify or publish failure is
+still a successful agent run, so `on-success` keeps the worktree for inspection.
+`keep: never` removes it in every case.
+
+Removing a worktree never discards the only copy of a commit: the branch is
+deleted only when it still points at the commit the worktree started from. With
+`publish: commit`, `push` or `pr`, the branch with the new commit survives even
+when the worktree is removed.
+
+`res.vcs.kept` reports whether the path still exists after teardown. When a
+failure keeps the worktree, the error includes `worktree: { path, branch }` so
+the host can point the user at it; when it is removed, no stale path is
+reported.
 
 ### 3.2 `forge`
 
@@ -420,8 +448,6 @@ self-reported ones.
 
 - Should `vcs.publish: pr` accept a title/body template, or only derive them from
   the flow result? The runtime can start with the agent summary.
-- Should `keep` default to `on-success`? It is useful for inspection but
-  accumulates worktrees; the policy branch should revisit it.
 - Does `sandbox` wrap the `vcs` checkout, or the other way around? The pipeline
   assumes sandbox prepares on top of the `vcs` workspace. A remote sandbox that
   cannot mount the checkout may need to clone inside the sandbox instead.

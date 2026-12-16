@@ -1,6 +1,7 @@
 import type {
   CapabilityKindValue,
   ForgeAuthKind,
+  VcsKeepKind,
   VcsModeKind,
   VcsPublishKind,
 } from "@sam-lang/spec";
@@ -19,6 +20,10 @@ export interface VcsCapabilityConfig extends CapabilityBase {
   base?: string;
   root?: string;
   publish?: VcsPublishKind;
+  /** Open the pull request as a draft; only valid with `publish: pr`. */
+  draft?: boolean;
+  /** Whether the worktree survives teardown. Defaults to `on-success`. */
+  keep?: VcsKeepKind;
   /** Commands the runtime runs in the worktree before reporting success. */
   verify?: string[];
 }
@@ -49,6 +54,8 @@ export interface VcsSessionInfo {
   path: string;
   /** Branch created for the worktree. */
   branch: string;
+  /** True when the worktree still exists after teardown. */
+  kept?: boolean;
 }
 
 /** Runtime-owned forge information returned after a pull request is opened. */
@@ -57,4 +64,6 @@ export interface ForgeSessionInfo {
   pr_url: string;
   /** Pull request number when the forge returns one. */
   number?: number;
+  /** True when the pull request was opened as a draft. */
+  draft?: boolean;
 }

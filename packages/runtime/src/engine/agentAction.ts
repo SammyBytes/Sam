@@ -1,4 +1,5 @@
 import type z from "zod";
+import fs from "node:fs";
 import type { AgentError } from "../errors";
 import { err, ok } from "../result";
 import type { Result } from "../result";
@@ -135,6 +136,53 @@ export async function executeRunner(
     ? { ...agent, workspace: worktreeResult.value.worktreePath }
     : agent;
 
+  const shouldKeep = (
+    outcome: "pre-run" | "agent-failure" | "post-agent-failure" | "success",
+  ): boolean => {
+    const keepPolicy = vcs?.keep ?? "on-success";
+    return outcome === "success" || outcome === "post-agent-failure"
+      ? keepPolicy !== "never"
+      : keepPolicy === "always";
+  };
+
+  /**
+   * Applies the `keep` policy on failure and reports the worktree only when it
+   * still exists. A teardown error never hides the original failure.
+   */
+  const teardownError = (
+    error: AgentError,
+    outcome: "pre-run" | "agent-failure" | "post-agent-failure",
+  ): AgentError => {
+    const keep = shouldKeep(outcome);
+    const disposed = worktreeManager.dispose(keep);
+    if (!disposed.ok) return error;
+
+    const kept = vcsInfo ? fs.existsSync(vcsInfo.path) : false;
+    const enriched = {
+      ...error,
+    } as AgentError & { worktree?: { path: string; branch: string } };
+    if (kept && vcsInfo) {
+      enriched.worktree = { path: vcsInfo.path, branch: vcsInfo.branch };
+    } else {
+      delete enriched.worktree;
+    }
+    return enriched;
+  };
+
+  /** Applies the `keep` policy on success and reports the final `vcs` state. */
+  const teardownSuccess = <T>(
+    value: T,
+    forge?: ForgeSessionInfo,
+  ): Result<T, AgentError> => {
+    const keep = shouldKeep("success");
+    worktreeManager.dispose(keep);
+    if (!vcsInfo) return ok(value, { forge });
+    return ok(value, {
+      vcs: { ...vcsInfo, kept: fs.existsSync(vcsInfo.path) },
+      forge,
+    });
+  };
+
   const runVerification = async (): Promise<Result<void, AgentError>> => {
     if (!vcs?.verify || vcs.verify.length === 0) return ok(undefined);
 
@@ -171,14 +219,18 @@ export async function executeRunner(
       .map((item) => item.trim())
       .filter(Boolean);
     if (!allowed.includes(effectiveAgent.model)) {
-      worktreeManager.dispose(false);
-      return err({
-        code: "MODEL_NOT_ALLOWED",
-        agentName: effectiveAgent.name,
-        model: effectiveAgent.model,
-        allowedModels: allowed,
-        message: `Model '${effectiveAgent.model}' is not in allowed_models (${allowed.join(", ")}) for agent '${effectiveAgent.name}'.`,
-      });
+      return err(
+        teardownError(
+          {
+            code: "MODEL_NOT_ALLOWED",
+            agentName: effectiveAgent.name,
+            model: effectiveAgent.model,
+            allowedModels: allowed,
+            message: `Model '${effectiveAgent.model}' is not in allowed_models (${allowed.join(", ")}) for agent '${effectiveAgent.name}'.`,
+          },
+          "pre-run",
+        ),
+      );
     }
   }
 
@@ -189,11 +241,15 @@ export async function executeRunner(
     cwd: effectiveAgent.workspace,
   });
   if (!githubEnv.ok) {
-    worktreeManager.dispose(false);
-    return err({
-      ...githubEnv.error,
-      agentName: githubEnv.error.agentName ?? agent.name,
-    });
+    return err(
+      teardownError(
+        {
+          ...githubEnv.error,
+          agentName: githubEnv.error.agentName ?? agent.name,
+        },
+        "pre-run",
+      ),
+    );
   }
 
   const envOverrides: Record<string, string | undefined> = {
@@ -202,13 +258,17 @@ export async function executeRunner(
   };
 
   if (publish === "pr" && forge?.auth === "app" && !githubEnv.value) {
-    worktreeManager.dispose(false);
-    return err({
-      code: "CAPABILITY_ERROR",
-      agentName: agent.name,
-      capability: forge.name,
-      message: `forge '${forge.name}' uses 'auth: app', but SAM_GITHUB_APP_* is not configured for agent '${agent.name}'.`,
-    });
+    return err(
+      teardownError(
+        {
+          code: "CAPABILITY_ERROR",
+          agentName: agent.name,
+          capability: forge.name,
+          message: `forge '${forge.name}' uses 'auth: app', but SAM_GITHUB_APP_* is not configured for agent '${agent.name}'.`,
+        },
+        "pre-run",
+      ),
+    );
   }
 
   const runPublish = async (
@@ -245,8 +305,12 @@ export async function executeRunner(
       result.error.code === "EXECUTION_ERROR"
         ? strategy.detectBudgetExhaustion?.(result.error.stderr)
         : undefined;
-    worktreeManager.dispose(false);
-    return budget ? err(budgetError(agent.name, budget.budgetUsd)) : result;
+    return err(
+      teardownError(
+        budget ? budgetError(agent.name, budget.budgetUsd) : result.error,
+        "agent-failure",
+      ),
+    );
   }
 
   const budget = strategy.detectBudgetExhaustion?.(result.value);
@@ -255,8 +319,9 @@ export async function executeRunner(
     strategy.extractUsage?.(result.value) ?? emptyUsage(),
   );
   if (budget) {
-    worktreeManager.dispose(false);
-    return err(budgetError(agent.name, budget.budgetUsd));
+    return err(
+      teardownError(budgetError(agent.name, budget.budgetUsd), "agent-failure"),
+    );
   }
 
   const enforceWriteScope = (): Result<void, AgentError> => {
@@ -281,52 +346,48 @@ export async function executeRunner(
   if (!strategy.extractOutput) {
     const scope = enforceWriteScope();
     if (!scope.ok) {
-      worktreeManager.dispose(false);
-      return scope;
+      return err(teardownError(scope.error, "agent-failure"));
     }
     const verification = await runVerification();
     if (!verification.ok) {
-      worktreeManager.dispose(true);
-      return verification;
+      return err(teardownError(verification.error, "post-agent-failure"));
     }
     const published = await runPublish(result.value);
     if (!published.ok) {
-      worktreeManager.dispose(true);
-      return published;
+      return err(teardownError(published.error, "post-agent-failure"));
     }
-    worktreeManager.dispose(true);
-    return ok(result.value, { vcs: vcsInfo, forge: published.value.forge });
+    return teardownSuccess(result.value, published.value.forge);
   }
 
   try {
     const output = strategy.extractOutput(result.value);
     const scope = enforceWriteScope();
     if (!scope.ok) {
-      worktreeManager.dispose(false);
-      return scope;
+      return err(teardownError(scope.error, "agent-failure"));
     }
     const verification = await runVerification();
     if (!verification.ok) {
-      worktreeManager.dispose(true);
-      return verification;
+      return err(teardownError(verification.error, "post-agent-failure"));
     }
     const published = await runPublish(output);
     if (!published.ok) {
-      worktreeManager.dispose(true);
-      return published;
+      return err(teardownError(published.error, "post-agent-failure"));
     }
-    worktreeManager.dispose(true);
-    return ok(output, { vcs: vcsInfo, forge: published.value.forge });
+    return teardownSuccess(output, published.value.forge);
   } catch (error) {
-    worktreeManager.dispose(false);
-    return err({
-      code: "EXECUTION_ERROR",
-      agentName: agent.name,
-      runner: agent.runner,
-      exitCode: 0,
-      stderr: error instanceof Error ? error.message : String(error),
-      message: `Agent '${agent.name}' produced an invalid runner response.`,
-    });
+    return err(
+      teardownError(
+        {
+          code: "EXECUTION_ERROR",
+          agentName: agent.name,
+          runner: agent.runner,
+          exitCode: 0,
+          stderr: error instanceof Error ? error.message : String(error),
+          message: `Agent '${agent.name}' produced an invalid runner response.`,
+        },
+        "agent-failure",
+      ),
+    );
   }
 }
 

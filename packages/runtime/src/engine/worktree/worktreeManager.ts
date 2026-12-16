@@ -146,16 +146,16 @@ export class WorktreeManager {
 
     return ok(this.session);
   }
-  dispose(keepOnSuccess: boolean = false): Result<void, AgentError> {
+  dispose(keepWorktree: boolean = true): Result<void, AgentError> {
     if (!this.session) {
       return ok(undefined);
     }
 
-    const { worktreePath, branch, repoRoot } = this.session;
+    const { worktreePath, branch, repoRoot, baseCommit } = this.session;
 
     this.session = null;
 
-    if (keepOnSuccess) {
+    if (keepWorktree) {
       return ok(undefined);
     }
 
@@ -172,6 +172,20 @@ export class WorktreeManager {
         agentName: this.config.name,
         message: `Failed to remove git worktree for agent '${this.config.name}': ${gitWorktreeRemove.stderr.toString()}`,
       });
+    }
+
+    // Removing the worktree must never discard the only copy of a commit.
+    // Keep the branch when it advanced past the base, and delete it only when
+    // it still points at the commit the worktree started from.
+    const ahead = Bun.spawnSync({
+      cmd: ["git", "rev-list", "--count", `${baseCommit}..${branch}`],
+      cwd: repoRoot,
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const commitCount = Number.parseInt(ahead.stdout.toString().trim(), 10);
+    if (ahead.exitCode !== 0 || !Number.isFinite(commitCount) || commitCount > 0) {
+      return ok(undefined);
     }
 
     Bun.spawnSync({

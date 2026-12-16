@@ -4,6 +4,7 @@ import {
   ForgeAuth,
   ForgeProvider,
   SandboxProvider,
+  VcsKeep,
   VcsMode,
   VcsProvider,
   VcsPublish,
@@ -26,6 +27,8 @@ const CAPABILITY_PROPERTIES: Record<string, Set<string>> = {
     "base",
     "root",
     "publish",
+    "draft",
+    "keep",
     "verify",
   ]),
   [CapabilityKind.FORGE]: new Set(["provider", "auth", "repository"]),
@@ -40,6 +43,7 @@ const CAPABILITY_PROPERTIES: Record<string, Set<string>> = {
 const VCS_PROVIDERS = new Set<string>(Object.values(VcsProvider));
 const VCS_MODES = new Set<string>(Object.values(VcsMode));
 const VCS_PUBLISH_VALUES = new Set<string>(Object.values(VcsPublish));
+const VCS_KEEP_VALUES = new Set<string>(Object.values(VcsKeep));
 const FORGE_PROVIDERS = new Set<string>(Object.values(ForgeProvider));
 const FORGE_AUTH_VALUES = new Set<string>(Object.values(ForgeAuth));
 const SANDBOX_PROVIDERS = new Set<string>(Object.values(SandboxProvider));
@@ -253,6 +257,22 @@ function validateCapability(
           VCS_PUBLISH_VALUES,
           "publish",
           label,
+        );
+      }
+      if (byName.has("keep")) {
+        assertOneOf(
+          String(byName.get("keep")?.value.value),
+          VCS_KEEP_VALUES,
+          "keep",
+          label,
+        );
+      }
+      if (
+        byName.has("draft") &&
+        byName.get("draft")?.value.type !== "BooleanLiteral"
+      ) {
+        syntaxError(
+          `SyntaxError: 'draft' in ${label} must be true or false.`,
         );
       }
       assertStringOrEnv(byName.get("root"), "root", label);

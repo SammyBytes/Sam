@@ -16,6 +16,8 @@ export interface CreatePullRequestInput {
   body: string;
   head: string;
   base: string;
+  /** Open the pull request as a draft. */
+  draft?: boolean;
   token?: string;
   /** Injected for tests; defaults to global `fetch`. */
   fetchImpl?: FetchLike;
@@ -27,6 +29,8 @@ export interface CreatePullRequestInput {
 export interface PullRequestInfo {
   url: string;
   number?: number;
+  /** Whether the pull request was created as a draft. */
+  draft: boolean;
 }
 
 /**
@@ -42,6 +46,7 @@ export async function createGithubPullRequest(
 ): Promise<Result<PullRequestInfo, AgentError>> {
   const fetchImpl = input.fetchImpl ?? fetch;
   const apiBase = (input.apiBaseUrl ?? GITHUB_API).replace(/\/$/, "");
+  const draft = input.draft === true;
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": GITHUB_API_VERSION,
@@ -64,6 +69,7 @@ export async function createGithubPullRequest(
           body: input.body,
           head: input.head,
           base: input.base,
+          draft,
         }),
       },
     );
@@ -119,5 +125,6 @@ export async function createGithubPullRequest(
   return ok({
     url: body.html_url,
     number: typeof body.number === "number" ? body.number : undefined,
+    draft,
   });
 }

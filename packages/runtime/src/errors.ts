@@ -1,6 +1,12 @@
 import z from "zod";
 
-export type AgentError =
+/** Fields shared by every error after a `vcs` worktree may exist. */
+interface AgentErrorWorktree {
+  /** Worktree kept for inspection, when teardown decided to keep it. */
+  worktree?: { path: string; branch: string };
+}
+
+type AgentErrorVariant =
   | {
       code: "AGENT_NOT_FOUND";
       agentName: string;
@@ -172,6 +178,9 @@ export type AgentError =
       }>;
       message: string;
     };
+
+/** A failure from any stage, optionally carrying the worktree kept for it. */
+export type AgentError = AgentErrorWorktree & AgentErrorVariant;
 
 export type AgentErrorCode = AgentError["code"];
 
