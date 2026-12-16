@@ -17,6 +17,7 @@ import type { IParserContext } from "./types";
 import { validateProgram } from "./validators/validator";
 
 export * from "./ast";
+export * from "./catalog";
 export { validateProgram } from "./validators/validator";
 
 export class Parser implements IParserContext {

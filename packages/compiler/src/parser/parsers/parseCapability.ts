@@ -40,6 +40,17 @@ const CAPABILITY_PROPERTIES: Record<string, Set<string>> = {
   ]),
 };
 
+/** Property names accepted by each capability kind. */
+export const CAPABILITY_PROPERTY_NAMES: Record<string, readonly string[]> =
+  Object.freeze(
+    Object.fromEntries(
+      Object.entries(CAPABILITY_PROPERTIES).map(([kind, names]) => [
+        kind,
+        Object.freeze([...names]),
+      ]),
+    ),
+  );
+
 const VCS_PROVIDERS = new Set<string>(Object.values(VcsProvider));
 const VCS_MODES = new Set<string>(Object.values(VcsMode));
 const VCS_PUBLISH_VALUES = new Set<string>(Object.values(VcsPublish));

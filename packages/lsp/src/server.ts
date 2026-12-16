@@ -18,6 +18,7 @@ import {
 } from "./convert";
 import {
   ErrorCode,
+  type CompletionList,
   type DocumentSymbol,
   type Hover,
   type JsonRpcNotification,
@@ -28,6 +29,7 @@ import {
   type TextEdit,
 } from "./protocol";
 import { documentSymbols, hoverAt } from "./symbols";
+import { completionAt } from "./completion";
 
 /** Host callbacks for one server instance. */
 export interface LanguageServerHost {
@@ -171,6 +173,10 @@ export class LanguageServer {
             documentSymbolProvider: true,
             hoverProvider: true,
             documentFormattingProvider: true,
+            completionProvider: {
+              triggerCharacters: [":", "[", '"'],
+              resolveProvider: false,
+            },
           },
           serverInfo: { name: "sam-lsp" },
         };
@@ -181,6 +187,8 @@ export class LanguageServer {
         return this.handleDocumentSymbol(params);
       case "textDocument/hover":
         return this.handleHover(params);
+      case "textDocument/completion":
+        return this.handleCompletion(params);
       case "textDocument/formatting":
         return this.handleFormatting(params);
       default:
@@ -235,6 +243,18 @@ export class LanguageServer {
     const program = this.parseForTools(document.text);
     if (!program) return null;
     return hoverAt(program, position);
+  }
+
+  private handleCompletion(params: unknown): CompletionList {
+    const uri = readUri(params);
+    const position = readPosition(params);
+    const document = this.documents.get(uri);
+    if (!document) return { isIncomplete: false, items: [] };
+    return completionAt(
+      document.text,
+      position,
+      this.parseForTools(document.text),
+    );
   }
 
   private handleFormatting(params: unknown): TextEdit[] | null {

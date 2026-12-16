@@ -46,6 +46,11 @@ const AGENT_PROPERTY_VALIDATORS: Record<string, AgentPropertyValidator> = {
   capabilities: validateCapabilityList,
 };
 
+/** Every property name accepted inside an `agent` declaration. */
+export const AGENT_PROPERTIES: readonly string[] = Object.freeze(
+  Object.keys(AGENT_PROPERTY_VALIDATORS),
+);
+
 export function parseAgent(context: IParserContext): AgentNode {
   const agentStart = context.consume("AGENT", "Expected 'agent' keyword");
 
@@ -176,6 +181,14 @@ const PERMISSION_KEYS = new Set([
   "allow_paths",
   "auth",
 ]);
+
+/** Property names accepted inside a `permissions` block. */
+export const PERMISSION_PROPERTIES: readonly string[] = Object.freeze([
+  ...PERMISSION_KEYS,
+]);
+
+/** Values accepted by `permissions { auth: ... }`. */
+export const PERMISSION_AUTH_VALUES = ["session", "api_key"] as const;
 
 /** Parses `permissions { ... }` into a typed block. */
 function parsePermissionsBlock(context: IParserContext): AgentPropertyType {
@@ -642,6 +655,9 @@ function validatePermissionsBlock(
 }
 
 const REASONING_EFFORTS = ["low", "medium", "high"] as const;
+
+/** Values accepted by `reasoning_effort`. */
+export const REASONING_EFFORT_VALUES: readonly string[] = REASONING_EFFORTS;
 
 function validateReasoningEffort(value: AgentPropertyType, token: Token): void {
   const isStringOrIdentifier =

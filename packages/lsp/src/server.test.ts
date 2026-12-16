@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { formatSource } from "@sam-lang/formatter";
 import type {
+  CompletionList,
   DocumentSymbol,
   Hover,
   JsonRpcErrorResponse,
@@ -195,6 +196,10 @@ describe("LanguageServer lifecycle and protocol", () => {
         documentSymbolProvider: true,
         hoverProvider: true,
         documentFormattingProvider: true,
+        completionProvider: {
+          triggerCharacters: [":", "[", '"'],
+          resolveProvider: false,
+        },
       },
       serverInfo: { name: "sam-lsp" },
     });
@@ -265,10 +270,10 @@ describe("LanguageServer lifecycle and protocol", () => {
   test("unknown methods and invalid messages produce JSON-RPC errors", async () => {
     const { server, sent } = createHarness();
 
-    const unknown = await request(server, sent, 1, "textDocument/completion");
+    const unknown = await request(server, sent, 1, "textDocument/references");
     expect(errorOf(unknown)).toEqual({
       code: -32601,
-      message: "Method not found: textDocument/completion",
+      message: "Method not found: textDocument/references",
     });
 
     const badParams = await request(
@@ -1044,5 +1049,66 @@ describe("LanguageServer formatting", () => {
       { textDocument: { uri: "file:///tmp/none.sb" } },
     );
     expect(resultOf(unknown)).toBeNull();
+  });
+});
+
+describe("LanguageServer completion", () => {
+  test("returns contextual items with a replacement range", async () => {
+    const { server, sent } = createHarness();
+    const uri = "file:///tmp/sam-lsp-completion.sb";
+    await open(
+      server,
+      uri,
+      [
+        "agent Reviewer {",
+        "  runner: mock,",
+        "  capabilities: []",
+        "}",
+        "",
+        "vcs Worktree {",
+        "  provider: git",
+        "}",
+        "",
+      ].join("\n"),
+    );
+
+    const response = await request(
+      server,
+      sent,
+      1,
+      "textDocument/completion",
+      {
+        textDocument: { uri },
+        position: { line: 2, character: 17 },
+      },
+    );
+    const list = resultOf<CompletionList>(response);
+
+    expect(list.isIncomplete).toBe(false);
+    expect(list.items.map((item) => item.label)).toEqual(["Worktree"]);
+    expect(list.items[0]?.textEdit).toEqual({
+      range: {
+        start: { line: 2, character: 17 },
+        end: { line: 2, character: 17 },
+      },
+      newText: "Worktree",
+    });
+  });
+
+  test("returns an empty list for unknown documents", async () => {
+    const { server, sent } = createHarness();
+
+    const response = await request(
+      server,
+      sent,
+      1,
+      "textDocument/completion",
+      {
+        textDocument: { uri: "file:///tmp/missing-completion.sb" },
+        position: { line: 0, character: 0 },
+      },
+    );
+
+    expect(resultOf(response)).toEqual({ isIncomplete: false, items: [] });
   });
 });
