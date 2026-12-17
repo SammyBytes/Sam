@@ -1,6 +1,6 @@
 # @sam-lang/compiler
 
-The **bootstrap TypeScript compiler** for the Sam (`.sb`) DSL, version `0.8.0`.
+The **bootstrap TypeScript compiler** for the Sam (`.sb`) DSL, version `0.12.0`.
 
 > **Temporary toolchain:** this package is a bootstrap implementation used to
 > develop Sam while the language is young. It will be **deprecated and retired
@@ -27,6 +27,9 @@ execution:
   single-public-flow entry resolution.
 - `coerceCliArgs(flow, rawArgs, stdinText?)` — validates arity and coerces
   positional arguments to `string`, `number`, or `boolean`.
+- `buildSemanticModel(ast)` — builds the shared semantic model of
+  declarations, scopes, best-effort types and resolved references consumed by
+  the LSP and editor tools.
 
 Agent invocation is emitted as `sam.use(agent, prompt, schema)` or
 `sam.useUnsafe(agent, prompt)`, so the generated code delegates process
@@ -47,7 +50,7 @@ Check the CLI version:
 
 ```bash
 bun run sam --version
-# 0.8.0
+# 0.12.0
 ```
 
 Or import the API programmatically:
@@ -71,7 +74,7 @@ bun test
 
 ## Status
 
-Version `0.8.0` is the current bootstrap release candidate. It covers providers, schemas,
+Version `0.12.0` is the current bootstrap release candidate. It covers providers, schemas,
 agents, flows, `let` / `if` / `else` / `return`, `for` / `break` / `continue`, bounded concurrency with `with { parallel, ordered }`,
 runtime `check` commands, bounded `loop` expressions with `stop` and
 `stop_reason`,
@@ -84,6 +87,6 @@ expansion across provider and agent properties, sanitized `system_prompt_file`
 Markdown loading, HTTP provider agent validation, entry flow resolution, and CLI
 argument coercion used by `sam run`.
 
-Additional provider protocols and richer model integrations are planned for
-`v0.8.0`. The package is scheduled for retirement in `v1.0.0` (self-hosting);
+Additional provider protocols and richer model integrations are planned before
+`v1.0.0`. The package is scheduled for retirement in `v1.0.0` (self-hosting);
 until then, it remains the supported way to compile `.sb` files.

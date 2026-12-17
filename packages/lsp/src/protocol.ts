@@ -134,6 +134,33 @@ export interface TextEdit {
   newText: string;
 }
 
+/** A location inside a document. */
+export interface Location {
+  uri: string;
+  range: Range;
+}
+
+/** A set of edits keyed by document URI. */
+export interface WorkspaceEdit {
+  changes: Record<string, TextEdit[]>;
+}
+
+/** Parameters for `textDocument/references`. */
+export interface ReferenceParams extends TextDocumentPositionParams {
+  context?: { includeDeclaration?: boolean };
+}
+
+/** Parameters for `textDocument/rename`. */
+export interface RenameParams extends TextDocumentPositionParams {
+  newName: string;
+}
+
+/** Result of `textDocument/prepareRename`. */
+export interface PrepareRenameResult {
+  range: Range;
+  placeholder: string;
+}
+
 /** LSP completion item kinds used by the server. */
 export const CompletionItemKind = {
   Method: 2,

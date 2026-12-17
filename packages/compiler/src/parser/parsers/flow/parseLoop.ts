@@ -3,6 +3,7 @@ import type { LoopExpressionNode } from "../../ast";
 import type { IParserContext } from "../../types";
 import { parseBlock } from "./parseBlock";
 import { parseExpression } from "./parseExpression";
+import { spanFrom } from "../../span";
 
 /**
  * Parses a bounded `loop` expression.
@@ -15,6 +16,7 @@ import { parseExpression } from "./parseExpression";
  * ```
  */
 export function parseLoopExpression(context: IParserContext): LoopExpressionNode {
+  const loopToken = context.peek();
   context.consume("LOOP", "Expected 'loop' keyword");
 
   const withToken = context.consume(
@@ -74,5 +76,6 @@ export function parseLoopExpression(context: IParserContext): LoopExpressionNode
     type: "LoopExpression",
     maxRounds,
     body,
+    span: spanFrom(loopToken, context.previous()),
   };
 }

@@ -15,7 +15,7 @@ function withoutSpans<T>(value: T): T {
   if (value !== null && typeof value === "object") {
     return Object.fromEntries(
       Object.entries(value)
-        .filter(([key]) => key !== "span" && key !== "nameSpan")
+        .filter(([key]) => key !== "span" && !key.endsWith("Span"))
         .map(([key, item]) => [key, withoutSpans(item)]),
     ) as T;
   }
@@ -56,7 +56,7 @@ test("should parse a private flow with typed parameters", () => {
   if (flow.type === "FlowDeclaration") {
     expect(flow.name).toBe("Audit");
     expect(flow.isPrivate).toBe(true);
-    expect(flow.params).toEqual([
+    expect(withoutSpans(flow.params)).toEqual([
       { name: "target", type: { kind: "BaseType", name: "string" } },
       { name: "retries", type: { kind: "BaseType", name: "number" } },
     ]);
@@ -82,7 +82,7 @@ test("should parse array type annotations (T[]) in schema fields and flow parame
 
   const report = ast.body[1];
   if (report?.type === "SchemaDeclaration") {
-    expect(report.fields.map((field) => field.fieldType)).toEqual([
+    expect(withoutSpans(report.fields.map((field) => field.fieldType))).toEqual([
       {
         kind: "ArrayType",
         elementType: { kind: "BaseType", name: "string" },
@@ -105,7 +105,7 @@ test("should parse array type annotations (T[]) in schema fields and flow parame
 
   const flow = ast.body[2];
   if (flow?.type === "FlowDeclaration") {
-    expect(flow.params).toEqual([
+    expect(withoutSpans(flow.params)).toEqual([
       {
         name: "tags",
         type: {
@@ -406,7 +406,7 @@ test("should parse enum type annotations in schema fields and flow parameters", 
 
   const schema = ast.body[0];
   if (schema?.type === "SchemaDeclaration") {
-    expect(schema.fields.map((field) => field.fieldType)).toEqual([
+    expect(withoutSpans(schema.fields.map((field) => field.fieldType))).toEqual([
       {
         kind: "EnumType",
         values: ["code_bug", "test_wrong", "spec_ambiguous"],
@@ -422,7 +422,7 @@ test("should parse enum type annotations in schema fields and flow parameters", 
 
   const flow = ast.body[1];
   if (flow?.type === "FlowDeclaration") {
-    expect(flow.params).toEqual([
+    expect(withoutSpans(flow.params)).toEqual([
       {
         name: "verdict",
         type: { kind: "EnumType", values: ["pass", "fail"] },
@@ -479,7 +479,7 @@ test("should parse array literals, including empty and nested arrays", () => {
   const flow = ast.body[0];
 
   if (flow?.type === "FlowDeclaration") {
-    expect(flow.body[0]).toEqual({
+    expect(withoutSpans(flow.body[0])).toEqual({
       type: "LetStatement",
       name: "values",
       value: {
@@ -491,12 +491,12 @@ test("should parse array literals, including empty and nested arrays", () => {
         ],
       },
     });
-    expect(flow.body[1]).toEqual({
+    expect(withoutSpans(flow.body[1])).toEqual({
       type: "LetStatement",
       name: "empty",
       value: { type: "ArrayExpression", elements: [] },
     });
-    expect(flow.body[2]).toEqual({
+    expect(withoutSpans(flow.body[2])).toEqual({
       type: "LetStatement",
       name: "nested",
       value: {
@@ -546,7 +546,7 @@ test("should parse LetStatement and ExpressionStatement inside flow body", () =>
 
   if (flow.type === "FlowDeclaration") {
     expect(flow.body).toHaveLength(2);
-    expect(flow.body[0]).toEqual({
+    expect(withoutSpans(flow.body[0])).toEqual({
       type: "LetStatement",
       name: "backup",
       value: {
@@ -554,7 +554,7 @@ test("should parse LetStatement and ExpressionStatement inside flow body", () =>
         name: "source",
       },
     });
-    expect(flow.body[1]).toEqual({
+    expect(withoutSpans(flow.body[1])).toEqual({
       type: "ExpressionStatement",
       expression: {
         type: "Identifier",
@@ -591,17 +591,17 @@ test("should parse primitive literals (string, number, boolean) in let statement
 
   if (flow.type === "FlowDeclaration") {
     expect(flow.body).toHaveLength(3);
-    expect(flow.body[0]).toEqual({
+    expect(withoutSpans(flow.body[0])).toEqual({
       type: "LetStatement",
       name: "greeting",
       value: { type: "Literal", value: "hello" },
     });
-    expect(flow.body[1]).toEqual({
+    expect(withoutSpans(flow.body[1])).toEqual({
       type: "LetStatement",
       name: "maxRetries",
       value: { type: "Literal", value: 3 },
     });
-    expect(flow.body[2]).toEqual({
+    expect(withoutSpans(flow.body[2])).toEqual({
       type: "LetStatement",
       name: "isEnabled",
       value: { type: "Literal", value: true },
@@ -629,7 +629,7 @@ test("should parse IfStatement with else branch and ReturnStatement", () => {
 
   if (flow.type === "FlowDeclaration") {
     expect(flow.body).toHaveLength(1);
-    expect(flow.body[0]).toEqual({
+    expect(withoutSpans(flow.body[0])).toEqual({
       type: "IfStatement",
       condition: { type: "Identifier", name: "isReady" },
       thenBranch: [
@@ -667,7 +667,7 @@ test("should parse IfStatement without else and empty ReturnStatement", () => {
 
   if (flow.type === "FlowDeclaration") {
     expect(flow.body).toHaveLength(2);
-    expect(flow.body[0]).toEqual({
+    expect(withoutSpans(flow.body[0])).toEqual({
       type: "IfStatement",
       condition: { type: "Identifier", name: "skip" },
       thenBranch: [
@@ -678,7 +678,7 @@ test("should parse IfStatement without else and empty ReturnStatement", () => {
       ],
       elseBranch: undefined,
     });
-    expect(flow.body[1]).toEqual({
+    expect(withoutSpans(flow.body[1])).toEqual({
       type: "ReturnStatement",
       value: { type: "Literal", value: 1 },
     });
@@ -709,7 +709,7 @@ test("should parse MemberExpression for nested property access", () => {
   expect(flow.type).toBe("FlowDeclaration");
 
   if (flow.type === "FlowDeclaration") {
-    expect(flow.body[0]).toEqual({
+    expect(withoutSpans(flow.body[0])).toEqual({
       type: "LetStatement",
       name: "level",
       value: {
@@ -750,7 +750,7 @@ test("should parse UnaryExpression (!) and BinaryExpression (==, !=, <, >)", () 
     expect(flow.body).toHaveLength(3);
 
     // 1. if (!res.ok)
-    expect(flow.body[0]).toEqual({
+    expect(withoutSpans(flow.body[0])).toEqual({
       type: "IfStatement",
       condition: {
         type: "UnaryExpression",
@@ -771,7 +771,7 @@ test("should parse UnaryExpression (!) and BinaryExpression (==, !=, <, >)", () 
     });
 
     // 2. if (res.status != "error")
-    expect(flow.body[1]).toEqual({
+    expect(withoutSpans(flow.body[1])).toEqual({
       type: "IfStatement",
       condition: {
         type: "BinaryExpression",
@@ -803,7 +803,7 @@ test("should parse UnaryExpression (!) and BinaryExpression (==, !=, <, >)", () 
     });
 
     // 3. return res.code == 200
-    expect(flow.body[2]).toEqual({
+    expect(withoutSpans(flow.body[2])).toEqual({
       type: "ReturnStatement",
       value: {
         type: "BinaryExpression",
@@ -847,7 +847,7 @@ test("should parse safe and unsafe UseExpression inside flow body", () => {
     expect(flow.body).toHaveLength(3);
 
     // 1. Safe use: use SecurityAuditor<AuditReport>(target)
-    expect(flow.body[0]).toEqual({
+    expect(withoutSpans(flow.body[0])).toEqual({
       type: "LetStatement",
       name: "safeRes",
       value: {
@@ -860,7 +860,7 @@ test("should parse safe and unsafe UseExpression inside flow body", () => {
     });
 
     // 2. Unsafe use: use unsafe QuickSummarizer("summarize this")
-    expect(flow.body[1]).toEqual({
+    expect(withoutSpans(flow.body[1])).toEqual({
       type: "LetStatement",
       name: "rawRes",
       value: {
@@ -890,7 +890,7 @@ test("should parse template literals with interpolated expressions", () => {
     const statement = flow.body[0];
     expect(statement.type).toBe("LetStatement");
     if (statement.type === "LetStatement") {
-      expect(statement.value).toEqual({
+      expect(withoutSpans(statement.value)).toEqual({
         type: "TemplateLiteral",
         quasis: [
           { type: "TemplateElement", value: "Review from " },
@@ -1623,7 +1623,7 @@ test("should parse a for-expression with a yield into a let statement", () => {
 
   if (flow?.type === "FlowDeclaration") {
     const letStatement = flow.body[0];
-    expect(letStatement).toEqual({
+    expect(withoutSpans(letStatement)).toEqual({
       type: "LetStatement",
       name: "results",
       value: {
@@ -1705,13 +1705,16 @@ test("should parse a for loop with parallel and ordered options", () => {
   if (flow?.type === "FlowDeclaration") {
     const firstLet = flow.body[0];
     if (firstLet?.type === "LetStatement" && firstLet.value.type === "ForStatement") {
-      expect(firstLet.value.parallel).toEqual({ type: "Literal", value: 3 });
+      expect(withoutSpans(firstLet.value.parallel)).toEqual({
+        type: "Literal",
+        value: 3,
+      });
       expect(firstLet.value.ordered).toBe(true);
     }
 
     const secondLet = flow.body[1];
     if (secondLet?.type === "LetStatement" && secondLet.value.type === "ForStatement") {
-      expect(secondLet.value.parallel).toEqual({
+      expect(withoutSpans(secondLet.value.parallel)).toEqual({
         type: "Identifier",
         name: "workers",
       });
@@ -1720,7 +1723,10 @@ test("should parse a for loop with parallel and ordered options", () => {
 
     const thirdStmt = flow.body[2];
     if (thirdStmt?.type === "ForStatement") {
-      expect(thirdStmt.parallel).toEqual({ type: "Literal", value: 2 });
+      expect(withoutSpans(thirdStmt.parallel)).toEqual({
+        type: "Literal",
+        value: 2,
+      });
       expect(thirdStmt.ordered).toBeUndefined();
     }
   }
@@ -1910,7 +1916,7 @@ test("parses a check declaration and its invocation", () => {
   const statement = flow.body[0]!;
   expect(statement.type).toBe("LetStatement");
   if (statement.type !== "LetStatement") return;
-  expect(statement.value).toEqual({
+  expect(withoutSpans(statement.value)).toEqual({
     type: "CheckExpression",
     checkName: "Tests",
   });
@@ -2028,7 +2034,10 @@ test("parses a bounded loop and its stop statements", () => {
   expect(statement.value.type).toBe("LoopExpression");
   if (statement.value.type !== "LoopExpression") return;
 
-  expect(statement.value.maxRounds).toEqual({ type: "Literal", value: 3 });
+  expect(withoutSpans(statement.value.maxRounds)).toEqual({
+    type: "Literal",
+    value: 3,
+  });
 
   const guard = statement.value.body[1]!;
   expect(guard.type).toBe("IfStatement");
@@ -2038,8 +2047,14 @@ test("parses a bounded loop and its stop statements", () => {
   expect(stop.type).toBe("StopStatement");
   if (stop.type !== "StopStatement") return;
 
-  expect(stop.reason).toEqual({ type: "Literal", value: "passed" });
-  expect(stop.value).toEqual({ type: "Identifier", name: "run" });
+  expect(withoutSpans(stop.reason)).toEqual({
+    type: "Literal",
+    value: "passed",
+  });
+  expect(withoutSpans(stop.value)).toEqual({
+    type: "Identifier",
+    name: "run",
+  });
 });
 
 test("requires max_rounds on a bounded loop", () => {

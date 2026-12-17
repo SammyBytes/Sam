@@ -106,7 +106,7 @@ packages/spec        pure contracts (no I/O)
 packages/compiler    parse -> resolve -> validate -> emit
 packages/analysis    host-facing offline analysis: config, lint rules, suppressions
 packages/formatter   canonical .sb formatter (uses compiler syntax)
-packages/lsp         language server: diagnostics, symbols, hover, completion, formatting
+packages/lsp         language server: diagnostics, symbols, hover, completion, navigation, rename, formatting
 packages/runtime     ports, domain, built-in adapters
 packages/cli         host: arguments, filesystem, process
 ```

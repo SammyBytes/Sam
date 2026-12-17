@@ -8,7 +8,7 @@ agree.
 ## Requirements
 
 - Visual Studio Code `1.91` or newer.
-- The Sam CLI `0.11` or newer on `PATH`, or an absolute path configured in
+- The Sam CLI `0.12` or newer on `PATH`, or an absolute path configured in
   `sam.serverPath`.
 
 Check the binary version in a terminal:
@@ -23,7 +23,7 @@ The extension is not published to the Marketplace yet. Build or receive the
 `.vsix`, then install it from the command line:
 
 ```bash
-code --install-extension sam-vscode-0.11.0.vsix
+code --install-extension sam-vscode-0.12.0.vsix
 ```
 
 Or use **Extensions → … → Install from VSIX…** in VS Code.
@@ -54,18 +54,22 @@ Then run **Developer: Reload Window**.
   `sam.toml` rule severities and `@ignore(...)` suppressions.
 - Document symbols for schemas, providers, agents, flows, checks and
   capabilities, including fields and properties.
-- Hover on declaration names with their kind, fields, properties or parameters.
+- Hover on declarations and references; references to local bindings show
+  their inferred type.
 - Contextual completion for declarations, declaration properties, closed enum
-  values, capability names, agent and check references, and schema types.
+  values, capability names, agent and check references, schema types inside
+  `use Agent<...>`, and visible local bindings and parameters.
+- Go to definition, find references and rename for declarations and local
+  bindings referenced in the current file.
 - **Format Document** delegates to `sam fmt` and uses the canonical style.
 - Full-document synchronization: edits are analyzed as you type.
 
 ## Current limits
 
-- Hover and document symbols cover declarations only; references are not
-  resolved yet.
-- Completion is contextual, not type-aware: it does not resolve local variables
-  inside flows, infer expression types or insert snippets.
+- Navigation and rename stay within the current document.
+- Completion and hover use best-effort types, not full type inference: they do
+  not resolve member types, arbitrary calls or capability list entries, and
+  never insert snippets.
 - Formatting returns no edit while the file is invalid, matching `sam fmt`.
 - The extension starts one language server per VS Code window.
 - No Marketplace publication. Install the `.vsix` locally.

@@ -4,6 +4,54 @@ All notable changes to Sam are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.12.0] - 2026-12-17
+
+**In plain terms:** the editor now understands what names in a Sam file refer
+to. You can go to the definition of an agent, schema, check, flow parameter or
+local variable, find every place it is used, rename it safely within the file,
+and hover a reference to see what it points to. Completion also suggests schema
+names inside `use Agent<...>` and local variables that are already in scope.
+
+### Added
+
+- A shared semantic model in `packages/compiler/src/semantics`. It indexes
+  declarations, members, flow scopes and local bindings, attaches best-effort
+  types (schemas, primitives, arrays, enums and check results), and resolves
+  agent, check, schema and variable references. `buildSemanticModel(program)`
+  is deterministic, additive and never throws for a parsed program.
+- Source spans on statements, expressions, type annotations, flow parameters,
+  identifiers and `use`/`check` references, using the 1-based end-exclusive
+  convention of `@sam-lang/diagnostics`.
+- LSP navigation and rename: `textDocument/definition`,
+  `textDocument/references`, `textDocument/rename` and
+  `textDocument/prepareRename`, with `definitionProvider`, `referencesProvider`
+  and `renameProvider` (with prepare support) advertised in `initialize`.
+- Reference hover: hovering a reference shows the target declaration or the
+  local binding with its inferred type. Hovering a declaration or binding name
+  keeps showing its own summary.
+
+### Changed
+
+- Completion now consumes the semantic model: it suggests schema names inside
+  `use Agent<...>` (with `<` as a trigger character), visible local bindings
+  and flow parameters, and only bindings declared before the cursor.
+- Flow parameter names and check references resolve through the model, so
+  rename and navigation edit only the identifier, never the `check` keyword.
+- Version bumped to `0.12.0` across the workspace, published packages and the
+  VS Code extension.
+- The formatter's AST verification now ignores every `*Span` field, not only
+  `span` and `nameSpan`, so the new source ranges do not affect the invariant.
+
+### Tests
+
+- New semantic model tests cover declaration and member indexing, scope
+  construction, binding visibility, type inference and agent, check, schema and
+  variable resolution.
+- New LSP tests cover definition, references, rename, prepareRename, reference
+  hover, local binding hover, check rename and `use Agent<Schema>` completion.
+- Repository validation: `bun test` (708 pass, 1 skip), `bun run typecheck` and
+  `bun run check:specs`.
+
 ## [0.11.0] - 2026-12-16
 
 **In plain terms:** when you write a Sam file in your editor, the editor now

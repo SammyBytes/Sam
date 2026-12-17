@@ -1,6 +1,8 @@
 import { syntaxError } from "@sam-lang/diagnostics";
+import type { SourceSpan } from "@sam-lang/diagnostics";
 import type { ExpressionNode } from "../../ast";
 import type { IParserContext } from "../../types";
+import { spanFrom } from "../../span";
 
 /**
  * Parses an expression from the given parser context. This function serves as the entry point for parsing expressions and delegates to more specific parsing functions based on the structure of the expression.
@@ -79,6 +81,7 @@ function parseMember(context: IParserContext): ExpressionNode {
         type: "MemberExpression",
         object: expr,
         property: propToken.value,
+        propertySpan: spanFrom(propToken),
       };
     } else if (context.peek().type === "LPAREN") {
       expr = parseCall(context, expr);
@@ -212,6 +215,7 @@ function parsePrimary(context: IParserContext): ExpressionNode {
     }
 
     case "USE": {
+      const useToken = context.peek();
       context.advance(); // consume 'use'
 
       let unsafe = false;
@@ -227,6 +231,7 @@ function parsePrimary(context: IParserContext): ExpressionNode {
       const agentName = agentNameToken.value;
 
       let schema: string | undefined = undefined;
+      let schemaSpan: SourceSpan | undefined = undefined;
       if (!unsafe) {
         context.consume(
           "LESS_THAN",
@@ -237,6 +242,7 @@ function parsePrimary(context: IParserContext): ExpressionNode {
           "Expected schema name after '<'",
         );
         schema = schemaToken.value;
+        schemaSpan = spanFrom(schemaToken);
         context.consume("GREATER_THAN", "Expected '>' after schema name");
       } else if (context.peek().type === "LESS_THAN") {
         const ltToken = context.peek();
@@ -255,9 +261,13 @@ function parsePrimary(context: IParserContext): ExpressionNode {
         agentName,
         inputPrompt,
         schema,
+        span: spanFrom(useToken, context.previous()),
+        agentSpan: spanFrom(agentNameToken),
+        ...(schemaSpan ? { schemaSpan } : {}),
       };
     }
     case "CHECK": {
+      const checkToken = context.peek();
       context.advance(); // consume 'check'
       const checkNameToken = context.consume(
         "IDENTIFIER",
@@ -266,6 +276,8 @@ function parsePrimary(context: IParserContext): ExpressionNode {
       return {
         type: "CheckExpression",
         checkName: checkNameToken.value,
+        span: spanFrom(checkToken, checkNameToken),
+        checkNameSpan: spanFrom(checkNameToken),
       };
     }
 
@@ -274,6 +286,7 @@ function parsePrimary(context: IParserContext): ExpressionNode {
       return {
         type: "Identifier",
         name: token.value,
+        span: spanFrom(token),
       };
     }
 

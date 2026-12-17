@@ -88,7 +88,12 @@ export interface AgentNode {
 export interface FlowNode {
   type: "FlowDeclaration";
   name: string; // e.g., "MyFlow"
-  params: Array<{ name: string; type: TypeAnnotation }>; // Array of flow parameters with their names and types
+  params: Array<{
+    name: string;
+    type: TypeAnnotation;
+    /** Source range of the parameter name. */
+    nameSpan?: SourceSpan;
+  }>; // Array of flow parameters with their names and types
   isPrivate: boolean; // Indicates if the flow is private
   body: StatementNode[]; // Array of statements that make up the body of the flow
   /** Source range from `flow` (or `private`) through the closing brace. */
@@ -97,8 +102,14 @@ export interface FlowNode {
   nameSpan?: SourceSpan;
 }
 
-export type StatementNode =
-  | { type: "LetStatement"; name: string | string[]; value: ExpressionNode } // e.g., let x = 5;
+export type StatementNode = (
+  | {
+      type: "LetStatement";
+      name: string | string[];
+      value: ExpressionNode;
+      /** Source range of the first declared name. */
+      nameSpan?: SourceSpan;
+    } // e.g., let x = 5;
   | {
       type: "IfStatement";
       condition: ExpressionNode;
@@ -111,7 +122,11 @@ export type StatementNode =
   | BreakStatementNode
   | ContinueStatementNode
   | StopStatementNode
-  | YieldStatementNode;
+  | YieldStatementNode
+) & {
+  /** Source range of the statement. */
+  span?: SourceSpan;
+};
 
 /**
  * ExpressionNode represents the different types of expressions that can be used in the Sam language.
@@ -119,7 +134,7 @@ export type StatementNode =
  * member expressions, call expressions, use expressions, parallel expressions, and array expressions.
  */
 export type ExpressionNode =
-  | { type: "Identifier"; name: string } // e.g., x
+  | { type: "Identifier"; name: string; span?: SourceSpan } // e.g., x
   | { type: "Literal"; value: string | number | boolean } // e.g., 42, "hello", true
   | {
       type: "BinaryExpression";
@@ -141,6 +156,8 @@ export type ExpressionNode =
       type: "MemberExpression";
       object: ExpressionNode;
       property: string;
+      /** Source range of the property name. */
+      propertySpan?: SourceSpan;
     } // e.g., obj.prop
   | {
       type: "CallExpression";
@@ -164,6 +181,10 @@ export type ExpressionNode =
 export interface CheckExpressionNode {
   type: "CheckExpression";
   checkName: string;
+  /** Source range of the whole `check ...` expression. */
+  span?: SourceSpan;
+  /** Source range of the check name. */
+  checkNameSpan?: SourceSpan;
 }
 
 export type UseExpressionNode = {
@@ -172,6 +193,12 @@ export type UseExpressionNode = {
   agentName: string;
   inputPrompt: ExpressionNode;
   schema?: string;
+  /** Source range of the whole `use` expression. */
+  span?: SourceSpan;
+  /** Source range of the agent reference. */
+  agentSpan?: SourceSpan;
+  /** Source range of the schema reference inside `<...>`. */
+  schemaSpan?: SourceSpan;
 };
 
 //------------------------------------------------------------------
@@ -252,9 +279,9 @@ export const DEFAULT_EDITION: SamEdition = "2026"; // The default edition of the
 //-------------
 
 export type TypeAnnotation =
-  | { kind: "BaseType"; name: string }
-  | { kind: "ArrayType"; elementType: TypeAnnotation }
-  | { kind: "EnumType"; values: string[] };
+  | { kind: "BaseType"; name: string; span?: SourceSpan }
+  | { kind: "ArrayType"; elementType: TypeAnnotation; span?: SourceSpan }
+  | { kind: "EnumType"; values: string[]; span?: SourceSpan };
 
 export interface ForStatementNode {
   type: "ForStatement";
@@ -263,6 +290,10 @@ export interface ForStatementNode {
   parallel?: ExpressionNode; // Indicates if the for loop is parallel (true) or sequential (false)
   ordered?: boolean; // Indicates if the parallel execution should maintain order (true) or not (false)
   body: StatementNode[]; // Array of statements that make up the body of the for loop
+  /** Source range of the iterator name. */
+  iteratorSpan?: SourceSpan;
+  /** Source range of the whole loop. */
+  span?: SourceSpan;
 }
 
 export interface BreakStatementNode {
@@ -315,6 +346,8 @@ export interface LoopExpressionNode {
   type: "LoopExpression";
   maxRounds: ExpressionNode;
   body: StatementNode[];
+  /** Source range of the whole loop. */
+  span?: SourceSpan;
 }
 
 //------------------------------------------------------------------

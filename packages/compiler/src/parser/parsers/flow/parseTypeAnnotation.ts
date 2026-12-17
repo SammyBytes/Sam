@@ -1,5 +1,6 @@
 import type { TypeAnnotation } from "../../ast";
 import type { IParserContext } from "../../types";
+import { spanFrom } from "../../span";
 
 /**
  * Parses a type annotation: a primitive/schema name, an enum of string
@@ -12,6 +13,7 @@ import type { IParserContext } from "../../types";
  * ```
  */
 export function parseTypeAnnotation(context: IParserContext): TypeAnnotation {
+  const startToken = context.peek();
   let current: TypeAnnotation;
 
   if (context.peek().type === "STRING") {
@@ -26,7 +28,11 @@ export function parseTypeAnnotation(context: IParserContext): TypeAnnotation {
       if (context.peek().type !== "PIPE") break;
       context.advance(); // consume '|'
     }
-    current = { kind: "EnumType", values };
+    current = {
+      kind: "EnumType",
+      values,
+      span: spanFrom(startToken, context.previous()),
+    };
   } else {
     const baseToken = context.consume(
       "IDENTIFIER",
@@ -35,6 +41,7 @@ export function parseTypeAnnotation(context: IParserContext): TypeAnnotation {
     current = {
       kind: "BaseType",
       name: baseToken.value,
+      span: spanFrom(baseToken),
     };
   }
 
@@ -44,6 +51,7 @@ export function parseTypeAnnotation(context: IParserContext): TypeAnnotation {
     current = {
       kind: "ArrayType",
       elementType: current,
+      span: spanFrom(startToken, context.previous()),
     };
   }
 

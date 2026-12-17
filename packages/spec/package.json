@@ -1,6 +1,6 @@
 {
   "name": "@sam-lang/spec",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "license": "MIT OR Apache-2.0",
   "description": "Pure contracts shared by the Sam compiler and runtime: runner kinds, provider protocols and permission modes.",
   "type": "module",
