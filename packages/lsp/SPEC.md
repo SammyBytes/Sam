@@ -75,7 +75,8 @@ Invalid JSON-RPC frames produce a `ParseError` response.
   structural suggestions; declared names fall back to a lexical scan.
 - `textDocument/formatting` — returns a single full-document `TextEdit` with
   `formatSource` output, `[]` when already formatted, and `null` when the source
-  is invalid (`DiagnosticError`) or the document is not open. The canonical
+  has a syntax error (`DiagnosticError`) or the document is not open. Semantic
+  errors do not block formatting. The canonical
   style is fixed; formatting options are ignored.
 
 `documentSymbol`, `hover`, `definition`, `references`, `rename` and

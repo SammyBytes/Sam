@@ -37,7 +37,11 @@ export class FormatterInvariantError extends Error {}
 - String and template literals keep their original escapes; the formatter never
   decodes and re-encodes them.
 - Non-empty output always ends with exactly one newline.
-- Invalid input is rejected before any text is emitted.
+- The input is parsed with the compiler's parse-only mode, so semantic errors
+  (undeclared types, unused providers, unresolved references) do not block
+  formatting. Syntax errors are still rejected before any text is emitted.
+  Rules that run while parsing a declaration, such as required properties or
+  unknown property values, also still reject the source.
 
 ## Canonical style
 
@@ -57,15 +61,16 @@ the formatter does not read `sam.toml` or per-project preferences today.
 - It does not read `sam.toml` or apply per-project style options.
 - It does not write files or print output. The `sam fmt` command in
   `@sam-lang/cli` owns I/O and exit codes.
-- It does not format programs that fail semantic validation. It still parses
-  with full validation, so editor hosts receive no formatting edit for an
-  invalid source even though the parser exposes a parse-only mode.
+- It does not format programs with syntax errors.
+- It does not run cross-declaration semantic validation; invalid references do
+  not block formatting. Validation-only problems that a declaration parser
+  checks inline (required properties, unknown values) still do.
 
 ## Dependencies and errors
 
 - `@sam-lang/compiler` for the lexer and parser.
-- Throws the compiler's `DiagnosticError` when the source is not a valid
-  edition program.
+- Throws the compiler's `DiagnosticError` when the source has a syntax error
+  or breaks a rule enforced while parsing a declaration.
 - Throws `FormatterInvariantError` when the printer emits text that does not
   parse or that changes the AST. This is an internal tool failure, not a source
   error.

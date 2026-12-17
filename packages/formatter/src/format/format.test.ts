@@ -287,7 +287,37 @@ describe("formatSource", () => {
     );
   });
 
-  test("rejects invalid programs before formatting", () => {
+  test("formats programs with semantic errors", () => {
+    expect(formatSource("schema Reply{message:Missing}")).toBe(
+      "schema Reply {\n  message: Missing\n}\n",
+    );
+    expect(
+      formatSource(
+        [
+          "schema Reply {",
+          "  message: string",
+          "}",
+          "flow main() {",
+          "  return use Missing<Reply>(\"hi\")",
+          "}",
+          "",
+        ].join("\n"),
+      ),
+    ).toBe(
+      [
+        "schema Reply {",
+        "  message: string",
+        "}",
+        "",
+        "flow main() {",
+        '  return use Missing<Reply>("hi")',
+        "}",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  test("rejects syntax errors before formatting", () => {
     expect(() => formatSource("agent {")).toThrow();
   });
 });

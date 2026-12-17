@@ -130,6 +130,22 @@ describe("sam fmt", () => {
     }
   });
 
+  test("formats semantic errors without a compile failure", async () => {
+    const workDir = await mkdtemp(join(tmpdir(), "sam-fmt-"));
+    const file = join(workDir, "semantic.sb");
+    await writeFile(file, "schema Reply{message:Missing}\n", "utf8");
+
+    try {
+      const result = await runFmt([file]);
+      expect(result.exitCode).toBe(0);
+      expect(await readFile(file, "utf8")).toBe(
+        "schema Reply {\n  message: Missing\n}\n",
+      );
+    } finally {
+      await rm(workDir, { recursive: true, force: true });
+    }
+  });
+
   test("reports a missing file with the usage exit code", async () => {
     const result = await runFmt(["does-not-exist.sb"]);
     expect(result.exitCode).toBe(2);
