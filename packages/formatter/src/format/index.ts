@@ -9,9 +9,11 @@ import type { FormatContext } from "./core";
  * Formats Sam source code.
  *
  * @remarks
- * The source is parsed first, so invalid programs are rejected instead of
- * being partially rewritten. Comments and `@ignore(...)` directives are
- * preserved. The result is deterministic and idempotent.
+ * The source is parsed with `parseOnly()`, so semantic errors such as
+ * undeclared types or unused providers do not block formatting. Syntax errors
+ * are still rejected instead of being partially rewritten. Comments and
+ * `@ignore(...)` directives are preserved. The result is deterministic and
+ * idempotent.
  *
  * The formatted text is parsed again and compared with the original AST. A
  * mismatch means the printer is broken, so it throws
@@ -19,12 +21,12 @@ import type { FormatContext } from "./core";
  *
  * @param source - Original `.sb` text.
  * @returns Canonical `.sb` text with one trailing newline.
- * @throws {@link DiagnosticError} when the source cannot be parsed.
+ * @throws {@link DiagnosticError} when the source has a syntax error.
  * @throws {@link FormatterInvariantError} when the output fails verification.
  */
 export function formatSource(source: string): string {
   const tokens = tokenize(source);
-  const program = new Parser(tokens).parse();
+  const program = new Parser(tokens).parseOnly();
 
   const writer = new Writer();
   const context: FormatContext = {
@@ -49,7 +51,7 @@ function verifyOutput(program: ProgramNode, formatted: string): void {
   let reparsed: ProgramNode;
 
   try {
-    reparsed = new Parser(tokenize(formatted)).parse();
+    reparsed = new Parser(tokenize(formatted)).parseOnly();
   } catch (error) {
     throw new FormatterInvariantError(
       "Formatter produced output that the parser rejects",

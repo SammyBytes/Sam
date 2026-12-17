@@ -1022,7 +1022,7 @@ describe("LanguageServer formatting", () => {
     expect(resultOf(response)).toEqual([]);
   });
 
-  test("returns null for invalid source and unknown documents", async () => {
+  test("formats semantic errors and returns null for syntax errors", async () => {
     const { server, sent } = createHarness();
 
     const syntaxUri = "file:///tmp/sam-lsp-format-syntax.sb";
@@ -1036,8 +1036,9 @@ describe("LanguageServer formatting", () => {
     );
     expect(resultOf(syntax)).toBeNull();
 
+    const semanticSource = "schema Reply { message: Missing }";
     const semanticUri = "file:///tmp/sam-lsp-format-semantic.sb";
-    await open(server, semanticUri, "schema Reply { message: Missing }");
+    await open(server, semanticUri, semanticSource);
     const semantic = await request(
       server,
       sent,
@@ -1045,7 +1046,15 @@ describe("LanguageServer formatting", () => {
       "textDocument/formatting",
       { textDocument: { uri: semanticUri } },
     );
-    expect(resultOf(semantic)).toBeNull();
+    expect(resultOf<TextEdit[]>(semantic)).toEqual([
+      {
+        range: {
+          start: { line: 0, character: 0 },
+          end: { line: 0, character: semanticSource.length },
+        },
+        newText: "schema Reply {\n  message: Missing\n}\n",
+      },
+    ]);
 
     const unknown = await request(
       server,

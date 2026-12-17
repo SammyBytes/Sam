@@ -41,6 +41,9 @@ names inside `use Agent<...>` and local variables that are already in scope.
   VS Code extension.
 - The formatter's AST verification now ignores every `*Span` field, not only
   `span` and `nameSpan`, so the new source ranges do not affect the invariant.
+- `formatSource`, `sam fmt` and LSP formatting now parse with `parseOnly()`, so
+  semantic errors such as undeclared types or unresolved references no longer
+  block formatting. Syntax errors are still rejected before any text is emitted.
 
 ### Tests
 
