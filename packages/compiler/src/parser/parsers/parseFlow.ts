@@ -25,7 +25,11 @@ export function parseFlow(context: IParserContext): FlowNode {
 
     const typeAnnotation = parseTypeAnnotation(context);
 
-    params.push({ name: paramToken.value, type: typeAnnotation });
+    params.push({
+      name: paramToken.value,
+      type: typeAnnotation,
+      nameSpan: spanFrom(paramToken),
+    });
 
     if (context.peek().type !== "RPAREN") {
       context.consume("COMMA", "Expected ',' between parameters");

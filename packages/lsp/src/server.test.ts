@@ -10,9 +10,12 @@ import type {
   Hover,
   JsonRpcErrorResponse,
   JsonRpcOutgoing,
+  Location,
   LspDiagnostic,
+  PrepareRenameResult,
   PublishDiagnosticsParams,
   TextEdit,
+  WorkspaceEdit,
 } from "./protocol";
 import { LanguageServer } from "./server";
 
@@ -196,8 +199,11 @@ describe("LanguageServer lifecycle and protocol", () => {
         documentSymbolProvider: true,
         hoverProvider: true,
         documentFormattingProvider: true,
+        definitionProvider: true,
+        referencesProvider: true,
+        renameProvider: { prepareProvider: true },
         completionProvider: {
-          triggerCharacters: [":", "[", '"'],
+          triggerCharacters: [":", "[", '"', "<"],
           resolveProvider: false,
         },
       },
@@ -270,10 +276,10 @@ describe("LanguageServer lifecycle and protocol", () => {
   test("unknown methods and invalid messages produce JSON-RPC errors", async () => {
     const { server, sent } = createHarness();
 
-    const unknown = await request(server, sent, 1, "textDocument/references");
+    const unknown = await request(server, sent, 1, "textDocument/codeAction");
     expect(errorOf(unknown)).toEqual({
       code: -32601,
-      message: "Method not found: textDocument/references",
+      message: "Method not found: textDocument/codeAction",
     });
 
     const badParams = await request(
@@ -1110,5 +1116,252 @@ describe("LanguageServer completion", () => {
     );
 
     expect(resultOf(response)).toEqual({ isIncomplete: false, items: [] });
+  });
+});
+
+const NAVIGATION_SOURCE = [
+  "schema PatchResult {",
+  "  summary: string",
+  "}",
+  "",
+  "agent Fixer {",
+  '  runner: mock, workspace: "."',
+  "}",
+  "",
+  "flow Repair(task: string) {",
+  '  let fix = use Fixer<PatchResult>("fix")',
+  "  return fix",
+  "}",
+  "",
+].join("\n");
+
+describe("LanguageServer navigation", () => {
+  async function openNavigationDocument() {
+    const { server, sent } = createHarness();
+    const uri = "file:///tmp/sam-lsp-navigation.sb";
+    await open(server, uri, NAVIGATION_SOURCE);
+    return { server, sent, uri };
+  }
+
+  test("resolves a definition from a schema reference", async () => {
+    const { server, sent, uri } = await openNavigationDocument();
+
+    const response = await request(server, sent, 1, "textDocument/definition", {
+      textDocument: { uri },
+      position: { line: 9, character: 22 },
+    });
+
+    expect(resultOf<Location>(response)).toEqual({
+      uri,
+      range: {
+        start: { line: 0, character: 7 },
+        end: { line: 0, character: 18 },
+      },
+    });
+  });
+
+  test("returns the declaration itself as a definition", async () => {
+    const { server, sent, uri } = await openNavigationDocument();
+
+    const response = await request(server, sent, 1, "textDocument/definition", {
+      textDocument: { uri },
+      position: { line: 8, character: 5 },
+    });
+
+    expect(resultOf<Location>(response)).toEqual({
+      uri,
+      range: {
+        start: { line: 8, character: 5 },
+        end: { line: 8, character: 11 },
+      },
+    });
+  });
+
+  test("finds references to an agent and includes the declaration", async () => {
+    const { server, sent, uri } = await openNavigationDocument();
+
+    const response = await request(server, sent, 1, "textDocument/references", {
+      textDocument: { uri },
+      position: { line: 9, character: 17 },
+      context: { includeDeclaration: true },
+    });
+
+    expect(resultOf<Location[]>(response)).toEqual([
+      {
+        uri,
+        range: {
+          start: { line: 4, character: 6 },
+          end: { line: 4, character: 11 },
+        },
+      },
+      {
+        uri,
+        range: {
+          start: { line: 9, character: 16 },
+          end: { line: 9, character: 21 },
+        },
+      },
+    ]);
+  });
+
+  test("renames a local binding and its references", async () => {
+    const { server, sent, uri } = await openNavigationDocument();
+
+    const response = await request(server, sent, 1, "textDocument/rename", {
+      textDocument: { uri },
+      position: { line: 10, character: 9 },
+      newName: "repair",
+    });
+
+    expect(resultOf<WorkspaceEdit>(response)).toEqual({
+      changes: {
+        [uri]: [
+          {
+            range: {
+              start: { line: 9, character: 6 },
+              end: { line: 9, character: 9 },
+            },
+            newText: "repair",
+          },
+          {
+            range: {
+              start: { line: 10, character: 9 },
+              end: { line: 10, character: 12 },
+            },
+            newText: "repair",
+          },
+        ],
+      },
+    });
+  });
+
+  test("prepares a rename and rejects invalid identifiers", async () => {
+    const { server, sent, uri } = await openNavigationDocument();
+
+    const prepared = await request(
+      server,
+      sent,
+      1,
+      "textDocument/prepareRename",
+      {
+        textDocument: { uri },
+        position: { line: 10, character: 9 },
+      },
+    );
+    expect(resultOf<PrepareRenameResult>(prepared)).toEqual({
+      range: {
+        start: { line: 10, character: 9 },
+        end: { line: 10, character: 12 },
+      },
+      placeholder: "fix",
+    });
+
+    const invalid = await request(server, sent, 2, "textDocument/rename", {
+      textDocument: { uri },
+      position: { line: 10, character: 9 },
+      newName: "not valid",
+    });
+    expect(errorOf(invalid).code).toBe(-32602);
+  });
+
+  test("hovers a reference with the target declaration", async () => {
+    const { server, sent, uri } = await openNavigationDocument();
+
+    const response = await request(server, sent, 1, "textDocument/hover", {
+      textDocument: { uri },
+      position: { line: 9, character: 22 },
+    });
+    const hover = resultOf<Hover>(response);
+
+    expect(hover.contents.kind).toBe("markdown");
+    expect(hover.contents.value).toContain("**schema** `PatchResult`");
+    expect(hover.contents.value).toContain("`summary: string`");
+  });
+
+  test("hovers a binding with its inferred type", async () => {
+    const { server, sent, uri } = await openNavigationDocument();
+
+    const response = await request(server, sent, 1, "textDocument/hover", {
+      textDocument: { uri },
+      position: { line: 10, character: 9 },
+    });
+    const hover = resultOf<Hover>(response);
+
+    expect(hover.contents.value).toBe("**let** `fix: PatchResult`");
+  });
+
+  test("renames a check reference without touching the keyword", async () => {
+    const { server, sent } = createHarness();
+    const uri = "file:///tmp/sam-lsp-check-rename.sb";
+    await open(
+      server,
+      uri,
+      [
+        "check Tests {",
+        '  run: "bun test",',
+        '  cwd: ".",',
+        "  timeout: 30s",
+        "}",
+        "",
+        "flow main() {",
+        "  let run = check Tests",
+        "  return run.ok",
+        "}",
+        "",
+      ].join("\n"),
+    );
+
+    const response = await request(server, sent, 1, "textDocument/rename", {
+      textDocument: { uri },
+      position: { line: 7, character: 19 },
+      newName: "Suite",
+    });
+
+    expect(resultOf<WorkspaceEdit>(response)).toEqual({
+      changes: {
+        [uri]: [
+          {
+            range: {
+              start: { line: 0, character: 6 },
+              end: { line: 0, character: 11 },
+            },
+            newText: "Suite",
+          },
+          {
+            range: {
+              start: { line: 7, character: 18 },
+              end: { line: 7, character: 23 },
+            },
+            newText: "Suite",
+          },
+        ],
+      },
+    });
+  });
+
+  test("returns no definition or references for unknown documents", async () => {
+    const { server, sent } = createHarness();
+    const params = {
+      textDocument: { uri: "file:///tmp/missing-navigation.sb" },
+      position: { line: 0, character: 0 },
+    };
+
+    const definition = await request(
+      server,
+      sent,
+      1,
+      "textDocument/definition",
+      params,
+    );
+    expect(resultOf(definition)).toBeNull();
+
+    const references = await request(
+      server,
+      sent,
+      2,
+      "textDocument/references",
+      params,
+    );
+    expect(resultOf(references)).toEqual([]);
   });
 });

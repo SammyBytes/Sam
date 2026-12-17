@@ -1,6 +1,6 @@
 # Sam (`.sb`)
 
-[![Version](https://img.shields.io/badge/version-0.11.0-blue.svg)](https://github.com/SammyBytes/Sam/releases)
+[![Version](https://img.shields.io/badge/version-0.12.0-blue.svg)](https://github.com/SammyBytes/Sam/releases)
 [![Runtime](https://img.shields.io/badge/runtime-Bun-000000.svg?logo=bun&logoColor=white)](https://bun.sh)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](./LICENSE-MIT)
 
@@ -209,7 +209,7 @@ mkdir -p ~/.local/bin
 cp dist/sam ~/.local/bin/sam
 
 sam --version
-# 0.11.0
+# 0.12.0
 
 ```
 
@@ -237,18 +237,18 @@ The generated binary is self-contained: it bundles the CLI, compiler, runtime, Z
 
 The [`editors/vscode`](./editors/vscode) extension adds Sam language support to
 Visual Studio Code: syntax highlighting, diagnostics from `sam check`, document
-symbols, hover, contextual completion and **Format Document** through
-`sam fmt`. It is a thin client for `sam lsp`, so the editor and the CLI share
-the same analysis.
+symbols, hover, contextual completion, go to definition, find references,
+rename and **Format Document** through `sam fmt`. It is a thin client for
+`sam lsp`, so the editor and the CLI share the same analysis.
 
 The extension is packaged locally as a `.vsix`; it is not published to the
-Marketplace yet. With Sam `0.11` or newer on `PATH`:
+Marketplace yet. With Sam `0.12` or newer on `PATH`:
 
 ```bash
 bun install
 cd editors/vscode
 bun run package
-code --install-extension sam-vscode-0.11.0.vsix
+code --install-extension sam-vscode-0.12.0.vsix
 ```
 
 Set `sam.serverPath` when the binary is not on `PATH`. See the
@@ -1138,7 +1138,7 @@ The temporary file is always removed, including when the flow returns a failed `
 | [`@sam-lang/diagnostics`](./packages/diagnostics) | Shared diagnostic contract, formatting, suppression bridge and versioned JSON report. |
 | [`@sam-lang/analysis`](./packages/analysis) | Host-facing offline analysis: project config, lint rules and suppressions shared by `sam check` and editor hosts. |
 | [`@sam-lang/formatter`](./packages/formatter) | Deterministic `sam fmt` implementation with comment and directive preservation. |
-| [`@sam-lang/lsp`](./packages/lsp) | Private language server exposed as `sam lsp`: diagnostics, document symbols, hover, contextual completion and formatting over stdio. |
+| [`@sam-lang/lsp`](./packages/lsp) | Private language server exposed as `sam lsp`: diagnostics, document symbols, hover, completion, navigation, rename and formatting over stdio. |
 | [`@sam-lang/cli`](./packages/cli) | Citty command surface: `init`, `run`, `check`, `fmt`, `lsp`, `plan`, `compile`, and `ast`. |
 | [`@sam-lang/compiler`](./packages/compiler) | Lexer, parser, AST, codegen, entry resolution, and CLI argument coercion. |
 | [`@sam-lang/runtime`](./packages/runtime) | `createRuntime`, local runner and HTTP provider strategies, process/HTTP execution, retries, timeouts, and `Result` values. |
@@ -1230,6 +1230,7 @@ gh attestation verify sam-linux-x64 --repo SammyBytes/Sam
 * **v0.9.0 — Tooling & Diagnostics** *(Done)*: a standalone `@sam-lang/diagnostics` contract shared by the compiler, CLI and editor host; offline `sam check` with `--json` and `--strict`; project rules and inline suppressions; `sam fmt` with `--check`, directory walking and `--stdin`; `sam run --dry-run` with selectable synthetic outcomes; a complete `sam run --json` envelope; `sam plan` for a static call graph; and `sam init`.
 * **v0.10.0 — Editor Support** *(Done)*: an LSP server with diagnostics, symbols, hover and formatting; a TextMate grammar; and a thin VS Code client. Zed support ships in a follow-up patch.
 * **v0.11.0 — Editor Completion** *(Done)*: contextual completion in `sam lsp` for declarations, properties, enum values, capability names, agent and check references, and schema types. The parser and completion share one catalog, so suggestions match validation.
+* **v0.12.0 — Shared Semantic Model & Navigation** *(Done)*: a deterministic semantic model in `@sam-lang/compiler` for declarations, lexical scopes, best-effort types and resolved references. The LSP consumes it for reference hovers, go to definition, find references and single-document rename, and for local binding and `use Agent<Schema>` completion.
 * **v1.0.0 — Stable Closeout** *(Planned)*: formatter and LSP hardening, a published compatibility and upgrade policy, full documentation, and a signed release with SBOM and provenance.
 
 Sam Studio, a self-hosted compiler written in Sam, the web runtime and the embedded agent harness are post-1.0 work: the TypeScript toolchain is stabilized first.

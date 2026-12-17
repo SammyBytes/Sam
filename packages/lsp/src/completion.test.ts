@@ -100,6 +100,47 @@ describe("completionAt", () => {
     expect(labels(list)).toEqual(["Worktree"]);
   });
 
+  test("suggests declared schemas inside a use type argument", () => {
+    const text = `
+      schema PatchResult {
+        summary: string
+      }
+
+      agent Fixer {
+        runner: mock,
+        workspace: "."
+      }
+
+      flow Repair() {
+        let fix = use Fixer<|>("fix")
+        return fix
+      }
+    `;
+    expect(labels(complete(text))).toEqual(["PatchResult"]);
+  });
+
+  test("suggests visible flow bindings and parameters", () => {
+    const text = `
+      schema PatchResult {
+        summary: string
+      }
+
+      agent Fixer {
+        runner: mock,
+        workspace: "."
+      }
+
+      flow Repair(task: string) {
+        let fix = use Fixer<PatchResult>("fix")
+        |
+        return fix
+      }
+    `;
+    expect(labels(complete(text))).toEqual(
+      expect.arrayContaining(["fix", "task"]),
+    );
+  });
+
   test("suggests capability properties and provider values", () => {
     expect(labels(complete("vcs Review {\n  |\n}"))).toEqual(
       expect.arrayContaining([

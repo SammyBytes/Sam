@@ -20,8 +20,11 @@ go to stderr; stdout belongs to the protocol.
 - `textDocumentSync: 1` (full document synchronization).
 - `documentSymbolProvider: true`.
 - `hoverProvider: true`.
+- `definitionProvider: true`.
+- `referencesProvider: true`.
+- `renameProvider: { prepareProvider: true }`.
 - `documentFormattingProvider: true`.
-- `completionProvider` with `triggerCharacters: [":", "[", "\""]`.
+- `completionProvider` with `triggerCharacters: [":", "[", "\"", "<"]`.
 - `positionEncoding: "utf-16"`.
 
 Lifecycle requests and notifications: `initialize`, `initialized`, `shutdown`
@@ -43,24 +46,42 @@ Invalid JSON-RPC frames produce a `ParseError` response.
   Declarations are: schema (`Struct`), agent (`Class`), flow and check
   (`Function`), provider and capability (`Object`). Returns `[]` when the
   source does not parse or the document is not open.
-- `textDocument/hover` — returns Markdown for the declaration whose name
-  contains the position, including its kind, name and fields/properties/
-  parameters/command details. Returns `null` on any other position or when the
-  document is not open or does not parse.
+- `textDocument/hover` — resolves the symbol at the position through the
+  semantic model. A reference to a declaration shows the declaration summary; a
+  reference to a local binding shows its kind, name and inferred type. A
+  declaration or binding name shows its own summary. Resolves declarations,
+  schema references, agent and check references, and local variables. Returns
+  `null` on any other position or when the document is not open or does not
+  parse.
+- `textDocument/definition` — returns the declaration or binding name range for
+  the symbol at the position, including when invoked on the declaration itself.
+  Returns `null` for unknown documents, unresolved names or positions with no
+  symbol.
+- `textDocument/references` — returns every resolved reference to the symbol at
+  the position, optionally including the declaration name range. Supports local
+  variables, schemas, agents, checks and flow parameters.
+- `textDocument/rename` and `textDocument/prepareRename` — returns a
+  `WorkspaceEdit` renaming the symbol name and every resolved reference in the
+  document, or the identifier range to prepare an editor rename. Rejects names
+  that are not valid Sam identifiers with `InvalidParams`; returns `null` when
+  no symbol resolves. Only the current document is edited; cross-file rename is
+  not implemented.
 - `textDocument/completion` — returns contextual suggestions with a
   replacement range: top-level declarations, properties for the enclosing
   declaration, closed enum values, capability names inside
-  `capabilities: [...]`, agent and check references inside flows, and schema
-  types. Returns an empty list for unknown documents. Invalid source still gets
+  `capabilities: [...]`, agent and check references, schema types inside
+  `use Agent<...>`, declarations, and visible local bindings and parameters.
+  Returns an empty list for unknown documents. Invalid source still gets
   structural suggestions; declared names fall back to a lexical scan.
 - `textDocument/formatting` — returns a single full-document `TextEdit` with
   `formatSource` output, `[]` when already formatted, and `null` when the source
   is invalid (`DiagnosticError`) or the document is not open. The canonical
   style is fixed; formatting options are ignored.
 
-`documentSymbol` and `hover` use `Parser.parseOnly()` so they still work while
-a program has semantic errors. References (`use`/`check`) are not included in
-v1.
+`documentSymbol`, `hover`, `definition`, `references`, `rename` and
+`prepareRename` use `Parser.parseOnly()` and the shared semantic model so they
+still work while a program has semantic errors. Unresolved names have no target
+and are not renamed or navigated.
 
 ## Diagnostics
 
@@ -88,6 +109,10 @@ zero-width range at the start of the document.
   strict promotion).
 - Completion property names and enum values come from the compiler catalog and
   `@sam-lang/spec`, the same sources the parser validates against.
+- Completion, hover, definition, references and rename consume
+  `buildSemanticModel` from `@sam-lang/compiler`; the language server does not
+  build its own symbol table.
+- Rename edits a single document and validates the new name as an identifier.
 - Full-document formatting is deterministic and idempotent, matching
   `formatSource`.
 - Internal errors never produce source diagnostics; formatter invariant
@@ -98,16 +123,18 @@ zero-width range at the start of the document.
 ## What it does not do
 
 - It does not execute flows, call models or use the network.
-- It does not implement incremental text edits, references, code actions or
-  workspace symbol search.
-- Completion is contextual, not type-aware: it does not resolve local variables
-  inside flows or infer expression types, and it does not insert snippets.
+- It does not implement incremental text edits, code actions, cross-file
+  navigation or workspace symbol search.
+- Completion and hover use the semantic model's best-effort types, not full
+  type inference: member access (`value.field`), calls other than builtins and
+  capability list entries are not resolved, and suggestions never insert
+  snippets.
 - It does not apply `sam check --strict` severity promotion.
 
 ## Dependencies and errors
 
 - `@sam-lang/analysis` for diagnostics and config.
-- `@sam-lang/compiler` for parsing and AST types.
+- `@sam-lang/compiler` for parsing, AST types and `buildSemanticModel`.
 - `@sam-lang/diagnostics` for shared diagnostic types.
 - `@sam-lang/formatter` for formatting.
 - Node built-ins for file URI and path handling.

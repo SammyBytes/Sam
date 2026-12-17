@@ -6,11 +6,20 @@ import type {
   StatementNode,
 } from "../../ast";
 import type { IParserContext } from "../../types";
+import { spanFrom } from "../../span";
 import { parseBlock } from "./parseBlock";
 import { parseExpression } from "./parseExpression";
 import { parseLoopExpression } from "./parseLoop";
 
 export function parseStatement(context: IParserContext): StatementNode {
+  const startToken = context.peek();
+  return {
+    ...parseStatementInner(context),
+    span: spanFrom(startToken, context.previous()),
+  };
+}
+
+function parseStatementInner(context: IParserContext): StatementNode {
   switch (context.peek().type) {
     case "LET":
       return parseLetStatement(context);
@@ -50,6 +59,7 @@ export function parseStatement(context: IParserContext): StatementNode {
   }
 }
 function parseForStatement(context: IParserContext): StatementNode {
+  const forToken = context.peek();
   context.consume("FOR", "Expected 'for' keyword");
   const iteratorToken = context.consume(
     "IDENTIFIER",
@@ -128,6 +138,8 @@ function parseForStatement(context: IParserContext): StatementNode {
     ...(parallel !== undefined ? { parallel } : {}),
     ...(ordered !== undefined ? { ordered } : {}),
     body,
+    iteratorSpan: spanFrom(iteratorToken),
+    span: spanFrom(forToken, context.previous()),
   };
 }
 
@@ -176,6 +188,7 @@ function parseLetStatement(context: IParserContext): StatementNode {
     type: "LetStatement",
     name: identifierToken.value,
     value: expression,
+    nameSpan: spanFrom(identifierToken),
   };
 }
 

@@ -1,7 +1,8 @@
-import type { ProgramNode } from "@sam-lang/compiler";
+import type { ProgramNode, SemanticModel } from "@sam-lang/compiler";
 import {
   AGENT_PROPERTIES,
   AGENT_PROPERTY_VALUES,
+  buildSemanticModel,
   CAPABILITY_PROPERTY_NAMES,
   CAPABILITY_PROPERTY_VALUES,
   CAPABILITY_PROVIDER_VALUES,
@@ -10,7 +11,9 @@ import {
   PERMISSION_PROPERTY_VALUES,
   PROVIDER_PROPERTIES,
   PROVIDER_PROPERTY_VALUES,
+  schemaNames,
   TOP_LEVEL_KEYWORDS,
+  visibleBindingsAt,
 } from "@sam-lang/compiler";
 import {
   CompletionItemKind,
@@ -94,13 +97,20 @@ export function completionAt(
   const word = wordAt(text, offset);
   const frame = frameAt(text, offset);
   const symbols = collectSymbols(text, program);
+  const model = program ? buildSemanticModel(program) : null;
   const linePrefix = linePrefixAt(text, offset);
   const value = valueContext(linePrefix);
+  const sourcePosition = {
+    line: position.line + 1,
+    column: position.character + 1,
+  };
 
   let items: CompletionItem[];
 
-  if (frame?.kind === "schema" && value) {
-    items = typeItems(symbols, word);
+  if (isTypeArgument(linePrefix)) {
+    items = typeArgumentItems(model, symbols, word);
+  } else if (frame?.kind === "schema" && value) {
+    items = typeItems(model, symbols, word);
   } else if (value) {
     items = valueItems(value.property, frame, symbols, word);
   } else if (frame?.kind === "schema") {
@@ -108,7 +118,7 @@ export function completionAt(
   } else if (frame && DECLARATION_KINDS.has(frame.kind)) {
     items = propertyItems(frame, word);
   } else if (frame) {
-    items = expressionItems(text, word, symbols);
+    items = expressionItems(text, word, symbols, model, sourcePosition);
   } else {
     items = topLevelItems(text, word);
   }
@@ -202,10 +212,34 @@ function valueItems(
   return [];
 }
 
+/** Returns `true` when the cursor is inside a `use Agent<...>` type argument. */
+function isTypeArgument(linePrefix: string): boolean {
+  return /\buse\s+(?:unsafe\s+)?[A-Za-z_]\w*\s*<\s*[A-Za-z_]*$/.test(
+    linePrefix,
+  );
+}
+
+/** Returns schema names inside a `use Agent<...>` type argument. */
+function typeArgumentItems(
+  model: SemanticModel | null,
+  symbols: DeclaredSymbols,
+  word: Word,
+): CompletionItem[] {
+  const schemas = model ? schemaNames(model) : symbols.schemas;
+  return schemas.map((name) =>
+    item(name, CompletionItemKind.Struct, "schema", word, "2"),
+  );
+}
+
 /** Returns type names inside a schema field. */
-function typeItems(symbols: DeclaredSymbols, word: Word): CompletionItem[] {
+function typeItems(
+  model: SemanticModel | null,
+  symbols: DeclaredSymbols,
+  word: Word,
+): CompletionItem[] {
   const primitives = ["string", "number", "boolean"];
-  return [...primitives, ...symbols.schemas].map((name) =>
+  const schemas = model ? schemaNames(model) : symbols.schemas;
+  return [...primitives, ...schemas].map((name) =>
     item(name, CompletionItemKind.Struct, "type", word, "2"),
   );
 }
@@ -240,6 +274,8 @@ function expressionItems(
   text: string,
   word: Word,
   symbols: DeclaredSymbols,
+  model: SemanticModel | null,
+  position: { line: number; column: number },
 ): CompletionItem[] {
   const lastWord = lastIdentifier(text.slice(0, word.start));
 
@@ -254,9 +290,23 @@ function expressionItems(
     );
   }
 
-  return [...EXPRESSION_KEYWORDS, ...EXPRESSION_BUILTINS].map((name) =>
-    item(name, CompletionItemKind.Keyword, "flow", word, "0"),
+  const bindings = model
+    ? visibleBindingsAt(model, position).map((binding) =>
+        item(
+          binding.name,
+          CompletionItemKind.Variable,
+          binding.kind,
+          word,
+          "3",
+        ),
+      )
+    : [];
+
+  const keywords = [...EXPRESSION_KEYWORDS, ...EXPRESSION_BUILTINS].map(
+    (name) => item(name, CompletionItemKind.Keyword, "flow", word, "0"),
   );
+
+  return [...bindings, ...keywords];
 }
 
 /** Builds enum-value completion items. */

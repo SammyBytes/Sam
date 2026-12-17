@@ -7,6 +7,7 @@ import {
 } from "@sam-lang/analysis";
 import {
   Parser,
+  buildSemanticModel,
   tokenize,
   type ProgramNode,
 } from "@sam-lang/compiler";
@@ -24,12 +25,22 @@ import {
   type JsonRpcNotification,
   type JsonRpcOutgoing,
   type JsonRpcRequest,
+  type Location,
   type Position,
+  type PrepareRenameResult,
   type PublishDiagnosticsParams,
   type TextEdit,
+  type WorkspaceEdit,
 } from "./protocol";
-import { documentSymbols, hoverAt } from "./symbols";
+import { documentSymbols, semanticHoverAt } from "./symbols";
 import { completionAt } from "./completion";
+import {
+  definitionAt,
+  isValidIdentifier,
+  prepareRenameAt,
+  referencesAt,
+  renameAt,
+} from "./navigation";
 
 /** Host callbacks for one server instance. */
 export interface LanguageServerHost {
@@ -173,8 +184,11 @@ export class LanguageServer {
             documentSymbolProvider: true,
             hoverProvider: true,
             documentFormattingProvider: true,
+            definitionProvider: true,
+            referencesProvider: true,
+            renameProvider: { prepareProvider: true },
             completionProvider: {
-              triggerCharacters: [":", "[", '"'],
+              triggerCharacters: [":", "[", '"', "<"],
               resolveProvider: false,
             },
           },
@@ -187,6 +201,14 @@ export class LanguageServer {
         return this.handleDocumentSymbol(params);
       case "textDocument/hover":
         return this.handleHover(params);
+      case "textDocument/definition":
+        return this.handleDefinition(params);
+      case "textDocument/references":
+        return this.handleReferences(params);
+      case "textDocument/rename":
+        return this.handleRename(params);
+      case "textDocument/prepareRename":
+        return this.handlePrepareRename(params);
       case "textDocument/completion":
         return this.handleCompletion(params);
       case "textDocument/formatting":
@@ -242,7 +264,59 @@ export class LanguageServer {
     if (!document) return null;
     const program = this.parseForTools(document.text);
     if (!program) return null;
-    return hoverAt(program, position);
+    return semanticHoverAt(program, buildSemanticModel(program), position);
+  }
+
+  private handleDefinition(params: unknown): Location | null {
+    const uri = readUri(params);
+    const position = readPosition(params);
+    const document = this.documents.get(uri);
+    if (!document) return null;
+    const program = this.parseForTools(document.text);
+    if (!program) return null;
+    return definitionAt(buildSemanticModel(program), uri, position);
+  }
+
+  private handleReferences(params: unknown): Location[] {
+    const uri = readUri(params);
+    const position = readPosition(params);
+    const document = this.documents.get(uri);
+    if (!document) return [];
+    const program = this.parseForTools(document.text);
+    if (!program) return [];
+    return referencesAt(
+      buildSemanticModel(program),
+      uri,
+      position,
+      readIncludeDeclaration(params),
+    );
+  }
+
+  private handleRename(params: unknown): WorkspaceEdit | null {
+    const uri = readUri(params);
+    const position = readPosition(params);
+    const newName = readNewName(params);
+    if (!isValidIdentifier(newName)) {
+      throw new RpcError(
+        ErrorCode.InvalidParams,
+        `Invalid identifier: ${newName}`,
+      );
+    }
+    const document = this.documents.get(uri);
+    if (!document) return null;
+    const program = this.parseForTools(document.text);
+    if (!program) return null;
+    return renameAt(buildSemanticModel(program), uri, position, newName);
+  }
+
+  private handlePrepareRename(params: unknown): PrepareRenameResult | null {
+    const uri = readUri(params);
+    const position = readPosition(params);
+    const document = this.documents.get(uri);
+    if (!document) return null;
+    const program = this.parseForTools(document.text);
+    if (!program) return null;
+    return prepareRenameAt(buildSemanticModel(program), position);
   }
 
   private handleCompletion(params: unknown): CompletionList {
@@ -402,6 +476,18 @@ function readUri(params: unknown): string {
   const record = requireRecord(params);
   const textDocument = requireRecord(record.textDocument);
   return requireString(textDocument.uri, "textDocument.uri");
+}
+
+function readNewName(params: unknown): string {
+  const record = requireRecord(params);
+  return requireString(record.newName, "newName");
+}
+
+function readIncludeDeclaration(params: unknown): boolean {
+  const record = requireRecord(params);
+  const context = record.context;
+  if (!isRecord(context)) return true;
+  return context.includeDeclaration !== false;
 }
 
 function readPosition(params: unknown): Position {
