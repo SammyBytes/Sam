@@ -123,11 +123,24 @@ export function writeKeyword(context: FormatContext, text: string): void {
   consume(context, text);
 }
 
-/** Ends the current line, first keeping trailing trivia on that line. */
+/**
+ * Ends the current line, first keeping trailing trivia on that line.
+ *
+ * Trivia is only emitted when it also precedes the next token. Compact input
+ * such as `schema S{text:string}//done` puts every token and the comment on one
+ * source line; without the lookahead the comment would be pulled onto the first
+ * line the formatter closes instead of staying after the token it follows.
+ */
 export function endLine(context: FormatContext): void {
+  const next = peek(context);
+
   while (context.triviaIndex < context.trivia.length) {
     const trivia = context.trivia[context.triviaIndex]!;
     if (trivia.standalone || trivia.line !== context.lastLine) break;
+    const beforeNext =
+      trivia.line < next.line ||
+      (trivia.line === next.line && trivia.column < next.column);
+    if (!beforeNext) break;
     context.triviaIndex += 1;
     context.writer.space();
     context.writer.write(trivia.text);
