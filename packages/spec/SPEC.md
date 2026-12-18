@@ -44,3 +44,6 @@ const kind: AgentRunnerKind = AgentRunner.OPENCODE;
 
 - Removing or renaming a constant is breaking for the compiler, the runtime and
   the `.sb` programs that use it.
+
+The shared SemVer, deprecation and migration policy is in
+[docs/COMPATIBILITY.md](../../docs/COMPATIBILITY.md).

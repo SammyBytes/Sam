@@ -55,3 +55,6 @@ const ts = generateCode(ast, { sourceDir: "." });
 - Changing the public AST or the emitted TypeScript is breaking.
 - Semantic model additions are additive; removing fields, changing span
   conventions or changing id prefixes is breaking.
+
+The shared SemVer, deprecation and migration policy is in
+[docs/COMPATIBILITY.md](../../docs/COMPATIBILITY.md).

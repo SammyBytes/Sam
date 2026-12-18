@@ -80,3 +80,6 @@ const spec = await sam.file("spec.md");
 ## Compatibility
 
 - Changing `Runtime`, `AgentConfig` or the error codes is breaking.
+
+The shared SemVer, deprecation and migration policy is in
+[docs/COMPATIBILITY.md](../../docs/COMPATIBILITY.md).

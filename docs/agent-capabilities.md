@@ -445,6 +445,9 @@ self-reported ones.
   declared but not registered at runtime fails with
   `CAPABILITY_PROVIDER_NOT_FOUND`.
 
+The edition freeze and deprecation rules for capabilities are in
+[`COMPATIBILITY.md`](./COMPATIBILITY.md) §2.1 and §3.
+
 ## 10. Open questions
 
 - Should `vcs.publish: pr` accept a title/body template, or only derive them from

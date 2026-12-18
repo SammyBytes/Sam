@@ -312,6 +312,9 @@ in `summary`.
 - `DiagnosticError` is the migration path; producers should not depend on the
   legacy message text once tests cover `diagnostic`.
 
+These rules are part of the shared policy in
+[`COMPATIBILITY.md`](./COMPATIBILITY.md) §2.3.
+
 ## 13. Package layout
 
 ```text

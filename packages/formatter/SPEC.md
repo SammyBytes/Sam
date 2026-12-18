@@ -81,3 +81,6 @@ the formatter does not read `sam.toml` or per-project preferences today.
 - Changing the canonical output is a formatting change, not a semantic one, but
   it can break `sam fmt --check` baselines on existing repositories.
 - The public API is `formatSource` and `isFormatted`; internal modules may move.
+
+The shared SemVer, deprecation and migration policy is in
+[docs/COMPATIBILITY.md](../../docs/COMPATIBILITY.md).
