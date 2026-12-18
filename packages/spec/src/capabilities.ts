@@ -88,3 +88,20 @@ export const SandboxProvider = {
 /** A value from {@link SandboxProvider}. */
 export type SandboxProviderKind =
   (typeof SandboxProvider)[keyof typeof SandboxProvider];
+
+/**
+ * Kinds each capability kind requires in the same run.
+ *
+ * @remarks
+ * Prerequisites are declared here so the compiler and runtime can order
+ * instances without embedding kind-specific rules. The graph must stay acyclic;
+ * `contracts.test.ts` enforces that invariant. Order inside the list is not
+ * semantic, and a kind may depend on at most one instance of another kind.
+ */
+export const CAPABILITY_REQUIRES: Readonly<
+  Record<CapabilityKindValue, readonly CapabilityKindValue[]>
+> = Object.freeze({
+  [CapabilityKind.VCS]: Object.freeze([]),
+  [CapabilityKind.FORGE]: Object.freeze([]),
+  [CapabilityKind.SANDBOX]: Object.freeze([CapabilityKind.VCS]),
+});
