@@ -77,7 +77,9 @@ Invalid JSON-RPC frames produce a `ParseError` response.
   `formatSource` output, `[]` when already formatted, and `null` when the source
   has a syntax error (`DiagnosticError`) or the document is not open. Semantic
   errors do not block formatting. The canonical
-  style is fixed; formatting options are ignored.
+  style is fixed; formatting options are ignored. The edit range covers the
+  whole document in UTF-16 code units and does not count a trailing `\r` from a
+  CRLF line terminator.
 
 `documentSymbol`, `hover`, `definition`, `references`, `rename` and
 `prepareRename` use `Parser.parseOnly()` and the shared semantic model so they

@@ -65,7 +65,8 @@ export function comparePositions(left: Position, right: Position): number {
 export function fullDocumentRange(text: string): Range {
   const lines = text.split("\n");
   const lastLine = lines.length - 1;
-  const lastLineText = lines[lastLine] ?? "";
+  // A trailing `\r` belongs to a CRLF line terminator, not to line content.
+  const lastLineText = (lines[lastLine] ?? "").replace(/\r$/, "");
   return {
     start: { line: 0, character: 0 },
     end: { line: lastLine, character: lastLineText.length },
