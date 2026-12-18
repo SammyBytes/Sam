@@ -149,18 +149,24 @@ and `publishConfig.access: "public"`):
   changing the meaning of a constant or type.
 - Internal modules and path-level subpath exports not documented in the
   package `SPEC.md` may move in any release.
-- The current release workflow distributes the standalone `sam` binary from
-  GitHub Releases. Package publication, if enabled later, uses the same
-  version and this same policy.
+- The release workflow distributes the standalone `sam` binary and the
+  `sam-vscode-<version>.vsix` extension from GitHub Releases. Stable tags may
+  also publish the extension to the Visual Studio Marketplace when the
+  `VSCE_PAT` secret is configured. npm package publication, if enabled later,
+  uses the same version and this same policy.
 
 The following workspace packages are private (`private: true`) and are not
-published:
+published as npm packages:
 
 - `@sam-lang/compiler` — the reference compiler, consumed by the CLI, runtime
   tooling and language server.
 - `@sam-lang/analysis` — offline analysis used by `sam check` and `sam lsp`.
 - `@sam-lang/lsp` — the language server, exposed only through `sam lsp`.
-- `sam-vscode` — the VS Code extension, packaged locally as a `.vsix`.
+
+`sam-vscode` is the VS Code extension. It shares the release version with the
+CLI, is distributed as a `.vsix` release asset (and optionally through the
+Visual Studio Marketplace), and its editor contract is the language server
+surface in §2.5.
 
 Their internal APIs may change without a package-level SemVer guarantee, but
 any behavior they expose through the `sam` binary, `sam lsp` or a public

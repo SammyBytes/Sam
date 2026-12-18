@@ -17,16 +17,20 @@ Check the binary version in a terminal:
 sam --version
 ```
 
-## Install the local `.vsix`
+## Install
 
-The extension is not published to the Marketplace yet. Build or receive the
-`.vsix`, then install it from the command line:
+Download `sam-vscode-<version>.vsix` from the
+[latest GitHub Release](https://github.com/SammyBytes/Sam/releases/latest).
+The extension version matches the Sam CLI version (`sam --version`). Install it
+from the command line:
 
 ```bash
-code --install-extension sam-vscode-0.12.0.vsix
+code --install-extension sam-vscode-1.0.0.vsix
 ```
 
-Or use **Extensions → … → Install from VSIX…** in VS Code.
+Or use **Extensions → … → Install from VSIX…** in VS Code. When the extension
+is available on the Visual Studio Marketplace, it can also be installed by its
+ID, `sam-lang.sam-vscode`.
 
 Reload the window after installing. Opening any `.sb` file activates the
 language server.
@@ -72,7 +76,8 @@ Then run **Developer: Reload Window**.
   never insert snippets.
 - Formatting returns no edit while the file is invalid, matching `sam fmt`.
 - The extension starts one language server per VS Code window.
-- No Marketplace publication. Install the `.vsix` locally.
+- The `.vsix` is distributed as a GitHub Release asset; Marketplace
+  publication is optional for maintainers.
 
 ## Development
 
@@ -96,4 +101,8 @@ bun run package
 ```
 
 This runs the build and produces `sam-vscode-<version>.vsix` in this directory.
-The artifact is gitignored and is not uploaded anywhere.
+The artifact is gitignored; the release workflow packages it and attaches it to
+the GitHub Release. Stable tags also publish to the Visual Studio Marketplace
+when the repository secret `VSCE_PAT` is configured for the `sam-lang`
+publisher; without that secret the Marketplace step is skipped and the `.vsix`
+release asset is still uploaded.

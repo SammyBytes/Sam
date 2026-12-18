@@ -80,6 +80,10 @@ jobs:
       - name: Build workspace packages
         run: bun run build
 
+      - name: Package VS Code extension
+        working-directory: editors/vscode
+        run: bun run package
+
       - name: Verify published entry points
         run: |
           node --input-type=module -e 'import("@sam-lang/spec").then(m => { if (m.AgentRunner.OPENCODE !== "opencode") process.exit(1); })'

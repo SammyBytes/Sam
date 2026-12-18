@@ -241,17 +241,17 @@ symbols, hover, contextual completion, go to definition, find references,
 rename and **Format Document** through `sam fmt`. It is a thin client for
 `sam lsp`, so the editor and the CLI share the same analysis.
 
-The extension is packaged locally as a `.vsix`; it is not published to the
-Marketplace yet. With Sam `0.12` or newer on `PATH`:
+Each [GitHub Release](https://github.com/SammyBytes/Sam/releases/latest)
+includes a `sam-vscode-<version>.vsix` asset whose version matches the `sam`
+binary. Download it and install it from the command line:
 
 ```bash
-bun install
-cd editors/vscode
-bun run package
-code --install-extension sam-vscode-0.12.0.vsix
+code --install-extension sam-vscode-1.0.0.vsix
 ```
 
-Set `sam.serverPath` when the binary is not on `PATH`. See the
+Or use **Extensions → … → Install from VSIX…** in VS Code. Set `sam.serverPath`
+when the binary is not on `PATH`. To build the `.vsix` from source instead, run
+`bun run package` in `editors/vscode`. See the
 [extension README](./editors/vscode/README.md) for settings, features and
 current limits.
 

@@ -5,7 +5,6 @@
   "version": "0.12.0",
   "publisher": "sam-lang",
   "license": "MIT OR Apache-2.0",
-  "private": true,
   "engines": {
     "vscode": "^1.91.0"
   },
@@ -61,7 +60,7 @@
   "scripts": {
     "build": "bun build ./src/extension.ts --outdir ./dist --target node --format cjs --external vscode",
     "typecheck": "tsc --noEmit",
-    "package": "bun run build && bunx @vscode/vsce package --no-dependencies"
+    "package": "bun run build && bunx @vscode/vsce@3.9.2 package --no-dependencies"
   },
   "dependencies": {
     "vscode-languageclient": "^12.0.0"
