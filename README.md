@@ -842,10 +842,13 @@ Forge credentials come from the environment, never from the `.sb` file:
 | `SAM_GITHUB_APP_REPOSITORY` | `auth: app` | `owner/repo`; otherwise read from `origin`. |
 
 `auth: auto` uses the GitHub App when any `SAM_GITHUB_APP_*` credential is
-configured and falls back to `GH_TOKEN`/`GITHUB_TOKEN` otherwise. `auth: app`
-injects `GH_TOKEN`, commit identities (`GIT_AUTHOR_*`, `GIT_COMMITTER_*`) and
-the scoped `http.https://github.com/.extraheader`, so `git push` authenticates
-without embedding the token in the remote URL. `auth: token` builds the same
+configured and falls back to `GH_TOKEN`/`GITHUB_TOKEN` otherwise. Credentials
+are read only when a run opens a pull request through a forge with `auth: app`
+or `auth: auto`; local-only runs and forges using `auth: token`/`none` never
+read `SAM_GITHUB_APP_*`. `auth: app` injects `GH_TOKEN`, commit identities
+(`GIT_AUTHOR_*`, `GIT_COMMITTER_*`) and the scoped
+`http.https://github.com/.extraheader`, so `git push` authenticates without
+embedding the token in the remote URL. `auth: token` builds the same
 scoped push header from `GH_TOKEN`/`GITHUB_TOKEN`. `auth: none` sends no API
 token, which is only useful for dry runs or an injected forge client.
 
