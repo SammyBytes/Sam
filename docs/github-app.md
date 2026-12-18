@@ -96,8 +96,13 @@ before and uses the existing `gh`/`git` credentials.
 
 ## 5. What Sam injects
 
-For every local agent run, `resolveGithubAppEnv` mints a token and adds to the
-child environment:
+When a run publishes a pull request through a `forge` with `auth: app`, or with
+`auth: auto` while `SAM_GITHUB_APP_*` is configured, `resolveGithubAppEnv`
+mints a token and adds it to the agent child environment and the publish path.
+Local-only runs, runs without `publish: pr`, and forges using `auth: token` or
+`auth: none` never read `SAM_GITHUB_APP_*`.
+
+The child environment receives:
 
 ```text
 GH_TOKEN                        installation token (used by gh and gh's git helper)

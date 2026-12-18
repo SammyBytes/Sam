@@ -186,8 +186,9 @@ API call.
 otherwise `GH_TOKEN`/`GITHUB_TOKEN`. `auth: app` enables the GitHub App
 credential adapter, which reads `SAM_GITHUB_APP_*` and injects `GH_TOKEN`,
 `GIT_AUTHOR_*`/`GIT_COMMITTER_*` and the scoped HTTPS auth header. The variables
-are read only because an instance declared `auth: app`. `auth: token` requires
-`GH_TOKEN` or `GITHUB_TOKEN`.
+are read only when a run opens a pull request through a forge using `auth: app`
+or `auth: auto`; local-only runs and forges using `auth: token` or `auth: none`
+never read them. `auth: token` requires `GH_TOKEN` or `GITHUB_TOKEN`.
 
 `auth: none` is useful for dry runs and read-only checks.
 

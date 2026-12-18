@@ -237,9 +237,18 @@ export async function executeRunner(
   const binary = strategy.getBinaryName();
   const args = strategy.buildArgs(effectiveAgent, inputPrompt, schema);
 
-  const githubEnv = await resolveGithubAppEnv(process.env, {
-    cwd: effectiveAgent.workspace,
-  });
+  const usesGithubApp =
+    publish === "pr" &&
+    forge !== undefined &&
+    (forge.auth === undefined ||
+      forge.auth === "auto" ||
+      forge.auth === "app");
+  const githubEnv: Result<Record<string, string> | null, AgentError> =
+    usesGithubApp
+      ? await resolveGithubAppEnv(process.env, {
+          cwd: effectiveAgent.workspace,
+        })
+      : ok(null);
   if (!githubEnv.ok) {
     return err(
       teardownError(
