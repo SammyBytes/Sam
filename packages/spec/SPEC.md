@@ -17,10 +17,12 @@ const kind: AgentRunnerKind = AgentRunner.OPENCODE;
 - `AgentRunner` / `AgentRunnerKind` — local execution strategies.
 - `ProviderProtocol` / `ProviderProtocolKind` — HTTP protocols.
 - `CLAUDE_PERMISSION_MODES` / `ClaudePermissionMode` — Claude Code modes.
-- `IsolateAgentRunner` / `IsolateAgentRunnerKind` — workspace isolation.
-- `CapabilityKind`, `VcsProvider`, `VcsMode`, `VcsPublish`, `ForgeProvider`,
-  `ForgeAuth`, `SandboxProvider` — capability kinds and providers. The language
-  names the kind (`vcs`); the backend (`git`) is a provider.
+- `CapabilityKind`, `VcsProvider`, `VcsMode`, `VcsPublish`, `VcsKeep`,
+  `ForgeProvider`, `ForgeAuth`, `SandboxProvider` — capability kinds and
+  providers. The language names the kind (`vcs`); the backend (`git`) is a
+  provider.
+- `CAPABILITY_REQUIRES` — the prerequisite kinds for each capability kind. The
+  graph is acyclic and frozen; `src/contracts.test.ts` enforces it.
 - `RETRY_LIMIT` — the maximum retries the runtime performs for one provider
   request. The analyzer warns when a declaration exceeds it.
 
