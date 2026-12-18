@@ -33,7 +33,8 @@ export class FormatterInvariantError extends Error {}
 - The parsed AST is unchanged, except for source spans. The formatted output is
   parsed again and compared with the original AST before it is returned.
 - Comments and `@ignore(...)` directives survive formatting and keep their
-  suppression line.
+  suppression line. A trailing comment stays after the token it follows, even
+  when the input puts several constructs on one line.
 - String and template literals keep their original escapes; the formatter never
   decodes and re-encodes them.
 - Non-empty output always ends with exactly one newline.

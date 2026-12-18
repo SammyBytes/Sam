@@ -320,4 +320,77 @@ describe("formatSource", () => {
   test("rejects syntax errors before formatting", () => {
     expect(() => formatSource("agent {")).toThrow();
   });
+
+  test("formats whitespace-only input to empty output", () => {
+    expect(formatSource("   \n\n\t\n  ")).toBe("");
+  });
+
+  test("keeps a comment-only document without adding blank lines", () => {
+    expect(formatSource("// just a comment")).toBe("// just a comment\n");
+    expect(formatSource("  // indented\n")).toBe("// indented\n");
+  });
+
+  test("keeps a comment at end of file after the last declaration", () => {
+    const source = "schema S{text:string}\n// eof";
+    expect(formatSource(source)).toBe(
+      "schema S {\n  text: string\n}\n// eof\n",
+    );
+    expect(formatSource(formatSource(source))).toBe(
+      "schema S {\n  text: string\n}\n// eof\n",
+    );
+  });
+
+  test("keeps a compact trailing comment after the closing brace", () => {
+    const source = "schema S{text:string}//done";
+    expect(formatSource(source)).toBe(
+      "schema S {\n  text: string\n} //done\n",
+    );
+  });
+
+  test("formats empty blocks without interior blank lines", () => {
+    expect(formatSource("flow main() {}")).toBe("flow main() {\n}\n");
+    expect(formatSource("flow main() {\n\n}")).toBe("flow main() {\n}\n");
+    expect(formatSource("flow main(){if(true){}}")).toBe(
+      "flow main() {\n  if (true) {\n  }\n}\n",
+    );
+  });
+
+  test("keeps deep nesting readable and idempotent", () => {
+    const source = [
+      "flow main(x: boolean) {",
+      "  if (x) {",
+      "    if (x) {",
+      "      if (x) {",
+      "        return 1",
+      "      }",
+      "    }",
+      "  }",
+      "}",
+      "",
+    ].join("\n");
+
+    expect(formatSource(source)).toBe(source);
+  });
+
+  test("preserves Unicode and emoji inside string literals", () => {
+    const source = [
+      "agent A {",
+      "  provider: P,",
+      '  model: "🤖-model",',
+      '  system_prompt: "ñandú 💡"',
+      "}",
+      "",
+    ].join("\n");
+
+    const output = formatSource(source);
+    expect(output).toContain('"🤖-model"');
+    expect(output).toContain('"ñandú 💡"');
+    expect(formatSource(output)).toBe(output);
+  });
+
+  test("rejects declaration-level parse rules before formatting", () => {
+    // `forge` without `provider` fails while parsing the declaration, so it is
+    // a parse-time rule rather than a semantic check the formatter tolerates.
+    expect(() => formatSource("forge Origin { auth: app }")).toThrow();
+  });
 });
