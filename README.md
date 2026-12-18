@@ -474,8 +474,9 @@ symlinks are not followed.
   path exits `2`.
 - Formatting is idempotent, re-parses its own output and never changes the
   parsed AST.
-- It requires a program that passes the compiler's current validation, including
-  semantic checks. A parse-only mode is future work.
+- It parses with the compiler's parse-only mode, so semantic errors do not
+  block formatting; syntax errors and declaration-level parse rules still
+  reject the source.
 
 ### `sam plan <file> [--flow <name>] [--json]`
 
@@ -1148,6 +1149,9 @@ The temporary file is always removed, including when the flow returns a failed `
 
 The compiler is the reference implementation in TypeScript. Self-hosting remains planned for after `1.0.0`.
 
+SemVer, the stable public surfaces, the edition freeze and the deprecation and
+upgrade rules are documented in [`docs/COMPATIBILITY.md`](./docs/COMPATIBILITY.md).
+
 ## Repository Layout
 
 ```text
@@ -1195,6 +1199,9 @@ The test suite covers the compiler frontend, code generation, entry resolution, 
 Sam programs may start with an `edition "2026"` header. When the header is omitted, the parser defaults to `edition "2026"`, so existing programs keep compiling unchanged. Only editions listed in `SUPPORTED_EDITIONS` are accepted; anything else fails with the supported list.
 
 Editions are the compatibility boundary, as in Rust: a word can become reserved in a new edition while programs that declare an older edition keep parsing. Because `edition "2026"` is still pre-1.0 and has no external users, new syntax is added directly to 2026 instead of introducing a second edition for every keyword. `check` is reserved in 2026; after 1.0, a new reserved word must ship in a new edition and older editions must keep accepting it as an identifier.
+
+The edition freeze and upgrade rules are part of
+[`docs/COMPATIBILITY.md`](./docs/COMPATIBILITY.md) §2.1 and §3.
 
 Frozen compatibility fixtures live in [`tests/editions/2026/`](./tests/editions/2026). `basic-agent.sb` relies on the default edition, while `explicit-edition.sb` declares `edition "2026"` and exercises multiple agents, `strict_schema: true`, template interpolation, and `!res.ok` handling. `packages/compiler/src/editionFixtures.test.ts` parses and compiles every fixture as part of the normal test suite, and [`.github/workflows/edition-guard.yml`](./.github/workflows/edition-guard.yml) runs the same deterministic validation on pull requests that touch the compiler, the fixtures, or the guard flow.
 

@@ -53,3 +53,6 @@ const diagnostics = await analyzeSource(source, {
 
 - Changing the returned diagnostic codes or the config semantics is breaking
   for `sam check` and editor diagnostics.
+
+The shared SemVer, deprecation and migration policy is in
+[docs/COMPATIBILITY.md](../../docs/COMPATIBILITY.md).

@@ -83,3 +83,9 @@ const report = createDiagnosticReport([
 - Changing `SourceSpan`, the meaning of a code or the report envelope is
   breaking and needs a report `version` bump.
 - Codes are public API and are never reused.
+
+The shared SemVer, deprecation and migration policy is in
+[docs/COMPATIBILITY.md](../../docs/COMPATIBILITY.md).
+
+The same rules are restated for the diagnostic contract in
+[`docs/diagnostic.md`](../../docs/diagnostic.md) §12.

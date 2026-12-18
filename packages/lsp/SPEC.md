@@ -148,3 +148,6 @@ zero-width range at the start of the document.
 - Diagnostic codes and severities follow `@sam-lang/analysis` and
   `@sam-lang/diagnostics`.
 - The package is private; editor clients consume it only through `sam lsp`.
+
+The shared SemVer, deprecation and migration policy is in
+[docs/COMPATIBILITY.md](../../docs/COMPATIBILITY.md).
