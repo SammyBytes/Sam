@@ -309,6 +309,37 @@ describe("LanguageServer lifecycle and protocol", () => {
     await server.handleMessage({ jsonrpc: "2.0", id: 9, result: null });
     expect(sent).toHaveLength(before);
   });
+
+  test("rejects malformed params for every document request", async () => {
+    const { server, sent } = createHarness();
+    const methods = [
+      "textDocument/documentSymbol",
+      "textDocument/hover",
+      "textDocument/definition",
+      "textDocument/references",
+      "textDocument/rename",
+      "textDocument/prepareRename",
+      "textDocument/completion",
+      "textDocument/formatting",
+    ];
+
+    for (const [index, method] of methods.entries()) {
+      const response = await request(server, sent, index + 1, method, {});
+      expect(errorOf(response).code).toBe(-32602);
+    }
+
+    const fractional = await request(
+      server,
+      sent,
+      100,
+      "textDocument/hover",
+      {
+        textDocument: { uri: "file:///tmp/none.sb" },
+        position: { line: 0, character: 1.5 },
+      },
+    );
+    expect(errorOf(fractional).code).toBe(-32602);
+  });
 });
 
 describe("LanguageServer diagnostics", () => {
@@ -527,6 +558,95 @@ describe("LanguageServer diagnostics", () => {
     expect(publishes).toHaveLength(1);
     expect(publishes[0]?.version).toBe(2);
     expect(publishes[0]?.diagnostics).toEqual([]);
+  });
+
+  test("applies the last full-content change and preserves its version", async () => {
+    const { server, sent } = createHarness();
+    const uri = "file:///tmp/sam-lsp-multi-change.sb";
+
+    await open(server, uri, "schema First { text: string }\n", 1);
+    await notify(server, "textDocument/didChange", {
+      textDocument: { uri, version: 2 },
+      contentChanges: [
+        { text: "agent {" },
+        { text: "schema Second { text: string }\n" },
+      ],
+    });
+
+    expect(lastPublish(sent, uri).version).toBe(2);
+    expect(lastPublish(sent, uri).diagnostics).toEqual([]);
+
+    const symbols = await request(
+      server,
+      sent,
+      1,
+      "textDocument/documentSymbol",
+      { textDocument: { uri } },
+    );
+    const result = resultOf<DocumentSymbol[]>(symbols);
+    expect(result.map((symbol) => symbol.name)).toEqual(["Second"]);
+  });
+
+  test("logs malformed didChange and ignores it for unknown documents", async () => {
+    const { server, sent, logs } = createHarness();
+
+    await notify(server, "textDocument/didChange", {});
+    expect(logs.some((line) => line.includes("didChange"))).toBe(true);
+
+    await notify(server, "textDocument/didChange", {
+      textDocument: { uri: "file:///tmp/sam-lsp-empty-changes.sb" },
+      contentChanges: [],
+    });
+    expect(
+      logs.some((line) => line.includes("Missing textDocument.contentChanges")),
+    ).toBe(true);
+
+    const unknownUri = "file:///tmp/sam-lsp-never-open.sb";
+    const before = sent.length;
+    await notify(server, "textDocument/didChange", {
+      textDocument: { uri: unknownUri, version: 1 },
+      contentChanges: [{ text: "schema Ghost { text: string }\n" }],
+    });
+    expect(sent).toHaveLength(before);
+  });
+
+  test("clears diagnostics for an unknown document on didClose", async () => {
+    const { server, sent } = createHarness();
+    const uri = "file:///tmp/sam-lsp-close-unknown.sb";
+
+    await notify(server, "textDocument/didClose", {
+      textDocument: { uri },
+    });
+
+    expect(lastPublish(sent, uri)).toEqual({ uri, diagnostics: [] });
+  });
+
+  test("keeps UTF-16 ranges for diagnostics after an astral character", async () => {
+    const { server, sent } = createHarness();
+    const uri = "file:///tmp/sam-lsp-utf16-diagnostics.sb";
+    const source = [
+      "provider Main {",
+      '  protocol: "openai-compatible",',
+      '  base_url: env("MAIN_BASE_URL")',
+      "}",
+      "",
+      "agent A {",
+      '  provider: Main, system_prompt: "🤖", model: "gpt-test"',
+      "}",
+      "",
+    ].join("\n");
+    const line = source.split("\n")[6]!;
+
+    await open(server, uri, source);
+
+    const [diagnostic] = lastPublish(sent, uri).diagnostics as [LspDiagnostic];
+    expect(diagnostic.code).toBe("lint/hardcoded-model");
+    // `🤖` is two UTF-16 code units, so the model span starts after it.
+    expect(line.indexOf("🤖")).toBeGreaterThan(0);
+    expect(diagnostic.range.start.character).toBe(line.indexOf("model"));
+    expect(diagnostic.range.end.character).toBe(
+      line.indexOf("model") + 'model: "gpt-test"'.length,
+    );
   });
 });
 
@@ -1022,6 +1142,44 @@ describe("LanguageServer formatting", () => {
     expect(resultOf(response)).toEqual([]);
   });
 
+  test("returns an empty edit list for an empty document", async () => {
+    const { server, sent } = createHarness();
+    const uri = "file:///tmp/sam-lsp-empty.sb";
+    await open(server, uri, "");
+
+    const response = await request(
+      server,
+      sent,
+      1,
+      "textDocument/formatting",
+      { textDocument: { uri }, options: {} },
+    );
+    expect(resultOf(response)).toEqual([]);
+  });
+
+  test("covers the whole CRLF document without counting carriage returns", async () => {
+    const { server, sent } = createHarness();
+    const uri = "file:///tmp/sam-lsp-format-crlf.sb";
+    await open(server, uri, "schema S{\r\n  text: string\r\n}");
+
+    const response = await request(
+      server,
+      sent,
+      1,
+      "textDocument/formatting",
+      { textDocument: { uri }, options: {} },
+    );
+    expect(resultOf<TextEdit[]>(response)).toEqual([
+      {
+        range: {
+          start: { line: 0, character: 0 },
+          end: { line: 2, character: 1 },
+        },
+        newText: "schema S {\n  text: string\n}\n",
+      },
+    ]);
+  });
+
   test("formats semantic errors and returns null for syntax errors", async () => {
     const { server, sent } = createHarness();
 
@@ -1125,6 +1283,38 @@ describe("LanguageServer completion", () => {
     );
 
     expect(resultOf(response)).toEqual({ isIncomplete: false, items: [] });
+  });
+
+  test("uses UTF-16 replacement ranges after an astral character", async () => {
+    const { server, sent } = createHarness();
+    const uri = "file:///tmp/sam-lsp-completion-utf16.sb";
+    const source = [
+      "agent A {",
+      '  system_prompt: "🤖", cap',
+      "}",
+      "",
+    ].join("\n");
+    const line = source.split("\n")[1]!;
+
+    await open(server, uri, source);
+
+    const response = await request(
+      server,
+      sent,
+      1,
+      "textDocument/completion",
+      { textDocument: { uri }, position: { line: 1, character: line.length } },
+    );
+    const list = resultOf<CompletionList>(response);
+
+    expect(list.items.map((item) => item.label)).toEqual(["capabilities"]);
+    expect(list.items[0]?.textEdit).toEqual({
+      range: {
+        start: { line: 1, character: line.indexOf("cap") },
+        end: { line: 1, character: line.length },
+      },
+      newText: "capabilities",
+    });
   });
 });
 
@@ -1372,5 +1562,92 @@ describe("LanguageServer navigation", () => {
       params,
     );
     expect(resultOf(references)).toEqual([]);
+  });
+
+  test("excludes the declaration when includeDeclaration is false", async () => {
+    const { server, sent, uri } = await openNavigationDocument();
+
+    const response = await request(server, sent, 1, "textDocument/references", {
+      textDocument: { uri },
+      position: { line: 9, character: 17 },
+      context: { includeDeclaration: false },
+    });
+
+    expect(resultOf<Location[]>(response)).toEqual([
+      {
+        uri,
+        range: {
+          start: { line: 9, character: 16 },
+          end: { line: 9, character: 21 },
+        },
+      },
+    ]);
+  });
+
+  test("returns null for rename and prepareRename without a symbol", async () => {
+    const { server, sent, uri } = await openNavigationDocument();
+
+    const rename = await request(server, sent, 1, "textDocument/rename", {
+      textDocument: { uri },
+      position: { line: 0, character: 0 },
+      newName: "Renamed",
+    });
+    expect(resultOf(rename)).toBeNull();
+
+    const prepared = await request(
+      server,
+      sent,
+      2,
+      "textDocument/prepareRename",
+      { textDocument: { uri }, position: { line: 0, character: 0 } },
+    );
+    expect(resultOf(prepared)).toBeNull();
+  });
+
+  test("returns empty results for every tool on an unknown document", async () => {
+    const { server, sent } = createHarness();
+    const uri = "file:///tmp/sam-lsp-unknown-tools.sb";
+    const textDocument = { uri };
+    const position = { line: 0, character: 0 };
+
+    const symbols = await request(
+      server,
+      sent,
+      1,
+      "textDocument/documentSymbol",
+      { textDocument },
+    );
+    expect(resultOf(symbols)).toEqual([]);
+
+    const hover = await request(server, sent, 2, "textDocument/hover", {
+      textDocument,
+      position,
+    });
+    expect(resultOf(hover)).toBeNull();
+
+    const rename = await request(server, sent, 3, "textDocument/rename", {
+      textDocument,
+      position,
+      newName: "Renamed",
+    });
+    expect(resultOf(rename)).toBeNull();
+
+    const prepared = await request(
+      server,
+      sent,
+      4,
+      "textDocument/prepareRename",
+      { textDocument, position },
+    );
+    expect(resultOf(prepared)).toBeNull();
+
+    const formatting = await request(
+      server,
+      sent,
+      5,
+      "textDocument/formatting",
+      { textDocument, options: {} },
+    );
+    expect(resultOf(formatting)).toBeNull();
   });
 });
