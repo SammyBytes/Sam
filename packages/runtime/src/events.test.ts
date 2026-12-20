@@ -139,4 +139,62 @@ describe("createEventTap", () => {
     expect(events[1]).toMatchObject({ kind: "check", name: "Tests", ok: false, exit_code: 2 });
     expect(JSON.stringify(events)).not.toContain("secret output");
   });
+
+  test("emits step:retry inside the call, keeping start/end balanced", async () => {
+    const { events, tap: t } = tap();
+    const runtime = t.wrapRuntime(
+      baseRuntime({
+        useUnsafe: async (_name, _prompt, options) => {
+          options?.onRetry?.({ attempt: 1, reason: "HTTP 429", delayMs: 250 });
+          return ok("x");
+        },
+      }),
+    );
+    await runtime.useUnsafe("A", "p", { node: "main:1:1" });
+
+    expect(events.map((e) => e.type)).toEqual([
+      "step:start",
+      "step:retry",
+      "step:end",
+    ]);
+    expect(events[1]).toMatchObject({
+      node: "main:1:1",
+      attempt: 1,
+      reason: "HTTP 429",
+      delay_ms: 250,
+    });
+  });
+
+  test("verbose adds prompts, outputs and error messages; default does not", async () => {
+    const calls = async (verbose: boolean) => {
+      const events: RuntimeEvent[] = [];
+      const t = createEventTap((e) => events.push(e), { verbose });
+      const runtime = t.wrapRuntime(
+        baseRuntime({ useUnsafe: async () => ok("the answer") }),
+      );
+      await runtime.useUnsafe("A", "the prompt");
+      return JSON.stringify(events);
+    };
+
+    const quiet = await calls(false);
+    expect(quiet).not.toContain("the prompt");
+    expect(quiet).not.toContain("the answer");
+
+    const loud = await calls(true);
+    expect(loud).toContain('"prompt":"the prompt"');
+    expect(loud).toContain('"output":"the answer"');
+  });
+
+  test("verbose check events carry the command and output tail", async () => {
+    const events: RuntimeEvent[] = [];
+    const t = createEventTap((e) => events.push(e), { verbose: true });
+    const check = t.wrapCheck(async () => ({
+      ok: true,
+      exit_code: 0,
+      output_tail: "tail text",
+    }));
+    await check({ name: "T", command: "echo hi", cwd: ".", timeoutMs: 1 });
+    expect(events[0]).toMatchObject({ prompt: "echo hi" });
+    expect(events[1]).toMatchObject({ output: "tail text" });
+  });
 });

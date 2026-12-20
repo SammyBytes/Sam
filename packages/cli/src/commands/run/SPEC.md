@@ -10,6 +10,9 @@ sam run review.sb "diff"
 git diff | sam run review.sb
 sam run review.sb --dry-run
 sam run review.sb --json
+sam run review.sb --events
+sam run review.sb --events --dry-run
+sam run review.sb --events-verbose
 ```
 
 ## API
@@ -77,11 +80,12 @@ host such as a visual editor can show progress live.
   also reports `exit_code`; an agent call reports its `usage` when known.
 - `node` is the stable id of the call site, `Flow:line:column`, identical to the
   `id` that `sam plan --json` prints for the same call site. Every `step:*`
-  node appears in the plan. A `mark` node appears in the plan only when the plan
-  reports that construct, which it does only if the `if`, `for` or `loop`
-  contains an agent call or a `check`; a construct without calls (for example
-  an `if` whose branches only `return`) still emits `mark` events but has no id
-  in the plan.
+  node appears in the plan. A `mark` node appears in the plan reported by
+  default only when the `if`, `for` or `loop` contains an agent call or a
+  `check`; a construct without calls (for example an `if` whose branches only
+  `return`) still emits `mark` events but has no id there. `sam plan --full
+  --json` lists every `if`, `for` and `loop`, so with `--full` every `node` in
+  the stream has an id in the plan.
 - A flow that returns normally exits `0` even if an agent call inside it failed;
   the exit code comes from the value the entry flow returns, not from
   intermediate steps.
@@ -92,8 +96,22 @@ host such as a visual editor can show progress live.
   `break` or `return`.
 - Inside a parallel `for`, events produced by a worker carry `worker`, a
   zero-based index. Workers may interleave; `seq` still orders them.
-- Events never contain prompts, agent outputs, `check` output or the flow's
-  return value, so the stream is safe to display or log.
+- Without `--events-verbose`, events never contain prompts, agent outputs,
+  `check` output, error messages or the flow's return value, so the stream is
+  safe to display or log.
+- A `step:retry` may appear between a `step:start` and its `step:end` when an
+  agent call through an HTTP provider fails an attempt that will be retried. It
+  carries `node`, `kind`, `name`, `attempt` (the 1-based number of the attempt
+  that failed), `reason` (for example `HTTP 429`) and `delay_ms` (the wait
+  before the next attempt). The call still has exactly one `step:start` and one
+  `step:end`. Local runners and `--dry-run` never emit it, and a call that is
+  not retried emits none.
+- `--events-verbose` implies `--events` and adds content: `step:start.prompt`
+  (the agent prompt, or a check's command), `step:end.output` (the agent value,
+  or a check's output tail), `step:end.error.message` on failure, and
+  `run:end.result` (the value the entry flow returned). That content can hold
+  secrets or private data, so treat the stream as sensitive. Everything else
+  about the stream is identical to `--events`.
 - `--dry-run` produces the same stream, with `dry_run: true` and no process,
   provider request or check actually started.
 

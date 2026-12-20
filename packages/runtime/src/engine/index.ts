@@ -7,7 +7,7 @@ import {
   type ParallelResult,
   type WorkerOutcome,
 } from "../result";
-import type { Runtime } from "../types";
+import type { Runtime, UseOptions } from "../types";
 import { readWorkspaceFile } from "../builtins/file";
 import { executeAgent } from "./agentAction";
 import type { AgentConfig } from "./agents/agentConfig";
@@ -71,7 +71,7 @@ export function createRuntime(
       agentName: string,
       inputPrompt: string,
       schema: z.ZodType<TSchema>,
-      options?: { signal?: AbortSignal; node?: string },
+      options?: UseOptions,
     ): Promise<Result<TSchema, AgentError>> {
       const agent = agentMap.get(agentName);
       if (!agent) {
@@ -93,6 +93,7 @@ export function createRuntime(
           forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
           recordUsage,
           supervisor: runnerSupervisor,
+          onRetry: options?.onRetry,
         },
         capabilityMap,
       );
@@ -134,7 +135,7 @@ export function createRuntime(
     async useUnsafe(
       agentName: string,
       inputPrompt: string,
-      options?: { signal?: AbortSignal; node?: string },
+      options?: UseOptions,
     ): Promise<Result<string, AgentError>> {
       const agent = agentMap.get(agentName);
       if (!agent) {
@@ -156,6 +157,7 @@ export function createRuntime(
           forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
           recordUsage,
           supervisor: runnerSupervisor,
+          onRetry: options?.onRetry,
         },
         capabilityMap,
       );

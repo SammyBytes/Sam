@@ -1026,4 +1026,26 @@ flow main(x: string) {
     const result = await runSam(source, { args: ["--dry-run", "--", "x"] });
     expect(result.stdout).not.toContain('"type":"run:start"');
   });
+
+  test("--events-verbose implies events and adds content", async () => {
+    const result = await runSam(source, {
+      args: ["--events-verbose", "--dry-run", "--", "verbose-word"],
+    });
+    const context = describeRun(result);
+    const events = parseEvents(result.stdout);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(events[1], context).toMatchObject({
+      type: "step:start",
+      prompt: "verbose-word",
+    });
+    expect(events.at(-1), context).toHaveProperty("result");
+  });
+
+  test("default events never carry a result field", async () => {
+    const result = await runSam(source, {
+      args: ["--events", "--dry-run", "--", "x"],
+    });
+    expect(parseEvents(result.stdout).at(-1)).not.toHaveProperty("result");
+  });
 });

@@ -23,10 +23,20 @@ export type MarkPhase = "enter" | "exit" | "iteration" | "then" | "else";
 /** Whether a step is an agent call or a `check`. */
 export type StepKind = "agent" | "check";
 
-/** Error summary carried by events. Never includes prompts or outputs. */
+/** Error summary carried by events. `message` appears only in verbose mode. */
 export interface EventError {
   code?: string;
   message?: string;
+}
+
+/** A failed HTTP attempt that the runtime is about to retry. */
+export interface RetryInfo {
+  /** 1-based number of the attempt that just failed. */
+  attempt: number;
+  /** Why it failed, for example `HTTP 429` or `network error`. */
+  reason: string;
+  /** Backoff the runtime will wait before the next attempt. */
+  delayMs: number;
 }
 
 /** Fields shared by every event, added by the tap. */
@@ -50,6 +60,18 @@ export type RuntimeEventBody =
       node?: string;
       kind: StepKind;
       name: string;
+      /** Verbose only: the agent prompt or the check command. */
+      prompt?: string;
+      worker?: number;
+    }
+  | {
+      type: "step:retry";
+      node?: string;
+      kind: StepKind;
+      name: string;
+      attempt: number;
+      reason: string;
+      delay_ms: number;
       worker?: number;
     }
   | {
@@ -62,6 +84,8 @@ export type RuntimeEventBody =
       error?: EventError;
       exit_code?: number;
       usage?: RunnerUsage;
+      /** Verbose only: the agent value, or the check output tail. */
+      output?: unknown;
       worker?: number;
     }
   | { type: "mark"; node: string; phase: MarkPhase; worker?: number }
@@ -72,6 +96,8 @@ export type RuntimeEventBody =
       error?: EventError;
       stop_reason?: string;
       usage: FlowUsageReport | null;
+      /** Verbose only: the value the entry flow returned. */
+      result?: unknown;
     };
 
 /** One line of the NDJSON stream. */
@@ -82,8 +108,19 @@ interface Scope {
   usage?: { value: RunnerUsage | undefined };
 }
 
+/** Options for {@link createEventTap}. */
+export interface EventTapOptions {
+  /**
+   * Include prompts, agent outputs, check output, error messages and the flow
+   * result. Off by default: those can hold secrets or private data.
+   */
+  verbose?: boolean;
+}
+
 /** Sink-bound helpers that turn runtime activity into {@link RuntimeEvent}s. */
 export interface EventTap {
+  /** Whether content (prompts, outputs, result) is included in events. */
+  readonly verbose: boolean;
   /** Stamps and writes one event. */
   emit(body: RuntimeEventBody): void;
   /** Decorates a runtime so agent calls, markers and workers emit events. */
@@ -108,12 +145,17 @@ export interface EventTap {
  * Events describe what happened, not the data involved: names, node ids,
  * durations, error codes and token counts. Prompts, outputs and the flow's
  * return value are deliberately absent, so the stream is safe to show in a UI
- * or keep in a log. The decorators sit at the `Runtime` port, so real and
+ * or keep in a log, unless `verbose` is set. The decorators sit at the `Runtime` port, so real and
  * dry runs emit the same stream.
  *
  * @param write - Receives every event, already stamped with `seq` and `t`.
+ * @param options - `verbose` adds content to events.
  */
-export function createEventTap(write: (event: RuntimeEvent) => void): EventTap {
+export function createEventTap(
+  write: (event: RuntimeEvent) => void,
+  options: EventTapOptions = {},
+): EventTap {
+  const verbose = options.verbose === true;
   const origin = performance.now();
   const scopes = new AsyncLocalStorage<Scope>();
   let seq = 0;
@@ -134,7 +176,8 @@ export function createEventTap(write: (event: RuntimeEvent) => void): EventTap {
   async function trackAgent<R extends { ok: boolean }>(
     name: string,
     node: string | undefined,
-    run: () => Promise<R>,
+    prompt: string,
+    run: (onRetry: (info: RetryInfo) => void) => Promise<R>,
   ): Promise<R> {
     const started = performance.now();
     const scope: Scope = { ...scopes.getStore(), usage: { value: undefined } };
@@ -143,16 +186,29 @@ export function createEventTap(write: (event: RuntimeEvent) => void): EventTap {
       ...(node ? { node } : {}),
       kind: "agent",
       name,
+      ...(verbose ? { prompt } : {}),
       ...worker(),
     });
     let result: R | undefined;
+    const onRetry = (info: RetryInfo): void =>
+      emit({
+        type: "step:retry",
+        ...(node ? { node } : {}),
+        kind: "agent",
+        name,
+        attempt: info.attempt,
+        reason: info.reason,
+        delay_ms: info.delayMs,
+        ...worker(),
+      });
     try {
-      result = await scopes.run(scope, run);
+      result = await scopes.run(scope, () => run(onRetry));
       return result;
     } finally {
       const failure = result && !result.ok ? (result as unknown as {
         error?: { code?: unknown; message?: unknown };
       }).error : undefined;
+      const value = result?.ok ? (result as unknown as { value?: unknown }).value : undefined;
       emit({
         type: "step:end",
         ...(node ? { node } : {}),
@@ -168,28 +224,33 @@ export function createEventTap(write: (event: RuntimeEvent) => void): EventTap {
                   ...(typeof failure.code === "string"
                     ? { code: failure.code }
                     : {}),
+                  ...(verbose && typeof failure.message === "string"
+                    ? { message: failure.message }
+                    : {}),
                 },
               }
             : {}),
         ...(scope.usage?.value ? { usage: scope.usage.value } : {}),
+        ...(verbose && value !== undefined ? { output: value } : {}),
         ...worker(),
       });
     }
   }
 
   return {
+    verbose,
     emit,
 
     wrapRuntime(base) {
       return {
         ...base,
         use: (agentName, inputPrompt, schema, options) =>
-          trackAgent(agentName, options?.node, () =>
-            base.use(agentName, inputPrompt, schema, options),
+          trackAgent(agentName, options?.node, inputPrompt, (onRetry) =>
+            base.use(agentName, inputPrompt, schema, { ...options, onRetry }),
           ),
         useUnsafe: (agentName, inputPrompt, options) =>
-          trackAgent(agentName, options?.node, () =>
-            base.useUnsafe(agentName, inputPrompt, options),
+          trackAgent(agentName, options?.node, inputPrompt, (onRetry) =>
+            base.useUnsafe(agentName, inputPrompt, { ...options, onRetry }),
           ),
         mark: (node, phase) => {
           emit({ type: "mark", node, phase, ...worker() });
@@ -233,6 +294,7 @@ export function createEventTap(write: (event: RuntimeEvent) => void): EventTap {
           ...(node ? { node } : {}),
           kind: "check",
           name,
+          ...(verbose ? { prompt: spec.command } : {}),
           ...worker(),
         });
         let result: CheckResult | undefined;
@@ -250,6 +312,7 @@ export function createEventTap(write: (event: RuntimeEvent) => void): EventTap {
             ...(result === undefined
               ? { error: { code: "EXCEPTION" } }
               : { exit_code: result.exit_code }),
+            ...(verbose && result ? { output: result.output_tail } : {}),
             ...worker(),
           });
         }

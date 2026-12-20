@@ -5,6 +5,7 @@ import type { ProviderConfig } from "./provider/providerConfig";
 import { OpenAICompatibleStrategy } from "../strategies/provider/openaiCompatibleStrategy";
 import { executeAgent } from "./agentAction";
 import type { RunnerUsage } from "../usage/usage";
+import type { RetryInfo } from "../events";
 
 const strategy = new OpenAICompatibleStrategy();
 
@@ -109,6 +110,7 @@ function run(
     apiKeyOverride?: string;
     signal?: AbortSignal;
     recordUsage?: (agentName: string, usage: RunnerUsage) => void;
+    onRetry?: (info: RetryInfo) => void;
   } = {},
 ) {
   const agent: ProviderAgentConfig = {
@@ -145,6 +147,7 @@ function run(
       ),
       sleeper,
       options.recordUsage,
+      options.onRetry,
     ),
   };
 }
@@ -158,6 +161,17 @@ describe("providerExecute retries", () => {
     if (outcome.ok) expect(outcome.value).toBe("recovered");
     expect(countFor("retry-429")).toBe(2);
     expect(delays).toEqual([0]);
+  });
+
+  test("reports each retried attempt through onRetry", async () => {
+    const seen: RetryInfo[] = [];
+    const { result } = run("retry-429", {
+      retries: 2,
+      onRetry: (info) => seen.push(info),
+    });
+    await result;
+
+    expect(seen).toEqual([{ attempt: 1, reason: "HTTP 429", delayMs: 0 }]);
   });
 
   test("honors the Retry-After header in seconds", async () => {

@@ -2,19 +2,28 @@ import type { ParallelResult, Result, WorkerOutcome } from "./result";
 import type { AgentError } from "./errors";
 import type { FlowUsageReport } from "./usage/usage";
 import type { z } from "zod";
-import type { MarkPhase } from "./events";
+import type { MarkPhase, RetryInfo } from "./events";
+
+/** Per-call options for `use` and `useUnsafe`. */
+export interface UseOptions {
+  signal?: AbortSignal;
+  /** Node id of the call site, so hosts can report this call. */
+  node?: string;
+  /** Called when a failed HTTP attempt is about to be retried. */
+  onRetry?: (info: RetryInfo) => void;
+}
 
 export type Runtime = {
   use: <TSchema>(
     agentName: string,
     inputPrompt: string,
     schema: z.ZodType<TSchema>,
-    options?: { signal?: AbortSignal; node?: string },
+    options?: UseOptions,
   ) => Promise<Result<TSchema, AgentError>>;
   useUnsafe: (
     agentName: string,
     inputPrompt: string,
-    options?: { signal?: AbortSignal; node?: string },
+    options?: UseOptions,
   ) => Promise<Result<string, AgentError>>;
   file: (path: string) => Promise<string>;
   /**

@@ -95,6 +95,11 @@ export default defineCommand({
       description:
         "Stream run events as NDJSON on stdout (the result goes in run:end)",
     },
+    eventsVerbose: {
+      type: "boolean",
+      description:
+        "Like --events, but events also carry prompts, outputs and the result",
+    },
     dryRunCheck: {
       type: "string",
       description:
@@ -153,14 +158,20 @@ export default defineCommand({
       }
     }
 
-    if (args.events && args.json) {
-      failUsage("--events and --json both write to stdout; choose one.");
+    const streamEvents = args.events === true || args.eventsVerbose === true;
+    if (streamEvents && args.json) {
+      failUsage(
+        "--events and --json both write to stdout; choose one.",
+      );
     }
 
-    const tap = args.events
-      ? createEventTap((event: RuntimeEvent) => {
-          process.stdout.write(`${JSON.stringify(event)}\n`);
-        })
+    const tap = streamEvents
+      ? createEventTap(
+          (event: RuntimeEvent) => {
+            process.stdout.write(`${JSON.stringify(event)}\n`);
+          },
+          { verbose: args.eventsVerbose === true },
+        )
       : undefined;
     tap?.emit({
       type: "run:start",
@@ -196,6 +207,7 @@ export default defineCommand({
         ...(summary.error ? { error: summary.error } : {}),
         ...(summary.stopReason ? { stop_reason: summary.stopReason } : {}),
         usage: outcome.usage,
+        ...(tap.verbose ? { result: outcome.result } : {}),
       });
       if (!summary.ok) process.exitCode = summary.exitCode;
       if (args.report) console.error(formatUsageReport(outcome.usage));

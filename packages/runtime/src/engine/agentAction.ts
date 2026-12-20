@@ -1,3 +1,4 @@
+import type { RetryInfo } from "./../events";
 import type z from "zod";
 import fs from "node:fs";
 import type { AgentError } from "../errors";
@@ -41,6 +42,8 @@ export interface ExecuteOptions {
   recordUsage?: (agentName: string, usage: RunnerUsage) => void;
   /** Bounds and tracks local runner processes. */
   supervisor?: RunnerSupervisor;
+  /** Reports a failed HTTP attempt that is about to be retried. */
+  onRetry?: (info: RetryInfo) => void;
 }
 
 const strategyRegistry = new Map<string, IAgentStrategy>([
@@ -478,5 +481,13 @@ export async function executeAgent(
     schema,
     options,
   );
-  return providerExecute(provider, agent, strategy, spec, undefined, options?.recordUsage);
+  return providerExecute(
+    provider,
+    agent,
+    strategy,
+    spec,
+    undefined,
+    options?.recordUsage,
+    options?.onRetry,
+  );
 }
