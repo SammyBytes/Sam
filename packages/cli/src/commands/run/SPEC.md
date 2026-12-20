@@ -10,6 +10,9 @@ sam run review.sb "diff"
 git diff | sam run review.sb
 sam run review.sb --dry-run
 sam run review.sb --json
+sam run review.sb --events
+sam run review.sb --events --dry-run
+sam run review.sb --events-verbose
 ```
 
 ## API
@@ -48,6 +51,69 @@ sam run review.sb --json
 - `--dry-run-check` and `--dry-run-agent` choose the synthetic outcome globally
   or per declared name; they require `--dry-run` and reject unknown names.
 - `--json` emits `{ result, usage, error?, stop_reason?, dry_run? }`.
+
+## Event stream (`--events`)
+
+`--events` turns stdout into a machine-readable stream of what the run did, one
+JSON object per line (NDJSON), written as each event happens. It exists so a
+host such as a visual editor can show progress live.
+
+- With `--events`, stdout carries only events. The flow result is not printed;
+  it is summarized in the final `run:end` event. Human text such as `--report`
+  and dry-run summaries stays on stderr.
+- `--events` and `--json` both own stdout, so combining them is a usage error:
+  exit `2`, nothing on stdout.
+- Failures before the run starts (missing file, bad arguments, compile errors)
+  keep their normal stderr message and exit code and write no events.
+- Every event has `type`, `seq` and `t`. `seq` starts at `0` and grows by `1`
+  per event with no gaps, so it defines order. `t` is milliseconds since the
+  run began and never decreases.
+- The first event is `run:start` with `schema` (currently `1`), `flow` (the
+  entry flow name) and `dry_run` (boolean). The last event is `run:end`.
+- `run:end` has `ok`, `exit_code`, `usage` (the same report `--json` prints, or
+  `null`), and, when relevant, `error` (`code`, `message`) and `stop_reason`.
+  The process exit code always equals `run:end.exit_code`, and `ok` is `true`
+  exactly when that code is `0`.
+- Each agent call and each `check` produces a `step:start` followed later by a
+  `step:end` with the same `node`, `kind` (`agent` or `check`) and `name`.
+  `step:end` has `ok`, `duration_ms` and, on failure, `error.code`. A `check`
+  also reports `exit_code`; an agent call reports its `usage` when known.
+- `node` is the stable id of the call site, `Flow:line:column`, identical to the
+  `id` that `sam plan --json` prints for the same call site. Every `step:*`
+  node appears in the plan. A `mark` node appears in the plan reported by
+  default only when the `if`, `for` or `loop` contains an agent call or a
+  `check`; a construct without calls (for example an `if` whose branches only
+  `return`) still emits `mark` events but has no id there. `sam plan --full
+  --json` lists every `if`, `for` and `loop`, so with `--full` every `node` in
+  the stream has an id in the plan.
+- A flow that returns normally exits `0` even if an agent call inside it failed;
+  the exit code comes from the value the entry flow returns, not from
+  intermediate steps.
+- `mark` events report control flow, each with a `node` and a `phase`:
+  `then` or `else` for the branch an `if` took (exactly one per evaluation),
+  and `enter`, `iteration`, `exit` for a `for` or `loop`. `iteration` repeats
+  once per round, and `exit` follows `enter` even when the body ends early with
+  `break` or `return`.
+- Inside a parallel `for`, events produced by a worker carry `worker`, a
+  zero-based index. Workers may interleave; `seq` still orders them.
+- Without `--events-verbose`, events never contain prompts, agent outputs,
+  `check` output, error messages or the flow's return value, so the stream is
+  safe to display or log.
+- A `step:retry` may appear between a `step:start` and its `step:end` when an
+  agent call through an HTTP provider fails an attempt that will be retried. It
+  carries `node`, `kind`, `name`, `attempt` (the 1-based number of the attempt
+  that failed), `reason` (for example `HTTP 429`) and `delay_ms` (the wait
+  before the next attempt). The call still has exactly one `step:start` and one
+  `step:end`. Local runners and `--dry-run` never emit it, and a call that is
+  not retried emits none.
+- `--events-verbose` implies `--events` and adds content: `step:start.prompt`
+  (the agent prompt, or a check's command), `step:end.output` (the agent value,
+  or a check's output tail), `step:end.error.message` on failure, and
+  `run:end.result` (the value the entry flow returned). That content can hold
+  secrets or private data, so treat the stream as sensitive. Everything else
+  about the stream is identical to `--events`.
+- `--dry-run` produces the same stream, with `dry_run: true` and no process,
+  provider request or check actually started.
 
 ## What it does not do
 

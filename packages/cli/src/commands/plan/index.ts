@@ -36,6 +36,11 @@ export default defineCommand({
       type: "boolean",
       description: "Print the plan as one JSON object",
     },
+    full: {
+      type: "boolean",
+      description:
+        "Also list if, for and loop nodes that contain no agent or check calls",
+    },
   },
   async run({ args }) {
     const sourcePath = resolve(args.file);
@@ -56,7 +61,9 @@ export default defineCommand({
     let report: ReturnType<typeof planFlow>;
     try {
       program = new Parser(tokenize(source)).parse();
-      report = planFlow(program, resolveEntryFlow(program, args.flow));
+      report = planFlow(program, resolveEntryFlow(program, args.flow), {
+        full: args.full === true,
+      });
     } catch (error) {
       if (isDiagnosticError(error)) {
         console.error(formatDiagnostic(error.diagnostic, { file: args.file }));

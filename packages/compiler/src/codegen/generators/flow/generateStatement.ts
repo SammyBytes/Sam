@@ -3,7 +3,7 @@ import type {
   LoopExpressionNode,
   StatementNode,
 } from "../../../parser/ast";
-import type { GenerateContext } from "./context";
+import { markLines, nodeIdFor, type GenerateContext } from "./context";
 import { generateExpression } from "./generateExpression";
 import { generateEarlyReturn } from "./generateReturn";
 
@@ -93,15 +93,20 @@ export function generateStatement(
     }
     case "IfStatement": {
       const condition = generateExpression(statement.condition, context);
-      const thenBlock = statement.thenBranch
-        .map((stmt) => generateStatement(stmt, indentLevel + 1, context))
-        .join("\n");
+      const thenBlock = [
+        ...markLines(context, statement, "then", `${indent}  `),
+        ...statement.thenBranch.map((stmt) =>
+          generateStatement(stmt, indentLevel + 1, context),
+        ),
+      ].join("\n");
 
-      const elseBlock = statement.elseBranch
-        ? statement.elseBranch
-            .map((stmt) => generateStatement(stmt, indentLevel + 1, context))
-            .join("\n")
-        : null;
+      const elseLines = [
+        ...markLines(context, statement, "else", `${indent}  `),
+        ...(statement.elseBranch ?? []).map((stmt) =>
+          generateStatement(stmt, indentLevel + 1, context),
+        ),
+      ];
+      const elseBlock = elseLines.length > 0 ? elseLines.join("\n") : null;
 
       let ifStatementCode = `${indent}if (${condition}) {\n${thenBlock}\n${indent}}`;
       if (elseBlock) {
@@ -134,9 +139,10 @@ function generateForExpressionLet(
     const resultVar = context.temps.take(`_res_${varName}`);
     const parallel = generateExpression(forNode.parallel, context);
     const ordered = (forNode.ordered ?? true) ? "true" : "false";
-    const signalProp = context.signalName
-      ? `, signal: ${context.signalName}`
-      : "";
+    const nodeId = nodeIdFor(context, forNode);
+    const signalProp =
+      (context.signalName ? `, signal: ${context.signalName}` : "") +
+      (nodeId ? `, node: ${JSON.stringify(nodeId)}` : "");
     const workerSignal = context.temps.take("signal");
     const workerContext: GenerateContext = {
       ...context,
@@ -172,13 +178,24 @@ function generateForExpressionLet(
     .map((stmt) => generateStatement(stmt, indentLevel + 2, bodyContext))
     .join("\n");
   const earlyReturn = generateEarlyReturn(loopVar, context);
+  const watched = nodeIdFor(context, forNode) !== undefined;
 
   return [
     `${indent}const ${loopVar} = await (async () => {`,
     `${indent}  const ${accumulatorName}: any[] = [];`,
+    ...markLines(context, forNode, "enter", `${indent}  `),
+    ...(watched ? [`${indent}  try {`] : []),
     `${indent}  for (const ${forNode.iterator} of ${iterable}) {`,
+    ...markLines(context, forNode, "iteration", `${indent}    `),
     body,
     `${indent}  }`,
+    ...(watched
+      ? [
+          `${indent}  } finally {`,
+          ...markLines(context, forNode, "exit", `${indent}    `),
+          `${indent}  }`,
+        ]
+      : []),
     `${indent}  return { __samReturn: false as const, value: ${accumulatorName} };`,
     `${indent}})();`,
     `${indent}if (${loopVar}.__samReturn) ${earlyReturn}`,
@@ -212,6 +229,7 @@ function generateLoopExpressionLet(
     .join("\n");
   const earlyReturn = generateEarlyReturn(innerVar, context);
 
+  const watched = nodeIdFor(context, loopNode) !== undefined;
   const lines = [
     `${indent}const ${innerVar}: any = await (async () => {`,
     `${indent}  const ${maxName} = (${maxRounds});`,
@@ -219,10 +237,20 @@ function generateLoopExpressionLet(
     `${indent}    throw new Error("'max_rounds' must be a positive integer.");`,
     `${indent}  }`,
     `${indent}  let ${roundsName} = 0;`,
+    ...markLines(context, loopNode, "enter", `${indent}  `),
+    ...(watched ? [`${indent}  try {`] : []),
     `${indent}  for (let ${indexName} = 0; ${indexName} < ${maxName}; ${indexName}++) {`,
     `${indent}    ${roundsName} = ${indexName} + 1;`,
+    ...markLines(context, loopNode, "iteration", `${indent}    `),
     body,
     `${indent}  }`,
+    ...(watched
+      ? [
+          `${indent}  } finally {`,
+          ...markLines(context, loopNode, "exit", `${indent}    `),
+          `${indent}  }`,
+        ]
+      : []),
     `${indent}  return { __samStop: false as const, reason: "max_rounds", value: undefined, rounds: ${roundsName} };`,
     `${indent}})();`,
     `${indent}if (${innerVar}.__samReturn) ${earlyReturn}`,
@@ -259,15 +287,34 @@ function generateForStatement(
       .map((stmt) => generateStatement(stmt, indentLevel + 1, bodyContext))
       .join("\n");
 
-    return `${indent}for (const ${iterator} of ${iterable}) {\n${body}\n${indent}}`;
+    const loop = `${indent}for (const ${iterator} of ${iterable}) {\n${[
+      ...markLines(context, statement, "iteration", `${indent}  `),
+      body,
+    ].join("\n")}\n${indent}}`;
+    if (nodeIdFor(context, statement) === undefined) return loop;
+
+    // The loop lives inside try/finally so `exit` also fires on break/return.
+    const inner = loop
+      .split("\n")
+      .map((line) => `  ${line}`)
+      .join("\n");
+    return [
+      ...markLines(context, statement, "enter", indent),
+      `${indent}try {`,
+      inner,
+      `${indent}} finally {`,
+      ...markLines(context, statement, "exit", `${indent}  `),
+      `${indent}}`,
+    ].join("\n");
   }
 
   const resultVar = context.temps.take("_res");
   const parallel = generateExpression(statement.parallel, context);
   const ordered = (statement.ordered ?? true) ? "true" : "false";
-  const signalProp = context.signalName
-    ? `, signal: ${context.signalName}`
-    : "";
+  const nodeId = nodeIdFor(context, statement);
+  const signalProp =
+    (context.signalName ? `, signal: ${context.signalName}` : "") +
+    (nodeId ? `, node: ${JSON.stringify(nodeId)}` : "");
   const workerSignal = context.temps.take("signal");
   const workerContext: GenerateContext = {
     ...context,

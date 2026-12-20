@@ -1,3 +1,4 @@
+import type { RetryInfo } from "../events";
 import { RETRY_LIMIT } from "@sam-lang/spec";
 import { isContextLimitError, type AgentError } from "../errors";
 import { err, ok, type Result } from "../result";
@@ -102,6 +103,7 @@ export async function providerExecute(
   spec: HttpRequestSpec,
   sleepFn: (ms: number) => Promise<void> = (ms) => Bun.sleep(ms),
   recordUsage?: (agentName: string, usage: RunnerUsage) => void,
+  onRetry?: (info: RetryInfo) => void,
 ): Promise<Result<string, AgentError>> {
   const maxRetries = Math.min(
     MAX_RETRIES,
@@ -130,6 +132,11 @@ export async function providerExecute(
           const retryAfter = response.headers.get("retry-after");
           await response.body?.cancel();
           const delayMs = computeBackoffMs(attempt, retryAfter);
+          onRetry?.({
+            attempt: attempt + 1,
+            reason: `HTTP ${response.status}`,
+            delayMs,
+          });
           await sleepFn(delayMs);
           continue;
         }
@@ -209,6 +216,7 @@ export async function providerExecute(
 
       if (attempt < maxRetries) {
         const delayMs = computeBackoffMs(attempt, null);
+        onRetry?.({ attempt: attempt + 1, reason: "network error", delayMs });
         await sleepFn(delayMs);
         continue;
       }

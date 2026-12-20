@@ -8,6 +8,7 @@ import {
   chunk,
   createRuntime,
   createUsageCollector,
+  type EventTap,
   FileReadError,
   runCheck,
   type FlowUsageReport,
@@ -25,6 +26,8 @@ export interface ExecuteProgramOptions {
   dryRun?: boolean;
   /** Synthetic outcomes for a dry run. Ignored when `dryRun` is false. */
   dryRunOutcomes?: DryRunOutcomePolicy;
+  /** Instrument the program and stream runtime events through this tap. */
+  events?: EventTap;
 }
 
 /** Result of executing a prepared program, including runtime-owned usage. */
@@ -62,6 +65,7 @@ export async function executeProgram(
   const tsCode = generateCode(program.ast, {
     useGlobalRuntime: true,
     sourceDir: program.sourceDir,
+    instrument: options.events !== undefined,
   });
 
   // `tmpdir()` is a symlink on macOS (`/var` -> `/private/var`). Import
@@ -72,7 +76,10 @@ export async function executeProgram(
     realpathSync(tmpdir()),
     `sam-run-${crypto.randomUUID()}.ts`,
   );
-  const usageCollector = createUsageCollector();
+  const baseUsage = createUsageCollector();
+  const usageCollector = options.events
+    ? options.events.wrapUsage(baseUsage)
+    : baseUsage;
   const dryRunCollector = options.dryRun ? new DryRunCollector() : undefined;
   let runtime: ReturnType<typeof createRuntime> | undefined;
 
@@ -92,7 +99,7 @@ export async function executeProgram(
       capabilities,
     );
 
-    return dryRunCollector
+    const effective = dryRunCollector
       ? createDryRunRuntime(
           runtime,
           agents,
@@ -101,7 +108,12 @@ export async function executeProgram(
           options.dryRunOutcomes,
         )
       : runtime;
+    return options.events ? options.events.wrapRuntime(effective) : effective;
   };
+
+  const checkRunner = dryRunCollector
+    ? createDryRunCheck(dryRunCollector, options.dryRunOutcomes)
+    : runCheck;
 
   const outcome = (result: unknown): ExecuteOutcome => ({
     result,
@@ -114,9 +126,9 @@ export async function executeProgram(
       z,
       createRuntime: createRuntimeWithUsage,
       chunk,
-      runCheck: dryRunCollector
-        ? createDryRunCheck(dryRunCollector, options.dryRunOutcomes)
-        : runCheck,
+      runCheck: options.events
+        ? options.events.wrapCheck(checkRunner)
+        : checkRunner,
     });
     await Bun.write(tempFile, tsCode);
     const mod = await import(pathToFileURL(tempFile).href);

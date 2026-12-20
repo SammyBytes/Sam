@@ -1347,3 +1347,31 @@ test("emits a file read through the runtime workspace", () => {
     'const sam = createRuntime([], [], { workspace: "/tmp/project" });',
   );
 });
+
+const instrumentedSource = `
+  schema Verdict { ok: boolean }
+  agent A { runner: mock, model: "m", workspace: ".", timeout: 5 }
+  flow main(x: string) {
+    let v = use A<Verdict>(x)
+    if (v.ok) {
+      for item in [x] { let w = use unsafe A(item) }
+    }
+    return v
+  }
+`;
+
+test("instrument adds node ids and marks; default output stays unchanged", () => {
+  const ast = new Parser(tokenize(instrumentedSource)).parse();
+  const plain = generateCode(ast, { useGlobalRuntime: true });
+  const traced = generateCode(ast, { useGlobalRuntime: true, instrument: true });
+
+  expect(plain).not.toContain("sam.mark");
+  expect(plain).not.toContain("node:");
+  expect(traced).toContain('sam.use("A", x, VerdictSchema, { node: "main:5:13" })');
+  expect(traced).toContain('sam.mark("main:6:5", "then");');
+  expect(traced).toContain('sam.mark("main:6:5", "else");');
+  expect(traced).toContain('sam.mark("main:7:7", "enter");');
+  expect(traced).toContain('sam.mark("main:7:7", "iteration");');
+  expect(traced).toContain('sam.mark("main:7:7", "exit");');
+  expect(traced).toContain("} finally {");
+});

@@ -5,6 +5,7 @@ export { mockValueFromSchema } from "./engine/agents/mockValue";
 export * from "./errors";
 export * from "./types";
 
+export * from "./events";
 export * from "./result";
 export * from "./usage/usage";
 export * from "./builtins/check";

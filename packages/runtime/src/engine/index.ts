@@ -7,7 +7,7 @@ import {
   type ParallelResult,
   type WorkerOutcome,
 } from "../result";
-import type { Runtime } from "../types";
+import type { Runtime, UseOptions } from "../types";
 import { readWorkspaceFile } from "../builtins/file";
 import { executeAgent } from "./agentAction";
 import type { AgentConfig } from "./agents/agentConfig";
@@ -71,7 +71,7 @@ export function createRuntime(
       agentName: string,
       inputPrompt: string,
       schema: z.ZodType<TSchema>,
-      options?: { signal?: AbortSignal },
+      options?: UseOptions,
     ): Promise<Result<TSchema, AgentError>> {
       const agent = agentMap.get(agentName);
       if (!agent) {
@@ -93,6 +93,7 @@ export function createRuntime(
           forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
           recordUsage,
           supervisor: runnerSupervisor,
+          onRetry: options?.onRetry,
         },
         capabilityMap,
       );
@@ -134,7 +135,7 @@ export function createRuntime(
     async useUnsafe(
       agentName: string,
       inputPrompt: string,
-      options?: { signal?: AbortSignal },
+      options?: UseOptions,
     ): Promise<Result<string, AgentError>> {
       const agent = agentMap.get(agentName);
       if (!agent) {
@@ -156,6 +157,7 @@ export function createRuntime(
           forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
           recordUsage,
           supervisor: runnerSupervisor,
+          onRetry: options?.onRetry,
         },
         capabilityMap,
       );
@@ -177,9 +179,16 @@ export function createRuntime(
       if (ownsRunnerSupervisor) runnerSupervisor.dispose();
     },
 
+    mark(): void {},
+
     mapParallel: function <TInput, TOutput>(
       iterable: Iterable<TInput>,
-      options: { parallel: number; ordered?: boolean; signal?: AbortSignal },
+      options: {
+        parallel: number;
+        ordered?: boolean;
+        signal?: AbortSignal;
+        node?: string;
+      },
       workerFn: (
         item: TInput,
         signal: AbortSignal,

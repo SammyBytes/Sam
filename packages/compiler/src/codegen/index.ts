@@ -15,6 +15,12 @@ export interface CodegenOptions {
    * `system_prompt_file` so the path can be resolved safely relative to it.
    */
   sourceDir?: string;
+  /**
+   * Tag every agent call, check and control-flow node with its stable id and
+   * emit `sam.mark` markers, for `sam run --events`. Off by default so normal
+   * output and compiled binaries stay unchanged.
+   */
+  instrument?: boolean;
 }
 
 export const generateCode = (
@@ -69,7 +75,9 @@ export const generateCode = (
       }
 
       case "FlowDeclaration": {
-        const flowCode = generateFlow(node, flowNames);
+        const flowCode = generateFlow(node, flowNames, {
+          instrument: options?.instrument,
+        });
         flows.push(flowCode);
         break;
       }

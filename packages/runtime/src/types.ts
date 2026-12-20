@@ -2,20 +2,35 @@ import type { ParallelResult, Result, WorkerOutcome } from "./result";
 import type { AgentError } from "./errors";
 import type { FlowUsageReport } from "./usage/usage";
 import type { z } from "zod";
+import type { MarkPhase, RetryInfo } from "./events";
+
+/** Per-call options for `use` and `useUnsafe`. */
+export interface UseOptions {
+  signal?: AbortSignal;
+  /** Node id of the call site, so hosts can report this call. */
+  node?: string;
+  /** Called when a failed HTTP attempt is about to be retried. */
+  onRetry?: (info: RetryInfo) => void;
+}
 
 export type Runtime = {
   use: <TSchema>(
     agentName: string,
     inputPrompt: string,
     schema: z.ZodType<TSchema>,
-    options?: { signal?: AbortSignal },
+    options?: UseOptions,
   ) => Promise<Result<TSchema, AgentError>>;
   useUnsafe: (
     agentName: string,
     inputPrompt: string,
-    options?: { signal?: AbortSignal },
+    options?: UseOptions,
   ) => Promise<Result<string, AgentError>>;
   file: (path: string) => Promise<string>;
+  /**
+   * Reports a control-flow position (`if` branch, `for`/`loop` round). It is a
+   * no-op unless a host decorates the runtime to observe it.
+   */
+  mark: (node: string, phase: MarkPhase) => void;
 
   /** Aggregated token and cost usage for this runtime instance. */
   getUsageReport: () => FlowUsageReport;
@@ -26,7 +41,13 @@ export type Runtime = {
 
   mapParallel: <TInput, TOutput>(
     iterable: Iterable<TInput>,
-    options: { parallel: number; ordered?: boolean; signal?: AbortSignal },
+    options: {
+      parallel: number;
+      ordered?: boolean;
+      signal?: AbortSignal;
+      /** Node id of the `for`, so hosts can report its workers. */
+      node?: string;
+    },
     workerFn: (
       item: TInput,
       signal: AbortSignal,

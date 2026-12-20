@@ -33,6 +33,45 @@ function stopReasonOf(result: unknown): string | undefined {
   return typeof reason === "string" ? reason : undefined;
 }
 
+/** Outcome of a flow result, as `sam run` classifies it. */
+export interface ResultSummary {
+  ok: boolean;
+  /** Process exit code for this result (`0` when it did not fail). */
+  exitCode: number;
+  /** Stable error code and message of a failed result. */
+  error?: { code?: string; message?: string };
+  stopReason?: string;
+}
+
+/**
+ * Classifies a flow result without printing anything.
+ *
+ * @remarks
+ * Shares its rules with {@link reportResult}, so `--events` reports the same
+ * exit code the plain command would set.
+ */
+export function summarizeResult(result: unknown): ResultSummary {
+  const stopReason = stopReasonOf(result);
+  if (!isFailedResult(result)) {
+    return {
+      ok: true,
+      exitCode: ExitCode.Success,
+      ...(stopReason === undefined ? {} : { stopReason }),
+    };
+  }
+  const code = errorCode(result.error);
+  const message = (result.error as { message?: unknown }).message;
+  return {
+    ok: false,
+    exitCode: code ? exitCodeForError(code) : ExitCode.Internal,
+    error: {
+      ...(code === undefined ? {} : { code }),
+      ...(typeof message === "string" ? { message } : {}),
+    },
+    ...(stopReason === undefined ? {} : { stopReason }),
+  };
+}
+
 /** Options that control how `sam run` prints its result. */
 export interface ReportOptions {
   /** Aggregated usage for the run. Omitted when the host did not collect any. */

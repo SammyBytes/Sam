@@ -951,3 +951,101 @@ flow main(input: string) {
     expect(result.stderr, context).toContain("usage:");
   });
 });
+
+describe("sam run --events", () => {
+  const source = `
+schema Verdict { ok: boolean }
+agent A { runner: mock, model: "m", workspace: ".", timeout: 5 }
+flow main(x: string) {
+  let v = use A<Verdict>(x)
+  if (v.ok) {
+    return v
+  }
+  return v
+}
+`;
+
+  function parseEvents(stdout: string): Array<Record<string, unknown>> {
+    return stdout
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+  }
+
+  test("streams NDJSON and ends with run:end", async () => {
+    const result = await runSam(source, {
+      args: ["--events", "--dry-run", "--", "hello"],
+    });
+    const context = describeRun(result);
+    const events = parseEvents(result.stdout);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(events[0], context).toMatchObject({
+      type: "run:start",
+      schema: 1,
+      flow: "main",
+      dry_run: true,
+    });
+    expect(events.map((e) => e.type), context).toEqual([
+      "run:start",
+      "step:start",
+      "step:end",
+      "mark",
+      "run:end",
+    ]);
+    expect(events.at(-1), context).toMatchObject({ ok: true, exit_code: 0 });
+    expect(events.map((e) => e.seq), context).toEqual([0, 1, 2, 3, 4]);
+    expect(result.stdout, context).not.toContain("hello");
+  });
+
+  test("a failed result sets the exit code and reports it in run:end", async () => {
+    const result = await runSam(source, {
+      args: ["--events", "--dry-run", "--dry-run-agent", "fail", "--", "x"],
+    });
+    const context = describeRun(result);
+    const end = parseEvents(result.stdout).at(-1);
+
+    expect(result.exitCode, context).toBe(4);
+    expect(end, context).toMatchObject({
+      type: "run:end",
+      ok: false,
+      exit_code: 4,
+      error: { code: "EXECUTION_ERROR" },
+    });
+  });
+
+  test("rejects --events together with --json", async () => {
+    const result = await runSam(source, {
+      args: ["--events", "--json", "--", "x"],
+    });
+    expect(result.exitCode, describeRun(result)).toBe(2);
+    expect(result.stdout).toBe("");
+  });
+
+  test("without --events the output is unchanged", async () => {
+    const result = await runSam(source, { args: ["--dry-run", "--", "x"] });
+    expect(result.stdout).not.toContain('"type":"run:start"');
+  });
+
+  test("--events-verbose implies events and adds content", async () => {
+    const result = await runSam(source, {
+      args: ["--events-verbose", "--dry-run", "--", "verbose-word"],
+    });
+    const context = describeRun(result);
+    const events = parseEvents(result.stdout);
+
+    expect(result.exitCode, context).toBe(0);
+    expect(events[1], context).toMatchObject({
+      type: "step:start",
+      prompt: "verbose-word",
+    });
+    expect(events.at(-1), context).toHaveProperty("result");
+  });
+
+  test("default events never carry a result field", async () => {
+    const result = await runSam(source, {
+      args: ["--events", "--dry-run", "--", "x"],
+    });
+    expect(parseEvents(result.stdout).at(-1)).not.toHaveProperty("result");
+  });
+});

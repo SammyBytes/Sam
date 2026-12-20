@@ -1,0 +1,32 @@
+edition "2026"
+
+// Blind test generation. The agents read ONLY a SPEC.md passed as input; their
+// workspace is an empty directory, so they cannot see the implementation or
+// the tests that already exist. Run through scripts/blind/run.ts.
+schema CaseBatch {
+  cases: string[]
+}
+
+agent BlindTester {
+  runner: claude,
+  model: env("BLIND_MODEL"),
+  workspace: env("BLIND_WORKSPACE"),
+  system_prompt_file: "./blind-tester.md",
+  permission_mode: "plan",
+  disallowed_tools: "Bash, Edit, Write, Read, Glob, Grep, WebFetch, WebSearch",
+  max_turns: 4,
+  max_budget_usd: 0.5,
+  timeout: 180
+}
+
+flow main(spec: string) {
+  let foci = ["event ordering, seq and t", "forced failures and exit codes", "control-flow markers: if, for, loop, break, parallel workers", "privacy: nothing sensitive in stdout", "flag combinations and usage errors", "verbose mode: what --events-verbose adds and what stays the same", "plan ids: every node in the stream has an id in sam plan --full --json"]
+  let batches = for focus in foci with { parallel: 3, ordered: true } {
+    let res = use BlindTester<CaseBatch>(`Focus for this batch: ${focus}\n\nSPECIFICATION:\n\n${spec}`)
+    if (!res.ok) {
+      continue
+    }
+    yield res.value
+  }
+  return batches
+}

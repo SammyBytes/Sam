@@ -6,10 +6,13 @@ import type {
   ProgramNode,
   StatementNode,
 } from "@sam-lang/compiler";
+import { nodeId } from "@sam-lang/spec";
 import { renderExpression, staticString } from "./renderExpression";
 
 /** A planned agent call. */
 export interface PlanAgentStep {
+  /** Stable node id shared with `sam run --events`. */
+  id?: string;
   kind: "agent";
   agent: string;
   /** `safe` validates a schema; `unsafe` trusts the runner output. */
@@ -24,6 +27,8 @@ export interface PlanAgentStep {
 
 /** A planned check execution. */
 export interface PlanCheckStep {
+  /** Stable node id shared with `sam run --events`. */
+  id?: string;
   kind: "check";
   name: string;
   /** Command declared by the check, if the declaration is present. */
@@ -32,6 +37,8 @@ export interface PlanCheckStep {
 
 /** Both sides of a conditional, at least one of which contains a call. */
 export interface PlanBranchStep {
+  /** Stable node id shared with `sam run --events`. */
+  id?: string;
   kind: "branch";
   condition: string;
   then: PlanStep[];
@@ -40,6 +47,8 @@ export interface PlanBranchStep {
 
 /** A bounded loop, planned once and annotated with its round cap. */
 export interface PlanLoopStep {
+  /** Stable node id shared with `sam run --events`. */
+  id?: string;
   kind: "loop";
   maxRounds: string;
   body: PlanStep[];
@@ -47,6 +56,8 @@ export interface PlanLoopStep {
 
 /** A `for` body, planned once. */
 export interface PlanForStep {
+  /** Stable node id shared with `sam run --events`. */
+  id?: string;
   kind: "for";
   iterator: string;
   iterable: string;
@@ -73,6 +84,9 @@ export interface PlanReport {
 }
 
 interface PlanContext {
+  flow: string;
+  /** Keep `if`, `for` and `loop` even when they contain no calls. */
+  full: boolean;
   agents: Map<string, AgentNode>;
   checks: Map<string, CheckNode>;
 }
@@ -89,10 +103,21 @@ interface PlanContext {
  *
  * @param program - Parsed program, used to resolve agent and check declarations.
  * @param flow - Entry flow selected by the caller.
+ * @param options - `full` keeps control-flow nodes that contain no calls, so
+ *   every node that `sam run --events` can mark has an id in the plan.
  * @returns A deterministic tree of planned calls.
  */
-export function planFlow(program: ProgramNode, flow: FlowNode): PlanReport {
-  const context: PlanContext = { agents: new Map(), checks: new Map() };
+export function planFlow(
+  program: ProgramNode,
+  flow: FlowNode,
+  options: { full?: boolean } = {},
+): PlanReport {
+  const context: PlanContext = {
+    flow: flow.name,
+    full: options.full === true,
+    agents: new Map(),
+    checks: new Map(),
+  };
 
   for (const node of program.body) {
     if (node.type === "AgentDeclaration") context.agents.set(node.name, node);
@@ -106,6 +131,14 @@ export function planFlow(program: ProgramNode, flow: FlowNode): PlanReport {
     checks: countKind(steps, "check"),
     steps,
   };
+}
+
+/** `{ id }` for a node with a span, or nothing when the AST has none. */
+function idOf(
+  context: PlanContext,
+  node: { span?: { start: { line: number; column: number } } },
+): { id?: string } {
+  return node.span ? { id: nodeId(context.flow, node.span.start) } : {};
 }
 
 function walkStatements(
@@ -132,13 +165,14 @@ function walkStatement(
       const conditionSteps = walkExpression(statement.condition, context);
       const thenSteps = walkStatements(statement.thenBranch, context);
       const elseSteps = walkStatements(statement.elseBranch ?? [], context);
-      if (thenSteps.length === 0 && elseSteps.length === 0) {
+      if (!context.full && thenSteps.length === 0 && elseSteps.length === 0) {
         return conditionSteps;
       }
       return [
         ...conditionSteps,
         {
           kind: "branch",
+          ...idOf(context, statement),
           condition: renderExpression(statement.condition),
           then: thenSteps,
           else: elseSteps,
@@ -167,13 +201,14 @@ function walkExpression(
     case "UseExpression": {
       const promptSteps = walkExpression(expression.inputPrompt, context);
       const declared = context.agents.get(expression.agentName);
-      return [agentStep(expression, declared), ...promptSteps];
+      return [agentStep(expression, declared, context), ...promptSteps];
     }
     case "CheckExpression": {
       const declared = context.checks.get(expression.checkName);
       return [
         {
           kind: "check",
+          ...idOf(context, expression),
           name: expression.checkName,
           ...(declared === undefined ? {} : { command: declared.command }),
         },
@@ -205,10 +240,11 @@ function walkExpression(
       );
     case "LoopExpression": {
       const body = walkStatements(expression.body, context);
-      if (body.length === 0) return [];
+      if (body.length === 0 && !context.full) return [];
       return [
         {
           kind: "loop",
+          ...idOf(context, expression),
           maxRounds: renderExpression(expression.maxRounds),
           body,
         },
@@ -227,11 +263,12 @@ function walkFor(
   context: PlanContext,
 ): PlanStep[] {
   const body = walkStatements(statement.body, context);
-  if (body.length === 0) return [];
+  if (body.length === 0 && !context.full) return [];
 
   return [
     {
       kind: "for",
+      ...idOf(context, statement),
       iterator: statement.iterator,
       iterable: renderExpression(statement.iterable),
       parallel: statement.parallel !== undefined,
@@ -243,9 +280,11 @@ function walkFor(
 function agentStep(
   expression: Extract<ExpressionNode, { type: "UseExpression" }>,
   declared: AgentNode | undefined,
+  context: PlanContext,
 ): PlanAgentStep {
   const step: PlanAgentStep = {
     kind: "agent",
+    ...idOf(context, expression),
     agent: expression.agentName,
     variant: expression.variant,
     prompt: staticString(expression.inputPrompt),
