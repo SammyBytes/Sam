@@ -4,13 +4,13 @@ import { planFlow } from "./planProgram";
 import { formatPlan } from "./formatPlan";
 import { renderExpression, staticString } from "./renderExpression";
 
-function plan(source: string) {
+function plan(source: string, options: { full?: boolean } = {}) {
   const program: ProgramNode = new Parser(tokenize(source)).parse();
   const flow = program.body.find(
     (node) => node.type === "FlowDeclaration" && node.name === "main",
   );
   if (!flow || flow.type !== "FlowDeclaration") throw new Error("no main flow");
-  return planFlow(program, flow);
+  return planFlow(program, flow, options);
 }
 
 const declarations = `
@@ -259,5 +259,32 @@ flow main(x: string) {
     expect(ids.length).toBe(4);
     expect(new Set(ids).size).toBe(4);
     for (const id of ids) expect(id).toMatch(/^main:\d+:\d+$/);
+  });
+});
+
+describe("--full", () => {
+  const source = `${declarations}
+flow main(x: string) {
+  let run = check Tests
+  if (run.ok) {
+    return run
+  }
+  for item in [x] {
+    let y = item
+  }
+  return run
+}
+`;
+
+  test("default plan omits control flow without calls", () => {
+    const kinds = plan(source).steps.map((step) => step.kind);
+    expect(kinds).toEqual(["check"]);
+  });
+
+  test("full plan keeps every if and for with an id", () => {
+    const steps = plan(source, { full: true }).steps;
+    expect(steps.map((step) => step.kind)).toEqual(["check", "branch", "for"]);
+    for (const step of steps) expect(step.id).toMatch(/^main:\d+:\d+$/);
+    expect(plan(source, { full: true }).checks).toBe(1);
   });
 });

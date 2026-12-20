@@ -137,9 +137,11 @@
       {
         "kind": "last_event",
         "type": "run:end"
+      },
+      {
+        "kind": "nodes_in_plan"
       }
-    ],
-    "note": "blind check nodes_in_plan removed: the construct has no calls, so the plan omits it (spec clarified)"
+    ]
   },
   {
     "name": "agent_failure_run_end_last",
@@ -1281,9 +1283,11 @@
       },
       {
         "kind": "seq_contiguous"
+      },
+      {
+        "kind": "nodes_in_plan"
       }
-    ],
-    "note": "blind check nodes_in_plan removed: the construct has no calls, so the plan omits it (spec clarified)"
+    ]
   },
   {
     "name": "events-json-conflict",
@@ -1716,9 +1720,11 @@
       },
       {
         "kind": "exit_matches_run_end"
+      },
+      {
+        "kind": "nodes_in_plan"
       }
-    ],
-    "note": "blind check nodes_in_plan removed: the construct has no calls, so the plan omits it (spec clarified)"
+    ]
   },
   {
     "name": "events-json-conflict-with-report",
@@ -1778,6 +1784,3240 @@
       },
       {
         "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "single-agent-exact-order",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "step:start",
+          "step:end",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "two-sequential-agents-order",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let a = use A<Verdict>(x)\n  let b = use A<Verdict>(x)\n  return b\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "step:start",
+          "step:end",
+          "step:start",
+          "step:end",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "nodes_in_plan"
+      }
+    ]
+  },
+  {
+    "name": "check-then-agent-kinds",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  let v = use A<Verdict>(x)\n  return v\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "count",
+        "type": "step:start",
+        "equals": 2
+      },
+      {
+        "kind": "count",
+        "type": "step:end",
+        "equals": 2
+      },
+      {
+        "kind": "field",
+        "type": "step:start",
+        "index": 0,
+        "path": "kind",
+        "equals": "check"
+      },
+      {
+        "kind": "field",
+        "type": "step:start",
+        "index": 1,
+        "path": "kind",
+        "equals": "agent"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "steps_balanced"
+      }
+    ]
+  },
+  {
+    "name": "if-exactly-one-mark",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  if (v.ok) { return v }\n  return v\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "count",
+        "type": "mark",
+        "equals": 1
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      }
+    ]
+  },
+  {
+    "name": "for-single-item-marks",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  for item in [x] { let w = use unsafe A(item) }\n  return x\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "count",
+        "type": "mark",
+        "equals": 3
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 0,
+        "path": "phase",
+        "equals": "enter"
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 1,
+        "path": "phase",
+        "equals": "iteration"
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 2,
+        "path": "phase",
+        "equals": "exit"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "nodes_in_plan"
+      }
+    ]
+  },
+  {
+    "name": "for-three-items-iteration-count",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  for item in [x, x, x] { let w = use unsafe A(item) }\n  return x\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "count",
+        "type": "mark",
+        "equals": 5
+      },
+      {
+        "kind": "count",
+        "type": "step:start",
+        "equals": 3
+      },
+      {
+        "kind": "count",
+        "type": "step:end",
+        "equals": 3
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 0,
+        "path": "phase",
+        "equals": "enter"
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 4,
+        "path": "phase",
+        "equals": "exit"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      }
+    ]
+  },
+  {
+    "name": "for-return-early-still-exits",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  for item in [x, x] {\n    let w = use A<Verdict>(item)\n    return w\n  }\n  return x\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 0,
+        "path": "phase",
+        "equals": "enter"
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 2,
+        "path": "phase",
+        "equals": "exit"
+      },
+      {
+        "kind": "count",
+        "type": "mark",
+        "equals": 3
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      }
+    ]
+  },
+  {
+    "name": "parallel-for-seq-and-t",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let all = for item in [x, x, x, x] with { parallel: 2, ordered: true } {\n    yield use A<Verdict>(item)\n  }\n  return x\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "count",
+        "type": "step:start",
+        "equals": 4
+      },
+      {
+        "kind": "count",
+        "type": "step:end",
+        "equals": 4
+      },
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "nodes_in_plan"
+      }
+    ]
+  },
+  {
+    "name": "verbose-same-ordering",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "step:start",
+          "step:end",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "run-start-fields-and-end-ok",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "seq",
+        "equals": 0
+      },
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "schema",
+        "equals": 1
+      },
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "flow",
+        "equals": "main"
+      },
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "dry_run",
+        "equals": true
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "ok",
+        "equals": true
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "exit_code",
+        "equals": 0
+      },
+      {
+        "kind": "count",
+        "type": "run:start",
+        "equals": 1
+      },
+      {
+        "kind": "count",
+        "type": "run:end",
+        "equals": 1
+      }
+    ]
+  },
+  {
+    "name": "check-failure-still-ordered-exit-0",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  return c\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run",
+      "--dry-run-check",
+      "fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "step:start",
+          "step:end",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "field",
+        "type": "step:end",
+        "index": 0,
+        "path": "ok",
+        "equals": false
+      },
+      {
+        "kind": "field",
+        "type": "step:end",
+        "index": 0,
+        "path": "kind",
+        "equals": "check"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "privacy-secret-ordering",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  for item in [x] { let w = use unsafe A(item) }\n  return v\n}\n",
+    "flow_args": [
+      "zebrasecretword"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_excludes",
+        "text": "zebrasecretword"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "steps_balanced"
+      }
+    ]
+  },
+  {
+    "name": "agent-fail-flow-returns-literal-exit0",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return x\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run",
+      "--dry-run-agent fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "field",
+        "type": "step:end",
+        "index": 0,
+        "path": "ok",
+        "equals": false
+      },
+      {
+        "kind": "field",
+        "type": "step:end",
+        "index": 0,
+        "path": "kind",
+        "equals": "agent"
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "ok",
+        "equals": true
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "exit_code",
+        "equals": 0
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "check-fail-flow-returns-literal-exit0",
+    "program": "check T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  return x\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run",
+      "--dry-run-check fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "step:start",
+          "step:end",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "field",
+        "type": "step:start",
+        "index": 0,
+        "path": "kind",
+        "equals": "check"
+      },
+      {
+        "kind": "field",
+        "type": "step:end",
+        "index": 0,
+        "path": "kind",
+        "equals": "check"
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "ok",
+        "equals": true
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "check-fail-returned-as-data-exit0",
+    "program": "check T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  return c\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run",
+      "--dry-run-check fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "ok",
+        "equals": true
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "exit_code",
+        "equals": 0
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "events-and-json-usage-error",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--json",
+      "--dry-run"
+    ],
+    "expect_exit": 2,
+    "checks": [
+      {
+        "kind": "stdout_empty"
+      }
+    ]
+  },
+  {
+    "name": "compile-error-no-events-exit3",
+    "program": "flow main(x: string) {\n  let = = (\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events"
+    ],
+    "expect_exit": 3,
+    "checks": [
+      {
+        "kind": "stdout_empty"
+      }
+    ]
+  },
+  {
+    "name": "missing-flow-arg-no-events-exit2",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}\n",
+    "flow_args": [],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 2,
+    "checks": [
+      {
+        "kind": "stdout_empty"
+      }
+    ]
+  },
+  {
+    "name": "verbose-agent-fail-still-exit0",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return x\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run",
+      "--dry-run-agent fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "field",
+        "type": "step:end",
+        "index": 0,
+        "path": "ok",
+        "equals": false
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "check-fail-if-else-branch",
+    "program": "check T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  if (c.ok) {\n    return \"good\"\n  } else {\n    return \"bad\"\n  }\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run",
+      "--dry-run-check fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "count",
+        "type": "mark",
+        "equals": 1
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 0,
+        "path": "phase",
+        "equals": "else"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "ok",
+        "equals": true
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "check-pass-if-then-branch",
+    "program": "check T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  if (c.ok) {\n    return \"good\"\n  } else {\n    return \"bad\"\n  }\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "count",
+        "type": "mark",
+        "equals": 1
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 0,
+        "path": "phase",
+        "equals": "then"
+      },
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "dry_run",
+        "equals": true
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "exit_code",
+        "equals": 0
+      }
+    ]
+  },
+  {
+    "name": "secret-not-leaked-on-forced-agent-failure",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return x\n}\n",
+    "flow_args": [
+      "zebracrypto77secret"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run",
+      "--dry-run-agent fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "stdout_excludes",
+        "text": "zebracrypto77secret"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "clean-dry-run-baseline",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  let v = use A<Verdict>(x)\n  return v\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "step:start",
+          "step:end",
+          "step:start",
+          "step:end",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "nodes_in_plan"
+      },
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "flow",
+        "equals": "main"
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "ok",
+        "equals": true
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "if-then-branch",
+    "program": "schema Verdict { ok: boolean }\\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\\nflow main(x: string) {\\n  let c = check T\\n  if (c.ok) { let a = use unsafe A(x) } else { let b = use unsafe A(x) }\\n  return x\\n}\\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "step:start",
+          "step:end",
+          "mark",
+          "step:start",
+          "step:end",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 0,
+        "path": "phase",
+        "equals": "then"
+      },
+      {
+        "kind": "count",
+        "type": "mark",
+        "equals": 1
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "nodes_in_plan"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "if-else-branch-check-fail",
+    "program": "schema Verdict { ok: boolean }\\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\\nflow main(x: string) {\\n  let c = check T\\n  if (c.ok) { let a = use unsafe A(x) } else { let b = use unsafe A(x) }\\n  return x\\n}\\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run",
+      "--dry-run-check fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "step:start",
+          "step:end",
+          "mark",
+          "step:start",
+          "step:end",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 0,
+        "path": "phase",
+        "equals": "else"
+      },
+      {
+        "kind": "count",
+        "type": "mark",
+        "equals": 1
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "ok",
+        "equals": true
+      },
+      {
+        "kind": "nodes_in_plan"
+      }
+    ]
+  },
+  {
+    "name": "if-without-calls-marks-only",
+    "program": "schema Verdict { ok: boolean }\\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\\nflow main(x: string) {\\n  let c = check T\\n  if (c.ok) { return x } else { return x }\\n}\\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "step:start",
+          "step:end",
+          "mark",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "count",
+        "type": "mark",
+        "equals": 1
+      },
+      {
+        "kind": "nodes_in_plan"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "for-three-iterations",
+    "program": "schema Verdict { ok: boolean }\\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\\nflow main(x: string) {\\n  for item in [x, x, x] { let w = use unsafe A(item) }\\n  return x\\n}\\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "mark",
+          "mark",
+          "step:start",
+          "step:end",
+          "mark",
+          "step:start",
+          "step:end",
+          "mark",
+          "step:start",
+          "step:end",
+          "mark",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 0,
+        "path": "phase",
+        "equals": "enter"
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 1,
+        "path": "phase",
+        "equals": "iteration"
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 4,
+        "path": "phase",
+        "equals": "exit"
+      },
+      {
+        "kind": "count",
+        "type": "mark",
+        "equals": 5
+      },
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "schema",
+        "equals": 1
+      },
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "flow",
+        "equals": "main"
+      },
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "dry_run",
+        "equals": true
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "ok",
+        "equals": true
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "exit_code",
+        "equals": 0
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "nodes_in_plan"
+      }
+    ]
+  },
+  {
+    "name": "return-inside-for-still-exits",
+    "program": "schema Verdict { ok: boolean }\\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\\nflow main(x: string) {\\n  for item in [x, x] {\\n    let w = use unsafe A(item)\\n    return x\\n  }\\n  return x\\n}\\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "mark",
+          "mark",
+          "step:start",
+          "step:end",
+          "mark",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 0,
+        "path": "phase",
+        "equals": "enter"
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 2,
+        "path": "phase",
+        "equals": "exit"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "steps_balanced"
+      }
+    ]
+  },
+  {
+    "name": "break-inside-for",
+    "program": "schema Verdict { ok: boolean }\\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\\nflow main(x: string) {\\n  for item in [x, x, x] {\\n    let c = check T\\n    if (c.ok) { break }\\n    let w = use unsafe A(item)\\n  }\\n  return x\\n}\\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "mark",
+          "mark",
+          "step:start",
+          "step:end",
+          "mark",
+          "mark",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 2,
+        "path": "phase",
+        "equals": "then"
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 3,
+        "path": "phase",
+        "equals": "exit"
+      },
+      {
+        "kind": "nodes_in_plan"
+      },
+      {
+        "kind": "seq_contiguous"
+      }
+    ]
+  },
+  {
+    "name": "for-with-if-else-check-fail",
+    "program": "schema Verdict { ok: boolean }\\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\\nflow main(x: string) {\\n  for item in [x, x] {\\n    let c = check T\\n    if (c.ok) { let a = use unsafe A(item) } else { let b = check T }\\n  }\\n  return x\\n}\\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run",
+      "--dry-run-check fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "mark",
+          "mark",
+          "step:start",
+          "step:end",
+          "mark",
+          "step:start",
+          "step:end",
+          "mark",
+          "step:start",
+          "step:end",
+          "mark",
+          "step:start",
+          "step:end",
+          "mark",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 2,
+        "path": "phase",
+        "equals": "else"
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 4,
+        "path": "phase",
+        "equals": "else"
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 5,
+        "path": "phase",
+        "equals": "exit"
+      },
+      {
+        "kind": "count",
+        "type": "mark",
+        "equals": 6
+      },
+      {
+        "kind": "count",
+        "type": "step:start",
+        "equals": 4
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "nodes_in_plan"
+      }
+    ]
+  },
+  {
+    "name": "agent-fail-in-for-still-exit-zero",
+    "program": "schema Verdict { ok: boolean }\\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\\nflow main(x: string) {\\n  for item in [x, x] { let v = use A<Verdict>(item) }\\n  return x\\n}\\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run",
+      "--dry-run-agent fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "field",
+        "type": "step:end",
+        "index": 0,
+        "path": "ok",
+        "equals": false
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "ok",
+        "equals": true
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "exit_code",
+        "equals": 0
+      },
+      {
+        "kind": "count",
+        "type": "mark",
+        "equals": 4
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "privacy-secret-excluded-in-control-flow",
+    "program": "schema Verdict { ok: boolean }\\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\\nflow main(x: string) {\\n  let c = check T\\n  if (c.ok) { for item in [x] { let w = use unsafe A(item) } }\\n  return x\\n}\\n",
+    "flow_args": [
+      "ZEBRAQUARTZ"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_excludes",
+        "text": "ZEBRAQUARTZ"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "nodes_in_plan"
+      }
+    ]
+  },
+  {
+    "name": "verbose-same-shape-includes-content",
+    "program": "schema Verdict { ok: boolean }\\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\\nflow main(x: string) {\\n  for item in [x] { let w = use unsafe A(item) }\\n  return x\\n}\\n",
+    "flow_args": [
+      "ZEBRAQUARTZ"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "mark",
+          "mark",
+          "step:start",
+          "step:end",
+          "mark",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "stdout_includes",
+        "text": "ZEBRAQUARTZ"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "seq_contiguous"
+      }
+    ]
+  },
+  {
+    "name": "events-and-json-conflict",
+    "program": "schema Verdict { ok: boolean }\\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\\nflow main(x: string) {\\n  for item in [x] { let w = use unsafe A(item) }\\n  return x\\n}\\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--json",
+      "--dry-run"
+    ],
+    "expect_exit": 2,
+    "checks": [
+      {
+        "kind": "stdout_empty"
+      }
+    ]
+  },
+  {
+    "name": "events-with-report-stdout-pure",
+    "program": "schema Verdict { ok: boolean }\\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\\nflow main(x: string) {\\n  let c = check T\\n  if (c.ok) { for item in [x, x] { let w = use unsafe A(item) } }\\n  return x\\n}\\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--report",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      },
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "steps_balanced"
+      }
+    ]
+  },
+  {
+    "name": "priv-basic-agent-prompt",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}",
+    "flow_args": [
+      "SECRETWORD123"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "stdout_excludes",
+        "text": "SECRETWORD123"
+      },
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "priv-no-content-keys-default",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\ncheck T { run: \"echo CHECKCMDMARKER\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  let v = use A<Verdict>(x)\n  return v\n}",
+    "flow_args": [
+      "SECRETWORD456"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_excludes",
+        "text": "SECRETWORD456"
+      },
+      {
+        "kind": "stdout_excludes",
+        "text": "CHECKCMDMARKER"
+      },
+      {
+        "kind": "stdout_excludes",
+        "text": "\"prompt\""
+      },
+      {
+        "kind": "stdout_excludes",
+        "text": "\"output\""
+      },
+      {
+        "kind": "stdout_excludes",
+        "text": "\"result\""
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "steps_balanced"
+      }
+    ]
+  },
+  {
+    "name": "priv-return-value-not-in-run-end",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return x\n}",
+    "flow_args": [
+      "RETURNSECRET789"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_excludes",
+        "text": "RETURNSECRET789"
+      },
+      {
+        "kind": "count",
+        "type": "run:end",
+        "equals": 1
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "ok",
+        "equals": true
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "exit_code",
+        "equals": 0
+      }
+    ]
+  },
+  {
+    "name": "priv-agent-failure-no-message",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  for item in [x] { let w = use unsafe A(item) }\n  return x\n}",
+    "flow_args": [
+      "FAILSECRET321"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run",
+      "--dry-run-agent fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_excludes",
+        "text": "FAILSECRET321"
+      },
+      {
+        "kind": "stdout_excludes",
+        "text": "\"message\""
+      },
+      {
+        "kind": "field",
+        "type": "step:end",
+        "index": 0,
+        "path": "ok",
+        "equals": false
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      },
+      {
+        "kind": "seq_contiguous"
+      }
+    ]
+  },
+  {
+    "name": "priv-check-fail-no-output",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  let v = use A<Verdict>(x)\n  return c\n}",
+    "flow_args": [
+      "CHECKSECRET654"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run",
+      "--dry-run-check fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_excludes",
+        "text": "CHECKSECRET654"
+      },
+      {
+        "kind": "stdout_excludes",
+        "text": "\"output\""
+      },
+      {
+        "kind": "stdout_excludes",
+        "text": "\"result\""
+      },
+      {
+        "kind": "field",
+        "type": "step:end",
+        "index": 0,
+        "path": "kind",
+        "equals": "check"
+      },
+      {
+        "kind": "field",
+        "type": "step:end",
+        "index": 0,
+        "path": "ok",
+        "equals": false
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "priv-verbose-includes-prompt",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return x\n}",
+    "flow_args": [
+      "VERBOSESECRET111"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_includes",
+        "text": "VERBOSESECRET111"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "priv-events-json-conflict-empty-stdout",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}",
+    "flow_args": [
+      "CONFLICTSECRET222"
+    ],
+    "flags": [
+      "--events",
+      "--json",
+      "--dry-run"
+    ],
+    "expect_exit": 2,
+    "checks": [
+      {
+        "kind": "stdout_empty"
+      }
+    ]
+  },
+  {
+    "name": "priv-compile-error-no-events",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let = use A<Verdict>(x\n",
+    "flow_args": [
+      "COMPILESECRET333"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 3,
+    "checks": [
+      {
+        "kind": "stdout_empty"
+      }
+    ]
+  },
+  {
+    "name": "priv-report-stays-on-stderr",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}",
+    "flow_args": [
+      "REPORTSECRET444"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run",
+      "--report"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "stdout_excludes",
+        "text": "REPORTSECRET444"
+      },
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "priv-parallel-for-secret",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let all = for item in [x, x] with { parallel: 2, ordered: true } {\n    yield use A<Verdict>(item)\n  }\n  return all\n}",
+    "flow_args": [
+      "PARALLELSECRET555"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_excludes",
+        "text": "PARALLELSECRET555"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "count",
+        "type": "step:start",
+        "equals": 2
+      },
+      {
+        "kind": "count",
+        "type": "step:end",
+        "equals": 2
+      },
+      {
+        "kind": "nodes_in_plan"
+      }
+    ]
+  },
+  {
+    "name": "priv-verbose-implies-events-fail",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  for item in [x] { let w = use unsafe A(item) }\n  return x\n}",
+    "flow_args": [
+      "VERBFAIL666"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run",
+      "--dry-run-agent fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "stdout_includes",
+        "text": "VERBFAIL666"
+      },
+      {
+        "kind": "field",
+        "type": "step:end",
+        "index": 0,
+        "path": "ok",
+        "equals": false
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "priv-if-branch-marks-no-values",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  if (v.ok) { return v }\n  return v\n}",
+    "flow_args": [
+      "IFSECRET777"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_excludes",
+        "text": "IFSECRET777"
+      },
+      {
+        "kind": "count",
+        "type": "mark",
+        "equals": 1
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "events-json-conflict-no-calls",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  return x\n}\n",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events",
+      "--json"
+    ],
+    "expect_exit": 2,
+    "checks": [
+      {
+        "kind": "stdout_empty"
+      }
+    ]
+  },
+  {
+    "name": "events-dry-basic-envelope",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}\n",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "step:start",
+          "step:end",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      },
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "schema",
+        "equals": 1
+      },
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "flow",
+        "equals": "main"
+      },
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "dry_run",
+        "equals": true
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "ok",
+        "equals": true
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "exit_code",
+        "equals": 0
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "nodes_in_plan"
+      }
+    ]
+  },
+  {
+    "name": "events-without-dry-run-no-calls",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  return x\n}\n",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "dry_run",
+        "equals": false
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "verbose-implies-events",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}\n",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "step:start",
+          "step:end",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "verbose-includes-prompt-secret",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}\n",
+    "flow_args": [
+      "zebracorn-secret"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_includes",
+        "text": "zebracorn-secret"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      }
+    ]
+  },
+  {
+    "name": "events-excludes-prompt-secret",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  let v = use A<Verdict>(x)\n  return v\n}\n",
+    "flow_args": [
+      "zebracorn-secret"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_excludes",
+        "text": "zebracorn-secret"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "nodes_in_plan"
+      }
+    ]
+  },
+  {
+    "name": "events-with-report-stdout-clean",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}\n",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run",
+      "--report"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "events-agent-fail-returns-normally",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return x\n}\n",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run",
+      "--dry-run-agent fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "field",
+        "type": "step:end",
+        "index": 0,
+        "path": "ok",
+        "equals": false
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "ok",
+        "equals": true
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "exit_code",
+        "equals": 0
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      }
+    ]
+  },
+  {
+    "name": "dry-run-agent-requires-dry-run",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}\n",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run-agent fail"
+    ],
+    "expect_exit": 2,
+    "checks": [
+      {
+        "kind": "stdout_empty"
+      }
+    ]
+  },
+  {
+    "name": "dry-run-check-requires-dry-run",
+    "program": "schema Verdict { ok: boolean }\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  return c\n}\n",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run-check fail"
+    ],
+    "expect_exit": 2,
+    "checks": [
+      {
+        "kind": "stdout_empty"
+      }
+    ]
+  },
+  {
+    "name": "invalid-number-arg-no-events",
+    "program": "flow main(n: number) {\n  return n\n}\n",
+    "flow_args": [
+      "not-a-number"
+    ],
+    "flags": [
+      "--events"
+    ],
+    "expect_exit": 2,
+    "checks": [
+      {
+        "kind": "stdout_empty"
+      }
+    ]
+  },
+  {
+    "name": "compile-error-no-events",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let = \n}\n",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 3,
+    "checks": [
+      {
+        "kind": "stdout_empty"
+      }
+    ]
+  },
+  {
+    "name": "events-for-loop-marks",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  for item in [x] { let w = use unsafe A(item) }\n  return x\n}\n",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "mark",
+          "mark",
+          "step:start",
+          "step:end",
+          "mark",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 0,
+        "path": "phase",
+        "equals": "enter"
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 1,
+        "path": "phase",
+        "equals": "iteration"
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 2,
+        "path": "phase",
+        "equals": "exit"
+      },
+      {
+        "kind": "nodes_in_plan"
+      },
+      {
+        "kind": "seq_contiguous"
+      }
+    ]
+  },
+  {
+    "name": "verbose-parallel-for-ordering",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let all = for item in [x, x] with { parallel: 2, ordered: true } {\n    yield use A<Verdict>(item)\n  }\n  return x\n}\n",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "count",
+        "type": "step:start",
+        "equals": 2
+      },
+      {
+        "kind": "count",
+        "type": "step:end",
+        "equals": 2
+      },
+      {
+        "kind": "nodes_in_plan"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      }
+    ]
+  },
+  {
+    "name": "verbose-implies-events-shape",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "step:start",
+          "step:end",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "ok",
+        "equals": true
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "exit_code",
+        "equals": 0
+      }
+    ]
+  },
+  {
+    "name": "plain-events-same-shape-as-verbose",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "step:start",
+          "step:end",
+          "run:end"
+        ]
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "verbose-run-start-fields",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "schema",
+        "equals": 1
+      },
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "flow",
+        "equals": "main"
+      },
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "dry_run",
+        "equals": true
+      },
+      {
+        "kind": "field",
+        "type": "step:start",
+        "index": 0,
+        "path": "kind",
+        "equals": "agent"
+      },
+      {
+        "kind": "field",
+        "type": "step:start",
+        "index": 0,
+        "path": "name",
+        "equals": "A"
+      },
+      {
+        "kind": "nodes_in_plan"
+      }
+    ]
+  },
+  {
+    "name": "verbose-includes-prompt-secret",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}",
+    "flow_args": [
+      "PURPLEWALRUS"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_includes",
+        "text": "PURPLEWALRUS"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "plain-events-excludes-prompt-secret",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}",
+    "flow_args": [
+      "PURPLEWALRUS"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_excludes",
+        "text": "PURPLEWALRUS"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "count",
+        "type": "step:start",
+        "equals": 1
+      }
+    ]
+  },
+  {
+    "name": "verbose-check-command-as-prompt",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\ncheck T { run: \"echo UNIQUECMDWORD\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  return c\n}",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "field",
+        "type": "step:start",
+        "index": 0,
+        "path": "kind",
+        "equals": "check"
+      },
+      {
+        "kind": "field",
+        "type": "step:start",
+        "index": 0,
+        "path": "prompt",
+        "equals": "echo UNIQUECMDWORD"
+      },
+      {
+        "kind": "field",
+        "type": "step:end",
+        "index": 0,
+        "path": "exit_code",
+        "equals": 0
+      },
+      {
+        "kind": "steps_balanced"
+      }
+    ]
+  },
+  {
+    "name": "plain-events-excludes-check-command",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\ncheck T { run: \"echo UNIQUECMDWORD\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  return c\n}",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_excludes",
+        "text": "UNIQUECMDWORD"
+      },
+      {
+        "kind": "event_types",
+        "equals": [
+          "run:start",
+          "step:start",
+          "step:end",
+          "run:end"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "verbose-run-end-result-string",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return \"RETMARKER\"\n}",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "result",
+        "equals": "RETMARKER"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      }
+    ]
+  },
+  {
+    "name": "plain-events-hides-return-value",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return \"RETMARKER\"\n}",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_excludes",
+        "text": "RETMARKER"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "verbose-check-fail-is-data",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  return c\n}",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run",
+      "--dry-run-check",
+      "fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "field",
+        "type": "step:end",
+        "index": 0,
+        "path": "ok",
+        "equals": false
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "result.ok",
+        "equals": false
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "ok",
+        "equals": true
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "exit_code",
+        "equals": 0
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "verbose-agent-fail-returns-normally",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return \"done\"\n}",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run",
+      "--dry-run-agent",
+      "fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "field",
+        "type": "step:end",
+        "index": 0,
+        "path": "ok",
+        "equals": false
+      },
+      {
+        "kind": "count",
+        "type": "step:start",
+        "equals": 1
+      },
+      {
+        "kind": "count",
+        "type": "step:end",
+        "equals": 1
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "exit_code",
+        "equals": 0
+      },
+      {
+        "kind": "exit_matches_run_end"
+      },
+      {
+        "kind": "seq_contiguous"
+      }
+    ]
+  },
+  {
+    "name": "verbose-for-marks-unchanged",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  for item in [x] {\n    let w = use A<Verdict>(item)\n  }\n  return x\n}",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "count",
+        "type": "mark",
+        "equals": 3
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 0,
+        "path": "phase",
+        "equals": "enter"
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 1,
+        "path": "phase",
+        "equals": "iteration"
+      },
+      {
+        "kind": "field",
+        "type": "mark",
+        "index": 2,
+        "path": "phase",
+        "equals": "exit"
+      },
+      {
+        "kind": "count",
+        "type": "step:start",
+        "equals": 1
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "nodes_in_plan"
+      },
+      {
+        "kind": "seq_contiguous"
+      }
+    ]
+  },
+  {
+    "name": "verbose-parallel-for-ordering",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let all = for item in [x, x, x] with { parallel: 2, ordered: true } {\n    yield use A<Verdict>(item)\n  }\n  return x\n}",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "count",
+        "type": "step:start",
+        "equals": 3
+      },
+      {
+        "kind": "count",
+        "type": "step:end",
+        "equals": 3
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "nodes_in_plan"
+      }
+    ]
+  },
+  {
+    "name": "verbose-with-json-is-usage-error",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--json",
+      "--dry-run"
+    ],
+    "expect_exit": 2,
+    "checks": [
+      {
+        "kind": "stdout_empty"
+      }
+    ]
+  },
+  {
+    "name": "verbose-with-report-keeps-stdout-ndjson",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  return v\n}",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run",
+      "--report"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "verbose-compile-error-no-events",
+    "program": "flow main(x: string) {\n  let v = \n",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run"
+    ],
+    "expect_exit": 3,
+    "checks": [
+      {
+        "kind": "stdout_empty"
+      }
+    ]
+  },
+  {
+    "name": "verbose-if-marks-with-full-plan",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  if (v.ok) { return v }\n  return v\n}",
+    "flow_args": [
+      "hi"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "count",
+        "type": "mark",
+        "equals": 1
+      },
+      {
+        "kind": "nodes_in_plan"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "if-return-only-plan-ids",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  if (v.ok) { return v }\n  return v\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "nodes_in_plan"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "count",
+        "type": "mark",
+        "equals": 1
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "for-with-if-no-calls-plan-ids",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  for item in [x] {\n    if (v.ok) { return v }\n  }\n  return v\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "nodes_in_plan"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "template-full-flow-plan-ids",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  let v = use A<Verdict>(x)\n  if (v.ok) { return v }\n  for item in [x] { let w = use unsafe A(item) }\n  let all = for item in [x, x] with { parallel: 2, ordered: true } {\n    yield use A<Verdict>(item)\n  }\n  return v\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "nodes_in_plan"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "flow",
+        "equals": "main"
+      },
+      {
+        "kind": "field",
+        "type": "run:start",
+        "index": 0,
+        "path": "dry_run",
+        "equals": true
+      }
+    ]
+  },
+  {
+    "name": "verbose-plan-ids",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  let v = use A<Verdict>(x)\n  if (v.ok) { return v }\n  return v\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events-verbose",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "nodes_in_plan"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "first_event",
+        "type": "run:start"
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "nested-for-if-privacy-plan-ids",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  for item in [x, x] {\n    let v = use A<Verdict>(item)\n    if (v.ok) { return v }\n  }\n  let c = check T\n  return c\n}\n",
+    "flow_args": [
+      "zebracorn_secret"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "nodes_in_plan"
+      },
+      {
+        "kind": "stdout_excludes",
+        "text": "zebracorn_secret"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "check-fail-plan-ids",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let c = check T\n  if (c.ok) {\n    let v = use A<Verdict>(x)\n    return v\n  }\n  return c\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run",
+      "--dry-run-check",
+      "fail"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "nodes_in_plan"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "ok",
+        "equals": true
+      },
+      {
+        "kind": "field",
+        "type": "run:end",
+        "index": 0,
+        "path": "exit_code",
+        "equals": 0
+      },
+      {
+        "kind": "exit_matches_run_end"
+      }
+    ]
+  },
+  {
+    "name": "parallel-for-plan-ids-report",
+    "program": "schema Verdict { ok: boolean }\nagent A { runner: mock, model: \"m\", workspace: \".\", timeout: 5 }\ncheck T { run: \"true\", cwd: \".\", timeout: 5s }\nflow main(x: string) {\n  let v = use A<Verdict>(x)\n  let all = for item in [x, x, x] with { parallel: 2, ordered: true } {\n    yield use A<Verdict>(item)\n  }\n  return v\n}\n",
+    "flow_args": [
+      "hello"
+    ],
+    "flags": [
+      "--events",
+      "--dry-run",
+      "--report"
+    ],
+    "expect_exit": 0,
+    "checks": [
+      {
+        "kind": "nodes_in_plan"
+      },
+      {
+        "kind": "stdout_only_json_lines"
+      },
+      {
+        "kind": "seq_contiguous"
+      },
+      {
+        "kind": "t_non_decreasing"
+      },
+      {
+        "kind": "steps_balanced"
+      },
+      {
+        "kind": "count",
+        "type": "step:start",
+        "equals": 4
+      },
+      {
+        "kind": "count",
+        "type": "step:end",
+        "equals": 4
+      },
+      {
+        "kind": "last_event",
+        "type": "run:end"
       }
     ]
   }

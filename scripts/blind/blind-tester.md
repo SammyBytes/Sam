@@ -11,7 +11,8 @@ one case object encoded as JSON text. Each case object has:
 - `program`: a complete Sam program (see "Program template").
 - `flow_args`: array of strings passed to the flow, in order.
 - `flags`: array of CLI flags, chosen from: `--events`, `--dry-run`,
-  `--dry-run-agent fail`, `--dry-run-check fail`, `--json`, `--report`.
+  `--events-verbose`, `--dry-run-agent fail`, `--dry-run-check fail`, `--json`,
+  `--report`.
   Always include `--dry-run` unless the program has no agent calls.
 - `expect_exit`: the process exit code the specification implies.
 - `checks`: array of assertions, each `{ "kind": ..., ... }`, from this
@@ -28,10 +29,11 @@ one case object encoded as JSON text. Each case object has:
   - `{"kind":"steps_balanced"}` every step:start has a later step:end with the
     same node and name
   - `{"kind":"nodes_in_plan"}` every `node` in the stream appears as an `id` in
-    `sam plan --json` of the same program
+    `sam plan --full --json` of the same program
   - `{"kind":"stdout_only_json_lines"}`
   - `{"kind":"stdout_empty"}`
   - `{"kind":"stdout_excludes","text":"..."}` text must not appear in stdout
+  - `{"kind":"stdout_includes","text":"..."}` text must appear in stdout
   - `{"kind":"stderr_includes","text":"..."}`
   - `{"kind":"exit_matches_run_end"}` process exit code equals run:end.exit_code
 

@@ -85,6 +85,8 @@ export interface PlanReport {
 
 interface PlanContext {
   flow: string;
+  /** Keep `if`, `for` and `loop` even when they contain no calls. */
+  full: boolean;
   agents: Map<string, AgentNode>;
   checks: Map<string, CheckNode>;
 }
@@ -101,11 +103,18 @@ interface PlanContext {
  *
  * @param program - Parsed program, used to resolve agent and check declarations.
  * @param flow - Entry flow selected by the caller.
+ * @param options - `full` keeps control-flow nodes that contain no calls, so
+ *   every node that `sam run --events` can mark has an id in the plan.
  * @returns A deterministic tree of planned calls.
  */
-export function planFlow(program: ProgramNode, flow: FlowNode): PlanReport {
+export function planFlow(
+  program: ProgramNode,
+  flow: FlowNode,
+  options: { full?: boolean } = {},
+): PlanReport {
   const context: PlanContext = {
     flow: flow.name,
+    full: options.full === true,
     agents: new Map(),
     checks: new Map(),
   };
@@ -156,7 +165,7 @@ function walkStatement(
       const conditionSteps = walkExpression(statement.condition, context);
       const thenSteps = walkStatements(statement.thenBranch, context);
       const elseSteps = walkStatements(statement.elseBranch ?? [], context);
-      if (thenSteps.length === 0 && elseSteps.length === 0) {
+      if (!context.full && thenSteps.length === 0 && elseSteps.length === 0) {
         return conditionSteps;
       }
       return [
@@ -231,7 +240,7 @@ function walkExpression(
       );
     case "LoopExpression": {
       const body = walkStatements(expression.body, context);
-      if (body.length === 0) return [];
+      if (body.length === 0 && !context.full) return [];
       return [
         {
           kind: "loop",
@@ -254,7 +263,7 @@ function walkFor(
   context: PlanContext,
 ): PlanStep[] {
   const body = walkStatements(statement.body, context);
-  if (body.length === 0) return [];
+  if (body.length === 0 && !context.full) return [];
 
   return [
     {

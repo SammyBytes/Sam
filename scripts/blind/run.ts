@@ -42,13 +42,18 @@ const Check = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("stdout_only_json_lines") }),
   z.object({ kind: z.literal("stdout_empty") }),
   z.object({ kind: z.literal("stdout_excludes"), text: z.string() }),
+  z.object({ kind: z.literal("stdout_includes"), text: z.string() }),
   z.object({ kind: z.literal("stderr_includes"), text: z.string() }),
   z.object({ kind: z.literal("exit_matches_run_end") }),
 ]);
 
 const Case = z.object({
   name: z.string(),
-  program: z.string(),
+  // Models sometimes double-escape the JSON string, delivering a literal `\n`
+  // instead of a newline. Repair only when the program has no real newline.
+  program: z
+    .string()
+    .transform((text) => (text.includes("\n") ? text : text.replaceAll("\\n", "\n"))),
   flow_args: z.array(z.string()).default([]),
   flags: z.array(z.string()).default([]),
   expect_exit: z.number().int(),
@@ -219,6 +224,8 @@ function evaluate(check: Check, { run, events, plan }: Evidence): string | undef
     }
     case "stdout_empty":
       return run.stdout === "" ? undefined : `stdout was ${JSON.stringify(run.stdout.slice(0, 80))}`;
+    case "stdout_includes":
+      return run.stdout.includes(check.text) ? undefined : `stdout lacks ${JSON.stringify(check.text)}`;
     case "stdout_excludes":
       return run.stdout.includes(check.text) ? `stdout contains ${JSON.stringify(check.text)}` : undefined;
     case "stderr_includes":
@@ -239,7 +246,7 @@ async function runCase(testCase: Case): Promise<string[]> {
     await writeFile(file, testCase.program);
     const flags = testCase.flags.flatMap((flag) => flag.split(/\s+/).filter(Boolean));
     const run = await sam(["run", file, ...flags, "--", ...testCase.flow_args]);
-    const planRun = await sam(["plan", file, "--json"]);
+    const planRun = await sam(["plan", file, "--full", "--json"]);
     const events: Array<Record<string, unknown>> = [];
     for (const line of run.stdout.split("\n")) {
       try {

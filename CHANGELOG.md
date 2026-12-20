@@ -12,13 +12,18 @@ All notable changes to Sam are documented in this file. The format follows
   `step:start`, `step:end`, `mark`, `run:end`), with a gap-free `seq`, per-step
   usage and worker indexes for parallel `for`. Events never include prompts,
   outputs or return values. Works with `--dry-run`. Contract: `sam run` SPEC.
+- `step:retry` events when an HTTP-provider call retries a failed attempt, and
+  `--events-verbose` (implies `--events`) to add prompts, outputs, error
+  messages and the flow result. Verbose output can hold secrets.
+- `sam plan --full`: keeps `if`, `for` and `loop` nodes that contain no calls,
+  each with an `id`, so every node a run can mark exists in the plan.
 - `sam plan --json` now includes a stable `id` (`Flow:line:column`) on every
   step, shared with the `node` field of run events. `nodeId` lives in
   `@sam-lang/spec`.
 - `generateCode({ instrument: true })` and `Runtime.mark`: opt-in
   instrumentation; default output and compiled binaries are unchanged.
 - `scripts/blind`: blind test generation. Agents read only a `SPEC.md`,
-  generate cases, and a driver replays them against the real CLI. 50 curated
+  generate cases, and a driver replays them against the real CLI. 135 curated
   cases replay with `bun run test:blind` and call no model.
   See `docs/blind-testing.md`.
 
