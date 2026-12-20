@@ -11,8 +11,10 @@
   --xy-node-color: var(--text-primary);
   --xy-node-border: var(--size-stroke-hairline) solid var(--border-default);
   --xy-node-border-radius: var(--radius-surface);
-  --xy-node-boxshadow: var(--shadow-raised);
-  --xy-node-border-selected: var(--size-stroke-hairline) solid var(--focus-ring);
+  --xy-node-boxshadow-hover: var(--shadow-raised);
+  --xy-node-boxshadow-selected: 0 0 0 var(--size-stroke-hairline) var(--text-tertiary);
+  --xy-theme-selected: var(--text-tertiary);
+  --xy-node-border-selected: var(--size-stroke-hairline) solid var(--text-tertiary);
   --xy-controls-button-background-color: var(--surface-overlay);
   --xy-controls-button-background-color-hover: var(--surface-hover);
   --xy-controls-button-color: var(--text-secondary);
