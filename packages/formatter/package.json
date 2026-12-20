@@ -1,6 +1,6 @@
 {
   "name": "@sam-lang/formatter",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "license": "MIT OR Apache-2.0",
   "description": "Deterministic source formatter for the Sam (.sb) language.",
   "type": "module",

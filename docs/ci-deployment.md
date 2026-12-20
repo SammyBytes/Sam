@@ -18,7 +18,7 @@ do not need Bun, Node.js or `node_modules` on the runner. Pin a release tag
 rather than `latest` so CI does not change under you:
 
 ```bash
-VERSION=v0.12.0
+VERSION=v0.13.0
 ASSET=sam-linux-x64
 
 curl -fsSL -o "$ASSET" \
