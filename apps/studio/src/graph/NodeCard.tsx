@@ -1,10 +1,11 @@
 import { Handle, Position, type NodeProps } from "@dschz/solid-flow";
 import type { Brand } from "../domain/brand";
+import type { Direction } from "../domain/direction";
 import type { NodeKind } from "../domain/layout";
 import { Card, Icon, type IconName } from "../ui";
 import { CLAUDE_MARK, OPENAI_MARK } from "./brands";
 
-export type CardData = { kind: NodeKind; title: string; detail?: string; brand?: Brand };
+export type CardData = { kind: NodeKind; title: string; detail?: string; brand?: Brand; direction: Direction };
 
 const KIND_ICON: Record<NodeKind, IconName> = {
   start: "play",
@@ -30,14 +31,15 @@ function Mark(props: { data: CardData }) {
 
 /** One node of the flow, drawn as a card. Add a node kind by giving it an icon above. */
 export function NodeCard(props: NodeProps<CardData>) {
+  const down = () => props.data.direction === "down";
   return (
     <>
-      <Handle type="target" position={Position.Left} />
+      <Handle type="target" position={down() ? Position.Top : Position.Left} />
       <Card title={props.data.title} detail={props.data.detail} selected={props.selected} mark={<Mark data={props.data} />} />
-      <Handle type="source" position={Position.Right} />
-      {/* Bottom handles carry the arrow that returns to the start of a loop; they stay invisible. */}
-      <Handle type="source" id="loop-out" position={Position.Bottom} />
-      <Handle type="target" id="loop-in" position={Position.Bottom} />
+      <Handle type="source" position={down() ? Position.Bottom : Position.Right} />
+      {/* The arrow that returns to the start of a loop runs on the side of the flow; these handles stay invisible. */}
+      <Handle type="source" id="loop-out" position={down() ? Position.Right : Position.Bottom} />
+      <Handle type="target" id="loop-in" position={down() ? Position.Right : Position.Bottom} />
     </>
   );
 }

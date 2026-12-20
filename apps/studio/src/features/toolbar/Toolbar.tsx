@@ -1,4 +1,5 @@
 import type { FlowSession } from "../../state/flow";
+import { direction, toggleDirection } from "../../state/orientation";
 import { theme, toggleTheme } from "../../state/theme";
 import type { SamStatus } from "../../state/sam";
 import { Badge, Button } from "../../ui";
@@ -26,6 +27,7 @@ export function Toolbar(props: { sam: SamStatus; session: FlowSession; problems:
       <span class="toolbar__spacer" />
       {props.problems > 0 && <Button variant="ghost" size="sm" onClick={props.onProblems}>{props.problems} {props.problems === 1 ? "problem" : "problems"}</Button>}
       <Button variant="secondary" icon="folder" onClick={() => void props.session.open()}>Open</Button>
+      <Button variant="ghost" icon={direction() === "down" ? "columns" : "rows"} label={direction() === "down" ? "Read left to right" : "Read top to bottom"} onClick={toggleDirection} />
       <Button variant="ghost" icon={theme() === "dark" ? "sun" : "moon"} label="Toggle theme" onClick={toggleTheme} />
       <Button variant="signal" icon="play" disabled>Run</Button>
     </header>

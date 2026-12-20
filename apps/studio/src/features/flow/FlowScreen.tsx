@@ -1,6 +1,7 @@
-import { Match, Switch } from "solid-js";
+import { Match, Show, Switch } from "solid-js";
 import { FlowCanvas } from "../../graph/FlowCanvas";
 import type { FlowSession } from "../../state/flow";
+import { direction } from "../../state/orientation";
 import { EmptyState } from "./EmptyState";
 import { FlowPicker } from "./FlowPicker";
 import { Problem } from "./Problem";
@@ -16,8 +17,10 @@ export function FlowScreen(props: { session: FlowSession }) {
   return (
     <Switch>
       <Match when={session.failure()}><Problem message={session.failure() ?? ""} /></Match>
-      {/* Keyed: the canvas builds its stores once, so a new graph must remount it. */}
-      <Match when={session.graph()} keyed>{(graph) => <FlowCanvas graph={graph} />}</Match>
+      {/* Keyed: the canvas builds its stores once, so a new graph or direction must remount it. */}
+      <Match when={session.graph()} keyed>
+        {(graph) => <Show when={direction()} keyed>{(d) => <FlowCanvas graph={graph} direction={d} />}</Show>}
+      </Match>
       <Match when={failedOutcome()?.flows.length}>
         <FlowPicker flows={failedOutcome()!.flows} onPick={(flow) => void session.pickFlow(flow)} />
       </Match>

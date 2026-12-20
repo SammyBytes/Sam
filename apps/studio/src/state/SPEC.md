@@ -7,6 +7,8 @@ Application state as Solid signals.
 - `theme()` and `toggleTheme()` — current theme (`dark` default, `light`), applied
   as `data-theme` on `<html>`, remembered in `localStorage`, with a short
   cross-fade.
+- `direction()` and `toggleDirection()` — whether flows read top to bottom (`down`,
+  default) or left to right (`right`); remembered in `localStorage`.
 - `createSamStatus(host)` — whether the bundled `sam` answers, and its version.
 - `createFlowSession(host)` — the flow on screen:
   - `open()` asks for a `.sb` file and loads it; nothing happens on cancel.

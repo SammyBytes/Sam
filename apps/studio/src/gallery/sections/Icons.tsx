@@ -1,7 +1,7 @@
 import { Icon, type IconName } from "../../ui";
 import { Section } from "../Section";
 
-const NAMES: IconName[] = ["play", "stop", "file", "check", "x", "chevron", "search", "sun", "moon", "branch", "repeat", "list", "spark", "folder"];
+const NAMES: IconName[] = ["play", "stop", "file", "check", "x", "chevron", "search", "sun", "moon", "branch", "repeat", "list", "spark", "folder", "rows", "columns"];
 
 export function Icons() {
   return (

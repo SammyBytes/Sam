@@ -8,7 +8,7 @@ everything else through props.
   no plan.
 - `diagnostics/` — `DiagnosticsPanel` lists `sam check` results.
 - `toolbar/` — `Toolbar` shows the file, flow and `sam` version, and holds Open,
-  Problems, theme and Run (disabled until runs arrive).
+  Problems, reading direction, theme and Run (disabled until runs arrive).
 
 ## What it guarantees
 

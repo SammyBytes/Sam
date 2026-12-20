@@ -1,30 +1,37 @@
 import { Background, Controls, createEdgeStore, createNodeStore, MarkerType, SolidFlow } from "@dschz/solid-flow";
 import "@dschz/solid-flow/style.css";
+import type { Direction } from "../domain/direction";
 import type { Graph } from "../domain/layout";
 import { frameRect, returnOffset } from "./frames";
 import { LoopFrame } from "./LoopFrame";
 import "./flow-theme.css";
-import { CARD, PITCH_X, PITCH_Y } from "./metrics";
+import { CARD, cellPosition, PITCH } from "./metrics";
 import { NodeCard } from "./NodeCard";
 
 const nodeTypes = { card: NodeCard, frame: LoopFrame };
 
 /** Below this zoom, cards stop being readable. */
 const READABLE_ZOOM = 0.7;
-/** Where a long flow opens: its start in view, with room above for branches. */
-const START_VIEWPORT = { x: 48, y: 160, zoom: 0.8 };
+const OPEN_ZOOM = 0.8;
 
 /** Short flows fit the window; long ones open at their start, readable, to be panned. */
-const fitsReadably = (graph: Graph): boolean => {
-  const width = Math.max(...graph.nodes.map((n) => n.col)) * PITCH_X + CARD;
-  return width * READABLE_ZOOM <= window.innerWidth;
+const fitsReadably = (graph: Graph, direction: Direction): boolean => {
+  const length = Math.max(...graph.nodes.map((n) => n.col)) * PITCH + CARD;
+  const room = direction === "down" ? window.innerHeight : window.innerWidth;
+  return length * READABLE_ZOOM <= room;
 };
 
+/** Where a long flow opens: the start card in view (centred across, near the top or left). */
+const startViewport = (direction: Direction) =>
+  direction === "down"
+    ? { x: window.innerWidth / 2 - (CARD / 2) * OPEN_ZOOM, y: 40, zoom: OPEN_ZOOM }
+    : { x: 48, y: 160, zoom: OPEN_ZOOM };
+
 /** Draws a laid-out flow, read only: it can be panned and zoomed, not edited. */
-export function FlowCanvas(props: { graph: Graph }) {
+export function FlowCanvas(props: { graph: Graph; direction: Direction }) {
   // Frames go first and sit behind the cards; a bigger (outer) frame sits behind a smaller one.
   const frames = props.graph.groups.map((group) => {
-    const { x, y, width, height } = frameRect(group, props.graph);
+    const { x, y, width, height } = frameRect(group, props.graph, props.direction);
     return {
       id: `frame:${group.id}`,
       type: "frame" as const,
@@ -41,8 +48,8 @@ export function FlowCanvas(props: { graph: Graph }) {
     ...props.graph.nodes.map(({ id, col, row, ...data }) => ({
       id,
       type: "card" as const,
-      position: { x: col * PITCH_X, y: row * PITCH_Y },
-      data,
+      position: cellPosition(col, row, props.direction),
+      data: { ...data, direction: props.direction },
     })),
   ]);
   const arrow = { type: MarkerType.ArrowClosed };
@@ -73,9 +80,9 @@ export function FlowCanvas(props: { graph: Graph }) {
       nodesDraggable={false}
       nodesConnectable={false}
       minZoom={0.2}
-      fitView={fitsReadably(props.graph)}
+      fitView={fitsReadably(props.graph, props.direction)}
       fitViewOptions={{ maxZoom: 1, padding: 0.3 }}
-      initialViewport={START_VIEWPORT}
+      initialViewport={startViewport(props.direction)}
     >
       <Controls showLock={false} />
       <Background variant="dots" />

@@ -24,6 +24,8 @@ All notable changes to Sam are documented in this file. The format follows
   their provider's logo), a chooser when a file has several public flows,
   and a problems panel from `sam check`. The webview still has no shell access;
   two new Rust commands (`open_flow`, `load_flow`) call the bundled `sam`.
+- Sam Studio draws flows top to bottom by default (cards read like a flowchart)
+  and has a button to read them left to right instead; the choice is remembered.
 - `examples/studio_tour.sb`: a flow with cloud providers (OpenAI, Groq,
   OpenRouter), code agents (`claude`, `opencode`), checks, branches, a parallel
   `for` and a `loop` with a nested `for`, to look at in Sam Studio.
