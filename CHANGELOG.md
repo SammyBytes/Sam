@@ -8,6 +8,12 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- `apps/studio` (`@sam-lang/studio`): scaffold of Sam Studio, a Tauri + SolidJS
+  desktop app for Linux and macOS. It bundles `sam` as a sidecar, renders a
+  sample graph with `@dschz/solid-flow` and compiles Solid 2.0 with Bun (no
+  Vite). Dependencies are pinned to exact versions with committed lockfiles;
+  `.github/workflows/studio.yml` builds it with `--frozen-lockfile` and
+  `cargo --locked`.
 - `sam run --events`: streams what a run does as NDJSON on stdout (`run:start`,
   `step:start`, `step:end`, `mark`, `run:end`), with a gap-free `seq`, per-step
   usage and worker indexes for parallel `for`. Events never include prompts,

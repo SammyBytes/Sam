@@ -1,0 +1,23 @@
+{
+  "name": "@sam-lang/studio",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun scripts/dev.ts",
+    "build": "bun scripts/build.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check:pins": "bun scripts/check-pins.ts",
+    "tauri": "bun scripts/prepare-sidecar.ts && tauri"
+  },
+  "dependencies": {
+    "@dschz/solid-flow": "npm:@jsr/dschz__solid-flow@1.0.1",
+    "@solidjs/web": "2.0.6",
+    "@tauri-apps/api": "2.13.0",
+    "solid-js": "2.0.6"
+  },
+  "devDependencies": {
+    "@solidjs/compiler": "2.0.5",
+    "@tauri-apps/cli": "2.13.1"
+  }
+}

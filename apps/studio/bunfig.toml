@@ -1,0 +1,3 @@
+# Compiles Solid 2.0 JSX in the dev server. `scripts/build.ts` uses the same plugin.
+[serve.static]
+plugins = ["./scripts/solid-plugin.default.ts"]
