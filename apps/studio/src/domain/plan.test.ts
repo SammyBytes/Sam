@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { flowsFromAmbiguity, parsePlan } from "./plan";
+import { findStep, flowsFromAmbiguity, parsePlan, type Plan } from "./plan";
 
 const agent = { kind: "agent", id: "F:2:3", agent: "A", variant: "safe", schema: "S", runner: "claude", model: "sonnet" };
 
@@ -45,4 +45,13 @@ describe("flowsFromAmbiguity", () => {
   test("returns nothing for other errors", () => {
     expect(flowsFromAmbiguity("Expected parameter name")).toEqual([]);
   });
+});
+
+test("findStep finds a step at any depth", () => {
+  const plan: Plan = {
+    flow: "F", agents: 1, checks: 0,
+    steps: [{ kind: "loop", id: "L", maxRounds: "3", body: [{ kind: "branch", id: "B", condition: "x", then: [], else: [{ kind: "check", id: "C", name: "c" }] }] }],
+  };
+  expect(findStep(plan, "C")).toMatchObject({ kind: "check" });
+  expect(findStep(plan, "nope")).toBeNull();
 });

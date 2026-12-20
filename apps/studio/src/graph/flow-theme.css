@@ -25,3 +25,7 @@
   --xy-edge-label-color: var(--text-tertiary);
 }
 .solid-flow .solid-flow__node { font: var(--font-weight-medium) var(--font-size-sm) / 1 var(--font-ui); }
+
+/* A card under the pointer rises above its neighbours so its hover preview is not covered. */
+.solid-flow__node:hover { z-index: 1000 !important; }
+.node-card { position: relative; }

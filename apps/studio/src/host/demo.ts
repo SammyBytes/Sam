@@ -1,4 +1,5 @@
 import { parsePlan, type Plan } from "../domain/plan";
+import type { Step } from "../domain/plan";
 import type { LoadResult, SamHost } from "./types";
 
 const plan: Plan = {
@@ -35,20 +36,65 @@ function pasted(): Plan | null {
   return text ? parsePlan(JSON.parse(text)) : null;
 }
 
+const STEP_MS = 650;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The lines `sam run --events` would print for a plan: every call runs once and succeeds; branches take `then`; loops run twice. */
+export function* simulate(plan: Plan): Generator<string> {
+  let seq = 0;
+  const line = (event: object) => JSON.stringify({ ...event, seq: seq++, t: seq * STEP_MS });
+  const usage = { inputTokens: 1200, outputTokens: 300, cacheReadTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0, costUsd: 0.0042, source: "reported" };
+  const walk = function* (steps: Step[]): Generator<string> {
+    for (const step of steps) {
+      if (step.kind === "agent" || step.kind === "check") {
+        yield line({ type: "step:start", node: step.id, kind: step.kind, name: step.kind === "agent" ? step.agent : step.name, prompt: step.kind === "agent" ? `Summarize the change for ${step.agent}.` : step.command });
+        yield line({ type: "step:end", node: step.id, kind: step.kind, ok: true, duration_ms: STEP_MS, ...(step.kind === "agent" ? { usage, output: { summary: "Looks fine; one small risk in the retry path." } } : { exit_code: 0, output: "ok" }) });
+      } else if (step.kind === "branch") {
+        yield line({ type: "mark", node: step.id, phase: "then" });
+        yield* walk(step.then);
+      } else {
+        yield line({ type: "mark", node: step.id, phase: "enter" });
+        for (let round = 0; round < 2; round++) {
+          yield line({ type: "mark", node: step.id, phase: "iteration" });
+          yield* walk(step.body);
+        }
+        yield line({ type: "mark", node: step.id, phase: "exit" });
+      }
+    }
+  };
+  yield line({ type: "run:start", schema: 1, flow: plan.flow, dry_run: false });
+  yield* walk(plan.steps);
+  yield line({ type: "run:end", ok: true, exit_code: 0, usage: { totals: usage } });
+}
+
 /** Stands in for `sam` when the app runs in a plain browser (development and screenshots). Each Open alternates between two samples. */
 export function createDemoHost(): SamHost {
   let next = 0;
+  const plans = new Map<string, Plan>();
   return {
     samVersion: async () => "demo",
     openFlow: async () => Object.keys(samples)[next++ % 2]!,
     async loadFlow(path): Promise<LoadResult> {
+      const chosen = pasted() ?? samples[path] ?? plan;
+      plans.set(path, chosen);
       return {
         path,
         diagnostics: path === "review.sb"
           ? [{ code: "lint/unused-schema", severity: "warning", message: "Schema Review is never used", line: 1, column: 8 }]
           : [],
-        outcome: { ok: true, plan: pasted() ?? samples[path] ?? plan },
+        outcome: { ok: true, plan: chosen },
       };
+    },
+    runFlow(request, onLine) {
+      let stopped = false;
+      const finished = (async () => {
+        for (const text of simulate(plans.get(request.path) ?? plan)) {
+          if (stopped) return;
+          onLine(text);
+          if (text.includes('"step:start"')) await sleep(STEP_MS);
+        }
+      })();
+      return { finished, cancel: async () => { stopped = true; } };
     },
   };
 }

@@ -1,10 +1,15 @@
 // Prevents an extra console window on Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::sync::Mutex;
+
 use serde::Serialize;
-use tauri::AppHandle;
+use tauri::{ipc::Channel, AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
-use tauri_plugin_shell::ShellExt;
+use tauri_plugin_shell::{
+    process::{CommandChild, CommandEvent},
+    ShellExt,
+};
 
 /// What `sam` printed, untouched. The frontend validates and types it.
 #[derive(Serialize)]
@@ -91,11 +96,102 @@ async fn load_flow(app: AppHandle, path: String, flow: Option<String>) -> Result
     })
 }
 
+/// The run in progress, if any: kept so it can be cancelled. Only one run at a time.
+#[derive(Default)]
+struct Running(Mutex<Option<CommandChild>>);
+
+/// Runs a flow with `sam run --events` and sends each line of the event stream to `on_line`.
+///
+/// Returns when the run ends. If `sam` fails before it prints any event (a compile
+/// error, bad arguments), the error is its message. `args` follow `--`, so they are
+/// never read as options.
+#[tauri::command]
+async fn run_flow(
+    app: AppHandle,
+    running: State<'_, Running>,
+    path: String,
+    flow: Option<String>,
+    args: Vec<String>,
+    dry_run: bool,
+    on_line: Channel<String>,
+) -> Result<(), String> {
+    let file = std::path::Path::new(&path);
+    if !file.is_absolute() || file.extension().and_then(|e| e.to_str()) != Some("sb") {
+        return Err("Choose a .sb file.".to_owned());
+    }
+
+    // Verbose: the operator sees what each agent was asked and answered. It stays on this machine and is never logged.
+    let mut argv = vec!["run".to_owned(), path, "--events-verbose".to_owned()];
+    if dry_run {
+        argv.push("--dry-run".to_owned());
+    }
+    if let Some(name) = flow {
+        argv.push(format!("--flow={name}"));
+    }
+    argv.push("--".to_owned());
+    argv.extend(args);
+
+    let (mut events, child) = app
+        .shell()
+        .sidecar("sam")
+        .map_err(|e| e.to_string())?
+        // sam starts the agent runners: cancelling must stop the whole group, not just sam.
+        .set_process_group(true)
+        .args(argv)
+        .spawn()
+        .map_err(|e| e.to_string())?;
+
+    {
+        let mut slot = running.0.lock().map_err(|e| e.to_string())?;
+        if slot.is_some() {
+            let _ = child.kill();
+            return Err("A run is already in progress.".to_owned());
+        }
+        *slot = Some(child);
+    }
+
+    let (mut printed, mut stderr, mut code) = (false, String::new(), None);
+    while let Some(event) = events.recv().await {
+        match event {
+            CommandEvent::Stdout(bytes) => {
+                printed = true;
+                let _ = on_line.send(String::from_utf8_lossy(&bytes).trim_end().to_owned());
+            }
+            CommandEvent::Stderr(bytes) if stderr.len() < 4096 => stderr.push_str(&String::from_utf8_lossy(&bytes)),
+            CommandEvent::Error(message) => stderr.push_str(&message),
+            CommandEvent::Terminated(payload) => {
+                code = payload.code;
+                break;
+            }
+            _ => {}
+        }
+    }
+    if let Ok(mut slot) = running.0.lock() {
+        *slot = None;
+    }
+    // A cancelled run ends by signal (no code); anything else that failed silently is an error.
+    if !printed && code.is_some_and(|c| c != 0) {
+        return Err(stderr.trim().to_owned());
+    }
+    Ok(())
+}
+
+/// Stops the run in progress, together with the agent processes it started.
+#[tauri::command]
+fn cancel_run(running: State<'_, Running>) -> Result<(), String> {
+    let child = running.0.lock().map_err(|e| e.to_string())?.take();
+    match child {
+        Some(child) => child.kill().map_err(|e| e.to_string()),
+        None => Ok(()),
+    }
+}
+
 fn main() {
     tauri::Builder::default()
+        .manage(Running::default())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![sam_version, open_flow, load_flow])
+        .invoke_handler(tauri::generate_handler![sam_version, open_flow, load_flow, run_flow, cancel_run])
         .run(tauri::generate_context!())
         .expect("failed to run Sam Studio");
 }

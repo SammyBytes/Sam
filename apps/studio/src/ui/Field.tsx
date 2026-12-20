@@ -3,6 +3,8 @@ import "./field.css";
 export type FieldProps = {
   id: string;
   label: string;
+  /** Keep the label for screen readers but do not show it (a field that explains itself, like in a toolbar). */
+  hideLabel?: boolean;
   value?: string;
   placeholder?: string;
   hint?: string;
@@ -16,7 +18,7 @@ export function Field(props: FieldProps) {
   const note = () => props.error ?? props.hint;
   return (
     <div class={["s-field", { "s-field--error": !!props.error }]}>
-      <label class="s-field__label" for={props.id}>{props.label}</label>
+      <label class={["s-field__label", { "s-field__label--hidden": props.hideLabel }]} for={props.id}>{props.label}</label>
       <input
         id={props.id}
         class="s-field__input"

@@ -17,3 +17,4 @@
 .s-field__note { margin: 0; font-size: var(--font-size-xs); color: var(--text-tertiary); }
 .s-field--error .s-field__input { border-color: var(--status-error); }
 .s-field--error .s-field__note { color: var(--status-error); }
+.s-field__label--hidden { position: absolute; width: var(--size-stroke-hairline); height: var(--size-stroke-hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

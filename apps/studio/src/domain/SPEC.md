@@ -105,3 +105,15 @@ Returns `{ nodes, edges }` on a grid. A node has `id`, `kind`, `title`,
 
 - No pixel positions: the graph layer turns cells into pixels.
 - It does not know how sam is called; that is `host`.
+
+## Run (`run.ts`)
+
+- `parseRunEvent(line)` reads one line of `sam run --events-verbose`; unknown or
+  malformed lines give `null` (newer events never break the app).
+- `reduceRun(state, event)` folds events into a `RunState`: per-call status, run
+  count, duration, usage, retry, error, and (verbose) prompt and output; marks and
+  round counts for `if`/`for`/`loop`; the run total from `run:end` replaces the sum.
+  `cancelRun` marks what was running as stopped.
+- `nodeRun(state, id)` is what a card shows: status and a note (`×2`, `round 3`,
+  `retry 1`). Control-flow nodes are running between `enter` and `exit`.
+- `findStep(plan, id)` (plan.ts) finds a step at any depth.

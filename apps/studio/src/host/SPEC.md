@@ -30,3 +30,12 @@ The only door between the app and the outside world. Everything else sees the
 
 - `loadFlow` rejects only when the native side itself fails (sidecar missing,
   file unreadable). Source errors are in the result.
+
+## Running
+
+`runFlow({ path, flow?, args, dryRun }, onLine)` runs `sam run --events-verbose`
+(arguments after `--`) and calls `onLine` with each stdout line. It returns
+`{ finished, cancel }`; `finished` rejects with sam's message when the run could not
+start. `cancel` stops sam and the agent processes it started (the whole process
+group). One run at a time. Content (prompts, outputs) stays on this machine: it is
+shown in the details panel and never logged or sent anywhere.

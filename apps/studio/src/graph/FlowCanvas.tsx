@@ -3,6 +3,7 @@ import "@dschz/solid-flow/style.css";
 import type { Direction } from "../domain/direction";
 import type { Graph } from "../domain/layout";
 import { frameRect, returnOffset } from "./frames";
+import { Follow } from "./Follow";
 import { LoopFrame } from "./LoopFrame";
 import "./flow-theme.css";
 import { CARD, cellPosition, PITCH } from "./metrics";
@@ -28,7 +29,7 @@ const startViewport = (direction: Direction) =>
     : { x: 48, y: 160, zoom: OPEN_ZOOM };
 
 /** Draws a laid-out flow, read only: it can be panned and zoomed, not edited. */
-export function FlowCanvas(props: { graph: Graph; direction: Direction }) {
+export function FlowCanvas(props: { graph: Graph; direction: Direction; onSelect?: (id: string | null) => void }) {
   // Frames go first and sit behind the cards; a bigger (outer) frame sits behind a smaller one.
   const frames = props.graph.groups.map((group) => {
     const { x, y, width, height } = frameRect(group, props.graph, props.direction);
@@ -79,11 +80,14 @@ export function FlowCanvas(props: { graph: Graph; direction: Direction }) {
       nodeTypes={nodeTypes}
       nodesDraggable={false}
       nodesConnectable={false}
+      onNodeClick={({ node }) => props.onSelect?.(node.id)}
+      onPaneClick={() => props.onSelect?.(null)}
       minZoom={0.2}
       fitView={fitsReadably(props.graph, props.direction)}
       fitViewOptions={{ maxZoom: 1, padding: 0.3 }}
       initialViewport={startViewport(props.direction)}
     >
+      <Follow graph={props.graph} direction={props.direction} />
       <Controls showLock={false} />
       <Background variant="dots" />
     </SolidFlow>

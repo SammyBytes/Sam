@@ -27,3 +27,8 @@ Application state as Solid signals.
 
 - It never touches Tauri; it only calls the `SamHost` it is given.
 - No telemetry. The only thing stored on disk is the theme choice.
+
+- `createRunSession(host, flow)` — `state()` (a `RunState`), `failure()`, `running()`,
+  `start(input, dryRun)`, `cancel()`, `clear()`, `dismissFailure()`. Events of a run
+  that was cancelled or replaced are ignored. A stream that ends without `run:end`
+  leaves the run `cancelled`, never `running`.
