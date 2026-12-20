@@ -1,0 +1,33 @@
+edition "2026"
+
+// Blind test generation for the Sam Studio domain. The agents read ONLY the
+// text of apps/studio/src/domain/SPEC.md and work in an empty directory, so the
+// cases come from the specification and not from the implementation. Run through
+// scripts/blind/studio/generate.ts.
+schema CaseBatch {
+  cases: string[]
+}
+
+agent StudioTester {
+  runner: claude,
+  model: env("BLIND_MODEL"),
+  workspace: env("BLIND_WORKSPACE"),
+  system_prompt_file: "./studio-tester.md",
+  permission_mode: "plan",
+  disallowed_tools: "Bash, Edit, Write, Read, Glob, Grep, WebFetch, WebSearch",
+  max_turns: 4,
+  max_budget_usd: 0.25,
+  timeout: 180
+}
+
+flow main(spec: string) {
+  let foci = ["brandOf: runners, providers, models, case and prefixes", "parsePlan: accepted shapes and rejected shapes", "parseDiagnostics and flowsFromAmbiguity", "layoutPlan: sequences, titles, details, brands, ids, edges", "layoutPlan: branches, loops, for, nesting, empty lanes, grid cells"]
+  let batches = for focus in foci with { parallel: 3, ordered: true } {
+    let res = use StudioTester<CaseBatch>(`Focus for this batch: ${focus}\n\nSPECIFICATION:\n\n${spec}`)
+    if (!res.ok) {
+      continue
+    }
+    yield res.value
+  }
+  return batches
+}
