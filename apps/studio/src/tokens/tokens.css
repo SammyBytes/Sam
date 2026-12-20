@@ -18,6 +18,8 @@
   --color-violet-400: #8b7bff;
   --color-violet-500: #7c5cff;
   --color-violet-600: #5b3fe0;
+  --color-purple-500: #b06cff;
+  --color-purple-600: #8a2fc4;
   --color-cyan-400: #3ddcf0;
   --color-cyan-500: #22d3ee;
   --color-cyan-600: #0a8da1;
@@ -98,8 +100,8 @@
   --text-tertiary: var(--color-ink-500);
   --text-inverse: var(--color-ink-950);
   --accent-from: var(--color-violet-500);
-  --accent-to: var(--color-cyan-500);
-  --accent-signal: linear-gradient(135deg, var(--color-violet-500), var(--color-cyan-500));
+  --accent-to: var(--color-purple-500);
+  --accent-signal: linear-gradient(135deg, var(--color-violet-500), var(--color-purple-500));
   --status-idle: var(--color-ink-500);
   --status-running: var(--color-cyan-400);
   --status-ok: var(--color-mint-400);
@@ -131,8 +133,8 @@
   --text-tertiary: var(--color-ink-500);
   --text-inverse: var(--color-ink-25);
   --accent-from: var(--color-violet-600);
-  --accent-to: var(--color-cyan-600);
-  --accent-signal: linear-gradient(135deg, var(--color-violet-600), var(--color-cyan-600));
+  --accent-to: var(--color-purple-600);
+  --accent-signal: linear-gradient(135deg, var(--color-violet-600), var(--color-purple-600));
   --status-idle: var(--color-ink-500);
   --status-running: var(--color-cyan-600);
   --status-ok: var(--color-mint-600);
