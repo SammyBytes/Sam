@@ -1,4 +1,7 @@
-import { createSignal, onCleanup } from "solid-js";
+import { createEffect, createSignal, onCleanup } from "solid-js";
+import { availableExamples } from "./domain/examples";
+import { PreferencesPanel } from "./features/preferences/PreferencesPanel";
+import { forgetFile, lastFile, rememberFile, startup } from "./state/settings";
 import "./app.css";
 import { DiagnosticsPanel } from "./features/diagnostics/DiagnosticsPanel";
 import { DropOverlay } from "./features/drop/DropOverlay";
@@ -19,6 +22,20 @@ export function App() {
   const drop = createFileDrop(host, { open: (path) => void session.openPath(path), canOpen: () => !run.running() });
   const sam = createSamStatus(host);
   const [showProblems, setShowProblems] = createSignal(false);
+  const [showPreferences, setShowPreferences] = createSignal(false);
+  const [examplePaths, setExamplePaths] = createSignal<string[]>([]);
+  host.listExamples().then(setExamplePaths, () => {});
+
+  // Start as the person prefers. A file that is gone is forgotten, so the start screen does not offer it again.
+  const previous = lastFile();
+  if (startup() === "last" && previous) void session.openPath(previous).then((opened) => !opened && forgetFile());
+  // Remember what was opened, except examples: their path changes with each install.
+  createEffect(
+    () => session.result()?.path,
+    (path) => {
+      if (path && !examplePaths().includes(path)) rememberFile(path);
+    },
+  );
   const problems = () => session.result()?.diagnostics ?? [];
 
   const onKey = (event: KeyboardEvent) => {
@@ -34,9 +51,10 @@ export function App() {
   return (
     <div class="app">
       <DropOverlay over={drop.over()} />
-      <Toolbar sam={sam()} session={session} run={run} problems={problems().length} onProblems={() => setShowProblems(!showProblems())} />
+      <Toolbar sam={sam()} session={session} run={run} problems={problems().length} onProblems={() => setShowProblems(!showProblems())} onPreferences={() => setShowPreferences(!showPreferences())} />
       <main class="app__canvas">
-        <FlowScreen session={session} run={run} />
+        <FlowScreen session={session} run={run} start={{ last: lastFile(), examples: availableExamples(examplePaths()) }} />
+        {showPreferences() && <PreferencesPanel onClose={() => setShowPreferences(false)} />}
         {drop.rejected() && (
           <div class="app__run-error app__run-error--warn" role="alert">
             <Badge status="warn">Nothing opened</Badge>

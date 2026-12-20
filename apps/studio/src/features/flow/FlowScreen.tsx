@@ -6,12 +6,16 @@ import { findStep } from "../../domain/plan";
 import { direction } from "../../state/orientation";
 import type { RunSession } from "../../state/run";
 import { NodePanel } from "../node/NodePanel";
+import type { ExampleInfo } from "../../domain/examples";
 import { EmptyState } from "./EmptyState";
+
+/** What the start screen offers besides opening a file. */
+export type StartProps = { last: string | null; examples: (ExampleInfo & { path: string })[] };
 import { FlowPicker } from "./FlowPicker";
 import { Problem } from "./Problem";
 
 /** The main area: whichever of empty, choosing, drawn or failed applies right now. */
-export function FlowScreen(props: { session: FlowSession; run: RunSession }) {
+export function FlowScreen(props: { session: FlowSession; run: RunSession; start: StartProps }) {
   const { session } = props;
   // What the details panel shows: the card the person picked, else the call the run is at.
   const [picked, setPicked] = createSignal<string | null>(null);
@@ -52,7 +56,15 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession }) {
         <FlowPicker flows={failedOutcome()!.flows} onPick={(flow) => void session.pickFlow(flow)} />
       </Match>
       <Match when={failedOutcome()}><Problem message={failedOutcome()!.message} /></Match>
-      <Match when={true}><EmptyState onOpen={() => void session.open()} /></Match>
+      <Match when={true}>
+        <EmptyState
+          onOpen={() => void session.open()}
+          last={props.start.last}
+          onOpenLast={() => void session.openPath(props.start.last!)}
+          examples={props.start.examples}
+          onOpenExample={(path) => void session.openPath(path)}
+        />
+      </Match>
     </Switch>
   );
 }

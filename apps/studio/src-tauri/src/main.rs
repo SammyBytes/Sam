@@ -4,7 +4,7 @@
 use std::sync::Mutex;
 
 use serde::Serialize;
-use tauri::{ipc::Channel, AppHandle, State};
+use tauri::{ipc::Channel, AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_shell::{
     process::{CommandChild, CommandEvent},
@@ -74,6 +74,9 @@ async fn load_flow(app: AppHandle, path: String, flow: Option<String>) -> Result
     if !file.is_absolute() || file.extension().and_then(|e| e.to_str()) != Some("sb") {
         return Err("Choose a .sb file.".to_owned());
     }
+    if !file.is_file() {
+        return Err(format!("{path} no longer exists."));
+    }
 
     let check = sam(&app, &["check", &path, "--json"]).await?;
     let mut plan_args = vec!["plan", &path, "--json", "--full"];
@@ -94,6 +97,20 @@ async fn load_flow(app: AppHandle, path: String, flow: Option<String>) -> Result
         plan: plan_json,
         plan_error,
     })
+}
+
+/// The example flows that ship with the app, as absolute paths, sorted.
+#[tauri::command]
+fn list_examples(app: AppHandle) -> Result<Vec<String>, String> {
+    let dir = app.path().resource_dir().map_err(|e| e.to_string())?.join("examples");
+    let Ok(entries) = std::fs::read_dir(dir) else { return Ok(vec![]) };
+    let mut paths: Vec<String> = entries
+        .filter_map(|entry| entry.ok().map(|e| e.path()))
+        .filter(|path| path.extension().and_then(|e| e.to_str()) == Some("sb"))
+        .map(|path| path.to_string_lossy().into_owned())
+        .collect();
+    paths.sort();
+    Ok(paths)
 }
 
 /// The run in progress, if any: kept so it can be cancelled. Only one run at a time.
@@ -191,7 +208,7 @@ fn main() {
         .manage(Running::default())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![sam_version, open_flow, load_flow, run_flow, cancel_run])
+        .invoke_handler(tauri::generate_handler![sam_version, open_flow, load_flow, list_examples, run_flow, cancel_run])
         .run(tauri::generate_context!())
         .expect("failed to run Sam Studio");
 }

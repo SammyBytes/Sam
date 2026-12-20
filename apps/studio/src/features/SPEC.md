@@ -25,3 +25,6 @@ everything else through props.
   settings, status, time, tokens, error message, what it was asked and answered.
 
 - `drop/DropOverlay` — covers the window while a file is dragged, saying whether dropping opens it.
+
+- `flow/EmptyState` — open a flow, reopen the last one, or try a bundled example.
+- `preferences/PreferencesPanel` — the app's preferences (today: what happens on start).

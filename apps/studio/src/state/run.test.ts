@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { createRoot, flush } from "solid-js";
 import { isServer } from "@solidjs/web";
+import { stubHost } from "../host/testing";
 import type { LoadResult, RunRequest, SamHost } from "../host";
 import { createFlowSession } from "./flow";
 import { createRunSession } from "./run";
@@ -18,16 +19,14 @@ const lines = [
 ];
 
 function host(onRun: (r: RunRequest) => void, behave: (emit: (l: string) => void) => Promise<void>): SamHost {
-  return {
-    samVersion: async () => "t",
+  return stubHost({
     openFlow: async () => "/a.sb",
     loadFlow: async () => loaded,
-    onFileDrag: () => () => {},
     runFlow: (request, onLine) => {
       onRun(request);
       return { finished: behave(onLine), cancel: async () => {} };
     },
-  };
+  });
 }
 
 test.skipIf(isServer)("a run reduces the stream into state and passes the input after the flow", async () => {

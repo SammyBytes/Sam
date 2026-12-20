@@ -31,6 +31,8 @@ export interface SamHost {
   openFlow(): Promise<string | null>;
   /** Checks a file and plans one of its flows (the entry flow when `flow` is omitted). */
   loadFlow(path: string, flow?: string): Promise<LoadResult>;
+  /** The example flows that ship with the app, as absolute paths. */
+  listExamples(): Promise<string[]>;
   /** Listens for files dragged over the window. Returns a function that stops listening. */
   onFileDrag(handler: (drag: FileDrag) => void): () => void;
   /** Runs a flow, calling `onLine` with each line of `sam run --events` as it is printed. */
