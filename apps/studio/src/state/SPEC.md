@@ -1,13 +1,27 @@
 # state
 
-Application state as Solid signals and stores.
+Application state as Solid signals.
 
 ## API
 
 - `theme()` and `toggleTheme()` — current theme (`dark` default, `light`), applied
   as `data-theme` on `<html>`, remembered in `localStorage`, with a short
   cross-fade.
+- `createSamStatus(host)` — whether the bundled `sam` answers, and its version.
+- `createFlowSession(host)` — the flow on screen:
+  - `open()` asks for a `.sb` file and loads it; nothing happens on cancel.
+  - `pickFlow(name)` plans another flow of the same file.
+  - `result()` is the last `LoadResult`; `graph()` is its laid-out plan, or
+    `null` when there is no plan; `busy()` and `failure()` tell loading and
+    native errors apart from source errors.
+
+## What it guarantees
+
+- Source errors (bad syntax, no flow) are part of `result()`, not `failure()`.
+  `failure()` is only for native errors, such as a missing sidecar.
+- Loading again replaces the previous result only when it succeeds.
 
 ## What it does not do
 
+- It never touches Tauri; it only calls the `SamHost` it is given.
 - No telemetry. The only thing stored on disk is the theme choice.

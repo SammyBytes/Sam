@@ -19,6 +19,11 @@ All notable changes to Sam are documented in this file. The format follows
   reduced motion), UI components (Button, Badge, Panel, Field, Icon), bundled
   Geist fonts, a development-only `/gallery`, and CI checks for folder
   boundaries and for literal colors, lengths and durations in component CSS.
+- Sam Studio opens `.sb` files: a native file dialog (or Ctrl/Cmd+O), a read-only
+  graph of the flow where each step is a card (Claude and OpenAI agents show
+  their provider's logo), a chooser when a file has several public flows,
+  and a problems panel from `sam check`. The webview still has no shell access;
+  two new Rust commands (`open_flow`, `load_flow`) call the bundled `sam`.
 - `sam run --events`: streams what a run does as NDJSON on stdout (`run:start`,
   `step:start`, `step:end`, `mark`, `run:end`), with a gap-free `seq`, per-step
   usage and worker indexes for parallel `for`. Events never include prompts,

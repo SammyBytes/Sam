@@ -68,6 +68,9 @@
   --size-icon-sm: 14px;
   --size-icon-md: 16px;
   --size-icon-lg: 20px;
+  --size-icon-xl: 36px;
+  --size-card: 112px;
+  --size-side-panel: 360px;
   --size-stroke-hairline: 1px;
   --size-stroke-icon: 1.75;
   --size-stroke-focus: 2px;

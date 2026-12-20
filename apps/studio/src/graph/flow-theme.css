@@ -21,5 +21,7 @@
   --xy-controls-button-border-color: var(--border-subtle);
   --xy-minimap-background-color: var(--surface-raised);
   --xy-attribution-background-color: transparent;
+  --xy-edge-label-background-color: var(--surface-base);
+  --xy-edge-label-color: var(--text-tertiary);
 }
 .solid-flow .solid-flow__node { font: var(--font-weight-medium) var(--font-size-sm) / 1 var(--font-ui); }

@@ -1,11 +1,26 @@
 # graph
 
-Everything specific to drawing flows with Solid Flow. Today it holds only the
-theme (`flow-theme.css`) that maps Solid Flow's `--xy-*` variables onto the
-design tokens, so the canvas follows light and dark with no extra code.
+Draws a laid-out flow with Solid Flow, read only.
 
-Node components and the kind-to-component registry arrive with the plan view.
+## API
+
+- `FlowCanvas({ graph })` — pans and zooms; nodes cannot be dragged or connected.
+  It builds its stores once, so give it a new `graph` by remounting it.
+- `NodeCard` — the one node component. Agents show their provider's logo
+  (Claude, OpenAI) or a generic icon; other kinds show an icon from `KIND_ICON`.
+  A new node kind is one entry there.
+- `brands.ts` — SVG path data for the provider logos, with their licenses.
+- `metrics.ts` — column and row spacing, derived from the card and space tokens.
+- `flow-theme.css` — maps Solid Flow's `--xy-*` variables onto design tokens.
+
+## What it guarantees
+
+- Positions are `col * PITCH_X`, `row * PITCH_Y`; the layout itself is pure and
+  lives in `domain/layout.ts`.
+- The logos are marks of their owners, used only to say which provider a step
+  uses.
 
 ## What it does not do
 
-- It does not read files or talk to `sam`; it only draws what it is given.
+- It does not read files or talk to `sam`.
+- It does not know about status or runs yet.

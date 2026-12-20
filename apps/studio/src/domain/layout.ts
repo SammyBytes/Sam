@@ -1,0 +1,91 @@
+import { brandOf, type Brand } from "./brand";
+import type { Plan, Step } from "./plan";
+
+export type NodeKind = "start" | Step["kind"];
+
+/** A card on a grid: `col` runs left to right with the flow, `row` separates parallel paths. */
+export type GraphNode = {
+  id: string;
+  kind: NodeKind;
+  title: string;
+  detail?: string;
+  brand?: Brand;
+  col: number;
+  row: number;
+};
+export type GraphEdge = { id: string; source: string; target: string; label?: string };
+export type Graph = { nodes: GraphNode[]; edges: GraphEdge[] };
+
+type Link = { id: string; label?: string };
+type Placed = { col: number; ends: string[]; rows: number };
+
+/** Lays a plan out on a grid: a start card, then steps left to right, branches as stacked lanes. */
+export function layoutPlan(plan: Plan): Graph {
+  const graph: Graph = { nodes: [{ id: "start", kind: "start", title: plan.flow, col: 0, row: 0 }], edges: [] };
+  sequence(plan.steps, 1, 0, [{ id: "start" }], graph);
+  return graph;
+}
+
+function link(graph: Graph, from: Link[], target: string): void {
+  for (const { id, label } of from) {
+    const edgeId = `${id}->${target}`;
+    if (!graph.edges.some((e) => e.id === edgeId)) graph.edges.push({ id: edgeId, source: id, target, label });
+  }
+}
+
+function sequence(steps: Step[], col: number, row: number, from: Link[], graph: Graph): Placed {
+  let incoming = from;
+  let rows = 0;
+  let next = col;
+  for (const step of steps) {
+    const placed = placeStep(step, next, row, incoming, graph);
+    incoming = placed.ends.map((id) => ({ id }));
+    next = placed.col;
+    rows = Math.max(rows, placed.rows);
+  }
+  return { col: next, ends: incoming.map((l) => l.id), rows };
+}
+
+function describe(step: Step): Pick<GraphNode, "title" | "detail"> {
+  switch (step.kind) {
+    case "agent": return { title: step.agent, detail: step.model ?? step.runner ?? step.provider };
+    case "check": return { title: step.name, detail: step.command };
+    case "branch": return { title: "If", detail: step.condition };
+    case "loop": return { title: "Loop", detail: `up to ${step.maxRounds} rounds` };
+    case "for":
+      return { title: "For each", detail: `${step.iterator} in ${step.iterable}${step.parallel ? " (parallel)" : ""}` };
+  }
+}
+
+function placeStep(step: Step, col: number, row: number, from: Link[], graph: Graph): Placed {
+  graph.nodes.push({
+    id: step.id, kind: step.kind, col, row, ...describe(step),
+    ...(step.kind === "agent" ? { brand: brandOf(step) } : {}),
+  });
+  link(graph, from, step.id);
+  const self: Link = { id: step.id };
+  switch (step.kind) {
+    case "agent":
+    case "check":
+      return { col: col + 1, ends: [step.id], rows: 1 };
+    case "branch": {
+      const yes = sequence(step.then, col + 1, row, [{ ...self, label: "then" }], graph);
+      const no = sequence(step.else, col + 1, row + Math.max(yes.rows, 1), [{ ...self, label: "else" }], graph);
+      return {
+        col: Math.max(col + 1, yes.col, no.col),
+        ends: [...(step.then.length ? yes.ends : [step.id]), ...(step.else.length ? no.ends : [step.id])],
+        rows: Math.max(yes.rows, 1) + no.rows,
+      };
+    }
+    case "loop":
+    case "for": {
+      const label = step.kind === "for" ? "each" : "repeat";
+      const body = sequence(step.body, col + 1, row, [{ ...self, label }], graph);
+      return {
+        col: Math.max(col + 1, body.col),
+        ends: step.body.length ? [step.id, ...body.ends] : [step.id],
+        rows: Math.max(1, body.rows),
+      };
+    }
+  }
+}

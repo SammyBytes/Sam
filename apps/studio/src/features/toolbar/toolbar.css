@@ -1,0 +1,12 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  background: var(--surface-raised);
+  border-bottom: var(--size-stroke-hairline) solid var(--border-subtle);
+}
+.toolbar__brand { font-weight: var(--font-weight-semibold); letter-spacing: var(--font-tracking-tight); }
+.toolbar__where { margin-left: var(--space-2); font-size: var(--font-size-sm); color: var(--text-secondary); }
+.toolbar__flow { margin-left: var(--space-1); color: var(--text-primary); font-family: var(--font-code); font-size: var(--font-size-xs); }
+.toolbar__spacer { flex: 1; }

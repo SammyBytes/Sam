@@ -2,6 +2,7 @@ import { theme, toggleTheme } from "../state/theme";
 import { Button } from "../ui";
 import "./gallery.css";
 import { Colors } from "./sections/Colors";
+import { Cards } from "./sections/Cards";
 import { Controls } from "./sections/Controls";
 import { Icons } from "./sections/Icons";
 import { Motion } from "./sections/Motion";
@@ -25,6 +26,7 @@ export function Gallery() {
         <Scale />
         <Controls />
         <Status />
+        <Cards />
         <Motion />
         <Icons />
       </main>
