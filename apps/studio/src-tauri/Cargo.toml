@@ -7,10 +7,10 @@ rust-version = "1.94"
 publish = false
 
 [build-dependencies]
-tauri-build = { version = "=2.8.1", features = [] }
+tauri-build = "=2.8.1"
 
 [dependencies]
-tauri = { version = "=2.13.1", features = [] }
+tauri = "=2.13.1"
 tauri-plugin-shell = "=2.6.0"
 tauri-plugin-dialog = "=2.9.0"
 serde = { version = "=1.0.230", features = ["derive"] }
