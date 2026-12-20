@@ -18,3 +18,4 @@
   z-index: 10;
 }
 .app__run-error p { margin: 0; font: var(--font-size-xs) / 1.4 var(--font-code); color: var(--text-secondary); white-space: pre-wrap; }
+.app__run-error--warn { border-color: var(--status-warn); }

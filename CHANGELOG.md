@@ -24,6 +24,7 @@ All notable changes to Sam are documented in this file. The format follows
   their provider's logo), a chooser when a file has several public flows,
   and a problems panel from `sam check`. The webview still has no shell access;
   two new Rust commands (`open_flow`, `load_flow`) call the bundled `sam`.
+- Sam Studio opens a flow when you drop a `.sb` file on its window.
 - Sam Studio runs flows live: cards light up as agents run, the camera follows, a meter shows tokens and cost, Stop cancels, and a details panel shows what each call was asked and answered.
 - `examples/studio_live.sb`: a cheap flow with two Groq models and Claude Code (haiku). Hovering a card in Sam Studio previews what the agent was asked and answered.
 - Sam Studio draws flows top to bottom by default (cards read like a flowchart)

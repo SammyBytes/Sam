@@ -22,6 +22,7 @@ function host(onRun: (r: RunRequest) => void, behave: (emit: (l: string) => void
     samVersion: async () => "t",
     openFlow: async () => "/a.sb",
     loadFlow: async () => loaded,
+    onFileDrag: () => () => {},
     runFlow: (request, onLine) => {
       onRun(request);
       return { finished: behave(onLine), cancel: async () => {} };

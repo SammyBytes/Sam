@@ -32,3 +32,8 @@ Application state as Solid signals.
   `start(input, dryRun)`, `cancel()`, `clear()`, `dismissFailure()`. Events of a run
   that was cancelled or replaced are ignored. A stream that ends without `run:end`
   leaves the run `cancelled`, never `running`.
+
+- `createFileDrop(host, { open, canOpen })` — opening a flow by dropping it. `over()`
+  is `open`, `refuse` or `null` while a file is dragged; `rejected()` says why a drop
+  did nothing (not a `.sb`, or a run is in progress) until `dismiss()`. With several
+  files the first `.sb` is opened. `createFlowSession` gains `openPath(path)`.

@@ -1,0 +1,22 @@
+.drop-overlay {
+  position: fixed;
+  inset: var(--space-3);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  border: var(--size-stroke-focus) dashed var(--text-tertiary);
+  border-radius: var(--radius-xl);
+  background: var(--surface-base);
+  color: var(--text-primary);
+  font: var(--font-size-md) / 1.4 var(--font-ui);
+  pointer-events: none;
+  animation: drop-in var(--duration-fast) var(--ease-enter);
+}
+.drop-overlay p { margin: 0; }
+.drop-overlay--open { border-color: var(--status-running); }
+.drop-overlay--refuse { border-color: var(--status-error); color: var(--text-secondary); }
+@keyframes drop-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .drop-overlay { animation: none; } }

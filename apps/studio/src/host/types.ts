@@ -20,6 +20,9 @@ export interface RunHandle {
   finished: Promise<void>;
 }
 
+/** Files being dragged over the window: `paths` are real file paths (empty for `leave`). */
+export type FileDrag = { type: "enter" | "leave" | "drop"; paths: string[] };
+
 /** Everything the app needs from the outside world. Features never see Tauri, only this. */
 export interface SamHost {
   /** The version of the bundled `sam`. */
@@ -28,6 +31,8 @@ export interface SamHost {
   openFlow(): Promise<string | null>;
   /** Checks a file and plans one of its flows (the entry flow when `flow` is omitted). */
   loadFlow(path: string, flow?: string): Promise<LoadResult>;
+  /** Listens for files dragged over the window. Returns a function that stops listening. */
+  onFileDrag(handler: (drag: FileDrag) => void): () => void;
   /** Runs a flow, calling `onLine` with each line of `sam run --events` as it is printed. */
   runFlow(request: RunRequest, onLine: (line: string) => void): RunHandle;
 }

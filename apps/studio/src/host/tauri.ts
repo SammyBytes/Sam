@@ -1,4 +1,5 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { toLoadResult } from "./load";
 import type { RawLoad, SamHost } from "./types";
 
@@ -8,6 +9,14 @@ export const tauriHost: SamHost = {
   openFlow: () => invoke<string | null>("open_flow"),
   async loadFlow(path, flow) {
     return toLoadResult(path, await invoke<RawLoad>("load_flow", { path, flow: flow ?? null }));
+  },
+  onFileDrag(handler) {
+    // `over` only moves the pointer; the app needs enter, leave and drop.
+    const stop = getCurrentWebview().onDragDropEvent(({ payload }) => {
+      if (payload.type === "over") return;
+      handler({ type: payload.type, paths: payload.type === "leave" ? [] : payload.paths });
+    });
+    return () => void stop.then((unlisten) => unlisten());
   },
   runFlow({ path, flow, args, dryRun }, onLine) {
     const onLineChannel = new Channel<string>();

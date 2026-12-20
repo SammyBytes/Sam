@@ -15,6 +15,7 @@ function host(results: LoadResult[], paths: (string | null)[]): SamHost {
   return {
     samVersion: async () => "test",
     openFlow: async () => paths.shift() ?? null,
+    onFileDrag: () => () => {},
     runFlow: () => ({ finished: Promise.resolve(), cancel: async () => {} }),
     loadFlow: async () => results.shift()!,
   };
@@ -55,7 +56,7 @@ test("cancelling the dialog keeps what is on screen", async () => {
 
 test("a failing host is reported as a failure, not a source error", async () => {
   await createRoot(async (dispose) => {
-    const failing: SamHost = { samVersion: async () => "t", openFlow: async () => "/a.sb", runFlow: () => ({ finished: Promise.resolve(), cancel: async () => {} }), loadFlow: async () => { throw new Error("sidecar missing"); } };
+    const failing: SamHost = { samVersion: async () => "t", openFlow: async () => "/a.sb", onFileDrag: () => () => {}, runFlow: () => ({ finished: Promise.resolve(), cancel: async () => {} }), loadFlow: async () => { throw new Error("sidecar missing"); } };
     const session = createFlowSession(failing);
     await session.open();
     flush();
