@@ -1,5 +1,11 @@
 # Sam v0.7.0: Immutable Collections & Bounded Concurrency - Analysis & Proposal
 
+> **Historical document (pre-`v0.7.0`).** This analysis records the state of the
+> codebase before the immutable collections and bounded concurrency work. Paths,
+> line numbers and implementation details are obsolete. Use
+> [`architecture.md`](./architecture.md) and the source under `packages/`
+> instead.
+
 ## Current Implementation Analysis
 
 ### 1. `ForStatement` (AST - `packages/compiler/src/parser/ast.ts:163-168`)

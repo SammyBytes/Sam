@@ -40,7 +40,8 @@ GitHub → **Settings → Developer settings → GitHub Apps → New GitHub App*
 - **Repository permissions**:
   - Contents: **Read and write** (push branches)
   - Pull requests: **Read and write** (open PRs)
-  - Issues: **Read** (read issue bodies)
+  - Issues: **Read** (reserved for planned issue reads; the current runtime
+    does not call the issues API)
   - Metadata: **Read** (automatic)
 - Leave the rest at *No access*.
 
@@ -91,16 +92,28 @@ The app slug is read from `GET /app` on every run, so renaming the app changes
 the bot login (`<slug>[bot]`) without touching the environment. Do not pin the
 slug: a stale value resolves to a bot user that no longer exists.
 
-If none of the `SAM_GITHUB_APP_*` variables are set, Sam behaves exactly as
-before and uses the existing `gh`/`git` credentials.
+If none of the `SAM_GITHUB_APP_*` variables are set, `auth: auto` uses
+`GH_TOKEN`/`GITHUB_TOKEN` when either is set; with no token it fails at the
+pull-request stage with `PUBLISH_FAILED`. `auth: token` has the same token
+requirement. Local-only runs and `publish: commit | push` can still rely on
+whatever `gh` and `git` already use. `auth: app` requires app credentials:
+with no `SAM_GITHUB_APP_*` variables configured the run fails before the agent
+starts with `CAPABILITY_ERROR`. A partially configured or invalid app fails
+with `GITHUB_APP_AUTH_FAILED`; it does not fall back to a personal token.
 
 ## 5. What Sam injects
 
-When a run publishes a pull request through a `forge` with `auth: app`, or with
-`auth: auto` while `SAM_GITHUB_APP_*` is configured, `resolveGithubAppEnv`
-mints a token and adds it to the agent child environment and the publish path.
-Local-only runs, runs without `publish: pr`, and forges using `auth: token` or
-`auth: none` never read `SAM_GITHUB_APP_*`.
+When a run publishes a pull request through a `forge` with `auth` unset,
+`auth: app`, or `auth: auto` while `SAM_GITHUB_APP_*` is configured,
+`resolveGithubAppEnv` mints a token and adds it to the agent child environment
+and the publish path. Local-only runs, runs without `publish: pr`, and forges
+using `auth: token` or `auth: none` never read `SAM_GITHUB_APP_*`.
+
+The installation token is cached in memory, keyed by app id, installation id
+and repository. A cached token is reused until it is within five minutes of
+expiry, so multiple agents in one process do not mint a token per call. Nothing
+is written to disk. These GitHub requests send
+`X-GitHub-Api-Version: 2026-03-10`.
 
 The child environment receives:
 
@@ -155,8 +168,9 @@ and export it as `GH_TOKEN`.
 
 ## 8. Security notes
 
-- The installation token expires after one hour and is scoped to the app's
-  permissions and installed repositories.
+- The installation token expires after one hour, is cached in memory for the
+  life of the process, and is scoped to the app's permissions and installed
+  repositories.
 - The child process can read the token from its environment. Treat any agent
   you run as able to use the app's permissions while the run is active.
 - Keep the private key out of the repository and out of CI logs.

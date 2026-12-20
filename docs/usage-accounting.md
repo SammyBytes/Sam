@@ -1,8 +1,8 @@
 # Usage accounting
 
 Status: implemented for the Claude, opencode, OpenAI-compatible and mock
-runners. Tracked by issue #53. This document specifies how Sam records tokens and
-cost per run. The architecture context is in
+runners, plus estimated usage for `--dry-run`. This document describes how Sam
+records tokens and cost per run. The architecture context is in
 [`architecture.md`](./architecture.md).
 
 ## 1. Goal
@@ -12,17 +12,18 @@ Answer, for any run:
 - how many tokens a flow, an agent and a single call spent,
 - how much of that was cache reads and cache writes,
 - what it cost, when the provider reports a cost,
-- how retries and fallbacks add to the total.
+- how multiple calls (fan-out, retries and retries that eventually succeed)
+  add to the total.
 
 That data feeds the publish A/B in [`architecture.md`](./architecture.md) §11,
-the `cost per successful PR` metric, and future budgets.
+the `cost per successful PR` metric, and budget reporting.
 
 ## 2. Non-goals
 
 - No `.sb` syntax for usage. It is runtime observability, not language
   semantics.
 - No compiler change. The compiler does not see usage.
-- No local tokenizer by default. Only an explicit `estimated` fallback.
+- No local tokenizer. Only the explicit `--dry-run` estimate is synthetic.
 - No dashboards or telemetry export. The CLI prints; other hosts decide later.
 
 ## 3. Where it lives
@@ -30,7 +31,7 @@ the `cost per successful PR` metric, and future budgets.
 | Layer | Responsibility |
 |---|---|
 | Runtime | Capture, normalize, aggregate |
-| CLI (host) | Present, format, exit codes |
+| CLI (host) | Present, format, dry-run estimates, exit codes |
 | Compiler | Nothing |
 
 The runtime owns the data so that any host (CLI, server, webhook) gets the same
@@ -69,19 +70,25 @@ Rules:
   When it does not (some OpenAI-compatible endpoints), it is the total prompt
   count and `cacheReadTokens` stays zero.
 - `cacheReadTokens` and `cacheWriteTokens` are never added into `inputTokens`.
-  Total context is `input + cacheRead + cacheWrite`.
+  Total tokens in the CLI report add every bucket, including reasoning and cache
+  writes.
 - `reasoningTokens` stay separate when reported; otherwise they are already part
   of `outputTokens`.
 - `costUsd` is `null` when the provider reports no cost. Do not invent a price
   table.
-- `source` is `reported` for provider data and `estimated` for any future
-  tokenizer. The CLI must show the difference.
+- `source` is `reported` for provider/runner data and `estimated` for the
+  `--dry-run` estimate. The CLI shows the difference.
+- When combining values, `mergeUsage` keeps `costUsd` as `null` only if both
+  sides are `null`, adds known costs, and marks the result `estimated` if either
+  side is estimated. A zeroed runtime fallback (`emptyUsage()`) is `reported`
+  with `costUsd: 0`; see §5.4.
 
 ## 5. Sources per runner
 
 ### 5.1 Claude Code
 
-Sam already runs with `--output-format json`, so the envelope is available:
+`ClaudeStrategy` always invokes Claude Code with `--output-format json`, so the
+result envelope is available to both `extractOutput` and `extractUsage`:
 
 ```json
 {
@@ -100,13 +107,20 @@ Sam already runs with `--output-format json`, so the envelope is available:
 Map: `input_tokens` → `inputTokens`, `output_tokens` → `outputTokens`,
 `cache_read_input_tokens` → `cacheReadTokens`,
 `cache_creation_input_tokens` → `cacheWriteTokens`, `total_cost_usd` →
-`costUsd`.
+`costUsd`. `reasoningTokens` is `0` because the envelope has no separate
+reasoning count. Missing numeric fields become `0`; `total_cost_usd`, when not a
+finite number, becomes `null`. If the envelope has neither a usage object nor a
+numeric cost, `extractUsage` returns `undefined` and the runtime records the
+zeroed fallback described in §5.4.
 
-No CLI change; parse the envelope that `extractOutput` already parses.
+Sam does not make one call per model. With `fallback_model`, Claude Code's
+single envelope is whatever the CLI reports; Sam reads that envelope and does
+not add up separate per-model calls.
 
 ### 5.2 opencode
 
-opencode emits NDJSON with `--format json`. A real step:
+Sam invokes `opencode run --standalone --format json`. opencode emits NDJSON;
+a real step looks like:
 
 ```json
 {"type":"step_finish","part":{
@@ -118,37 +132,57 @@ opencode emits NDJSON with `--format json`. A real step:
 }}
 ```
 
-Sum every `step_finish` in the run: `tokens.input`, `tokens.output`,
-`tokens.reasoning`, `tokens.cache.read`, `tokens.cache.write`, and `cost`.
+`extractUsage` sums every `step_finish` event in the run: `tokens.input`,
+`tokens.output`, `tokens.reasoning`, `tokens.cache.read`,
+`tokens.cache.write`, and numeric `part.cost`. `costUsd` stays `null` if no step
+has a numeric cost. `input` excludes cache reads; `cache.write` is kept in its
+own bucket and reasoning stays separate.
 
-Caveat: switching to `--format json` changes stdout from prose to NDJSON.
-`extractOutput` must read `text` parts instead of scanning for the last JSON
-object. This is the riskiest part of the change and needs its own tests.
+`extractOutput` joins `text` events' `part.text` with newlines. Older opencode
+versions that ignore `--format json` and print prose fall back to the last JSON
+object in stdout or the raw trimmed text. If no `step_finish` event is present
+(prose fallback or an empty run), `extractUsage` returns `undefined` and the
+runtime records the zeroed fallback described in §5.4.
 
 ### 5.3 OpenAI-compatible providers
 
-The HTTP body carries a `usage` object:
+The HTTP response body carries a `usage` object:
 
 ```json
 {"usage":{"prompt_tokens":1200,"completion_tokens":340,
- "prompt_tokens_details":{"cached_tokens":800}}}
+ "prompt_tokens_details":{"cached_tokens":800},
+ "completion_tokens_details":{"reasoning_tokens":50}}}
 ```
 
-Map `prompt_tokens` → `inputTokens`, `completion_tokens` → `outputTokens`,
-`prompt_tokens_details.cached_tokens` → `cacheReadTokens` and subtract it from
-`inputTokens` when the endpoint reports cache separately. `costUsd` stays
-`null` unless the endpoint returns it.
+Map `prompt_tokens` → `inputTokens` minus
+`prompt_tokens_details.cached_tokens`, `completion_tokens` → `outputTokens`,
+`prompt_tokens_details.cached_tokens` → `cacheReadTokens`,
+`completion_tokens_details.reasoning_tokens` → `reasoningTokens`, and
+`cacheWriteTokens` → `0`. `costUsd` stays `null`; Sam does not price tokens.
+Missing fields become `0`, and `inputTokens` is clamped at `0`.
 
-### 5.4 Mock
+Usage is recorded from a 2xx response after its body parses as JSON, before
+`extractContent` validates that a choice exists. An error response or a
+transport failure has no recorded usage, and retries only record the final
+successful response. See §8.
 
-Reports zero usage or nothing. Tests use it to check aggregation without model
-calls.
+### 5.4 Mock and missing usage
+
+`MockStrategy` does not report usage. Whenever a local runner call succeeds but
+`extractUsage` returns `undefined` (mock, older opencode prose, a malformed
+Claude envelope), `agentAction` records `emptyUsage()`: all token counts zero,
+`costUsd: 0` and `source: "reported"`. This is a zeroed fallback, not an estimate
+of tokens and not an unknown cost; tests use mock to check the aggregation
+plumbing.
+
+Dry-run agents do not run the mock: `createDryRunRuntime` records an estimate of
+`ceil((inputPrompt.length + systemPrompt.length) / 4)` input tokens, zero output
+tokens, `costUsd: null` and `source: "estimated"`.
 
 ## 6. Collection lifecycle
 
-Usage must be scoped to the run, not only to the process: `parallel` and
-fan-out execute agents concurrently, and a module-level accumulator would mix
-their numbers.
+Usage is scoped to the run, not the process: `parallel` and fan-out execute
+agents concurrently, and a module-level accumulator would mix their numbers.
 
 Two designs were considered:
 
@@ -158,13 +192,14 @@ Two designs were considered:
 2. **Explicit threading**: pass a collector through the internal
    `executeAgent`/`executeRunner` path. More types, no async hooks.
 
-Sam uses the second. `createRuntime` owns a `UsageCollector` and passes a
-`recordUsage` callback down to `executeAgent` and `providerExecute`. A host that
-runs several flows can inject its own collector with the `usage` runtime option
-and reset it between runs.
+Sam uses the second. `createRuntime` owns a `UsageCollector` (or accepts one
+through the `usage` runtime option) and passes a `recordUsage` callback down to
+`executeAgent`, `executeRunner` and `providerExecute`. A host that runs several
+flows can inject its own collector and reset it between runs. The runtime API is
+`getUsageReport()` and `resetUsage()`.
 
-Do not change the public `Runtime.use` signature. Usage is a side channel;
-flows keep returning only their declared value.
+Do not change the public `Runtime.use` signature. Usage is a side channel; flows
+keep returning only their declared value.
 
 The collector API:
 
@@ -173,6 +208,11 @@ record(agent, usage): void;
 report(): FlowUsageReport;
 reset(): void;              // tests and host-managed run boundaries
 ```
+
+The CLI creates one collector per `sam run`, injects it into the runtime it
+generates, and prints its report after the flow returns. `runtime.dispose()` in
+the CLI's `finally` block stops runner processes; usage is already captured
+synchronously by then.
 
 ## 7. CLI surface
 
@@ -194,31 +234,63 @@ sam run flow.sb --json
 {
   "result": { "summary": "..." },
   "usage": {
-    "totals": { "inputTokens": 42318, "outputTokens": 3414, "costUsd": 0.1234 },
-    "agents": [{ "agent": "Fixer", "calls": 1, "usage": {} }]
+    "totals": {
+      "inputTokens": 42318,
+      "outputTokens": 3414,
+      "cacheReadTokens": 12000,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0,
+      "costUsd": 0.1234,
+      "source": "reported"
+    },
+    "agents": [
+      { "agent": "Fixer", "calls": 1, "usage": { "inputTokens": 38904, "outputTokens": 3414, "costUsd": 0.11, "source": "reported" } }
+    ]
   }
 }
 ```
 
 Rules:
 
-- `--report` writes to stderr so stdout stays the flow result.
-- `--json` includes usage without changing the flow result shape.
-- `--dry-run` marks usage as `estimated` and records the planned agent and
-  check calls under `dry_run.requests`; no runner, provider or check executes.
-  Each request records its synthetic `outcome`, configurable with
-  `--dry-run-check` and `--dry-run-agent`.
-- A missing cost prints `unknown`, not `$0`.
-- An `estimated` source is labeled as such.
+- `--report` writes to `stderr` so stdout stays the flow result. The totals line
+  is `usage: <total tokens> tokens · <cost>`; each agent line is two-space
+  indented, pads names to at least 10 characters, shows
+  `<input> in` followed by ` (<cache read> cached)` when cache reads are
+  non-zero, then ` · <output> out · <cost>`, and appends ` (estimated)` for
+  estimated usage.
+- A missing cost prints `cost unknown`, not `$0`; a reported zero prints `$0`.
+  Non-zero costs are printed with up to four decimals without trailing zeros,
+  falling back to two significant digits for very small non-zero values.
+- `--json` writes one object on stdout:
+  `{ result, usage, error?, stop_reason?, dry_run? }`. The envelope includes
+  `error` only for a failed `Result` and `dry_run` only for a dry run. A failed
+  `Result` still sets the process exit code from the error category.
+- Without `--json`, a string result prints raw to stdout, any other defined
+  result prints indented JSON, and a failed `Result` prints its error object as
+  JSON to stderr and exits with the stable category code (`4` agent, `6`
+  provider, `8` capability, `9` budget, and so on).
+- `--dry-run` marks usage as `estimated` (unless no agent ran) and records the
+  planned agent and check calls under `dry_run.requests`; no runner, provider,
+  check, worktree or publish operation executes. Each request records its
+  synthetic `outcome`, configurable with `--dry-run-check` and
+  `--dry-run-agent`. The human dry-run plan is printed to stderr unless
+  `--json` is set; the plan describes prompts truncated to 160 characters.
 
 ## 8. Semantics
 
-- **Retries count.** A retried request that fails still spends tokens.
-  `providerExecute` retries up to `MAX_RETRIES`; every attempt is recorded.
-- **Fallbacks count.** Claude's `--fallback-model` may run a second model; the
-  reported usage is the sum.
-- **Concurrency.** Fan-out must attribute each agent call independently; see
-  §6.
+- **Retries.** `providerExecute` retries retryable statuses and transport
+  failures up to `MAX_RETRIES` (at most 6 attempts). Only a successful 2xx JSON
+  response contributes usage; failed attempts are not recorded, even though a
+  remote provider may have billed them. A retry that eventually succeeds records
+  the successful response's usage.
+- **Fallbacks.** For Claude with `--fallback-model`, Sam reads the usage in the
+  single result envelope the CLI returns. It does not issue separate calls or
+  recompute usage per model; per-model attribution is not available.
+- **Concurrency.** Fan-out attributes each agent call independently through the
+  run-scoped collector; see §6.
+- **Zeroed fallback.** A successful local runner call with no parseable usage
+  records zero tokens and `$0` as `reported` (§5.4). Check runner output before
+  treating `$0` as a real reported cost.
 - **Cost per successful PR** is the metric: total tokens and wall clock divided
   by successful publishes, including failed runs.
 - **Cache is not free.** Show cache reads separately; they are usually cheaper
@@ -226,18 +298,20 @@ Rules:
 
 ## 9. Relation to budgets
 
-`max_budget_usd` exists today only for Claude, where the CLI enforces it. Once
-usage is collected, the runtime can enforce a budget for any runner:
+`max_budget_usd` is an agent property passed to Claude Code as
+`--max-budget-usd`. The runtime detects Claude's `error_max_budget_usd` marker
+in a successful result or in an `EXECUTION_ERROR` stderr and returns
+`BUDGET_EXHAUSTED` with `budgetUsd` when present; the CLI maps that category to
+exit code `9` (`Budget`). When exhaustion is reported in a successful result
+envelope, the runtime records that envelope's usage before returning the error;
+when it appears as an execution error, no usage is recorded.
 
-- per agent call,
-- per flow,
-- per run of a host job.
-
-Budget enforcement is a separate change and needs the policy work described in
-[`agent-capabilities.md`](./agent-capabilities.md). Usage capture is its
+There is no runtime-enforced per-flow budget and no budget enforcement for
+runners other than Claude. Extending budgets to other runners or to a whole flow
+is a separate change with its own policy work; usage capture is its
 prerequisite.
 
-## 10. Implementation plan
+## 10. Implementation status
 
 1. ~~Add `RunnerUsage`, the run-scoped collector and aggregation, with unit
    tests.~~ Done.
@@ -247,15 +321,13 @@ prerequisite.
 4. ~~Switch opencode to `--format json`, rewrite `extractOutput` for NDJSON and
    sum `step_finish`.~~ Done.
 5. Wire the A/B measurement from `architecture.md` §11 and record the result in
-   the docs. Pending.
+   the docs. Pending; it is a manual experiment.
 
 ## 11. Open questions
 
-- Does opencode emit usage per tool call or only per step? Summing `step_finish`
-  covers the whole run either way, but per-tool attribution would be nicer.
-- Should a failed run still print usage? Yes: failed attempts are exactly what
-  the A/B needs to compare.
+- Should failed provider attempts be estimated or captured when a response body
+  includes usage? Today they are not recorded.
+- Should a host be able to request per-model attribution when `fallback_model`
+  runs? Useful for cost; the current envelope does not separate it.
 - Should the runtime persist reports to a file for CI? A host concern; the CLI
   can add `--report-file` later.
-- Do we need per-model attribution when `fallback_model` runs? Useful for cost;
-  defer until a provider reports it separately.

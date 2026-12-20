@@ -1,8 +1,9 @@
 # Diagnostics contract
 
-Status: accepted for `v0.9.0`. This document defines the structured diagnostic
-format shared by the compiler, `sam check`, and the editor host. It is
-implemented by the `@sam-lang/diagnostics` package.
+Status: implemented. This document describes the structured diagnostic format
+shared by the compiler, `sam check`, and the editor host, implemented by the
+`@sam-lang/diagnostics` package. Current compiler phases emit the coarse
+`syntax` and `semantic` codes; lint rules emit fine-grained `lint/...` codes.
 
 ## 1. Goal
 
@@ -54,7 +55,7 @@ export interface RelatedInformation {
 }
 
 export interface Diagnostic {
-  /** Stable identifier, e.g. "syntax/unexpected-token", "lint/literal-secret". */
+  /** Stable identifier, e.g. "syntax", "semantic" or "lint/literal-secret". */
   code: string;
   severity: DiagnosticSeverity;
   /** One sentence. Never embeds line or column. */
@@ -71,11 +72,11 @@ export interface Diagnostic {
 diagnostic value can be rendered by the CLI or mapped to an LSP URI without
 rewriting it.
 
-`span` is optional. Lexer diagnostics always carry one. Parser diagnostics carry
-one when the error is tied to a token; during migration the bridge also reads a
-location from the legacy message when none is passed. Validator and analyzer
-diagnostics carry one when the AST exposes the relevant tokens; the format
-supports improving that incrementally without a breaking change.
+`span` is optional and omitted for file-level findings. Compiler diagnostics
+built through `syntaxError`/`semanticError` carry a one-character span when the
+legacy message contains `line N[, column M]` or when an explicit span is passed;
+analyzer diagnostics carry the span of the relevant AST node. A diagnostic
+without a location is valid and renders at file level.
 
 ## 4. Positions
 
@@ -89,30 +90,35 @@ supports improving that incrementally without a breaking change.
 
 ## 5. Codes
 
-Codes are stable identifiers in the form `phase/rule`:
+Codes are stable identifiers in the form `phase/rule` when fine-grained, or a
+coarse phase name while a producer group has not been split yet:
 
-| Producer | Examples |
+| Producer | Codes emitted today |
 |---|---|
-| lexer | `syntax`, `syntax/unterminated-string` |
-| parser | `syntax/unexpected-token`, `syntax/missing-property` |
-| validator | `semantic/undeclared-provider`, `semantic/allow-writes-without-worktree` |
-| analyzer | `lint/literal-secret`, `lint/hardcoded-model`, `lint/absurd-timeout`, `lint/absurd-max-tokens`, `lint/reasoning-budget`, `lint/retries-clamped`, `lint/unenforced-schema` |
-| codegen | `codegen/missing-model` |
+| lexer, parser (declaration parsing and parse-time validation) | `syntax` |
+| semantic validator | `semantic` |
+| analyzer | `lint/literal-secret` (default `error`), `lint/hardcoded-model`, `lint/absurd-timeout`, `lint/absurd-max-tokens`, `lint/reasoning-budget`, `lint/retries-clamped`, `lint/unenforced-schema` (all default `warning`) |
+| LSP host | `config/invalid` when the project `sam.toml` cannot be loaded |
+| codegen | No structured diagnostic codes yet; codegen failures throw plain errors (for example `SystemPromptFileError`), which `sam run` reports as compilation failures with exit code `3` |
+
+`SyntaxError`/`SemanticError` text in the legacy error message is not a code:
+`formatDiagnostic` prints the coarse `syntax` or `semantic` identifier.
 
 Rules:
 
 - A code is never renamed or reused for a different meaning.
 - If a rule changes meaning, it gets a new code.
-- Compiler phases may start with a coarse code (`syntax`, `semantic`,
-  `codegen`). Lint rules use fine-grained codes from the start.
+- Compiler phases may start with a coarse code (`syntax`, `semantic`). Lint
+  rules use fine-grained codes from the start.
 - Configuration can match an exact code or a prefix (`lint/*`).
 
 ## 6. Severity
 
 `Diagnostic.severity` is the **effective** severity produced by the emitter.
 
-- Lexer, parser, validator and codegen diagnostics are `error`.
-- Analyzer rules default to `warning`.
+- Lexer, parser and validator diagnostics are `error`.
+- Analyzer rules default to `warning`, except `lint/literal-secret`, which is
+  an `error`.
 - `sam check --strict` promotes warnings to errors in the host before
   serializing or computing the exit code.
 - `--json` always reflects the effective severity.
@@ -148,9 +154,12 @@ export function semanticError(message: string, span?: SourceSpan): never;
 export function spanFromMessage(message: string): SourceSpan | undefined;
 ```
 
-`createDiagnosticError` is generic: runtime and analyzer code use it directly
-with their own codes. `syntaxError` and `semanticError` are compiler conveniences
-that keep the legacy message and read a location from it when none is given.
+`createDiagnosticError` is generic and always builds an `error` diagnostic. It
+currently has no runtime producers; analyzer rules construct `Diagnostic`
+values directly. `syntaxError` emits code `syntax` and `semanticError` emits
+code `semantic`; both keep the legacy message and read a location from it when
+no explicit span is given. The structured message is cleaned of the
+`SyntaxError:`/`SemanticError:` prefix and repeated `line N, column M` suffixes.
 
 During migration, a producer may pass `message` to preserve the current
 human-readable string, while `diagnostic` carries the structured data. Once all
@@ -164,7 +173,7 @@ tests and callers use `diagnostic`, the override can be dropped.
 plus optional notes:
 
 ```text
-review.sb:3:5: error [syntax/unexpected-token]: Unexpected token '}'
+review.sb:3:5: error [syntax]: Unexpected token '}' for property 'model'.
   help: expected an agent name
   note: declared here (3:1)
 ```
@@ -172,14 +181,20 @@ review.sb:3:5: error [syntax/unexpected-token]: Unexpected token '}'
 Without a span, the location is the file:
 
 ```text
-review.sb: error [semantic/provider-unused]: Provider 'Main' is declared but never used
+review.sb: error [lint/hardcoded-model]: Agent 'Reviewer' hardcodes the model 'gpt-test'.
+  help: Use an environment variable or a provider so the model can change per environment.
 ```
+
+Related locations render as `note: <message> (<line>:<column>)`, prefixed with
+`<file>: ` when `related.file` is set.
 
 Rules:
 
 - No colors in the contract; the host decides.
 - `stdout` is for results, diagnostics go to `stderr`.
-- Ordering is deterministic: line, column, code, message.
+- Ordering is deterministic: start line, start column, code, message.
+  Diagnostics without a span sort before located ones (missing coordinates are
+  treated as `0`).
 
 ## 9. `sam check --json`
 
@@ -235,25 +250,31 @@ This envelope belongs to `sam check`. `sam run --json` keeps its own shape
 (`result`, `usage`, optional `error`, `stop_reason` and `dry_run`) because it
 describes an execution, not static analysis.
 
+`sam check` exits `0` when no effective `error` remains and `3` (`Compile`)
+when at least one does. A missing file or an invalid config exits `2` (`Usage`).
+Without `--json`, diagnostics are printed with `formatDiagnostic` to `stderr`.
+
 ## 10. LSP mapping
 
 | Diagnostic | LSP |
 |---|---|
-| `span.start` / `span.end` | `Range` with line and character minus 1 |
+| `span.start` / `span.end` | `Range` with line and character minus 1; missing span maps to `0:0–0:0` |
 | `severity` | `1..4` for error, warning, info, hint |
 | `code` | `Diagnostic.code` as a string |
-| `message` + `help` | `message`, with help as an extra line |
-| `related` | `relatedInformation` |
+| `message` | `diagnostic.message`, followed by `\n<help>` when `help` is set |
+| `related` | Not mapped yet; `LspDiagnostic` currently has no `relatedInformation` field |
 | container `file` | URI in `publishDiagnostics` |
 | producer | `source: "sam"` |
 
-No diagnostic fields need to change for the editor host. Only positions and
-severity are encoded for the protocol.
+The LSP reuses `analyzeSource` and maps the shared diagnostics without
+reinterpreting codes. If the project config cannot be loaded it publishes a
+file-level `config/invalid` diagnostic instead of throwing.
 
 ## 11. Suppressions and configuration
 
-The contract is filterable by `code` and `severity`. The host applies policy
-before emitting.
+The contract is filterable by `code` and severity; configuration can also
+remap severity or turn a diagnostic `off`. The host applies policy before
+emitting.
 
 ### Project configuration
 
@@ -336,8 +357,8 @@ packages/diagnostics/
 - `types.ts` — the contract.
 - `error.ts` — `DiagnosticError` and `isDiagnosticError`.
 - `bridge.ts` — `createDiagnosticError`, `syntaxError`, `semanticError`, and
-  `spanFromMessage`. This is the single bridge for compiler, runtime, and
-  analyzer producers.
+  `spanFromMessage`. Compiler phases use it through the `syntaxError` and
+  `semanticError` helpers; runtime producers do not use diagnostics.
 - `format.ts` — human formatting and deterministic ordering.
 - `report.ts` — summary and `DiagnosticReport` construction.
 - `index.ts` — public exports.

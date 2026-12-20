@@ -1,45 +1,37 @@
 # Architecture: language, runtime and host
 
-Status: implemented for the language/runtime layering and the `vcs`/`forge`
-capabilities; `sandbox` remains proposed. This document defines the layering and
-the capability model. The concrete capability syntax lives in
+Status: implemented for the language/runtime layering, the `vcs` capability
+with the `git` provider, and the `forge` capability with the `github` provider.
+`sandbox` is recognized by the grammar and `@sam-lang/spec`, but the compiler
+rejects it as not implemented yet. The concrete capability syntax lives in
 [`agent-capabilities.md`](./agent-capabilities.md).
 
-## 1. The problem
+## 1. Design rule
 
-Two features currently change a run without the program declaring them:
+An implementation must not leak into the language. The runtime should not read
+ambient state unless a declaration selected the adapter that needs it, and a
+feature should not be hard-coded as a special case in the parser, runtime and
+prompt text.
 
-- `executeRunner` reads `SAM_GITHUB_APP_*` for every local agent, so a stray
-  environment variable silently changes commits, push auth and pull requests.
-- `isolate: isolate` hard-coded one implementation (a git worktree) as an agent
-  property, with special cases in the parser, the runtime and the prompt text.
-  It has since been replaced by the `vcs` capability.
-
-Both are the same failure: an implementation leaked into the language. Sam then
-stops behaving like a language and starts behaving like a script with ambient
-state.
-
-The fix is not to remove imperative code from the runtime. A language without a
-runtime cannot do anything. The fix is to make **every effect reachable from a
-declaration**, so the behavior of a run is explainable from its source.
-
-## 2. Three layers
-
-| Layer | Answers | Contains |
-|---|---|---|
-| **Language** (`.sb`) | *what* | Declarations: `provider`, `agent`, `flow`, capabilities |
-| **Runtime** (adapters) | *how* | Ports and implementations: worktrees, tokens, spawn, containers |
-| **Host** | *when* | CLI, webhook receiver, cron, CI, server |
-
-The invariant:
+The rule is:
 
 > The behavior of a run must be a function of the flow AST, the declared
 > capabilities and explicit host configuration. Anything that changes a run
 > without appearing in that tuple is ambient behavior, not a language feature.
 
-Host configuration still includes environment variables and secrets. The rule
-is that an adapter may only read them when a declaration already selected that
-adapter.
+Host configuration still includes environment variables and secrets. An adapter
+may only read them when a declaration already selected that adapter. For
+example, `resolveGithubAppEnv` runs only for `publish: pr` through a `forge`
+with `auth` unset, `app` or `auto`; a local-only run never reads
+`SAM_GITHUB_APP_*`.
+
+## 2. Three layers
+
+| Layer | Answers | Contains |
+|---|---|---|
+| **Language** (`.sb`) | *what* | Declarations: `provider`, `agent`, `flow`, `check`, capabilities |
+| **Runtime** (adapters) | *how* | Ports and implementations: worktrees, tokens, spawn, containers |
+| **Host** | *when* | CLI, webhook receiver, cron, CI, server |
 
 ## 3. Capability model
 
@@ -48,28 +40,27 @@ Three levels, and the language only knows the first:
 | Level | What it is | Lives in | Example |
 |---|---|---|---|
 | **Kind** | Abstract capability (port) | Language grammar and spec | `vcs`, `forge`, `sandbox` |
-| **Provider** | Concrete implementation (adapter) | Runtime registry | `git`, `svn`, `github`, `docker` |
+| **Provider** | Concrete implementation (adapter) | Runtime adapter | `git`, `github` |
 | **Instance** | A named configuration | `.sb` declaration | `vcs Main { ... }` |
 
-Initial kinds:
+Kinds and implemented providers:
 
-| Kind | Abstraction | Built-in providers |
-|---|---|---|
-| `vcs` | working copy, checkout, commit, push | `git`, later `svn`, `hg` |
-| `forge` | pull requests, reviews, identity | `github`, later `gitlab`, `gitea` |
-| `sandbox` | where the process runs | `local`, later `docker`, `qemu` |
+| Kind | Abstraction | Implemented provider | Reserved / planned providers |
+|---|---|---|---|
+| `vcs` | working copy, worktree, commit, push | `git` | `svn`, `hg` |
+| `forge` | pull requests, reviews, identity | `github` (pull request creation) | `gitlab`, `gitea`; reviews, issues and CI status |
+| `sandbox` | where the process runs | — (not implemented) | `local`, `docker`, `qemu` |
 
-`git` is a version control system. GitHub is a forge. Keeping them apart is what
-removes the GitHub App from the runtime core: it becomes the credential adapter
-of the `forge/github` provider and is only loaded when an instance declares it.
-
-The language never contains `git`, `docker` or `github` as syntax. They are
-values of a `provider` property, validated against the spec registry.
+`sandbox` declarations parse, but `validateProgram` rejects them with a
+semantic error until the runtime adapter exists. The language never contains
+`git`, `docker` or `github` as syntax; they are values of a `provider`
+property, validated against the spec registry.
 
 `vcs` and `forge` are orthogonal on purpose. A repository can be cloned with
 `git` and published to GitHub, GitLab or a plain remote. A `vcs` instance with
-`publish: pr` requires a `forge` instance; the runtime reports a typed error
-instead of guessing.
+`publish: pr` requires a `forge` instance; the compiler checks the
+cross-property `vcs` rules, and the runtime reports `CAPABILITY_MISSING` when
+the required forge is absent instead of guessing.
 
 ### 3.1 What `forge` is for
 
@@ -79,25 +70,25 @@ remotes; a forge knows pull requests, reviews, issues, labels, CI status and
 identities. `git push` is transport; opening a pull request is a platform API
 call.
 
-| Operation | `vcs` | `forge` |
-|---|---|---|
-| checkout / worktree | yes | |
-| commit | yes | |
-| push | yes | |
-| open pull request | | yes |
-| reviews and comments | | yes |
-| read issues | | yes |
-| CI status | | yes |
-| identity and credentials | | yes |
+The current implementation covers creating pull requests with the GitHub forge
+(`packages/runtime/src/engine/publish/githubForge.ts`) and the GitHub App
+credential adapter (`packages/runtime/src/engine/github/githubAppAuth.ts`). The
+wider forge surface is the planned target, not current functionality:
 
-That separation is what keeps the GitHub App honest: minting an installation
-token, setting the commit identity and opening a PR are forge concerns. Without
-it, they end up in the runtime core and apply to every agent, which is the leak
-described in §1.
+| Operation | `vcs` | `forge` | Current status |
+|---|---|---|---|
+| checkout / worktree | yes | | implemented (`vcs/git`) |
+| commit | yes | | implemented (`vcs/git`) |
+| push | yes | | implemented (`vcs/git`) |
+| open pull request | | yes | implemented (`forge/github`) |
+| reviews and comments | | planned | not implemented |
+| read issues | | planned | not implemented |
+| CI status | | planned | not implemented |
+| identity and credentials | | yes | implemented (`auth: app` / `auth: token`) |
 
-A `forge` instance is only needed when the program asks for a forge operation:
-`publish: pr`, commenting, reading an issue. A local-only run never loads a
-forge adapter and never reads `SAM_GITHUB_APP_*`.
+A `forge` instance is only needed when the program asks for a forge operation.
+Currently that means `publish: pr`. A local-only run never loads a forge
+adapter and never reads `SAM_GITHUB_APP_*`.
 
 ## 4. Packages and dependency direction
 
@@ -107,7 +98,8 @@ packages/compiler    parse -> resolve -> validate -> emit
 packages/analysis    host-facing offline analysis: config, lint rules, suppressions
 packages/formatter   canonical .sb formatter (uses compiler syntax)
 packages/lsp         language server: diagnostics, symbols, hover, completion, navigation, rename, formatting
-packages/runtime     ports, domain, built-in adapters
+packages/diagnostics shared diagnostic contract, formatting and versioned report
+packages/runtime     runtime SDK, built-in adapters and builtins
 packages/cli         host: arguments, filesystem, process
 ```
 
@@ -120,9 +112,9 @@ compiler ──> spec <── runtime
     └──────── cli ────────┘
 ```
 
-Rules:
+Rules enforced by `bun run check:specs`:
 
-- `spec` depends on nothing.
+- `spec` depends on nothing and uses no Node or Bun globals.
 - `compiler` depends on `spec`, never on `runtime`.
 - `analysis` depends on `compiler` and `diagnostics`, never on `runtime` or
   `cli`. It owns project config lookup, analyzer composition and suppressions,
@@ -143,7 +135,9 @@ Rules:
 
 - Kind ids and their core option schemas.
 - Provider ids and their option schemas.
-- Shared enums: runner kinds, provider protocols, permission modes.
+- Shared enums: runner kinds, provider protocols, permission modes, capability
+  kinds/providers/modes, and `CAPABILITY_REQUIRES`.
+- Limits such as `RETRY_LIMIT`.
 - Pure validation and parsing of option values.
 
 Not in `spec`:
@@ -154,121 +148,118 @@ Not in `spec`:
 This package is what both sides need to agree on, and nothing more. It is the
 equivalent of a provider manifest in Terraform or a protocol spec in LSP.
 
-### 4.2 Current violation
+### 4.2 Layering constraints
 
-The compiler imports `@sam-lang/runtime` in `ast.ts`, `parseAgent.ts`,
-`parseProvider.ts` and `generateAgent.ts` to reuse `AgentRunner`,
-`ProviderProtocol` and `IsolateAgentRunnerKind`. That is backwards: the runtime
-is the heavier package and the compiler only needs the contract.
-
-Those enums move to `spec`. `IsolateAgentRunnerKind` disappears with `isolate`.
-The codegen import of `createRuntime` is fine: it is emitted text, not a build
-dependency.
+The compiler does not import `@sam-lang/runtime`. Shared enums and capability
+prerequisites live in `@sam-lang/spec`; tokenizing, parsing, validation,
+semantic analysis and code generation import only the compiler's own modules
+and `spec` (plus `zod` and `@sam-lang/diagnostics`). Emitted code may import or
+receive `createRuntime`, `chunk` and `runCheck` from the runtime because that is
+generated text, not a compiler dependency. `bun run check:specs` enforces the
+cross-package import and `spec` boundaries.
 
 ### 4.3 Adapter location
 
-Built-in adapters start inside `runtime` under
-`src/capabilities/{vcs,forge,sandbox}/`. Split a provider into its own package
+Built-in adapters live inside `@sam-lang/runtime`:
+
+- `packages/runtime/src/engine/worktree/` — git worktree preparation and
+  removal, plus write-scope inspection.
+- `packages/runtime/src/engine/publish/` — git commit/push and the GitHub pull
+  request adapter.
+- `packages/runtime/src/engine/github/` — GitHub App authentication and token
+  injection.
+
+The runtime does not yet expose a generic `CapabilityPort` registry:
+`executeRunner` in `agentAction.ts` resolves the `vcs` and `forge` instances
+directly and calls these adapters. Split a provider into its own package
 (`@sam-lang/sandbox-docker`) only when it adds a heavy dependency, a native
-binary or a non-Node transport. Until then, a registry entry is enough; there is
-no need for an out-of-process plugin protocol.
+binary or a non-Node transport.
 
 ## 5. Compiler pipeline
 
 1. **Lexer/parser**: capability declarations are contextual, not keywords. At
    the top level, `IDENT IDENT {` starts a capability declaration; the first
-   identifier is the kind and is validated against the spec. Adding a kind then
-   changes the spec, not the grammar.
-2. **AST**: one `CapabilityDeclarationNode` with `kind`, `name`, `provider` and
-   `properties`, instead of one node type per kind.
-3. **Resolution pass**: build symbol tables for providers and capabilities,
-   resolve every `capabilities` reference, and reject duplicates of the same
-   kind on one agent. This pass also removes the current limitation where
-   `parseAgent` validates without seeing the other declarations.
-4. **Validation, two tiers**: the kind schema validates what every provider of
-   that kind must accept; the provider schema validates the rest. Unknown
-   provider ids fail here.
-5. **Codegen**: emit `createRuntime(agents, providers, capabilities)` with
-   capability names and provider ids. No inlined objects.
+   identifier is the kind and is validated against `@sam-lang/spec`. Adding a
+   kind then changes the spec, not the grammar.
+2. **AST**: one `CapabilityDeclaration` node with `kind`, `name`, properties
+   and spans, instead of one node type per kind. Agents reference instances by
+   name in `capabilities: [Main, Origin]`.
+3. **Declaration validation**: `parseAgent`, `parseProvider` and
+   `parseCapability` validate property names, required properties and closed
+   enum values while parsing.
+4. **Program validation**: `validateProgram` collects declarations and resolves
+   references. It rejects duplicate identifiers, undeclared capabilities or
+   providers, duplicate capability kinds on one agent, invalid cross-property
+   `vcs` combinations (`root`/`base`/`keep` require `mode: worktree`, `draft`
+   requires `publish: pr`, `allow_writes: true` requires a `vcs` worktree), and
+   `sandbox` declarations until implemented.
+5. **Codegen**: `generateCode` emits Zod schemas, provider config objects,
+   capability config objects and their names, check declarations, and
+   `createRuntime(agents, providers, options, capabilities)`. The capability
+   config array contains each instance's kind, provider and properties; the
+   agent config carries the resolved names.
 
-The agent gains exactly one property:
+`CAPABILITY_REQUIRES` in `@sam-lang/spec` records kind prerequisites
+(`sandbox` requires `vcs`) and is frozen as a contract; it is not yet consumed
+by a generic runtime registry because `sandbox` is not implemented.
 
-```sb
-agent Fixer {
-  capabilities: [Main, Origin]
-}
-```
+## 6. Runtime lifecycle
 
-That is the only new agent property. There is no `vcs:`, `sandbox:` or `forge:`
-property per kind, so Agent does not grow every time a kind appears. It requires
-a new `AgentPropertyType` variant for an identifier list; no other language
-change is needed.
+For a local runner, `executeRunner` in
+`packages/runtime/src/engine/agentAction.ts` performs:
 
-## 6. Runtime
+```text
+resolve vcs/forge configs from the agent's capabilities
 
-Ports, not implementations:
+validate providers and publish requirements:
+  vcs.provider must be git
+  publish != none requires mode: worktree
+  publish == pr requires a forge; forge.provider must be github
 
-```ts
-interface CapabilityPort<TConfig, TSession> {
-  kind: CapabilityKind;
-  prepare(config: TConfig, ctx: PrepareContext): Promise<Result<TSession, AgentError>>;
-  teardown(session: TSession, outcome: "success" | "failure"): Promise<Result<void, AgentError>>;
-}
-```
+worktree = prepare(vcs) when mode == worktree; workspace = worktree.path
 
-`agentAction` depends only on the registry and the ports:
+validate allowed_models
+resolve GitHub App env only when publish == pr and forge.auth is app/auto
+run the runner process (Bun.spawn, process-tree cleanup on exit/abort/timeout)
+record usage
 
-```
-capabilities = sort(agent.capabilities, requires, tie-break: vcs, forge, sandbox)
+if allow_writes: enforce allow_paths and sensitive-path deny list against base
+if verify: run each command in the worktree; failure rejects the run
 
-for capability in capabilities:
-  session = port.prepare(config, ctx)
-  ctx.workspace = session.workspace ?? ctx.workspace
+if successful: commit / push / open PR according to publish
 
-run the agent in ctx.workspace
-
-if the run succeeded:
-  vcs.publish(session, forge)   // commit, push, open PR; no-op for publish: none
-
-for capability in reverse(capabilities):
-  port.teardown(session, outcome)
+teardown worktree according to keep:
+  always | on-success (default) | never
 ```
 
 Rules:
 
-- Prepare order is the topological order below, never the order of the list.
-- Teardown is the exact reverse of prepare.
-- Publish is a separate phase between run and teardown, so the forge session is
-  still alive when the pull request is opened.
-- Teardown runs on every path: success, agent failure, abort, validation error.
-- A teardown error is reported but never hides the original error.
-- `keep` is decided after publish, inside `vcs.teardown`.
-- A `forge` session has no workspace; it is prepared with the others and never
-  wraps the process.
+- `publish: pr` implies commit and push, with the base branch resolved from
+  `base` or the repository's current branch.
+- The agent may contribute optional text (`commit_message`, `pr_title`,
+  `pr_body`, `summary`), but the runtime owns the branch, repository and pull
+  request URL.
+- Teardown runs on success, agent failure, write-scope rejection, verify or
+  publish failure and abort. A teardown failure never replaces the original
+  result or error; it is currently swallowed rather than surfaced as a second
+  error.
+- `keep` is decided after publish. With the default `on-success`, a worktree is
+  kept after a successful run (including a verify or publish failure) and
+  removed after a prior agent failure. A failure that keeps the worktree
+  reports `worktree: { path, branch }` so the host can point at it.
+- `forge` has no workspace; it is validated up front and used for the pull
+  request phase.
+- `res.vcs` carries `{ path, branch, kept? }`; `res.forge` carries
+  `{ pr_url, number?, draft? }`. The GitHub forge always sets `draft` to the
+  boolean it sent, while `number` is present only when GitHub returned one.
+- Remote/container sandboxes are not implemented. A `vcs` worktree isolates the
+  working tree from `workspace`, not the filesystem or network from the host.
 
-### 6.1 Ordering
-
-The order of the `capabilities` list is not semantic. `[Origin, Main]` and
-`[Main, Origin]` produce the same run; otherwise a cosmetic edit could change
-behavior.
-
-Each kind declares its prerequisites in `spec`:
-
-| Kind | `requires` |
-|---|---|
-| `vcs` | — |
-| `forge` | — |
-| `sandbox` | `vcs` |
-
-The compiler and the runtime sort the instances topologically with a fixed
-tie-break (`vcs`, `forge`, `sandbox`), and codegen emits that canonical order so
-generated files are stable. A cycle in `requires` is a spec bug, caught by a
-unit test in `spec`, not at run time. Because at most one instance per kind is
-allowed, the sort never has to disambiguate two instances of the same kind.
-
-Typed errors: `CAPABILITY_PROVIDER_NOT_FOUND`, `CAPABILITY_CONFIG_INVALID`,
-`CAPABILITY_FAILED`, `CAPABILITY_MISSING` (for example `publish: pr` without a
-forge).
+Typed errors: `CAPABILITY_MISSING` (for example `publish: pr` without a forge,
+or a referenced capability absent from the runtime registry), `CAPABILITY_ERROR`
+(unsupported provider, failed verify), `PUBLISH_FAILED` (commit/push/PR stage
+failure), `GITHUB_APP_AUTH_FAILED`, `WORKTREE_CREATION_FAILED` and
+`WRITE_SCOPE_CHECK_FAILED` / `WRITE_SCOPE_VIOLATION`.
 
 ## 7. Host boundary
 
@@ -288,25 +279,30 @@ inside a flow.
    not loaded.
 3. `compiler` never imports `runtime`; `spec` imports nothing.
 4. Validation is pure and lives in `spec` plus the compiler.
-5. Teardown always runs, in reverse order.
+5. Teardown always runs, honoring `keep`.
 6. At most one instance per kind per agent.
 7. Typed errors for every capability failure; no silent fallback.
 
 Litmus test for a new feature: if you delete the environment variables and the
 feature still changes the run, the feature is ambient.
 
-## 9. Migration path
+## 9. Migration history and remaining work
 
-1. Add `@sam-lang/spec`; move runner kinds, provider protocols and `isolate`
-   out of `runtime` imports in the compiler.
-2. Add capability declarations, resolution and codegen for `vcs`, `forge` and
-   `sandbox`.
-3. Add the runtime registry and ports; keep the current behavior as the
-   `vcs: none` case.
-4. Migrate `WorktreeManager` to `vcs/git`.
-5. Migrate `githubAppAuth` to `forge/github` with `auth: app`.
-6. Delete `isolate` from AST, parser, config and prompt text. Done.
-7. Add the host trigger layer as a separate package.
+The capability model was introduced incrementally:
+
+1. Added `@sam-lang/spec` and moved shared runner kinds, provider protocols and
+   permission modes out of runtime imports in the compiler. Done.
+2. Added capability declarations, validation and codegen. Done.
+3. Added the `vcs/git` adapter and `forge/github` publish path; kept behavior
+   without capabilities unchanged. Done.
+4. Migrated `WorktreeManager` to the `vcs/git` path and `githubAppAuth` to
+   `forge/github`. Done.
+5. Removed `isolate` from AST, parser, config and prompt text. Done.
+6. Added the GitHub App credential adapter scoped to `publish: pr` with
+   `auth: app`/`auto`. Done.
+7. Placeholder for future work: implement `sandbox`, a generic capability
+   adapter registry/topological ordering, additional forge operations and
+   additional providers.
 
 ## 10. Why the runtime owns publish
 
@@ -375,8 +371,8 @@ handling. That is real code, isolated and testable, not a one-line change.
 Claims about tokens and reliability should be measured with the same issue, the
 same repository state and the same model in two variants:
 
-- **A — prompt-driven publish**: the current example. The system prompt asks the
-  agent to commit, push and run `gh`.
+- **A — prompt-driven publish**: the system prompt asks the agent to commit,
+  push and run `gh`.
 - **B — runtime publish**: `publish: pr`. The agent returns text fields; the
   runtime commits, pushes and opens the PR.
 
@@ -393,14 +389,15 @@ same repository state and the same model in two variants:
 
 | Method | What it gives | Cost |
 |---|---|---|
+| Runtime collection (`--report`, `sam run --json`, `runtime.getUsageReport()`) | token usage and cost reported by Claude, opencode and OpenAI-compatible responses; see [`usage-accounting.md`](./usage-accounting.md) | implemented; estimated for dry runs |
 | Local HTTP proxy in front of the model API | exact `usage` per request, both variants | none in code, a proxy to run |
-| Runner JSON output | usage when the CLI reports it (`claude -p --output-format json`) | parse per strategy |
-| Runtime capture | add usage fields to the executor and aggregate per flow | a small feature |
+| Runner JSON output | usage when the CLI reports it (`claude -p --output-format json`, `opencode run --format json`) | implemented in the runtime strategies |
 | Transcript size | bytes of tool calls and outputs, a proxy for input tokens | rough but free |
-| Tool-call count, wall clock, failure count | cheap behavioral signals | no tokenizer |
+| Wall clock, tool-call count, failure count | cheap behavioral signals | wall clock and failure outcome are not yet captured in the usage report; no tokenizer |
 
-Sam does not record usage today. The cheapest first step is a local proxy or the
-runner's JSON envelope; adding usage capture to the runtime is the durable one.
+Usage accounting shipped; the A/B measurement described here is still a manual
+experiment. See [`usage-accounting.md`](./usage-accounting.md) for the data
+model and the CLI output format.
 
 ### 11.3 Failure injection
 
@@ -442,8 +439,7 @@ cheaper run that fails or opens a wrong PR is not cheaper.
 The runtime collects token usage and cost per agent and per flow; the host
 presents it. It is observability, not language semantics: no compiler and no
 `.sb` change. The data model, the per-runner sources, the collection lifecycle
-and the CLI surface are in [`usage-accounting.md`](./usage-accounting.md)
-(issue #53).
+and the CLI surface are in [`usage-accounting.md`](./usage-accounting.md).
 
 ## 13. References
 
