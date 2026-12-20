@@ -4,7 +4,13 @@ All notable changes to Sam are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-20
+
+**In plain terms:** Sam 1.0.0 is the first stable release. Nothing in the
+language changes compared to 0.12.x, but the documented behavior is now a
+promise: the `2026` edition is frozen for the whole `1.x` line, breaking changes
+need a new major version, and every release is signed so you can check that the
+binary you download came from this repository's release workflow.
 
 ### Added
 
@@ -14,6 +20,12 @@ All notable changes to Sam are documented in this file. The format follows
   GitHub Release. README and `docs/ci-deployment.md` document verification.
 - A `workflow_dispatch` rehearsal mode for the release workflow that builds,
   signs and verifies without creating a release or publishing the extension.
+- The SemVer, deprecation and migration policy in `docs/COMPATIBILITY.md`, the
+  model compatibility matrix in `docs/model-compatibility.md` and the CI and
+  cost guide in `docs/ci-deployment.md`.
+- The VS Code extension `.vsix` is packaged and attached to each release, with
+  optional Marketplace publishing for stable tags.
+- A Groq quick-start example, `examples/groq_review.sb`.
 
 ### Changed
 
@@ -21,6 +33,13 @@ All notable changes to Sam are documented in this file. The format follows
   fixed `macos-15` runner label instead of `macos-latest`.
 - The release job fails if `SHA256SUMS`, its signature bundle or the SBOM is
   missing or empty.
+- GitHub App credentials are only read when a run publishes a pull request.
+- Architecture, security, diagnostics, capability and usage docs were refreshed
+  against the code.
+- The formatter, LSP and `@sam-lang/spec` gained hardening tests (UTF-16
+  positions, CRLF, protocol and document lifecycle edge cases, idempotence).
+- Version bumped to `1.0.0` across the workspace, published packages and the
+  VS Code extension. `.github/SECURITY.md` now lists `1.0.x` as supported.
 
 ## [0.12.0] - 2026-12-17
 

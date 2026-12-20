@@ -1,11 +1,11 @@
 # @sam-lang/compiler
 
-The **bootstrap TypeScript compiler** for the Sam (`.sb`) DSL, version `0.12.0`.
+The **bootstrap TypeScript compiler** for the Sam (`.sb`) DSL, version `1.0.0`.
 
-> **Temporary toolchain:** this package is a bootstrap implementation used to
-> develop Sam while the language is young. It will be **deprecated and retired
-> in `v1.0.0`**, when Sam reaches self-hosting and the compiler is rewritten in
-> Sam (`.sb`) itself.
+> **Bootstrap toolchain:** this TypeScript compiler is the supported
+> implementation for the whole `1.x` line. A self-hosted compiler written in
+> Sam (`.sb`) is post-1.0 work; if it ever replaces this package, that change
+> follows the [compatibility and deprecation policy](../../docs/COMPATIBILITY.md).
 
 ## What it does
 
@@ -50,7 +50,7 @@ Check the CLI version:
 
 ```bash
 bun run sam --version
-# 0.12.0
+# 1.0.0
 ```
 
 Or import the API programmatically:
@@ -74,7 +74,7 @@ bun test
 
 ## Status
 
-Version `0.12.0` is the current bootstrap release candidate. It covers providers, schemas,
+Version `1.0.0` is the first stable release. It covers providers, schemas,
 agents, flows, `let` / `if` / `else` / `return`, `for` / `break` / `continue`, bounded concurrency with `with { parallel, ordered }`,
 runtime `check` commands, bounded `loop` expressions with `stop` and
 `stop_reason`,
@@ -87,6 +87,5 @@ expansion across provider and agent properties, sanitized `system_prompt_file`
 Markdown loading, HTTP provider agent validation, entry flow resolution, and CLI
 argument coercion used by `sam run`.
 
-Additional provider protocols and richer model integrations are planned before
-`v1.0.0`. The package is scheduled for retirement in `v1.0.0` (self-hosting);
-until then, it remains the supported way to compile `.sb` files.
+Additional provider protocols and richer model integrations are post-1.0 work.
+This package remains the supported way to compile `.sb` files.

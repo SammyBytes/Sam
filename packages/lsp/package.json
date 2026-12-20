@@ -1,6 +1,6 @@
 {
   "name": "@sam-lang/lsp",
-  "version": "0.12.0",
+  "version": "1.0.0",
   "license": "MIT OR Apache-2.0",
   "description": "Language Server Protocol server for Sam (.sb) editors: diagnostics, symbols, hover and formatting over stdio.",
   "type": "module",
