@@ -1,8 +1,8 @@
 edition "2026"
 
-// A small flow to watch live in Sam Studio: three different agents and a check,
-// cheap to run. Needs GROQ_API_KEY and GROQ_BASE_URL (https://api.groq.com/openai/v1),
-// plus the `claude` and `opencode` commands installed and signed in.
+// A small flow to watch live in Sam Studio: two cloud models, a code agent and
+// a check, cheap to run. Needs GROQ_API_KEY and GROQ_BASE_URL (https://api.groq.com/openai/v1),
+// plus the `claude` command installed and signed in.
 provider Groq {
   protocol: "openai-compatible",
   base_url: env("GROQ_BASE_URL"),
@@ -44,13 +44,13 @@ agent Critic {
   timeout: 120
 }
 
-// Another code agent: the opencode runner.
+// A second cloud call, with a larger model. (opencode agents need a model with a big
+// context; the free Groq tier is too small for them, so this example does not use one.)
 agent Rewriter {
-  runner: opencode,
-  model: "opencode-go/claude-haiku-5-5",
-  workspace: ".",
+  provider: Groq,
+  model: "openai/gpt-oss-120b",
   system_prompt: "Polish the text so a newcomer understands it. Answer only with the requested JSON.",
-  timeout: 120
+  max_tokens: 400
 }
 
 check Echo {
