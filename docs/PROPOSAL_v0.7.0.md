@@ -1,5 +1,11 @@
 # Sam v0.7.0: Final Proposal - Immutable Collections & Bounded Concurrency
 
+> **Historical document (pre-`v0.7.0`).** This is the original proposal, not a
+> current specification. Some of it shipped, some changed during implementation
+> and some remains planned. Use [`architecture.md`](./architecture.md) and
+> [`v0.7.0-immutable-collections-concurrency.md`](./v0.7.0-immutable-collections-concurrency.md)
+> for the shipped contract.
+
 ## 1. Overview
 
 Add two major features to Sam v0.7.0:

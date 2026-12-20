@@ -6,6 +6,8 @@
 
 Sam is a declarative DSL for orchestrating AI agents with schema-validated outputs. Write typed `.sb` flows and execute them directly with `sam run`, or ship them as portable standalone binaries.
 
+Maintained guides live in [`docs/`](./docs/README.md): architecture, compatibility, diagnostics, capabilities, GitHub App setup, usage accounting and security/data handling.
+
 ---
 
 ## Overview
@@ -815,19 +817,20 @@ agent Fixer {
 | Property | Default | Description |
 | --- | --- | --- |
 | `provider` | required | Forge backend. Only `github` is implemented. |
-| `auth` | `auto` | `app` uses `SAM_GITHUB_APP_*`, `token` uses `GH_TOKEN`/`GITHUB_TOKEN`, `auto` tries both, `none` sends no token. |
+| `auth` | `auto` | `app` uses `SAM_GITHUB_APP_*`, `token` uses `GH_TOKEN`/`GITHUB_TOKEN`, `auto` uses the app when configured and otherwise the token, `none` skips the token requirement without removing an existing token from the environment. |
 | `repository` | from `origin` | `owner/repo` target for the pull request. |
 
 `publish: pr` without a forge fails with `CAPABILITY_MISSING`. The runtime
 commits, pushes and opens the pull request; a failed commit, push or API call
-returns `PUBLISH_FAILED` with the stage and keeps the worktree for inspection.
-The agent can contribute `commit_message`, `pr_title`, `pr_body` and `summary`
+returns `PUBLISH_FAILED` with the stage and applies the worktree `keep` policy
+(the default keeps it for inspection). The agent can contribute
+`commit_message`, `pr_title`, `pr_body` and `summary`
 in its JSON, but it never supplies the branch or the URL.
 
 On success with `publish: pr` the flow also receives runtime-owned forge data:
 
 ```sb
-return res.forge   // { pr_url, number? }
+return res.forge   // { pr_url, number?, draft? }
 ```
 
 Forge credentials come from the environment, never from the `.sb` file:
@@ -836,22 +839,27 @@ Forge credentials come from the environment, never from the `.sb` file:
 | --- | --- | --- |
 | `GH_TOKEN` | `auth: token` / `auto` | Preferred GitHub token. Also used for the pull request API and the scoped HTTPS push header. |
 | `GITHUB_TOKEN` | `auth: token` / `auto` | Fallback when `GH_TOKEN` is unset. |
-| `SAM_GITHUB_APP_ID` | `auth: app` | GitHub App ID. |
-| `SAM_GITHUB_APP_PRIVATE_KEY_FILE` | `auth: app` | Path to the App private key. |
-| `SAM_GITHUB_APP_PRIVATE_KEY` | `auth: app` | Inline private key; `\n` is expanded. |
-| `SAM_GITHUB_APP_INSTALLATION_ID` | `auth: app` | Installation ID; discovered from the repository when omitted. |
-| `SAM_GITHUB_APP_REPOSITORY` | `auth: app` | `owner/repo`; otherwise read from `origin`. |
+| `SAM_GITHUB_APP_ID` | `auth: app` / `auto` | GitHub App ID. |
+| `SAM_GITHUB_APP_PRIVATE_KEY_FILE` | `auth: app` / `auto` | Path to the App private key. |
+| `SAM_GITHUB_APP_PRIVATE_KEY` | `auth: app` / `auto` | Inline private key; `\n` is expanded. |
+| `SAM_GITHUB_APP_INSTALLATION_ID` | `auth: app` / `auto` | Installation ID; discovered from the repository when omitted. |
+| `SAM_GITHUB_APP_REPOSITORY` | `auth: app` / `auto` | `owner/repo`; otherwise read from `origin`. |
 
 `auth: auto` uses the GitHub App when any `SAM_GITHUB_APP_*` credential is
-configured and falls back to `GH_TOKEN`/`GITHUB_TOKEN` otherwise. Credentials
-are read only when a run opens a pull request through a forge with `auth: app`
-or `auth: auto`; local-only runs and forges using `auth: token`/`none` never
-read `SAM_GITHUB_APP_*`. `auth: app` injects `GH_TOKEN`, commit identities
+configured and otherwise uses `GH_TOKEN`/`GITHUB_TOKEN`. A configured but
+incomplete or broken app fails with `GITHUB_APP_AUTH_FAILED` instead of falling
+back to a token. With no app configured and no token, opening the pull request
+fails with `PUBLISH_FAILED`; `auth: app` with no app configured fails before
+the agent starts with `CAPABILITY_ERROR`. Credentials are read only when a run
+opens a pull request through a forge with `auth` unset, `app` or `auto`;
+local-only runs and forges using `auth: token`/`none` never read
+`SAM_GITHUB_APP_*`. `auth: app` injects `GH_TOKEN`, commit identities
 (`GIT_AUTHOR_*`, `GIT_COMMITTER_*`) and the scoped
 `http.https://github.com/.extraheader`, so `git push` authenticates without
 embedding the token in the remote URL. `auth: token` builds the same
-scoped push header from `GH_TOKEN`/`GITHUB_TOKEN`. `auth: none` sends no API
-token, which is only useful for dry runs or an injected forge client.
+scoped push header from `GH_TOKEN`/`GITHUB_TOKEN`. `auth: none` skips the
+pre-API token requirement but does not strip an existing token: if
+`GH_TOKEN`/`GITHUB_TOKEN` is set, the runtime still sends it.
 
 Requests send `X-GitHub-Api-Version: 2026-03-10`, the current GitHub REST API
 version, so behavior does not drift when GitHub changes its unversioned
@@ -859,7 +867,7 @@ default. See [`.env.example`](./.env.example) for a copyable template.
 
 ### Environment variables
 
-`env("VAR_NAME")` is supported for provider `base_url` and `api_key`, and for agent `model`, `workspace`, and `system_prompt`. Values resolve through `Bun.env.VAR_NAME` at runtime, falling back to an empty string when unset.
+`env("VAR_NAME")` is supported for provider `base_url` and `api_key`; agent `model`, `workspace`, `system_prompt`, `fallback_model`, `allowed_tools` and `disallowed_tools`; and capability `base`, `root` and `repository`. Values resolve through `Bun.env.VAR_NAME` at runtime, falling back to an empty string when unset.
 
 Bun loads `.env` from the current working directory automatically. [`.env.example`](./.env.example) lists common provider variables for Groq, OpenRouter, OpenAI, Ollama, and custom OpenAI-compatible servers.
 
@@ -1211,7 +1219,7 @@ Frozen compatibility fixtures live in [`tests/editions/2026/`](./tests/editions/
 
 Sam runs its own repository automation from [`ci/sam/`](./ci/sam). The deterministic CI job compiles every flow in that directory, so a compiler regression that breaks the repository's own automation fails the normal test job.
 
-[`ci/sam/pr-review.sb`](./ci/sam/pr-review.sb) is an advisory pull request reviewer. It uses `strict_schema: true`, `max_tokens: 4096`, `reasoning_effort: "low"`, and `retries: 3` against Groq to return a schema-validated verdict, risk level, summary, findings, and suggested tests. [`pr-review.yml`](./.github/workflows/pr-review.yml) passes the PR description and a truncated diff to the flow, validates the JSON with `jq`, and creates or updates a single marked comment on the PR.
+[`ci/sam/pr-review.sb`](./ci/sam/pr-review.sb) is an advisory pull request reviewer. It uses `strict_schema: true`, `max_tokens: 1200`, `reasoning_effort: "low"`, and `retries: 3` against Groq to return one schema-validated `ChunkFinding` per diff chunk (`verdict`, `risk`, `finding`, `suggested_test`). [`pr-review.yml`](./.github/workflows/pr-review.yml) passes the PR description and a truncated diff through environment variables, validates and renders the JSON with small Bun scripts, and creates or updates a single marked comment with `gh api`.
 
 The workflow reads `GROQ_API_KEY` from repository secrets and uses `openai/gpt-oss-20b` with `temperature: 0`. For drafts, forks, and repositories without the secret, the review is skipped with a workflow notice. The review is advisory: it never approves, merges, or blocks a pull request. `ci.yml` remains the required check.
 
