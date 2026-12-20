@@ -7,6 +7,7 @@ export const stubHost = (overrides: Partial<SamHost> = {}): SamHost => ({
   loadFlow: async () => {
     throw new Error("not stubbed");
   },
+  createProject: async () => null,
   listExamples: async () => [],
   onFileDrag: () => () => {},
   runFlow: () => ({ finished: Promise.resolve(), cancel: async () => {} }),

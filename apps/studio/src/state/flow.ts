@@ -41,6 +41,11 @@ export function createFlowSession(host: SamHost) {
       });
       if (path) await load(path);
     },
+    /** Leaves the flow on screen and goes back to the start screen. */
+    close(): void {
+      setResult(null);
+      setFailure(null);
+    },
     /** Loads a file the person already chose (for example, by dropping it on the window). */
     openPath: (path: string) => load(path),
     /** Plans another flow of the file already open. */

@@ -30,4 +30,4 @@ Import from `./ui` (`index.ts`):
 - No state outside its props, no data fetching, no imports from other layers
   except `tokens`.
 
-- `Card` takes `status` (`running`, `ok`, `failed`) and `note`; `Field` takes `hideLabel`.
+- `Card` takes `status` (`running`, `ok`, `failed`) and `note`; `Field` takes `hideLabel`. Icons `plus`, `home`, `panel`, `sliders`.

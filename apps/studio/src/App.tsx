@@ -1,7 +1,10 @@
-import { createEffect, createSignal, onCleanup } from "solid-js";
+import { createEffect, createSignal, onCleanup, onSettled } from "solid-js";
 import { availableExamples } from "./domain/examples";
+import { NewProjectDialog } from "./features/project/NewProjectDialog";
+import { Sidebar } from "./features/sidebar/Sidebar";
+import { createProjectCreator } from "./state/project";
 import { PreferencesPanel } from "./features/preferences/PreferencesPanel";
-import { forgetFile, lastFile, rememberFile, startup } from "./state/settings";
+import { forgetFile, lastFile, rememberFile, startup, toggleSidebar } from "./state/settings";
 import "./app.css";
 import { DiagnosticsPanel } from "./features/diagnostics/DiagnosticsPanel";
 import { DropOverlay } from "./features/drop/DropOverlay";
@@ -23,12 +26,17 @@ export function App() {
   const sam = createSamStatus(host);
   const [showProblems, setShowProblems] = createSignal(false);
   const [showPreferences, setShowPreferences] = createSignal(false);
+  const [newProject, setNewProject] = createSignal(false);
+  const creator = createProjectCreator(host, session);
   const [examplePaths, setExamplePaths] = createSignal<string[]>([]);
   host.listExamples().then(setExamplePaths, () => {});
 
   // Start as the person prefers. A file that is gone is forgotten, so the start screen does not offer it again.
-  const previous = lastFile();
-  if (startup() === "last" && previous) void session.openPath(previous).then((opened) => !opened && forgetFile());
+  // After the first render: opening a flow writes state, which a component body may not do.
+  onSettled(() => {
+    const previous = lastFile();
+    if (startup() === "last" && previous) void session.openPath(previous).then((opened) => !opened && forgetFile());
+  });
   // Remember what was opened, except examples: their path changes with each install.
   createEffect(
     () => session.result()?.path,
@@ -40,6 +48,10 @@ export function App() {
 
   const onKey = (event: KeyboardEvent) => {
     if (event.key === "Escape" && run.running()) void run.cancel();
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "b") {
+      event.preventDefault();
+      toggleSidebar();
+    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "o") {
       event.preventDefault();
       void session.open();
@@ -52,6 +64,17 @@ export function App() {
     <div class="app">
       <DropOverlay over={drop.over()} />
       <Toolbar sam={sam()} session={session} run={run} problems={problems().length} onProblems={() => setShowProblems(!showProblems())} onPreferences={() => setShowPreferences(!showPreferences())} />
+      <div class="app__body">
+      <Sidebar
+        hasFlow={session.result() !== null}
+        busy={run.running()}
+        last={lastFile()}
+        examples={availableExamples(examplePaths())}
+        onHome={() => session.close()}
+        onNewProject={() => { creator.clearError(); setNewProject(true); }}
+        onOpen={() => void session.open()}
+        onOpenPath={(path) => void session.openPath(path)}
+      />
       <main class="app__canvas">
         <FlowScreen session={session} run={run} start={{ last: lastFile(), examples: availableExamples(examplePaths()) }} />
         {showPreferences() && <PreferencesPanel onClose={() => setShowPreferences(false)} />}
@@ -71,6 +94,8 @@ export function App() {
         )}
         {showProblems() && problems().length > 0 && <DiagnosticsPanel items={problems()} onClose={() => setShowProblems(false)} />}
       </main>
+      </div>
+      {newProject() && <NewProjectDialog creator={creator} onClose={() => setNewProject(false)} />}
     </div>
   );
 }

@@ -43,3 +43,8 @@ Application state as Solid signals.
   flow opened; examples are never remembered. All stored in `localStorage` only.
   `createFlowSession.openPath(path)` resolves to `false` when the host failed to load.
   `host/testing.ts` has `stubHost(overrides)` for tests.
+
+- `createProjectCreator(host, flow)` — `create(name)` checks the name, asks the host to make
+  the project and opens its flow; `busy()`, `error()`, `clearError()`. `createFlowSession.close()`
+  returns to the start screen. `sidebarOpen()` and `toggleSidebar()` remember whether the left
+  menu is expanded.

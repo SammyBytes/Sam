@@ -31,6 +31,8 @@ export interface SamHost {
   openFlow(): Promise<string | null>;
   /** Checks a file and plans one of its flows (the entry flow when `flow` is omitted). */
   loadFlow(path: string, flow?: string): Promise<LoadResult>;
+  /** Creates a project folder called `name` (asking where). Its `main.sb` path, or `null` when they cancel. */
+  createProject(name: string): Promise<string | null>;
   /** The example flows that ship with the app, as absolute paths. */
   listExamples(): Promise<string[]>;
   /** Listens for files dragged over the window. Returns a function that stops listening. */

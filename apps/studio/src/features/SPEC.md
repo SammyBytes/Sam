@@ -28,3 +28,8 @@ everything else through props.
 
 - `flow/EmptyState` — open a flow, reopen the last one, or try a bundled example.
 - `preferences/PreferencesPanel` — the app's preferences (today: what happens on start).
+
+- `sidebar/Sidebar` — the left menu (Ctrl/Cmd+B collapses it to icons): Home (back to the
+  start screen), New project, Open flow, reopen the last flow, and the examples. Disabled
+  while a run is in progress.
+- `project/NewProjectDialog` — asks for a project name, then where to put it.

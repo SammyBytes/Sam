@@ -50,3 +50,7 @@ The demo host uses file names instead and loads its samples by name.
 `listExamples()` gives the absolute paths of the example flows bundled with the app
 (Tauri resources under `examples/`; empty when there are none). `loadFlow` fails
 with "<path> no longer exists." when the file is gone.
+
+`createProject(name)` asks where (native folder dialog), runs `sam init <folder>/<name>`
+and returns the path of its `main.sb`, or `null` when the person cancels. It fails with
+sam's message when files already exist (sam never overwrites).

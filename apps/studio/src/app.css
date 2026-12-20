@@ -1,4 +1,6 @@
 .app { display: grid; grid-template-rows: var(--space-12) 1fr; height: 100%; }
+.app__body { display: flex; min-height: 0; }
+.app__body > .app__canvas { flex: 1; min-width: 0; }
 .app__canvas { position: relative; min-height: 0; }
 
 .app__run-error {

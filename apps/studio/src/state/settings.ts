@@ -26,6 +26,17 @@ export function setStartup(value: Startup): void {
 
 const [last, setLast] = createSignal<string | null>(localStorage.getItem(LAST));
 
+const SIDEBAR = "sam-studio-sidebar";
+const [sidebarOpen, setSidebarSignal] = createSignal(localStorage.getItem(SIDEBAR) !== "closed");
+
+/** Whether the left menu is expanded (labels) or collapsed (icons only). */
+export { sidebarOpen };
+export function toggleSidebar(): void {
+  const next = !sidebarOpen();
+  localStorage.setItem(SIDEBAR, next ? "open" : "closed");
+  setSidebarSignal(next);
+}
+
 /** The path of the flow open last time (never an example, whose path changes per install). */
 export const lastFile = last;
 export function rememberFile(path: string): void {
