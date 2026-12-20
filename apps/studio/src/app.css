@@ -1,19 +1,2 @@
 .app { display: grid; grid-template-rows: var(--space-12) 1fr; height: 100%; }
-
-.app__bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 0 var(--space-4);
-  background: var(--surface-raised);
-  border-bottom: var(--size-stroke-hairline) solid var(--border-subtle);
-}
-.app__brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--font-tracking-tight);
-}
-.app__spacer { flex: 1; }
 .app__canvas { position: relative; min-height: 0; }

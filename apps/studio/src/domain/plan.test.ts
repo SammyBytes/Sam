@@ -1,0 +1,48 @@
+import { describe, expect, test } from "bun:test";
+import { flowsFromAmbiguity, parsePlan } from "./plan";
+
+const agent = { kind: "agent", id: "F:2:3", agent: "A", variant: "safe", schema: "S", runner: "claude", model: "sonnet" };
+
+describe("parsePlan", () => {
+  test("reads every step kind, nested", () => {
+    const plan = parsePlan({
+      flow: "F", agents: 1, checks: 1,
+      steps: [
+        agent,
+        { kind: "check", id: "F:3:3", name: "tests", command: "bun test" },
+        { kind: "branch", id: "F:4:3", condition: "x", then: [agent], else: [] },
+        { kind: "loop", id: "F:5:3", maxRounds: "3", body: [] },
+        { kind: "for", id: "F:6:3", iterator: "i", iterable: "items", parallel: true, body: [] },
+      ],
+    });
+    expect(plan.steps.map((s) => s.kind)).toEqual(["agent", "check", "branch", "loop", "for"]);
+    expect(plan.steps[0]).toMatchObject({ agent: "A", variant: "safe", model: "sonnet" });
+    expect(plan.steps[4]).toMatchObject({ parallel: true });
+  });
+
+  test("treats a missing variant flag as safe only when it is not 'unsafe'", () => {
+    const unsafe = parsePlan({ flow: "F", agents: 1, checks: 0, steps: [{ ...agent, variant: "unsafe" }] });
+    expect(unsafe.steps[0]).toMatchObject({ variant: "unsafe" });
+  });
+
+  test.each([
+    ["not an object", 42],
+    ["missing flow", { agents: 0, checks: 0, steps: [] }],
+    ["steps not a list", { flow: "F", agents: 0, checks: 0, steps: {} }],
+    ["unknown kind", { flow: "F", agents: 0, checks: 0, steps: [{ kind: "teleport", id: "x" }] }],
+    ["step without id", { flow: "F", agents: 0, checks: 0, steps: [{ kind: "check", name: "n" }] }],
+  ])("rejects %s with a readable error", (_name, input) => {
+    expect(() => parsePlan(input)).toThrow(/Unexpected plan from sam/);
+  });
+});
+
+describe("flowsFromAmbiguity", () => {
+  test("lists the flows named by sam", () => {
+    const message =
+      "Ambiguous entry point: found multiple public flows (A, B). Define 'flow main()' or specify one with '--flow <name>'.";
+    expect(flowsFromAmbiguity(message)).toEqual(["A", "B"]);
+  });
+  test("returns nothing for other errors", () => {
+    expect(flowsFromAmbiguity("Expected parameter name")).toEqual([]);
+  });
+});

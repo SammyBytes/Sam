@@ -1,11 +1,39 @@
 # graph
 
-Everything specific to drawing flows with Solid Flow. Today it holds only the
-theme (`flow-theme.css`) that maps Solid Flow's `--xy-*` variables onto the
-design tokens, so the canvas follows light and dark with no extra code.
+Draws a laid-out flow with Solid Flow, read only.
 
-Node components and the kind-to-component registry arrive with the plan view.
+## API
+
+- `FlowCanvas({ graph, direction })` — pans and zooms; nodes cannot be dragged or
+  connected. `direction` is `down` (top to bottom, the default) or `right`: the
+  flow runs along grid `col`, lanes stack along `row`. It builds its stores once,
+  so a new `graph` or `direction` must remount it: `FlowScreen` keys it on both,
+  and `createFlowSession` returns a new object per load.
+- `NodeCard` — the one node component. Agents show their provider's logo
+  (Claude, OpenAI) or a generic icon; other kinds show an icon from `KIND_ICON`.
+  A new node kind is one entry there.
+- `brands.ts` — SVG path data for the provider logos, with their licenses.
+- `LoopFrame` and `frames.ts` — a dashed frame around each loop card and its body
+  (`graph.groups`), padded one step more per nesting level, drawn behind the cards,
+  with room underneath for the return arrow.
+- Every edge has an arrowhead. Each loop also draws a dashed arrow from every end
+  of its body back to the loop card, labelled "next round" (loop) or "next item"
+  (for), so a loop reads as repeating. Those arrows leave and enter by the
+  invisible bottom handles of `NodeCard`.
+- A flow that fits the window readably (zoom ≥ 0.7) is fitted to it; a longer one
+  opens at its start at a readable zoom, to be panned.
+- `metrics.ts` — card spacing (`PITCH`) and `cellPosition(col, row, direction)`,
+  derived from the card and space tokens.
+- `flow-theme.css` — maps Solid Flow's `--xy-*` variables onto design tokens.
+
+## What it guarantees
+
+- Positions are `col * PITCH_X`, `row * PITCH_Y`; the layout itself is pure and
+  lives in `domain/layout.ts`.
+- The logos are marks of their owners, used only to say which provider a step
+  uses.
 
 ## What it does not do
 
-- It does not read files or talk to `sam`; it only draws what it is given.
+- It does not read files or talk to `sam`.
+- It does not know about status or runs yet.

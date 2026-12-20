@@ -19,7 +19,7 @@ export const RULES: Record<string, readonly string[]> = {
   graph: ["ui", "tokens", "domain"],
   features: ["ui", "graph", "state", "domain", "i18n"],
   i18n: [],
-  gallery: ["ui", "tokens", "styles", "state"],
+  gallery: ["ui", "graph", "tokens", "styles", "state"],
 };
 
 const TAURI_OWNERS = new Set(["host", "app"]);

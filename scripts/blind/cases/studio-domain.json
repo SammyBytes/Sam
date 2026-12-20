@@ -1,0 +1,4332 @@
+[
+  {
+    "name": "empty",
+    "fn": "brandOf",
+    "input": {},
+    "expect": "generic"
+  },
+  {
+    "name": "runner claude",
+    "fn": "brandOf",
+    "input": {
+      "runner": "claude"
+    },
+    "expect": "claude"
+  },
+  {
+    "name": "runner CLAUDE upper",
+    "fn": "brandOf",
+    "input": {
+      "runner": "CLAUDE"
+    },
+    "expect": "generic",
+    "note": "Corrected in triage: the generated case assumed runner is compared case-insensitively. The spec was ambiguous; runner names are lowercase identifiers, so only `claude` matches. Spec clarified."
+  },
+  {
+    "name": "runner Claude mixed",
+    "fn": "brandOf",
+    "input": {
+      "runner": "Claude"
+    },
+    "expect": "generic",
+    "note": "Corrected in triage: the generated case assumed runner is compared case-insensitively. The spec was ambiguous; runner names are lowercase identifiers, so only `claude` matches. Spec clarified."
+  },
+  {
+    "name": "runner claude-code not exact",
+    "fn": "brandOf",
+    "input": {
+      "runner": "claude-code"
+    },
+    "expect": "generic"
+  },
+  {
+    "name": "runner not exact with prefix",
+    "fn": "brandOf",
+    "input": {
+      "runner": "myclaude"
+    },
+    "expect": "generic"
+  },
+  {
+    "name": "model contains claude",
+    "fn": "brandOf",
+    "input": {
+      "model": "claude-3-opus"
+    },
+    "expect": "claude"
+  },
+  {
+    "name": "model claude upper",
+    "fn": "brandOf",
+    "input": {
+      "model": "CLAUDE-SONNET"
+    },
+    "expect": "claude"
+  },
+  {
+    "name": "model claude after slash",
+    "fn": "brandOf",
+    "input": {
+      "model": "anthropic/Claude-3"
+    },
+    "expect": "claude"
+  },
+  {
+    "name": "model claude in middle",
+    "fn": "brandOf",
+    "input": {
+      "model": "us.anthropic.claude-v2"
+    },
+    "expect": "claude"
+  },
+  {
+    "name": "claude runner beats openai provider",
+    "fn": "brandOf",
+    "input": {
+      "runner": "claude",
+      "provider": "openai"
+    },
+    "expect": "claude"
+  },
+  {
+    "name": "claude runner beats gpt model",
+    "fn": "brandOf",
+    "input": {
+      "runner": "claude",
+      "model": "gpt-4"
+    },
+    "expect": "claude"
+  },
+  {
+    "name": "claude model beats openai provider",
+    "fn": "brandOf",
+    "input": {
+      "provider": "openai",
+      "model": "claude-3"
+    },
+    "expect": "claude"
+  },
+  {
+    "name": "provider openai",
+    "fn": "brandOf",
+    "input": {
+      "provider": "openai"
+    },
+    "expect": "openai"
+  },
+  {
+    "name": "provider OpenAI mixed",
+    "fn": "brandOf",
+    "input": {
+      "provider": "OpenAI"
+    },
+    "expect": "openai"
+  },
+  {
+    "name": "provider contains openai",
+    "fn": "brandOf",
+    "input": {
+      "provider": "azure-openai"
+    },
+    "expect": "openai"
+  },
+  {
+    "name": "provider other generic",
+    "fn": "brandOf",
+    "input": {
+      "provider": "anthropic"
+    },
+    "expect": "generic"
+  },
+  {
+    "name": "model gpt-4o",
+    "fn": "brandOf",
+    "input": {
+      "model": "gpt-4o"
+    },
+    "expect": "openai"
+  },
+  {
+    "name": "model GPT upper",
+    "fn": "brandOf",
+    "input": {
+      "model": "GPT-4"
+    },
+    "expect": "openai"
+  },
+  {
+    "name": "model chatgpt",
+    "fn": "brandOf",
+    "input": {
+      "model": "chatgpt-4o-latest"
+    },
+    "expect": "openai"
+  },
+  {
+    "name": "model o1",
+    "fn": "brandOf",
+    "input": {
+      "model": "o1"
+    },
+    "expect": "openai"
+  },
+  {
+    "name": "model o3-mini",
+    "fn": "brandOf",
+    "input": {
+      "model": "o3-mini"
+    },
+    "expect": "openai"
+  },
+  {
+    "name": "model O1 upper",
+    "fn": "brandOf",
+    "input": {
+      "model": "O1-preview"
+    },
+    "expect": "openai"
+  },
+  {
+    "name": "model o without digit",
+    "fn": "brandOf",
+    "input": {
+      "model": "orca"
+    },
+    "expect": "generic"
+  },
+  {
+    "name": "model o alone",
+    "fn": "brandOf",
+    "input": {
+      "model": "o"
+    },
+    "expect": "generic"
+  },
+  {
+    "name": "model gpt after slash",
+    "fn": "brandOf",
+    "input": {
+      "model": "openrouter/gpt-4"
+    },
+    "expect": "openai"
+  },
+  {
+    "name": "model o4 after slash",
+    "fn": "brandOf",
+    "input": {
+      "model": "acme/o4-mini"
+    },
+    "expect": "openai"
+  },
+  {
+    "name": "model chatgpt after slash",
+    "fn": "brandOf",
+    "input": {
+      "model": "x/ChatGPT-4"
+    },
+    "expect": "openai"
+  },
+  {
+    "name": "model gpt not at start",
+    "fn": "brandOf",
+    "input": {
+      "model": "mygpt-4"
+    },
+    "expect": "generic"
+  },
+  {
+    "name": "model llama generic",
+    "fn": "brandOf",
+    "input": {
+      "model": "llama3"
+    },
+    "expect": "generic"
+  },
+  {
+    "name": "runner other with gpt model",
+    "fn": "brandOf",
+    "input": {
+      "runner": "codex",
+      "model": "gpt-5"
+    },
+    "expect": "openai"
+  },
+  {
+    "name": "anthropic provider with gpt model",
+    "fn": "brandOf",
+    "input": {
+      "provider": "anthropic",
+      "model": "gpt-4"
+    },
+    "expect": "openai"
+  },
+  {
+    "name": "runner only other",
+    "fn": "brandOf",
+    "input": {
+      "runner": "codex"
+    },
+    "expect": "generic"
+  },
+  {
+    "name": "all three generic",
+    "fn": "brandOf",
+    "input": {
+      "runner": "local",
+      "provider": "ollama",
+      "model": "mistral"
+    },
+    "expect": "generic"
+  },
+  {
+    "name": "empty plan ok",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "main",
+      "agents": 0,
+      "checks": 0,
+      "steps": []
+    },
+    "expect": "ok",
+    "expect_kinds": []
+  },
+  {
+    "name": "null top level",
+    "fn": "parsePlan",
+    "input": null,
+    "expect": "throws"
+  },
+  {
+    "name": "string top level",
+    "fn": "parsePlan",
+    "input": "plan",
+    "expect": "throws"
+  },
+  {
+    "name": "number top level",
+    "fn": "parsePlan",
+    "input": 5,
+    "expect": "throws"
+  },
+  {
+    "name": "missing flow",
+    "fn": "parsePlan",
+    "input": {
+      "agents": 0,
+      "checks": 0,
+      "steps": []
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "flow is number",
+    "fn": "parsePlan",
+    "input": {
+      "flow": 1,
+      "agents": 0,
+      "checks": 0,
+      "steps": []
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "agents is string",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": "2",
+      "checks": 0,
+      "steps": []
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "missing checks",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "steps": []
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "steps not a list",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": "none"
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "missing steps",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "agent minimal ok",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 1,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "agent": "writer",
+          "variant": "safe"
+        }
+      ]
+    },
+    "expect": "ok",
+    "expect_kinds": [
+      "agent"
+    ]
+  },
+  {
+    "name": "agent with all optionals ok",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 1,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "agent": "w",
+          "variant": "unsafe",
+          "schema": "s",
+          "runner": "claude",
+          "provider": "p",
+          "model": "m"
+        }
+      ]
+    },
+    "expect": "ok",
+    "expect_kinds": [
+      "agent"
+    ]
+  },
+  {
+    "name": "agent unknown variant read as safe",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 1,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "agent": "w",
+          "variant": "weird"
+        }
+      ]
+    },
+    "expect": "ok",
+    "expect_kinds": [
+      "agent"
+    ]
+  },
+  {
+    "name": "agent missing agent name",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 1,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "variant": "safe"
+        }
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "agent name is number",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 1,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "agent": 7,
+          "variant": "safe"
+        }
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "check minimal ok",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 1,
+      "steps": [
+        {
+          "id": "c",
+          "kind": "check",
+          "name": "lint"
+        }
+      ]
+    },
+    "expect": "ok",
+    "expect_kinds": [
+      "check"
+    ]
+  },
+  {
+    "name": "check with command ok",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 1,
+      "steps": [
+        {
+          "id": "c",
+          "kind": "check",
+          "name": "lint",
+          "command": "npm run lint"
+        }
+      ]
+    },
+    "expect": "ok",
+    "expect_kinds": [
+      "check"
+    ]
+  },
+  {
+    "name": "check missing name",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 1,
+      "steps": [
+        {
+          "id": "c",
+          "kind": "check",
+          "command": "x"
+        }
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "branch ok",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 1,
+      "steps": [
+        {
+          "id": "b",
+          "kind": "branch",
+          "condition": "x",
+          "then": [
+            {
+              "id": "c",
+              "kind": "check",
+              "name": "n"
+            }
+          ],
+          "else": []
+        }
+      ]
+    },
+    "expect": "ok",
+    "expect_kinds": [
+      "branch"
+    ]
+  },
+  {
+    "name": "branch missing else",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "b",
+          "kind": "branch",
+          "condition": "x",
+          "then": []
+        }
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "branch then not list",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "b",
+          "kind": "branch",
+          "condition": "x",
+          "then": "no",
+          "else": []
+        }
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "branch missing condition",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "b",
+          "kind": "branch",
+          "then": [],
+          "else": []
+        }
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "branch invalid nested step in else",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "b",
+          "kind": "branch",
+          "condition": "x",
+          "then": [],
+          "else": [
+            {
+              "id": "z",
+              "kind": "mystery"
+            }
+          ]
+        }
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "loop ok",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "l",
+          "kind": "loop",
+          "maxRounds": "3",
+          "body": []
+        }
+      ]
+    },
+    "expect": "ok",
+    "expect_kinds": [
+      "loop"
+    ]
+  },
+  {
+    "name": "loop maxRounds number throws",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "l",
+          "kind": "loop",
+          "maxRounds": 3,
+          "body": []
+        }
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "loop missing body",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "l",
+          "kind": "loop",
+          "maxRounds": "3"
+        }
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "loop nested invalid body step",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "l",
+          "kind": "loop",
+          "maxRounds": "3",
+          "body": [
+            {
+              "id": "c",
+              "kind": "check"
+            }
+          ]
+        }
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "for ok parallel true",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "r",
+          "kind": "for",
+          "iterator": "x",
+          "iterable": "xs",
+          "parallel": true,
+          "body": []
+        }
+      ]
+    },
+    "expect": "ok",
+    "expect_kinds": [
+      "for"
+    ]
+  },
+  {
+    "name": "for parallel string is not an error",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "r",
+          "kind": "for",
+          "iterator": "x",
+          "iterable": "xs",
+          "parallel": "yes",
+          "body": []
+        }
+      ]
+    },
+    "expect": "ok",
+    "expect_kinds": [
+      "for"
+    ]
+  },
+  {
+    "name": "for missing iterator",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "r",
+          "kind": "for",
+          "iterable": "xs",
+          "parallel": false,
+          "body": []
+        }
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "for missing iterable",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "r",
+          "kind": "for",
+          "iterator": "x",
+          "parallel": false,
+          "body": []
+        }
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "unknown kind",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "u",
+          "kind": "parallel"
+        }
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "step missing kind",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "u"
+        }
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "step missing id",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 1,
+      "steps": [
+        {
+          "kind": "check",
+          "name": "n"
+        }
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "step id is number",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 1,
+      "steps": [
+        {
+          "id": 1,
+          "kind": "check",
+          "name": "n"
+        }
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "step is a string",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        "agent"
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "step is null",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        null
+      ]
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "mixed kinds in order",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 1,
+      "checks": 1,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "agent": "w",
+          "variant": "safe"
+        },
+        {
+          "id": "c",
+          "kind": "check",
+          "name": "n"
+        },
+        {
+          "id": "l",
+          "kind": "loop",
+          "maxRounds": "2",
+          "body": []
+        },
+        {
+          "id": "r",
+          "kind": "for",
+          "iterator": "x",
+          "iterable": "y",
+          "parallel": false,
+          "body": []
+        },
+        {
+          "id": "b",
+          "kind": "branch",
+          "condition": "q",
+          "then": [],
+          "else": []
+        }
+      ]
+    },
+    "expect": "ok",
+    "expect_kinds": [
+      "agent",
+      "check",
+      "loop",
+      "for",
+      "branch"
+    ]
+  },
+  {
+    "name": "deep nesting ok",
+    "fn": "parsePlan",
+    "input": {
+      "flow": "f",
+      "agents": 1,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "l",
+          "kind": "loop",
+          "maxRounds": "2",
+          "body": [
+            {
+              "id": "b",
+              "kind": "branch",
+              "condition": "q",
+              "then": [
+                {
+                  "id": "a",
+                  "kind": "agent",
+                  "agent": "w",
+                  "variant": "safe"
+                }
+              ],
+              "else": []
+            }
+          ]
+        }
+      ]
+    },
+    "expect": "ok",
+    "expect_kinds": [
+      "loop"
+    ]
+  },
+  {
+    "name": "amb_two",
+    "fn": "flowsFromAmbiguity",
+    "input": "Ambiguous entry point: found multiple public flows (A, B). Define 'flow main()' or specify one with '--flow <name>'.",
+    "expect": [
+      "A",
+      "B"
+    ]
+  },
+  {
+    "name": "amb_three",
+    "fn": "flowsFromAmbiguity",
+    "input": "Ambiguous entry point: found multiple public flows (alpha, beta, gamma). Define 'flow main()' or specify one with '--flow <name>'.",
+    "expect": [
+      "alpha",
+      "beta",
+      "gamma"
+    ]
+  },
+  {
+    "name": "amb_trim",
+    "fn": "flowsFromAmbiguity",
+    "input": "found multiple public flows (  x ,   y  )",
+    "expect": [
+      "x",
+      "y"
+    ]
+  },
+  {
+    "name": "amb_unrelated",
+    "fn": "flowsFromAmbiguity",
+    "input": "Something else went wrong",
+    "expect": []
+  },
+  {
+    "name": "amb_empty",
+    "fn": "flowsFromAmbiguity",
+    "input": "",
+    "expect": []
+  },
+  {
+    "name": "amb_no_parens",
+    "fn": "flowsFromAmbiguity",
+    "input": "found multiple public flows",
+    "expect": []
+  },
+  {
+    "name": "diag_no_files_throws",
+    "fn": "parseDiagnostics",
+    "input": {},
+    "expect": "throws"
+  },
+  {
+    "name": "diag_files_not_list_throws",
+    "fn": "parseDiagnostics",
+    "input": {
+      "files": "nope"
+    },
+    "expect": "throws"
+  },
+  {
+    "name": "diag_empty_files",
+    "fn": "parseDiagnostics",
+    "input": {
+      "files": []
+    },
+    "expect": []
+  },
+  {
+    "name": "diag_file_empty_diagnostics",
+    "fn": "parseDiagnostics",
+    "input": {
+      "files": [
+        {
+          "diagnostics": []
+        }
+      ]
+    },
+    "expect": []
+  },
+  {
+    "name": "diag_single",
+    "fn": "parseDiagnostics",
+    "input": {
+      "files": [
+        {
+          "diagnostics": [
+            {
+              "code": "E1",
+              "severity": "warning",
+              "message": "m",
+              "span": {
+                "start": {
+                  "line": 3,
+                  "column": 4
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "expect": [
+      {
+        "severity": "warning",
+        "line": 3,
+        "column": 4
+      }
+    ]
+  },
+  {
+    "name": "diag_severity_order",
+    "fn": "parseDiagnostics",
+    "input": {
+      "files": [
+        {
+          "diagnostics": [
+            {
+              "code": "a",
+              "severity": "hint",
+              "message": "m",
+              "span": {
+                "start": {
+                  "line": 1,
+                  "column": 1
+                }
+              }
+            },
+            {
+              "code": "b",
+              "severity": "info",
+              "message": "m",
+              "span": {
+                "start": {
+                  "line": 1,
+                  "column": 1
+                }
+              }
+            },
+            {
+              "code": "c",
+              "severity": "warning",
+              "message": "m",
+              "span": {
+                "start": {
+                  "line": 1,
+                  "column": 1
+                }
+              }
+            },
+            {
+              "code": "d",
+              "severity": "error",
+              "message": "m",
+              "span": {
+                "start": {
+                  "line": 1,
+                  "column": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "expect": [
+      {
+        "severity": "error",
+        "line": 1,
+        "column": 1
+      },
+      {
+        "severity": "warning",
+        "line": 1,
+        "column": 1
+      },
+      {
+        "severity": "info",
+        "line": 1,
+        "column": 1
+      },
+      {
+        "severity": "hint",
+        "line": 1,
+        "column": 1
+      }
+    ]
+  },
+  {
+    "name": "diag_line_then_column",
+    "fn": "parseDiagnostics",
+    "input": {
+      "files": [
+        {
+          "diagnostics": [
+            {
+              "code": "a",
+              "severity": "error",
+              "message": "m",
+              "span": {
+                "start": {
+                  "line": 5,
+                  "column": 1
+                }
+              }
+            },
+            {
+              "code": "b",
+              "severity": "error",
+              "message": "m",
+              "span": {
+                "start": {
+                  "line": 2,
+                  "column": 9
+                }
+              }
+            },
+            {
+              "code": "c",
+              "severity": "error",
+              "message": "m",
+              "span": {
+                "start": {
+                  "line": 2,
+                  "column": 3
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "expect": [
+      {
+        "severity": "error",
+        "line": 2,
+        "column": 3
+      },
+      {
+        "severity": "error",
+        "line": 2,
+        "column": 9
+      },
+      {
+        "severity": "error",
+        "line": 5,
+        "column": 1
+      }
+    ]
+  },
+  {
+    "name": "diag_unknown_severity_is_error",
+    "fn": "parseDiagnostics",
+    "input": {
+      "files": [
+        {
+          "diagnostics": [
+            {
+              "code": "a",
+              "severity": "warning",
+              "message": "m",
+              "span": {
+                "start": {
+                  "line": 1,
+                  "column": 1
+                }
+              }
+            },
+            {
+              "code": "b",
+              "severity": "fatal",
+              "message": "m",
+              "span": {
+                "start": {
+                  "line": 9,
+                  "column": 9
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "expect": [
+      {
+        "severity": "error",
+        "line": 9,
+        "column": 9
+      },
+      {
+        "severity": "warning",
+        "line": 1,
+        "column": 1
+      }
+    ]
+  },
+  {
+    "name": "diag_flat_across_files",
+    "fn": "parseDiagnostics",
+    "input": {
+      "files": [
+        {
+          "diagnostics": [
+            {
+              "code": "a",
+              "severity": "info",
+              "message": "m",
+              "span": {
+                "start": {
+                  "line": 1,
+                  "column": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "diagnostics": [
+            {
+              "code": "b",
+              "severity": "error",
+              "message": "m",
+              "span": {
+                "start": {
+                  "line": 7,
+                  "column": 2
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "expect": [
+      {
+        "severity": "error",
+        "line": 7,
+        "column": 2
+      },
+      {
+        "severity": "info",
+        "line": 1,
+        "column": 1
+      }
+    ]
+  },
+  {
+    "name": "diag_severity_before_line",
+    "fn": "parseDiagnostics",
+    "input": {
+      "files": [
+        {
+          "diagnostics": [
+            {
+              "code": "a",
+              "severity": "warning",
+              "message": "m",
+              "span": {
+                "start": {
+                  "line": 1,
+                  "column": 1
+                }
+              }
+            },
+            {
+              "code": "b",
+              "severity": "error",
+              "message": "m",
+              "span": {
+                "start": {
+                  "line": 100,
+                  "column": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "expect": [
+      {
+        "severity": "error",
+        "line": 100,
+        "column": 1
+      },
+      {
+        "severity": "warning",
+        "line": 1,
+        "column": 1
+      }
+    ]
+  },
+  {
+    "name": "start_card",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "main",
+      "agents": 0,
+      "checks": 0,
+      "steps": []
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "start",
+        "col": 0,
+        "row": 0
+      },
+      {
+        "kind": "title",
+        "id": "start",
+        "equals": "main"
+      },
+      {
+        "kind": "node_count",
+        "equals": 1
+      },
+      {
+        "kind": "edge_count",
+        "equals": 0
+      }
+    ]
+  },
+  {
+    "name": "two_agents_sequence",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 2,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "agent": "A",
+          "variant": "safe"
+        },
+        {
+          "id": "b",
+          "kind": "agent",
+          "agent": "B",
+          "variant": "unsafe"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "a",
+        "col": 1,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "b",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "start",
+        "target": "a"
+      },
+      {
+        "kind": "edge",
+        "source": "a",
+        "target": "b"
+      },
+      {
+        "kind": "no_edge",
+        "source": "start",
+        "target": "b"
+      },
+      {
+        "kind": "node_count",
+        "equals": 3
+      },
+      {
+        "kind": "edge_count",
+        "equals": 2
+      }
+    ]
+  },
+  {
+    "name": "check_title_detail",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 1,
+      "steps": [
+        {
+          "id": "c",
+          "kind": "check",
+          "name": "build ok",
+          "command": "make test"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "title",
+        "id": "c",
+        "equals": "build ok"
+      },
+      {
+        "kind": "detail",
+        "id": "c",
+        "equals": "make test"
+      },
+      {
+        "kind": "brand",
+        "id": "c",
+        "equals": null
+      }
+    ]
+  },
+  {
+    "name": "check_no_command_no_detail",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 1,
+      "steps": [
+        {
+          "id": "c",
+          "kind": "check",
+          "name": "lint"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "title",
+        "id": "c",
+        "equals": "lint"
+      },
+      {
+        "kind": "detail",
+        "id": "c",
+        "equals": null
+      }
+    ]
+  },
+  {
+    "name": "agent_detail_model_first",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 1,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "agent": "Writer",
+          "variant": "safe",
+          "runner": "r1",
+          "provider": "p1",
+          "model": "m1"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "title",
+        "id": "a",
+        "equals": "Writer"
+      },
+      {
+        "kind": "detail",
+        "id": "a",
+        "equals": "m1"
+      }
+    ]
+  },
+  {
+    "name": "agent_detail_runner_over_provider",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 1,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "agent": "W",
+          "variant": "safe",
+          "runner": "r1",
+          "provider": "p1"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "detail",
+        "id": "a",
+        "equals": "r1"
+      }
+    ]
+  },
+  {
+    "name": "agent_detail_provider_only",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 1,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "agent": "W",
+          "variant": "safe",
+          "provider": "p1"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "detail",
+        "id": "a",
+        "equals": "p1"
+      }
+    ]
+  },
+  {
+    "name": "agent_detail_none",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 1,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "agent": "W",
+          "variant": "safe"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "detail",
+        "id": "a",
+        "equals": null
+      }
+    ]
+  },
+  {
+    "name": "agent_brand_claude_runner",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 1,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "agent": "W",
+          "variant": "safe",
+          "runner": "claude"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "brand",
+        "id": "a",
+        "equals": "claude"
+      }
+    ]
+  },
+  {
+    "name": "agent_brand_openai_model",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 1,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "agent": "W",
+          "variant": "safe",
+          "model": "gpt-4o"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "brand",
+        "id": "a",
+        "equals": "openai"
+      },
+      {
+        "kind": "detail",
+        "id": "a",
+        "equals": "gpt-4o"
+      }
+    ]
+  },
+  {
+    "name": "agent_brand_generic",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 1,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "agent": "W",
+          "variant": "safe"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "brand",
+        "id": "a",
+        "equals": "generic"
+      }
+    ]
+  },
+  {
+    "name": "agent_brand_uppercase_runner_not_claude",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 1,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "agent": "W",
+          "variant": "safe",
+          "runner": "CLAUDE"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "brand",
+        "id": "a",
+        "equals": "generic"
+      }
+    ]
+  },
+  {
+    "name": "branch_title_detail_no_brand",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "x > 1",
+          "then": [],
+          "else": []
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "title",
+        "id": "if1",
+        "equals": "If"
+      },
+      {
+        "kind": "detail",
+        "id": "if1",
+        "equals": "x > 1"
+      },
+      {
+        "kind": "brand",
+        "id": "if1",
+        "equals": null
+      },
+      {
+        "kind": "node",
+        "id": "if1",
+        "col": 1,
+        "row": 0
+      }
+    ]
+  },
+  {
+    "name": "branch_both_lanes_layout",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 3,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "c",
+          "then": [
+            {
+              "id": "t1",
+              "kind": "check",
+              "name": "T"
+            }
+          ],
+          "else": [
+            {
+              "id": "e1",
+              "kind": "check",
+              "name": "E"
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "check",
+          "name": "N"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "if1",
+        "col": 1,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "t1",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "e1",
+        "col": 2,
+        "row": 1
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "if1",
+        "target": "t1",
+        "label": "then"
+      },
+      {
+        "kind": "edge",
+        "source": "if1",
+        "target": "e1",
+        "label": "else"
+      },
+      {
+        "kind": "edge",
+        "source": "t1",
+        "target": "n"
+      },
+      {
+        "kind": "edge",
+        "source": "e1",
+        "target": "n"
+      },
+      {
+        "kind": "no_edge",
+        "source": "if1",
+        "target": "n"
+      },
+      {
+        "kind": "node_count",
+        "equals": 5
+      },
+      {
+        "kind": "edge_count",
+        "equals": 5
+      },
+      {
+        "kind": "edges_valid"
+      },
+      {
+        "kind": "unique_cells"
+      }
+    ]
+  },
+  {
+    "name": "branch_widest_lane_then",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 4,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "c",
+          "then": [
+            {
+              "id": "t1",
+              "kind": "check",
+              "name": "T1"
+            },
+            {
+              "id": "t2",
+              "kind": "check",
+              "name": "T2"
+            }
+          ],
+          "else": [
+            {
+              "id": "e1",
+              "kind": "check",
+              "name": "E1"
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "check",
+          "name": "N"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "t1",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "t2",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "e1",
+        "col": 2,
+        "row": 1
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 4,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "t1",
+        "target": "t2"
+      },
+      {
+        "kind": "edge",
+        "source": "t2",
+        "target": "n"
+      },
+      {
+        "kind": "edge",
+        "source": "e1",
+        "target": "n"
+      },
+      {
+        "kind": "no_edge",
+        "source": "t1",
+        "target": "n"
+      }
+    ]
+  },
+  {
+    "name": "branch_widest_lane_else",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 4,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "c",
+          "then": [
+            {
+              "id": "t1",
+              "kind": "check",
+              "name": "T1"
+            }
+          ],
+          "else": [
+            {
+              "id": "e1",
+              "kind": "check",
+              "name": "E1"
+            },
+            {
+              "id": "e2",
+              "kind": "check",
+              "name": "E2"
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "check",
+          "name": "N"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "e1",
+        "col": 2,
+        "row": 1
+      },
+      {
+        "kind": "node",
+        "id": "e2",
+        "col": 3,
+        "row": 1
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 4,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "e1",
+        "target": "e2"
+      },
+      {
+        "kind": "edge",
+        "source": "e2",
+        "target": "n"
+      },
+      {
+        "kind": "edge",
+        "source": "t1",
+        "target": "n"
+      }
+    ]
+  },
+  {
+    "name": "branch_empty_else",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 2,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "c",
+          "then": [
+            {
+              "id": "t1",
+              "kind": "check",
+              "name": "T"
+            }
+          ],
+          "else": []
+        },
+        {
+          "id": "n",
+          "kind": "check",
+          "name": "N"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "t1",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "if1",
+        "target": "t1",
+        "label": "then"
+      },
+      {
+        "kind": "edge",
+        "source": "t1",
+        "target": "n"
+      },
+      {
+        "kind": "unique_cells"
+      },
+      {
+        "kind": "edges_valid"
+      }
+    ]
+  },
+  {
+    "name": "branch_empty_then_else_below",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 2,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "c",
+          "then": [],
+          "else": [
+            {
+              "id": "e1",
+              "kind": "check",
+              "name": "E"
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "check",
+          "name": "N"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "e1",
+        "col": 2,
+        "row": 1
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "if1",
+        "target": "e1",
+        "label": "else"
+      },
+      {
+        "kind": "edge",
+        "source": "e1",
+        "target": "n"
+      }
+    ]
+  },
+  {
+    "name": "branch_both_empty",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 1,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "c",
+          "then": [],
+          "else": []
+        },
+        {
+          "id": "n",
+          "kind": "check",
+          "name": "N"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "if1",
+        "target": "n"
+      },
+      {
+        "kind": "node_count",
+        "equals": 3
+      },
+      {
+        "kind": "edge_count",
+        "equals": 2
+      }
+    ]
+  },
+  {
+    "name": "loop_layout",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 2,
+      "steps": [
+        {
+          "id": "lp",
+          "kind": "loop",
+          "maxRounds": "3",
+          "body": [
+            {
+              "id": "b",
+              "kind": "check",
+              "name": "B"
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "check",
+          "name": "N"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "title",
+        "id": "lp",
+        "equals": "Loop"
+      },
+      {
+        "kind": "detail",
+        "id": "lp",
+        "equals": "up to 3 rounds"
+      },
+      {
+        "kind": "brand",
+        "id": "lp",
+        "equals": null
+      },
+      {
+        "kind": "node",
+        "id": "lp",
+        "col": 1,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "b",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "lp",
+        "target": "b",
+        "label": "repeat"
+      },
+      {
+        "kind": "edge",
+        "source": "lp",
+        "target": "n"
+      },
+      {
+        "kind": "edge",
+        "source": "b",
+        "target": "n"
+      },
+      {
+        "kind": "node_count",
+        "equals": 4
+      },
+      {
+        "kind": "edge_count",
+        "equals": 4
+      }
+    ]
+  },
+  {
+    "name": "loop_empty_body",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 1,
+      "steps": [
+        {
+          "id": "lp",
+          "kind": "loop",
+          "maxRounds": "5",
+          "body": []
+        },
+        {
+          "id": "n",
+          "kind": "check",
+          "name": "N"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "detail",
+        "id": "lp",
+        "equals": "up to 5 rounds"
+      },
+      {
+        "kind": "edge",
+        "source": "lp",
+        "target": "n"
+      },
+      {
+        "kind": "edges_valid"
+      },
+      {
+        "kind": "unique_cells"
+      }
+    ]
+  },
+  {
+    "name": "for_sequential",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 2,
+      "steps": [
+        {
+          "id": "f",
+          "kind": "for",
+          "iterator": "x",
+          "iterable": "xs",
+          "parallel": false,
+          "body": [
+            {
+              "id": "b",
+              "kind": "check",
+              "name": "B"
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "check",
+          "name": "N"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "title",
+        "id": "f",
+        "equals": "For each"
+      },
+      {
+        "kind": "detail",
+        "id": "f",
+        "equals": "x in xs"
+      },
+      {
+        "kind": "node",
+        "id": "b",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "f",
+        "target": "b",
+        "label": "each"
+      },
+      {
+        "kind": "edge",
+        "source": "f",
+        "target": "n"
+      },
+      {
+        "kind": "edge",
+        "source": "b",
+        "target": "n"
+      }
+    ]
+  },
+  {
+    "name": "for_parallel_detail",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 1,
+      "steps": [
+        {
+          "id": "f",
+          "kind": "for",
+          "iterator": "file",
+          "iterable": "files",
+          "parallel": true,
+          "body": [
+            {
+              "id": "b",
+              "kind": "check",
+              "name": "B"
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "detail",
+        "id": "f",
+        "equals": "file in files (parallel)"
+      }
+    ]
+  },
+  {
+    "name": "loop_body_two_steps",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 3,
+      "steps": [
+        {
+          "id": "lp",
+          "kind": "loop",
+          "maxRounds": "2",
+          "body": [
+            {
+              "id": "b1",
+              "kind": "check",
+              "name": "B1"
+            },
+            {
+              "id": "b2",
+              "kind": "check",
+              "name": "B2"
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "check",
+          "name": "N"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "b1",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "b2",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 4,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "lp",
+        "target": "b1",
+        "label": "repeat"
+      },
+      {
+        "kind": "edge",
+        "source": "b1",
+        "target": "b2"
+      },
+      {
+        "kind": "edge",
+        "source": "b2",
+        "target": "n"
+      },
+      {
+        "kind": "edge",
+        "source": "lp",
+        "target": "n"
+      },
+      {
+        "kind": "no_edge",
+        "source": "b1",
+        "target": "n"
+      }
+    ]
+  },
+  {
+    "name": "stacked_branches_unique",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 4,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "a",
+          "then": [
+            {
+              "id": "t1",
+              "kind": "check",
+              "name": "T1"
+            }
+          ],
+          "else": [
+            {
+              "id": "e1",
+              "kind": "check",
+              "name": "E1"
+            }
+          ]
+        },
+        {
+          "id": "if2",
+          "kind": "branch",
+          "condition": "b",
+          "then": [
+            {
+              "id": "t2",
+              "kind": "check",
+              "name": "T2"
+            }
+          ],
+          "else": [
+            {
+              "id": "e2",
+              "kind": "check",
+              "name": "E2"
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "if2",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "t1",
+        "target": "if2"
+      },
+      {
+        "kind": "edge",
+        "source": "e1",
+        "target": "if2"
+      },
+      {
+        "kind": "edge",
+        "source": "if2",
+        "target": "t2",
+        "label": "then"
+      },
+      {
+        "kind": "unique_cells"
+      },
+      {
+        "kind": "unique_ids"
+      },
+      {
+        "kind": "edges_valid"
+      },
+      {
+        "kind": "node_count",
+        "equals": 7
+      }
+    ]
+  },
+  {
+    "name": "nested_branch_in_then_unique",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 4,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "a",
+          "then": [
+            {
+              "id": "if2",
+              "kind": "branch",
+              "condition": "b",
+              "then": [
+                {
+                  "id": "t2",
+                  "kind": "check",
+                  "name": "T2"
+                }
+              ],
+              "else": [
+                {
+                  "id": "e2",
+                  "kind": "check",
+                  "name": "E2"
+                }
+              ]
+            }
+          ],
+          "else": [
+            {
+              "id": "e1",
+              "kind": "check",
+              "name": "E1"
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "check",
+          "name": "N"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "if2",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "t2",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "unique_cells"
+      },
+      {
+        "kind": "unique_ids"
+      },
+      {
+        "kind": "edges_valid"
+      },
+      {
+        "kind": "edge",
+        "source": "if1",
+        "target": "if2",
+        "label": "then"
+      },
+      {
+        "kind": "edge",
+        "source": "e1",
+        "target": "n"
+      }
+    ]
+  },
+  {
+    "name": "loop_inside_branch_unique",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "F",
+      "agents": 0,
+      "checks": 3,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "a",
+          "then": [
+            {
+              "id": "lp",
+              "kind": "loop",
+              "maxRounds": "2",
+              "body": [
+                {
+                  "id": "b",
+                  "kind": "check",
+                  "name": "B"
+                }
+              ]
+            }
+          ],
+          "else": [
+            {
+              "id": "e1",
+              "kind": "check",
+              "name": "E1"
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "lp",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "b",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "unique_cells"
+      },
+      {
+        "kind": "unique_ids"
+      },
+      {
+        "kind": "edges_valid"
+      }
+    ]
+  },
+  {
+    "name": "mixed_sequence_cols",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "Pipe",
+      "agents": 1,
+      "checks": 2,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "agent": "Coder",
+          "variant": "safe",
+          "model": "claude-opus"
+        },
+        {
+          "id": "c",
+          "kind": "check",
+          "name": "tests",
+          "command": "npm test"
+        },
+        {
+          "id": "d",
+          "kind": "check",
+          "name": "lint"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "title",
+        "id": "start",
+        "equals": "Pipe"
+      },
+      {
+        "kind": "node",
+        "id": "a",
+        "col": 1,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "c",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "d",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "brand",
+        "id": "a",
+        "equals": "claude"
+      },
+      {
+        "kind": "edge",
+        "source": "c",
+        "target": "d"
+      },
+      {
+        "kind": "unique_ids"
+      },
+      {
+        "kind": "edges_valid"
+      }
+    ]
+  },
+  {
+    "name": "linear_two_agents",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "main",
+      "agents": 2,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "a",
+          "kind": "agent",
+          "agent": "A",
+          "variant": "safe"
+        },
+        {
+          "id": "b",
+          "kind": "agent",
+          "agent": "B",
+          "variant": "safe"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "start",
+        "col": 0,
+        "row": 0
+      },
+      {
+        "kind": "title",
+        "id": "start",
+        "equals": "main"
+      },
+      {
+        "kind": "node",
+        "id": "a",
+        "col": 1,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "b",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "start",
+        "target": "a"
+      },
+      {
+        "kind": "edge",
+        "source": "a",
+        "target": "b"
+      },
+      {
+        "kind": "node_count",
+        "equals": 3
+      },
+      {
+        "kind": "edge_count",
+        "equals": 2
+      }
+    ]
+  },
+  {
+    "name": "branch_basic_lanes",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 3,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "x",
+          "then": [
+            {
+              "id": "t1",
+              "kind": "agent",
+              "agent": "T",
+              "variant": "safe"
+            }
+          ],
+          "else": [
+            {
+              "id": "e1",
+              "kind": "agent",
+              "agent": "E",
+              "variant": "safe"
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "agent",
+          "agent": "N",
+          "variant": "safe"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "if1",
+        "col": 1,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "t1",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "e1",
+        "col": 2,
+        "row": 1
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "start",
+        "target": "if1"
+      },
+      {
+        "kind": "edge",
+        "source": "if1",
+        "target": "t1",
+        "label": "then"
+      },
+      {
+        "kind": "edge",
+        "source": "if1",
+        "target": "e1",
+        "label": "else"
+      },
+      {
+        "kind": "edge",
+        "source": "t1",
+        "target": "n"
+      },
+      {
+        "kind": "edge",
+        "source": "e1",
+        "target": "n"
+      },
+      {
+        "kind": "node_count",
+        "equals": 5
+      },
+      {
+        "kind": "edge_count",
+        "equals": 5
+      },
+      {
+        "kind": "edges_valid"
+      },
+      {
+        "kind": "unique_cells"
+      }
+    ]
+  },
+  {
+    "name": "branch_title_and_detail",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 0,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "score > 3",
+          "then": [],
+          "else": []
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "title",
+        "id": "if1",
+        "equals": "If"
+      },
+      {
+        "kind": "detail",
+        "id": "if1",
+        "equals": "score > 3"
+      },
+      {
+        "kind": "brand",
+        "id": "if1",
+        "equals": null
+      }
+    ]
+  },
+  {
+    "name": "branch_widest_lane_then",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 4,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "c",
+          "then": [
+            {
+              "id": "t1",
+              "kind": "agent",
+              "agent": "T1",
+              "variant": "safe"
+            },
+            {
+              "id": "t2",
+              "kind": "agent",
+              "agent": "T2",
+              "variant": "safe"
+            }
+          ],
+          "else": [
+            {
+              "id": "e1",
+              "kind": "agent",
+              "agent": "E1",
+              "variant": "safe"
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "agent",
+          "agent": "N",
+          "variant": "safe"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "t1",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "t2",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "e1",
+        "col": 2,
+        "row": 1
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 4,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "t1",
+        "target": "t2"
+      },
+      {
+        "kind": "edge",
+        "source": "t2",
+        "target": "n"
+      },
+      {
+        "kind": "edge",
+        "source": "e1",
+        "target": "n"
+      },
+      {
+        "kind": "no_edge",
+        "source": "t1",
+        "target": "n"
+      },
+      {
+        "kind": "unique_cells"
+      }
+    ]
+  },
+  {
+    "name": "branch_widest_lane_else",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 4,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "c",
+          "then": [
+            {
+              "id": "t1",
+              "kind": "agent",
+              "agent": "T1",
+              "variant": "safe"
+            }
+          ],
+          "else": [
+            {
+              "id": "e1",
+              "kind": "agent",
+              "agent": "E1",
+              "variant": "safe"
+            },
+            {
+              "id": "e2",
+              "kind": "agent",
+              "agent": "E2",
+              "variant": "safe"
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "agent",
+          "agent": "N",
+          "variant": "safe"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "e1",
+        "col": 2,
+        "row": 1
+      },
+      {
+        "kind": "node",
+        "id": "e2",
+        "col": 3,
+        "row": 1
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 4,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "e1",
+        "target": "e2"
+      },
+      {
+        "kind": "edge",
+        "source": "e2",
+        "target": "n"
+      },
+      {
+        "kind": "edge",
+        "source": "t1",
+        "target": "n"
+      },
+      {
+        "kind": "no_edge",
+        "source": "e1",
+        "target": "n"
+      }
+    ]
+  },
+  {
+    "name": "branch_empty_then_lane",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 2,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "c",
+          "then": [],
+          "else": [
+            {
+              "id": "e1",
+              "kind": "agent",
+              "agent": "E1",
+              "variant": "safe"
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "agent",
+          "agent": "N",
+          "variant": "safe"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "e1",
+        "col": 2,
+        "row": 1
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "if1",
+        "target": "e1",
+        "label": "else"
+      },
+      {
+        "kind": "edge",
+        "source": "e1",
+        "target": "n"
+      },
+      {
+        "kind": "edge",
+        "source": "if1",
+        "target": "n"
+      },
+      {
+        "kind": "node_count",
+        "equals": 4
+      }
+    ]
+  },
+  {
+    "name": "branch_empty_else_lane",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 2,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "c",
+          "then": [
+            {
+              "id": "t1",
+              "kind": "agent",
+              "agent": "T1",
+              "variant": "safe"
+            }
+          ],
+          "else": []
+        },
+        {
+          "id": "n",
+          "kind": "agent",
+          "agent": "N",
+          "variant": "safe"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "t1",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "if1",
+        "target": "t1",
+        "label": "then"
+      },
+      {
+        "kind": "edge",
+        "source": "t1",
+        "target": "n"
+      },
+      {
+        "kind": "edge",
+        "source": "if1",
+        "target": "n"
+      },
+      {
+        "kind": "node_count",
+        "equals": 4
+      }
+    ]
+  },
+  {
+    "name": "branch_both_lanes_empty",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 1,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "c",
+          "then": [],
+          "else": []
+        },
+        {
+          "id": "n",
+          "kind": "agent",
+          "agent": "N",
+          "variant": "safe"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "if1",
+        "target": "n"
+      },
+      {
+        "kind": "node_count",
+        "equals": 3
+      },
+      {
+        "kind": "edge_count",
+        "equals": 2
+      },
+      {
+        "kind": "edges_valid"
+      }
+    ]
+  },
+  {
+    "name": "nested_branch_in_then_pushes_else_down",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 3,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "a",
+          "then": [
+            {
+              "id": "ib",
+              "kind": "branch",
+              "condition": "b",
+              "then": [
+                {
+                  "id": "x",
+                  "kind": "agent",
+                  "agent": "X",
+                  "variant": "safe"
+                }
+              ],
+              "else": [
+                {
+                  "id": "y",
+                  "kind": "agent",
+                  "agent": "Y",
+                  "variant": "safe"
+                }
+              ]
+            }
+          ],
+          "else": [
+            {
+              "id": "e1",
+              "kind": "agent",
+              "agent": "E",
+              "variant": "safe"
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "ib",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "x",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "y",
+        "col": 3,
+        "row": 1
+      },
+      {
+        "kind": "node",
+        "id": "e1",
+        "col": 2,
+        "row": 2
+      },
+      {
+        "kind": "edge",
+        "source": "if1",
+        "target": "ib",
+        "label": "then"
+      },
+      {
+        "kind": "edge",
+        "source": "ib",
+        "target": "x",
+        "label": "then"
+      },
+      {
+        "kind": "edge",
+        "source": "ib",
+        "target": "y",
+        "label": "else"
+      },
+      {
+        "kind": "edge",
+        "source": "if1",
+        "target": "e1",
+        "label": "else"
+      },
+      {
+        "kind": "unique_cells"
+      },
+      {
+        "kind": "unique_ids"
+      },
+      {
+        "kind": "edges_valid"
+      }
+    ]
+  },
+  {
+    "name": "nested_branch_in_else_lane",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 3,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "a",
+          "then": [
+            {
+              "id": "t1",
+              "kind": "agent",
+              "agent": "T",
+              "variant": "safe"
+            }
+          ],
+          "else": [
+            {
+              "id": "ib",
+              "kind": "branch",
+              "condition": "b",
+              "then": [
+                {
+                  "id": "x",
+                  "kind": "agent",
+                  "agent": "X",
+                  "variant": "safe"
+                }
+              ],
+              "else": [
+                {
+                  "id": "y",
+                  "kind": "agent",
+                  "agent": "Y",
+                  "variant": "safe"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "t1",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "ib",
+        "col": 2,
+        "row": 1
+      },
+      {
+        "kind": "node",
+        "id": "x",
+        "col": 3,
+        "row": 1
+      },
+      {
+        "kind": "node",
+        "id": "y",
+        "col": 3,
+        "row": 2
+      },
+      {
+        "kind": "edge",
+        "source": "if1",
+        "target": "ib",
+        "label": "else"
+      },
+      {
+        "kind": "unique_cells"
+      },
+      {
+        "kind": "edges_valid"
+      }
+    ]
+  },
+  {
+    "name": "stacked_branches",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 4,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "a",
+          "then": [
+            {
+              "id": "t1",
+              "kind": "agent",
+              "agent": "T1",
+              "variant": "safe"
+            }
+          ],
+          "else": [
+            {
+              "id": "e1",
+              "kind": "agent",
+              "agent": "E1",
+              "variant": "safe"
+            }
+          ]
+        },
+        {
+          "id": "if2",
+          "kind": "branch",
+          "condition": "b",
+          "then": [
+            {
+              "id": "t2",
+              "kind": "agent",
+              "agent": "T2",
+              "variant": "safe"
+            }
+          ],
+          "else": [
+            {
+              "id": "e2",
+              "kind": "agent",
+              "agent": "E2",
+              "variant": "safe"
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "if2",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "t2",
+        "col": 4,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "e2",
+        "col": 4,
+        "row": 1
+      },
+      {
+        "kind": "edge",
+        "source": "t1",
+        "target": "if2"
+      },
+      {
+        "kind": "edge",
+        "source": "e1",
+        "target": "if2"
+      },
+      {
+        "kind": "edge",
+        "source": "if2",
+        "target": "e2",
+        "label": "else"
+      },
+      {
+        "kind": "unique_cells"
+      },
+      {
+        "kind": "edges_valid"
+      },
+      {
+        "kind": "node_count",
+        "equals": 7
+      },
+      {
+        "kind": "edge_count",
+        "equals": 7
+      }
+    ],
+    "note": "Corrected in triage: the generated edge_count was 9, a miscount. Counting from the spec gives 7 (start>if1, if1>t1, if1>e1, t1>if2, e1>if2, if2>t2, if2>e2); nothing follows if2."
+  },
+  {
+    "name": "loop_basic",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 2,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "lp",
+          "kind": "loop",
+          "maxRounds": "5",
+          "body": [
+            {
+              "id": "b1",
+              "kind": "agent",
+              "agent": "B1",
+              "variant": "safe"
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "agent",
+          "agent": "N",
+          "variant": "safe"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "title",
+        "id": "lp",
+        "equals": "Loop"
+      },
+      {
+        "kind": "detail",
+        "id": "lp",
+        "equals": "up to 5 rounds"
+      },
+      {
+        "kind": "node",
+        "id": "lp",
+        "col": 1,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "b1",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "lp",
+        "target": "b1",
+        "label": "repeat"
+      },
+      {
+        "kind": "edge",
+        "source": "lp",
+        "target": "n"
+      },
+      {
+        "kind": "edge",
+        "source": "b1",
+        "target": "n"
+      },
+      {
+        "kind": "node_count",
+        "equals": 4
+      },
+      {
+        "kind": "edge_count",
+        "equals": 4
+      }
+    ]
+  },
+  {
+    "name": "loop_body_two_steps",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 3,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "lp",
+          "kind": "loop",
+          "maxRounds": "2",
+          "body": [
+            {
+              "id": "b1",
+              "kind": "agent",
+              "agent": "B1",
+              "variant": "safe"
+            },
+            {
+              "id": "b2",
+              "kind": "agent",
+              "agent": "B2",
+              "variant": "safe"
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "agent",
+          "agent": "N",
+          "variant": "safe"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "b1",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "b2",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 4,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "b1",
+        "target": "b2"
+      },
+      {
+        "kind": "edge",
+        "source": "b2",
+        "target": "n"
+      },
+      {
+        "kind": "edge",
+        "source": "lp",
+        "target": "n"
+      },
+      {
+        "kind": "no_edge",
+        "source": "b1",
+        "target": "n"
+      }
+    ]
+  },
+  {
+    "name": "for_parallel_detail_and_edges",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 2,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "fo",
+          "kind": "for",
+          "iterator": "item",
+          "iterable": "items",
+          "parallel": true,
+          "body": [
+            {
+              "id": "b1",
+              "kind": "agent",
+              "agent": "B1",
+              "variant": "safe"
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "agent",
+          "agent": "N",
+          "variant": "safe"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "title",
+        "id": "fo",
+        "equals": "For each"
+      },
+      {
+        "kind": "detail",
+        "id": "fo",
+        "equals": "item in items (parallel)"
+      },
+      {
+        "kind": "edge",
+        "source": "fo",
+        "target": "b1",
+        "label": "each"
+      },
+      {
+        "kind": "edge",
+        "source": "fo",
+        "target": "n"
+      },
+      {
+        "kind": "edge",
+        "source": "b1",
+        "target": "n"
+      },
+      {
+        "kind": "node",
+        "id": "b1",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "brand",
+        "id": "fo",
+        "equals": null
+      }
+    ]
+  },
+  {
+    "name": "for_sequential_detail",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 1,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "fo",
+          "kind": "for",
+          "iterator": "x",
+          "iterable": "xs",
+          "parallel": false,
+          "body": [
+            {
+              "id": "b1",
+              "kind": "agent",
+              "agent": "B1",
+              "variant": "safe"
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "detail",
+        "id": "fo",
+        "equals": "x in xs"
+      },
+      {
+        "kind": "edge",
+        "source": "start",
+        "target": "fo"
+      },
+      {
+        "kind": "edge",
+        "source": "fo",
+        "target": "b1",
+        "label": "each"
+      }
+    ]
+  },
+  {
+    "name": "consecutive_loops",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 2,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "l1",
+          "kind": "loop",
+          "maxRounds": "1",
+          "body": [
+            {
+              "id": "b1",
+              "kind": "agent",
+              "agent": "B1",
+              "variant": "safe"
+            }
+          ]
+        },
+        {
+          "id": "l2",
+          "kind": "loop",
+          "maxRounds": "2",
+          "body": [
+            {
+              "id": "b2",
+              "kind": "agent",
+              "agent": "B2",
+              "variant": "safe"
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "l1",
+        "col": 1,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "b1",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "l2",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "b2",
+        "col": 4,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "l1",
+        "target": "l2"
+      },
+      {
+        "kind": "edge",
+        "source": "b1",
+        "target": "l2"
+      },
+      {
+        "kind": "detail",
+        "id": "l2",
+        "equals": "up to 2 rounds"
+      },
+      {
+        "kind": "edges_valid"
+      },
+      {
+        "kind": "unique_cells"
+      }
+    ]
+  },
+  {
+    "name": "branch_inside_loop_body",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 3,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "lp",
+          "kind": "loop",
+          "maxRounds": "3",
+          "body": [
+            {
+              "id": "if1",
+              "kind": "branch",
+              "condition": "c",
+              "then": [
+                {
+                  "id": "t1",
+                  "kind": "agent",
+                  "agent": "T",
+                  "variant": "safe"
+                }
+              ],
+              "else": [
+                {
+                  "id": "e1",
+                  "kind": "agent",
+                  "agent": "E",
+                  "variant": "safe"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "agent",
+          "agent": "N",
+          "variant": "safe"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "if1",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "t1",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "e1",
+        "col": 3,
+        "row": 1
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 4,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "lp",
+        "target": "if1",
+        "label": "repeat"
+      },
+      {
+        "kind": "edge",
+        "source": "lp",
+        "target": "n"
+      },
+      {
+        "kind": "unique_cells"
+      },
+      {
+        "kind": "edges_valid"
+      }
+    ]
+  },
+  {
+    "name": "loop_inside_then_lane_width",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 3,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "c",
+          "then": [
+            {
+              "id": "lp",
+              "kind": "loop",
+              "maxRounds": "2",
+              "body": [
+                {
+                  "id": "b",
+                  "kind": "agent",
+                  "agent": "B",
+                  "variant": "safe"
+                }
+              ]
+            }
+          ],
+          "else": [
+            {
+              "id": "e1",
+              "kind": "agent",
+              "agent": "E",
+              "variant": "safe"
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "kind": "agent",
+          "agent": "N",
+          "variant": "safe"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "lp",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "b",
+        "col": 3,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "e1",
+        "col": 2,
+        "row": 1
+      },
+      {
+        "kind": "node",
+        "id": "n",
+        "col": 4,
+        "row": 0
+      },
+      {
+        "kind": "edge",
+        "source": "lp",
+        "target": "b",
+        "label": "repeat"
+      },
+      {
+        "kind": "edge",
+        "source": "e1",
+        "target": "n"
+      },
+      {
+        "kind": "unique_cells"
+      },
+      {
+        "kind": "edges_valid"
+      }
+    ]
+  },
+  {
+    "name": "branch_then_lane_loop_else_below",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 2,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "c",
+          "then": [
+            {
+              "id": "if2",
+              "kind": "branch",
+              "condition": "d",
+              "then": [],
+              "else": [
+                {
+                  "id": "y",
+                  "kind": "agent",
+                  "agent": "Y",
+                  "variant": "safe"
+                }
+              ]
+            }
+          ],
+          "else": [
+            {
+              "id": "e1",
+              "kind": "agent",
+              "agent": "E",
+              "variant": "safe"
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "node",
+        "id": "if2",
+        "col": 2,
+        "row": 0
+      },
+      {
+        "kind": "node",
+        "id": "y",
+        "col": 3,
+        "row": 1
+      },
+      {
+        "kind": "node",
+        "id": "e1",
+        "col": 2,
+        "row": 2
+      },
+      {
+        "kind": "edge",
+        "source": "if2",
+        "target": "y",
+        "label": "else"
+      },
+      {
+        "kind": "unique_cells"
+      },
+      {
+        "kind": "unique_ids"
+      }
+    ]
+  },
+  {
+    "name": "agent_detail_and_brand_in_lane",
+    "fn": "layoutPlan",
+    "input": {
+      "flow": "f",
+      "agents": 2,
+      "checks": 0,
+      "steps": [
+        {
+          "id": "if1",
+          "kind": "branch",
+          "condition": "c",
+          "then": [
+            {
+              "id": "t1",
+              "kind": "agent",
+              "agent": "Writer",
+              "variant": "safe",
+              "runner": "claude",
+              "model": "m1"
+            }
+          ],
+          "else": [
+            {
+              "id": "e1",
+              "kind": "agent",
+              "agent": "Other",
+              "variant": "unsafe",
+              "runner": "r1"
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "kind": "title",
+        "id": "t1",
+        "equals": "Writer"
+      },
+      {
+        "kind": "detail",
+        "id": "t1",
+        "equals": "m1"
+      },
+      {
+        "kind": "brand",
+        "id": "t1",
+        "equals": "claude"
+      },
+      {
+        "kind": "detail",
+        "id": "e1",
+        "equals": "r1"
+      }
+    ]
+  }
+]

@@ -1,0 +1,107 @@
+# domain
+
+Pure types and functions about a flow. No Solid, no DOM, no Tauri.
+
+## API
+
+### `parsePlan(json)`
+
+Validates what `sam plan --json --full` prints and returns a `Plan`.
+
+- The input is an object with `flow` (text), `agents` (number), `checks`
+  (number) and `steps` (list).
+- Every step is an object with a text `id` and a text `kind`, one of:
+  - `agent`: `agent` (text), `variant` (`"safe"` or `"unsafe"`); optional
+    `schema`, `runner`, `provider`, `model` (text).
+  - `check`: `name` (text); optional `command` (text).
+  - `branch`: `condition` (text), `then` and `else` (lists of steps).
+  - `loop`: `maxRounds` (text), `body` (list of steps).
+  - `for`: `iterator` and `iterable` (text), `parallel` (boolean), `body`
+    (list of steps).
+- Any other `kind`, a missing or mistyped required field, or a non-object at
+  the top level throws an `Error` whose message starts with
+  `Unexpected plan from sam:`.
+- Optional text fields that are absent stay absent. A `variant` other than
+  `"unsafe"` is read as `"safe"`. A `parallel` that is not `true` is `false`.
+
+### `flowsFromAmbiguity(message)`
+
+Reads sam's error `Ambiguous entry point: found multiple public flows (A, B).
+Define 'flow main()' or specify one with '--flow <name>'.` and returns the flow
+names in order (`["A", "B"]`), trimmed. Any message without the words
+`multiple public flows (...)` returns `[]`.
+
+### `parseDiagnostics(report)`
+
+Reads the `sam check --json` report: an object with `files`, a list whose items
+have `diagnostics`. Each diagnostic has `code`, `severity`, `message` and
+`span.start.line` / `span.start.column`. Returns one flat list across all files,
+each item `{ code, severity, message, line, column }`.
+
+- Severity is one of `error`, `warning`, `info`, `hint`; any other value is
+  reported as `error`.
+- The list is sorted by severity (errors first, then warnings, info, hint), then
+  by line, then by column.
+- A report with no `files` list throws.
+
+### `brandOf(agent)`
+
+Takes `{ runner?, provider?, model? }` and returns `"claude"`, `"openai"` or
+`"generic"`. `provider` and `model` are compared case-insensitively; `runner` is
+not, because runner names are lowercase identifiers in the language:
+
+- `claude` when `runner` is exactly `claude` (so `CLAUDE` is not), or the model
+  contains `claude`.
+- Otherwise `openai` when the provider contains `openai`, or the model (or the
+  part after a `/`) starts with `gpt`, `chatgpt`, or `o` followed by a digit.
+- Otherwise `generic`.
+
+### `layoutPlan(plan)`
+
+Returns `{ nodes, edges }` on a grid. A node has `id`, `kind`, `title`,
+`col`, `row`, and optionally `detail` and `brand`.
+
+- A start card (`id: "start"`, `kind: "start"`, `title` = the flow name) is at
+  column 0, row 0.
+- Steps run left to right: each step takes the next free column after the
+  previous one, on the same row, and an edge joins each step to the one before.
+- Titles and details: an `agent` has `title` = its name and `detail` = its model,
+  else its runner, else its provider; a `check` has `title` = its name and
+  `detail` = its command; a `branch` has `title` `"If"` and `detail` = its
+  condition; a `loop` has `title` `"Loop"` and `detail` `"up to N rounds"` with
+  N = `maxRounds`; a `for` has `title` `"For each"` and `detail`
+  `"<iterator> in <iterable>"`, followed by ` (parallel)` when parallel.
+- Only agents have a `brand` (from `brandOf`).
+- A `branch`: its `then` steps start one column to the right on the branch's own
+  row, joined by an edge labelled `then`; its `else` steps start one column to
+  the right on the first row below the `then` lane (at least one row below the
+  branch), joined by an edge labelled `else`. The step after the branch takes
+  the column after the widest lane, and is joined from the last card of each
+  non-empty lane. An empty lane is skipped: the branch card itself is joined to
+  the next step.
+- A `loop` or `for`: its body starts one column to the right on its row, joined
+  by an edge labelled `repeat` (loop) or `each` (for). The next step is joined
+  from the loop or `for` card (the body can be skipped) and from the last card
+  of the body.
+- `groups`: for each `loop` or `for` whose body has at least one step, one entry
+  `{ id, kind, members, ends, level }` where `id` is the loop's id, `kind` is
+  `"loop"` or `"for"`, `ends` are the ids of the cards where one pass of the body
+  can end (the same cards that connect to what follows the loop, minus the loop
+  card itself), `members` are the ids of
+  every card of its body (cards of branches and loops nested in the body
+  included, the loop card itself and anything after the loop excluded), and
+  `level` is 0 when no loop is nested inside it, else one more than its deepest
+  nested loop. A loop with an empty body has no group.
+- No two edges share the same source and target; no two cards share a grid cell,
+  also for stacked or nested branches; every edge joins two existing cards and
+  every id is unique.
+
+## What it guarantees
+
+- Invalid input from sam throws, never a half-typed object.
+- Nothing here reads files, runs processes or touches the DOM.
+
+## What it does not do
+
+- No pixel positions: the graph layer turns cells into pixels.
+- It does not know how sam is called; that is `host`.

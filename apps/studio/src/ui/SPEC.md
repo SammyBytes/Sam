@@ -1,7 +1,7 @@
 # ui
 
-The design system's components: `Button`, `Badge`, `Panel`, `Field`, `Icon`.
-They know nothing about flows, graphs or Tauri.
+The design system's components: `Button`, `Badge`, `Panel`, `Field`, `Icon`,
+`Card`. They know nothing about flows, graphs or Tauri.
 
 ## API
 
@@ -14,6 +14,9 @@ Import from `./ui` (`index.ts`):
 - `Panel` — raised surface, optional `title` and `actions`.
 - `Field` — labelled text input with `hint`, `error`, `disabled`, `onInput`.
 - `Icon` — stroke icons from a fixed set; decorative unless given `label`.
+- `Card` — square rounded card: `mark` on top, `title` below, optional
+  one-line `detail`, `selected`. Long text is cut with an ellipsis and shown in
+  the tooltip.
 
 ## What it guarantees
 

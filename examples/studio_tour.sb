@@ -1,0 +1,147 @@
+edition "2026"
+
+// A tour for Sam Studio: every kind of node in one flow. Open it in the app to
+// see cloud providers, code agents, checks, branches and nested loops.
+// It is meant to be read as a graph; run it with --dry-run (no network needed).
+provider OpenAI {
+  protocol: "openai-compatible",
+  base_url: env("OPENAI_BASE_URL"),
+  api_key: env("OPENAI_API_KEY"),
+  strict_schema: true
+}
+
+provider Groq {
+  protocol: "openai-compatible",
+  base_url: env("GROQ_BASE_URL"),
+  api_key: env("GROQ_API_KEY"),
+  strict_schema: true
+}
+
+provider OpenRouter {
+  protocol: "openai-compatible",
+  base_url: env("OPENROUTER_BASE_URL"),
+  api_key: env("OPENROUTER_API_KEY"),
+  strict_schema: true
+}
+
+schema Triage {
+  needs_review: boolean,
+  summary: string
+}
+
+schema Finding {
+  severity: string,
+  note: string
+}
+
+schema Patch {
+  summary: string
+}
+
+schema Decision {
+  approved: boolean,
+  summary: string
+}
+
+// Cloud agents (HTTP providers).
+agent Triager {
+  provider: OpenAI,
+  model: "gpt-5",
+  system_prompt: "Decide whether this change needs a deep review."
+}
+
+agent Scanner {
+  provider: Groq,
+  model: "llama-3.3-70b-versatile",
+  system_prompt: "Scan one file for security problems."
+}
+
+agent Auditor {
+  provider: OpenRouter,
+  model: "anthropic/claude-sonnet-4",
+  system_prompt: "Audit one hunk of a patch."
+}
+
+agent Judge {
+  provider: OpenRouter,
+  model: "openai/gpt-5",
+  system_prompt: "Give the final decision."
+}
+
+// Code agents (local runners with a workspace).
+agent Reviewer {
+  runner: claude,
+  model: "sonnet",
+  workspace: ".",
+  permission_mode: "plan",
+  max_turns: 4,
+  system_prompt: "Review the change in the workspace."
+}
+
+agent Fixer {
+  runner: opencode,
+  model: "opencode/deepseek-v4.1-flash-free",
+  workspace: ".",
+  system_prompt: "Fix the failing tests."
+}
+
+check Lint {
+  run: "echo lint ok",
+  cwd: ".",
+  timeout: 30s
+}
+
+check Tests {
+  run: "echo tests ok",
+  cwd: ".",
+  timeout: 30s
+}
+
+flow Tour(change: string) {
+  let triage = use Triager<Triage>(change)
+
+  if (!triage.ok) {
+    return triage
+  }
+
+  if (triage.value.needs_review) {
+    let review = use Reviewer<Finding>(change)
+    let lint = check Lint
+    if (!review.ok) {
+      return review
+    }
+  } else {
+    let quick = use Scanner<Finding>(change)
+  }
+
+  let files = ["api.ts", "db.ts", "ui.ts"]
+  let scans = for path in files with { parallel: 3, ordered: true } {
+    let found = use Scanner<Finding>(path)
+    if (!found.ok) {
+      continue
+    }
+    yield found.value
+  }
+
+  let repair = loop with { max_rounds: 3 } {
+    let run = check Tests
+
+    if (run.ok) {
+      stop "passed", run
+    }
+
+    let hunks = ["first", "second"]
+    for hunk in hunks {
+      let audit = use Auditor<Finding>(hunk)
+    }
+
+    let fix = use Fixer<Patch>(`Fix these failures:\n${run.output_tail}`)
+
+    if (!fix.ok) {
+      stop "budget"
+    }
+  }
+
+  let decision = use Judge<Decision>(change)
+  return decision
+}

@@ -54,7 +54,7 @@ jobs:
         run: bun run check:boundaries
 
       - name: Test design tokens and boundaries
-        run: bun test
+        run: bun run test
 
       - name: Typecheck
         run: bun run typecheck

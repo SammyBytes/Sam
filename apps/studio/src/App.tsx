@@ -1,56 +1,35 @@
-import {
-  Background,
-  Controls,
-  createEdgeStore,
-  createNodeStore,
-  SolidFlow,
-} from "@dschz/solid-flow";
-import "@dschz/solid-flow/style.css";
-import { invoke } from "@tauri-apps/api/core";
-import { createSignal } from "solid-js";
+import { createSignal, onCleanup } from "solid-js";
 import "./app.css";
-import "./graph/flow-theme.css";
-import { theme, toggleTheme } from "./state/theme";
-import { Badge, Button, type Status } from "./ui";
+import { DiagnosticsPanel } from "./features/diagnostics/DiagnosticsPanel";
+import { FlowScreen } from "./features/flow/FlowScreen";
+import { Toolbar } from "./features/toolbar/Toolbar";
+import { defaultHost } from "./host";
+import { createFlowSession } from "./state/flow";
+import { createSamStatus } from "./state/sam";
 
-const [nodes] = createNodeStore([
-  { id: "in", type: "input", data: { label: "Input" }, position: { x: 0, y: 0 } },
-  { id: "agent", type: "default", data: { label: "Agent" }, position: { x: 160, y: 90 } },
-  { id: "out", type: "output", data: { label: "Return" }, position: { x: 320, y: 180 } },
-]);
-const [edges] = createEdgeStore([
-  { id: "in-agent", source: "in", target: "agent" },
-  { id: "agent-out", source: "agent", target: "out" },
-]);
-
-type SamState = { status: Status; text: string };
-
-/** Scaffold shell: real chrome around a sample graph, until flows can be opened. */
+/** The window: a toolbar over the flow, with the problems panel on top when asked for. */
 export function App() {
-  const [sam, setSam] = createSignal<SamState>({ status: "idle", text: "checking sam" });
-  invoke<string>("sam_version")
-    .then((v) => setSam({ status: "ok", text: `sam ${v}` }))
-    .catch(() => setSam({ status: "error", text: "sam unavailable" }));
+  const host = defaultHost;
+  const session = createFlowSession(host);
+  const sam = createSamStatus(host);
+  const [showProblems, setShowProblems] = createSignal(false);
+  const problems = () => session.result()?.diagnostics ?? [];
+
+  const onKey = (event: KeyboardEvent) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "o") {
+      event.preventDefault();
+      void session.open();
+    }
+  };
+  window.addEventListener("keydown", onKey);
+  onCleanup(() => window.removeEventListener("keydown", onKey));
 
   return (
     <div class="app">
-      <header class="app__bar">
-        <span class="app__brand">Sam Studio</span>
-        <Badge status={sam().status}>{sam().text}</Badge>
-        <span class="app__spacer" />
-        <Button
-          variant="ghost"
-          icon={theme() === "dark" ? "sun" : "moon"}
-          label="Toggle theme"
-          onClick={toggleTheme}
-        />
-        <Button variant="signal" icon="play" disabled>Run</Button>
-      </header>
+      <Toolbar sam={sam()} session={session} problems={problems().length} onProblems={() => setShowProblems(!showProblems())} />
       <main class="app__canvas">
-        <SolidFlow nodes={nodes} edges={edges} fitView>
-          <Controls />
-          <Background variant="dots" />
-        </SolidFlow>
+        <FlowScreen session={session} />
+        {showProblems() && problems().length > 0 && <DiagnosticsPanel items={problems()} onClose={() => setShowProblems(false)} />}
       </main>
     </div>
   );
