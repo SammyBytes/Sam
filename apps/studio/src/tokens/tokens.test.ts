@@ -40,7 +40,7 @@ const names = (tree: TokenTree, path: string[] = []): string[] =>
 describe("tokens", () => {
   test("tokens.css is generated from tokens.json", () => {
     const committed = readFileSync(join(import.meta.dir, "tokens.css"), "utf8");
-    expect(committed).toBe(renderCss(file));
+    expect(committed.replaceAll("\r\n", "\n")).toBe(renderCss(file));
   });
 
   test("light and dark define exactly the same tokens", () => {

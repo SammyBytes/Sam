@@ -58,7 +58,7 @@ if (import.meta.main) {
   const css = renderCss(JSON.parse(readFileSync(join(dir, "tokens.json"), "utf8")));
   const target = join(dir, "tokens.css");
   if (process.argv.includes("--check")) {
-    if (readFileSync(target, "utf8") !== css) {
+    if (readFileSync(target, "utf8").replaceAll("\r\n", "\n") !== css) {
       console.error("tokens.css is out of date. Run: bun run tokens");
       process.exit(1);
     }

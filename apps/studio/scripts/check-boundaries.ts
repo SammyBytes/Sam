@@ -4,7 +4,7 @@
 //   3. component CSS uses tokens, never literal colors, lengths or timings.
 // Run with `bun run check:boundaries`.
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { join, posix, relative, resolve, sep } from "node:path";
 
 const SRC = resolve(import.meta.dir, "../src");
 
@@ -43,7 +43,7 @@ export function findViolations(files: SourceFile[]): string[] {
         problems.push(`${path}: "${layer}" may not import Tauri (${spec})`);
       }
       if (!spec!.startsWith(".") || layer === "app") continue;
-      const target = layerOf(relative("src", resolve("src", dirname(path), spec!)));
+      const target = layerOf(posix.normalize(posix.join(posix.dirname(path), spec!)));
       if (target !== layer && target !== "app" && !RULES[layer]?.includes(target)) {
         problems.push(`${path}: "${layer}" may not import "${target}" (${spec})`);
       }
@@ -76,7 +76,7 @@ function read(dir: string): SourceFile[] {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) return read(full);
     return /\.(tsx?|css)$/.test(name) && !name.endsWith(".test.ts")
-      ? [{ path: relative(SRC, full), text: readFileSync(full, "utf8") }]
+      ? [{ path: relative(SRC, full).split(sep).join("/"), text: readFileSync(full, "utf8") }]
       : [];
   });
 }

@@ -48,13 +48,13 @@ jobs:
         run: bun run check:pins
 
       - name: Check generated tokens
-        run: bun run --cwd apps/studio check:tokens
+        run: bun run check:tokens
 
       - name: Check architecture and token usage
-        run: bun run --cwd apps/studio check:boundaries
+        run: bun run check:boundaries
 
       - name: Test design tokens and boundaries
-        run: bun run --cwd apps/studio test
+        run: bun test
 
       - name: Typecheck
         run: bun run typecheck
