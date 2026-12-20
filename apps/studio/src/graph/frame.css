@@ -1,0 +1,7 @@
+.graph-frame {
+  border: var(--size-stroke-hairline) dashed var(--text-tertiary);
+  border-radius: var(--radius-xl);
+  background: var(--status-idle-bg);
+  pointer-events: none;
+}
+.solid-flow__node-frame { pointer-events: none; }

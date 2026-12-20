@@ -70,6 +70,7 @@ describe("every example flow", () => {
     const ids = new Set(graph.nodes.map((n) => n.id));
     expect(ids.size).toBe(graph.nodes.length);
     expect(graph.edges.every((e) => ids.has(e.source) && ids.has(e.target))).toBe(true);
+    expect(graph.groups.every((g) => ids.has(g.id) && g.members.every((m) => ids.has(m)))).toBe(true);
     const cells = graph.nodes.map((n) => `${n.col},${n.row}`);
     expect(new Set(cells).size).toBe(cells.length);
   });

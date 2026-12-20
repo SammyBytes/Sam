@@ -87,4 +87,38 @@ describe("layoutPlan", () => {
       expect(ids.has(e.target)).toBe(true);
     }
   });
+
+  test("a loop and a for group their body so it can be drawn as one frame", () => {
+    const g = layoutPlan(plan([
+      { kind: "loop", id: "l", maxRounds: "3", body: [agent("a"), { kind: "check", id: "k", name: "t" }] },
+      agent("after"),
+    ]));
+    expect(g.groups).toEqual([{ id: "l", members: ["a", "k"], level: 0 }]);
+    expect(g.groups[0]!.members).not.toContain("after");
+  });
+
+  test("a branch inside a loop body belongs to the group, lanes included", () => {
+    const g = layoutPlan(plan([
+      { kind: "for", id: "f", iterator: "i", iterable: "xs", parallel: false, body: [
+        { kind: "branch", id: "if", condition: "x", then: [agent("t")], else: [agent("e")] },
+      ] },
+    ]));
+    expect(g.groups[0]!.members.sort()).toEqual(["e", "if", "t"]);
+  });
+
+  test("nested loops give nested groups, the outer one a higher level", () => {
+    const g = layoutPlan(plan([
+      { kind: "loop", id: "outer", maxRounds: "2", body: [
+        { kind: "for", id: "inner", iterator: "i", iterable: "xs", parallel: false, body: [agent("a")] },
+      ] },
+    ]));
+    const byId = Object.fromEntries(g.groups.map((x) => [x.id, x]));
+    expect(byId.inner).toEqual({ id: "inner", members: ["a"], level: 0 });
+    expect(byId.outer).toMatchObject({ level: 1 });
+    expect(byId.outer!.members.sort()).toEqual(["a", "inner"]);
+  });
+
+  test("a loop with an empty body has no group", () => {
+    expect(layoutPlan(plan([{ kind: "loop", id: "l", maxRounds: "3", body: [] }])).groups).toEqual([]);
+  });
 });

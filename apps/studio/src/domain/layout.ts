@@ -14,14 +14,20 @@ export type GraphNode = {
   row: number;
 };
 export type GraphEdge = { id: string; source: string; target: string; label?: string };
-export type Graph = { nodes: GraphNode[]; edges: GraphEdge[] };
+/**
+ * A `loop` or `for` and everything inside its body, to be drawn as one frame.
+ * `members` are the body's cards (nested bodies included); the loop card itself is `id`.
+ * `level` is 0 for a loop with no loop inside it, else one more than its deepest inner loop.
+ */
+export type GraphGroup = { id: string; members: string[]; level: number };
+export type Graph = { nodes: GraphNode[]; edges: GraphEdge[]; groups: GraphGroup[] };
 
 type Link = { id: string; label?: string };
 type Placed = { col: number; ends: string[]; rows: number };
 
 /** Lays a plan out on a grid: a start card, then steps left to right, branches as stacked lanes. */
 export function layoutPlan(plan: Plan): Graph {
-  const graph: Graph = { nodes: [{ id: "start", kind: "start", title: plan.flow, col: 0, row: 0 }], edges: [] };
+  const graph: Graph = { nodes: [{ id: "start", kind: "start", title: plan.flow, col: 0, row: 0 }], edges: [], groups: [] };
   sequence(plan.steps, 1, 0, [{ id: "start" }], graph);
   return graph;
 }
@@ -80,7 +86,9 @@ function placeStep(step: Step, col: number, row: number, from: Link[], graph: Gr
     case "loop":
     case "for": {
       const label = step.kind === "for" ? "each" : "repeat";
+      const first = { node: graph.nodes.length, group: graph.groups.length };
       const body = sequence(step.body, col + 1, row, [{ ...self, label }], graph);
+      addGroup(step.id, first, graph);
       return {
         col: Math.max(col + 1, body.col),
         ends: step.body.length ? [step.id, ...body.ends] : [step.id],
@@ -88,4 +96,12 @@ function placeStep(step: Step, col: number, row: number, from: Link[], graph: Gr
       };
     }
   }
+}
+
+/** Records the cards and inner groups created since `first` as the group of loop `id`. */
+function addGroup(id: string, first: { node: number; group: number }, graph: Graph): void {
+  const members = graph.nodes.slice(first.node).map((n) => n.id);
+  if (members.length === 0) return;
+  const inner = graph.groups.slice(first.group);
+  graph.groups.push({ id, members, level: inner.length ? 1 + Math.max(...inner.map((g) => g.level)) : 0 });
 }

@@ -83,6 +83,12 @@ Returns `{ nodes, edges }` on a grid. A node has `id`, `kind`, `title`,
   by an edge labelled `repeat` (loop) or `each` (for). The next step is joined
   from the loop or `for` card (the body can be skipped) and from the last card
   of the body.
+- `groups`: for each `loop` or `for` whose body has at least one step, one entry
+  `{ id, members, level }` where `id` is the loop's id, `members` are the ids of
+  every card of its body (cards of branches and loops nested in the body
+  included, the loop card itself and anything after the loop excluded), and
+  `level` is 0 when no loop is nested inside it, else one more than its deepest
+  nested loop. A loop with an empty body has no group.
 - No two edges share the same source and target; no two cards share a grid cell,
   also for stacked or nested branches; every edge joins two existing cards and
   every id is unique.
