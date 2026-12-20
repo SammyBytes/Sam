@@ -1,11 +1,13 @@
 import { createSignal, onCleanup } from "solid-js";
 import "./app.css";
 import { DiagnosticsPanel } from "./features/diagnostics/DiagnosticsPanel";
+import { DropOverlay } from "./features/drop/DropOverlay";
 import { FlowScreen } from "./features/flow/FlowScreen";
 import { Toolbar } from "./features/toolbar/Toolbar";
 import { defaultHost } from "./host";
 import { Badge, Button } from "./ui";
 import { createFlowSession } from "./state/flow";
+import { createFileDrop } from "./state/drop";
 import { createRunSession } from "./state/run";
 import { createSamStatus } from "./state/sam";
 
@@ -14,6 +16,7 @@ export function App() {
   const host = defaultHost;
   const session = createFlowSession(host);
   const run = createRunSession(host, session);
+  const drop = createFileDrop(host, { open: (path) => void session.openPath(path), canOpen: () => !run.running() });
   const sam = createSamStatus(host);
   const [showProblems, setShowProblems] = createSignal(false);
   const problems = () => session.result()?.diagnostics ?? [];
@@ -30,9 +33,17 @@ export function App() {
 
   return (
     <div class="app">
+      <DropOverlay over={drop.over()} />
       <Toolbar sam={sam()} session={session} run={run} problems={problems().length} onProblems={() => setShowProblems(!showProblems())} />
       <main class="app__canvas">
         <FlowScreen session={session} run={run} />
+        {drop.rejected() && (
+          <div class="app__run-error app__run-error--warn" role="alert">
+            <Badge status="warn">Nothing opened</Badge>
+            <p>{drop.rejected()}</p>
+            <Button variant="ghost" size="sm" onClick={drop.dismiss}>Dismiss</Button>
+          </div>
+        )}
         {run.failure() && (
           <div class="app__run-error" role="alert">
             <Badge status="error">The run could not start</Badge>

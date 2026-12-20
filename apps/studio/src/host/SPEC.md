@@ -39,3 +39,10 @@ The only door between the app and the outside world. Everything else sees the
 start. `cancel` stops sam and the agent processes it started (the whole process
 group). One run at a time. Content (prompts, outputs) stays on this machine: it is
 shown in the details panel and never logged or sent anywhere.
+
+## Dropping files
+
+`onFileDrag(handler)` calls `handler({ type, paths })` with `enter`, `leave` or `drop`
+while files are dragged over the window, and returns a function that stops
+listening. In the app the paths are real (Tauri gives them; a browser never does).
+The demo host uses file names instead and loads its samples by name.

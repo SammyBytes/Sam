@@ -38,6 +38,8 @@ export function createFlowSession(host: SamHost) {
       });
       if (path) await load(path);
     },
+    /** Loads a file the person already chose (for example, by dropping it on the window). */
+    openPath: (path: string) => load(path),
     /** Plans another flow of the file already open. */
     pickFlow(flow: string): Promise<void> {
       const current = result();

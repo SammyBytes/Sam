@@ -85,6 +85,26 @@ export function createDemoHost(): SamHost {
         outcome: { ok: true, plan: chosen },
       };
     },
+    onFileDrag(handler) {
+      // A browser never reveals real paths: file names stand in, and the demo loads its samples by name.
+      const names = (e: DragEvent) => [...(e.dataTransfer?.files ?? [])].map((f) => f.name);
+      const on = (type: "enter" | "leave" | "drop") => (e: DragEvent) => {
+        e.preventDefault();
+        handler({ type, paths: type === "leave" ? [] : names(e) });
+      };
+      const [enter, leave, drop] = [on("enter"), on("leave"), on("drop")];
+      const over = (e: DragEvent) => e.preventDefault();
+      window.addEventListener("dragenter", enter);
+      window.addEventListener("dragleave", leave);
+      window.addEventListener("dragover", over);
+      window.addEventListener("drop", drop);
+      return () => {
+        window.removeEventListener("dragenter", enter);
+        window.removeEventListener("dragleave", leave);
+        window.removeEventListener("dragover", over);
+        window.removeEventListener("drop", drop);
+      };
+    },
     runFlow(request, onLine) {
       let stopped = false;
       const finished = (async () => {

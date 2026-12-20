@@ -23,3 +23,5 @@ everything else through props.
   Run/Stop, a dry-run toggle and the flow input live in the toolbar; Esc stops a run.
 - `node/NodePanel` — details of the picked card, or of the call the run is at: its
   settings, status, time, tokens, error message, what it was asked and answered.
+
+- `drop/DropOverlay` — covers the window while a file is dragged, saying whether dropping opens it.
