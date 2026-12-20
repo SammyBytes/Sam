@@ -49,6 +49,54 @@ sam run review.sb --json
   or per declared name; they require `--dry-run` and reject unknown names.
 - `--json` emits `{ result, usage, error?, stop_reason?, dry_run? }`.
 
+## Event stream (`--events`)
+
+`--events` turns stdout into a machine-readable stream of what the run did, one
+JSON object per line (NDJSON), written as each event happens. It exists so a
+host such as a visual editor can show progress live.
+
+- With `--events`, stdout carries only events. The flow result is not printed;
+  it is summarized in the final `run:end` event. Human text such as `--report`
+  and dry-run summaries stays on stderr.
+- `--events` and `--json` both own stdout, so combining them is a usage error:
+  exit `2`, nothing on stdout.
+- Failures before the run starts (missing file, bad arguments, compile errors)
+  keep their normal stderr message and exit code and write no events.
+- Every event has `type`, `seq` and `t`. `seq` starts at `0` and grows by `1`
+  per event with no gaps, so it defines order. `t` is milliseconds since the
+  run began and never decreases.
+- The first event is `run:start` with `schema` (currently `1`), `flow` (the
+  entry flow name) and `dry_run` (boolean). The last event is `run:end`.
+- `run:end` has `ok`, `exit_code`, `usage` (the same report `--json` prints, or
+  `null`), and, when relevant, `error` (`code`, `message`) and `stop_reason`.
+  The process exit code always equals `run:end.exit_code`, and `ok` is `true`
+  exactly when that code is `0`.
+- Each agent call and each `check` produces a `step:start` followed later by a
+  `step:end` with the same `node`, `kind` (`agent` or `check`) and `name`.
+  `step:end` has `ok`, `duration_ms` and, on failure, `error.code`. A `check`
+  also reports `exit_code`; an agent call reports its `usage` when known.
+- `node` is the stable id of the call site, `Flow:line:column`, identical to the
+  `id` that `sam plan --json` prints for the same call site. Every `step:*`
+  node appears in the plan. A `mark` node appears in the plan only when the plan
+  reports that construct, which it does only if the `if`, `for` or `loop`
+  contains an agent call or a `check`; a construct without calls (for example
+  an `if` whose branches only `return`) still emits `mark` events but has no id
+  in the plan.
+- A flow that returns normally exits `0` even if an agent call inside it failed;
+  the exit code comes from the value the entry flow returns, not from
+  intermediate steps.
+- `mark` events report control flow, each with a `node` and a `phase`:
+  `then` or `else` for the branch an `if` took (exactly one per evaluation),
+  and `enter`, `iteration`, `exit` for a `for` or `loop`. `iteration` repeats
+  once per round, and `exit` follows `enter` even when the body ends early with
+  `break` or `return`.
+- Inside a parallel `for`, events produced by a worker carry `worker`, a
+  zero-based index. Workers may interleave; `seq` still orders them.
+- Events never contain prompts, agent outputs, `check` output or the flow's
+  return value, so the stream is safe to display or log.
+- `--dry-run` produces the same stream, with `dry_run: true` and no process,
+  provider request or check actually started.
+
 ## What it does not do
 
 - It does not implement the parser or the runtime; it uses them through their

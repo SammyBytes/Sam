@@ -1,5 +1,10 @@
 import { defineCommand } from "citty";
 import { resolve } from "node:path";
+import {
+  createEventTap,
+  EVENTS_SCHEMA_VERSION,
+  type RuntimeEvent,
+} from "@sam-lang/runtime";
 import { ExitCode } from "../exitCodes";
 import { extractFlowArgs } from "./run/args";
 import { formatDryRunReport } from "./run/dryRunFormat";
@@ -11,7 +16,7 @@ import {
 } from "./run/dryRunPolicy";
 import { executeProgram } from "./run/execute";
 import { MissingSourceFileError, readPipedStdin, readSource } from "./run/input";
-import { reportResult } from "./run/output";
+import { formatUsageReport, reportResult, summarizeResult } from "./run/output";
 import {
   declaredNames,
   InvalidFlowArgsError,
@@ -85,6 +90,11 @@ export default defineCommand({
       type: "boolean",
       description: "Print planned agent and check calls without executing them",
     },
+    events: {
+      type: "boolean",
+      description:
+        "Stream run events as NDJSON on stdout (the result goes in run:end)",
+    },
     dryRunCheck: {
       type: "string",
       description:
@@ -143,10 +153,54 @@ export default defineCommand({
       }
     }
 
-    const outcome = await executeProgram(program, {
-      dryRun: args.dryRun,
-      dryRunOutcomes,
+    if (args.events && args.json) {
+      failUsage("--events and --json both write to stdout; choose one.");
+    }
+
+    const tap = args.events
+      ? createEventTap((event: RuntimeEvent) => {
+          process.stdout.write(`${JSON.stringify(event)}\n`);
+        })
+      : undefined;
+    tap?.emit({
+      type: "run:start",
+      schema: EVENTS_SCHEMA_VERSION,
+      flow: program.entryFlow.name,
+      dry_run: args.dryRun === true,
     });
+
+    let outcome: Awaited<ReturnType<typeof executeProgram>>;
+    try {
+      outcome = await executeProgram(program, {
+        dryRun: args.dryRun,
+        dryRunOutcomes,
+        events: tap,
+      });
+    } catch (error) {
+      tap?.emit({
+        type: "run:end",
+        ok: false,
+        exit_code: ExitCode.Internal,
+        error: { code: "INTERNAL", message: errorMessage(error) },
+        usage: null,
+      });
+      throw error;
+    }
+
+    if (tap) {
+      const summary = summarizeResult(outcome.result);
+      tap.emit({
+        type: "run:end",
+        ok: summary.ok,
+        exit_code: summary.exitCode,
+        ...(summary.error ? { error: summary.error } : {}),
+        ...(summary.stopReason ? { stop_reason: summary.stopReason } : {}),
+        usage: outcome.usage,
+      });
+      if (!summary.ok) process.exitCode = summary.exitCode;
+      if (args.report) console.error(formatUsageReport(outcome.usage));
+      return;
+    }
 
     if (args.dryRun && !args.json && outcome.dryRun) {
       console.error(formatDryRunReport(outcome.dryRun));

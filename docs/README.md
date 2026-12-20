@@ -15,6 +15,7 @@ is the entry point for installation, the CLI reference and the language guide.
 | [`agent-capabilities.md`](./agent-capabilities.md) | `vcs`, `forge` and `sandbox` capability syntax, lifecycle, publish and `isolate` migration. |
 | [`github-app.md`](./github-app.md) | Creating, configuring and verifying a GitHub App identity for commits and pull requests. |
 | [`usage-accounting.md`](./usage-accounting.md) | Token and cost collection, per-runner sources and the `--report` / `--json` usage surfaces. |
+| [`blind-testing.md`](./blind-testing.md) | Generating tests from a `SPEC.md` with agents that never see the implementation, and replaying them for free. |
 | [`SECURITY_AND_DATA.md`](./SECURITY_AND_DATA.md) | Trust boundaries, network behavior, credentials, data handling, untrusted input and test coverage. |
 
 ## Package specifications

@@ -4,6 +4,24 @@ All notable changes to Sam are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `sam run --events`: streams what a run does as NDJSON on stdout (`run:start`,
+  `step:start`, `step:end`, `mark`, `run:end`), with a gap-free `seq`, per-step
+  usage and worker indexes for parallel `for`. Events never include prompts,
+  outputs or return values. Works with `--dry-run`. Contract: `sam run` SPEC.
+- `sam plan --json` now includes a stable `id` (`Flow:line:column`) on every
+  step, shared with the `node` field of run events. `nodeId` lives in
+  `@sam-lang/spec`.
+- `generateCode({ instrument: true })` and `Runtime.mark`: opt-in
+  instrumentation; default output and compiled binaries are unchanged.
+- `scripts/blind`: blind test generation. Agents read only a `SPEC.md`,
+  generate cases, and a driver replays them against the real CLI. 50 curated
+  cases replay with `bun run test:blind` and call no model.
+  See `docs/blind-testing.md`.
+
 ## [0.13.0] - 2026-12-20
 
 **In plain terms:** this release does not change the language. It hardens the

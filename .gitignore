@@ -80,3 +80,4 @@ temp/
 *.pid.lock
 *.seed
 *.stackdump
+scripts/blind/.out/
