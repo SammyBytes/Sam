@@ -25,7 +25,7 @@ The extension version matches the Sam CLI version (`sam --version`). Install it
 from the command line:
 
 ```bash
-code --install-extension sam-vscode-1.0.0.vsix
+code --install-extension sam-vscode-0.13.0.vsix
 ```
 
 Or use **Extensions → … → Install from VSIX…** in VS Code. When the extension

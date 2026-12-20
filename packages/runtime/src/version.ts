@@ -8,4 +8,4 @@
 export const VERSION =
   typeof Bun !== "undefined" && Bun.env.SAM_VERSION
     ? Bun.env.SAM_VERSION
-    : "1.0.0";
+    : "0.13.0";

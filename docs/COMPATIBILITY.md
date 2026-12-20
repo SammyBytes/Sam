@@ -1,8 +1,12 @@
 # Compatibility, deprecation and migration policy
 
-This document defines what Sam's stable release contract covers starting with
-`1.0.0`, which changes are breaking, how features are deprecated, and how to
-upgrade from `0.x`.
+This document defines the compatibility contract Sam is working towards, which
+changes count as breaking, how features are deprecated, and how to upgrade.
+
+> **Status: pre-1.0.** Sam is currently `0.x`. The contract in §2–§5 is the one
+> that becomes binding at `1.0.0`; it is published now so changes can be made
+> with it in mind, but it is **not yet a guarantee**. What applies today is in
+> §1. The conditions for cutting `1.0.0` are in §7.
 
 The version follows [Semantic Versioning](https://semver.org/):
 `MAJOR.MINOR.PATCH`. The binary (`sam --version`), the workspace packages and
@@ -17,14 +21,16 @@ the VS Code extension share one version number.
   codes or output changes beyond correcting a behavior that violated the
   documented contract.
 
-Releases before `1.0.0` were not covered by this policy: a `0.x` minor release
-could break compatibility, while patch releases stayed compatible within the
-same minor line. `1.0.0` freezes the documented `0.12.x` behavior.
+**Today (`0.x`):** this policy is not binding. A `0.x` minor release may break
+compatibility, while patch releases stay compatible within the same minor line.
+Every breaking change is listed in the CHANGELOG, and the project aims to
+follow the rules below already, so that `1.0.0` does not need to change
+behavior. From `1.0.0` the rules below apply as written.
 
 ## 2. Stable public surfaces
 
-The following surfaces are stable from `1.0.0`. Each entry states what is
-breaking and what is additive.
+The following surfaces are the ones that will be stable from `1.0.0`. Each
+entry states what will count as breaking and what as additive.
 
 ### 2.1 `.sb` language and editions
 
@@ -199,15 +205,16 @@ disabled sooner than the normal window when keeping it would put users at
 risk. The advisory and CHANGELOG entry must explain the impact and the
 replacement.
 
-## 4. Upgrading from 0.x to 1.0
+## 4. Upgrading across `0.x` and to 1.0
 
-`1.0.0` is intended to accept the documented contracts of `0.12.x` without
-source changes. The project was not stable before `1.0.0`, so check the
-CHANGELOG for changes from earlier `0.x` lines.
+`1.0.0` is intended to accept the documented contracts of the last `0.x`
+release without source changes, but Sam is not stable before `1.0.0`: check the
+CHANGELOG for changes between `0.x` lines. These steps apply to any `0.x`
+upgrade and to the move to `1.0.0`.
 
-1. **Update everything together.** Install the `1.0.0` `sam` binary and, if you
-   use the editor extension, the matching `1.0.0` VS Code extension. Confirm
-   `sam --version` is `1.0.0`.
+1. **Update everything together.** Install the new `sam` binary and, if you
+   use the editor extension, the matching VS Code extension. Confirm
+   `sam --version` is the version you expect.
 2. **Declare the edition (optional but recommended).** Add `edition "2026"` as
    the first line of each `.sb` file. Omitting it still defaults to `2026`.
    Make sure no identifier named `check` is used as a declaration or binding;
@@ -230,7 +237,7 @@ CHANGELOG for changes from earlier `0.x` lines.
    `@sam-lang/cli` follow §2.6; private packages are not a supported external
    API.
 
-## 5. Upgrading within 1.x
+## 5. Upgrading within 1.x (once `1.0.0` is released)
 
 - **Patch (`1.x.y` → `1.x.z`):** drop-in. No source, flag or configuration
   changes are required. CI may still pick up bug fixes that change a
@@ -251,4 +258,25 @@ A consumer that must stay on a previous contract can pin the major line
 
 Security fixes target the latest supported minor line; see
 [`.github/SECURITY.md`](../.github/SECURITY.md) for the current table and
-reporting process. Compatibility and deprecation follow this document.
+reporting process. Compatibility and deprecation follow this document once it
+is binding.
+
+## 7. Criteria for cutting `1.0.0`
+
+`1.0.0` is a promise, not a milestone for features. It will be released when
+the project is willing to keep the contract above for the whole `1.x` line.
+These conditions are a working draft, to be reviewed before they are final:
+
+1. **More than one verified provider/model.** The
+   [model compatibility matrix](./model-compatibility.md) has at least two
+   independent endpoints verified with `strict_schema: true`; today only one is.
+2. **`sandbox` is decided.** It is either implemented and tested, or removed
+   from the grammar and `@sam-lang/spec`; it is not left parsed but rejected.
+3. **Use outside this repository.** At least one project other than Sam itself
+   has run Sam in CI without needing a breaking change to its flows.
+4. **A stable stretch.** The surfaces in §2 go unchanged in a breaking way for
+   several consecutive minor releases (proposed: three).
+5. **Tracking issues re-audited.** #13 is reviewed so that nothing it lists as
+   required for adoption is still open.
+
+Until all of them hold, releases stay `0.x`.

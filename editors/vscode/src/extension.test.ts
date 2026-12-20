@@ -67,7 +67,7 @@ describe("extension manifest", () => {
     expect(manifest.name).toBe("sam-vscode");
     expect(manifest.displayName).toBe("Sam");
     expect(manifest.publisher).toBe("sam-lang");
-    expect(manifest.version).toBe("1.0.0");
+    expect(manifest.version).toBe("0.13.0");
     expect(manifest.engines.vscode).toBe("^1.91.0");
     expect(manifest.main).toBe("./dist/extension.js");
     expect(manifest.activationEvents).toContain("onLanguage:sam");

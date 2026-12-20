@@ -4,14 +4,14 @@
 
 Security fixes target the latest released minor line. Before `1.0.0`, breaking
 changes may ship in a minor release, but patch releases stay
-backwards-compatible. Starting with `1.0.0`, breaking changes follow the
+backwards-compatible. From `1.0.0` on, breaking changes will follow the
 [compatibility and deprecation policy](../docs/COMPATIBILITY.md) and ship only
-in a major release; patch and minor releases stay backwards-compatible.
+in a major release; patch and minor releases will stay backwards-compatible.
 
 | Version | Supported |
 | :--- | :--- |
-| 1.0.x | ✅ |
-| < 1.0 | ❌ |
+| 0.13.x | ✅ |
+| < 0.13 | ❌ |
 
 ## Reporting a vulnerability
 

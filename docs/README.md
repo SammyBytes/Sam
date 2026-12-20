@@ -8,7 +8,7 @@ is the entry point for installation, the CLI reference and the language guide.
 | Document | Covers |
 | --- | --- |
 | [`architecture.md`](./architecture.md) | Layers, package boundaries, capability model, compiler and runtime lifecycle, and the host boundary. |
-| [`COMPATIBILITY.md`](./COMPATIBILITY.md) | SemVer rules, stable public surfaces, edition freeze, deprecation process and the `0.x → 1.0` migration guide. |
+| [`COMPATIBILITY.md`](./COMPATIBILITY.md) | The compatibility contract Sam is working towards (SemVer rules, public surfaces, edition freeze, deprecation process), what applies while Sam is `0.x`, the `0.x → 1.0` migration guide and the criteria for `1.0.0`. |
 | [`model-compatibility.md`](./model-compatibility.md) | Verified and unverified providers/models for `strict_schema` (`json_schema`) vs. `json_object`, how to choose, and the Groq quick-start. |
 | [`ci-deployment.md`](./ci-deployment.md) | Installing Sam in CI, secret and untrusted-input handling, token/cost guardrails, dry-run estimates and what Sam does not enforce. |
 | [`diagnostic.md`](./diagnostic.md) | Stable diagnostic shape, spans, codes, severities, `sam check --json` report and suppressions. |
