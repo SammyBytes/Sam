@@ -9,6 +9,8 @@ is the entry point for installation, the CLI reference and the language guide.
 | --- | --- |
 | [`architecture.md`](./architecture.md) | Layers, package boundaries, capability model, compiler and runtime lifecycle, and the host boundary. |
 | [`COMPATIBILITY.md`](./COMPATIBILITY.md) | SemVer rules, stable public surfaces, edition freeze, deprecation process and the `0.x → 1.0` migration guide. |
+| [`model-compatibility.md`](./model-compatibility.md) | Verified and unverified providers/models for `strict_schema` (`json_schema`) vs. `json_object`, how to choose, and the Groq quick-start. |
+| [`ci-deployment.md`](./ci-deployment.md) | Installing Sam in CI, secret and untrusted-input handling, token/cost guardrails, dry-run estimates and what Sam does not enforce. |
 | [`diagnostic.md`](./diagnostic.md) | Stable diagnostic shape, spans, codes, severities, `sam check --json` report and suppressions. |
 | [`agent-capabilities.md`](./agent-capabilities.md) | `vcs`, `forge` and `sandbox` capability syntax, lifecycle, publish and `isolate` migration. |
 | [`github-app.md`](./github-app.md) | Creating, configuring and verifying a GitHub App identity for commits and pull requests. |
