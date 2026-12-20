@@ -28,7 +28,7 @@ agent Summarizer {
   provider: Groq,
   model: "openai/gpt-oss-20b",
   system_prompt: "Summarize the topic in two short sentences.",
-  max_tokens: 200
+  max_tokens: 1500
 }
 
 // A code agent: the Claude Code runner with a small model, read-only.
@@ -50,7 +50,7 @@ agent Rewriter {
   provider: Groq,
   model: "openai/gpt-oss-120b",
   system_prompt: "Polish the text so a newcomer understands it. Answer only with the requested JSON.",
-  max_tokens: 400
+  max_tokens: 1500
 }
 
 check Echo {
