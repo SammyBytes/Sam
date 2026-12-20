@@ -10,7 +10,8 @@ The only door between the app and the outside world. Everything else sees the
   `PlanOutcome`).
 - `tauriHost` (`tauri.ts`): calls the Rust commands `open_flow` and `load_flow`.
 - `toLoadResult` (`load.ts`): turns sam's raw stdout and stderr into typed data.
-- `createDemoHost` (`demo.ts`): two fixed samples, alternating on each Open, for a plain browser.
+- `createDemoHost` (`demo.ts`): two fixed samples, alternating on each Open, for a plain browser. A plan
+  JSON stored in `localStorage["sam-demo-plan"]` replaces them, to look at any flow.
 
 ## What it guarantees
 

@@ -12,7 +12,14 @@ Draws a laid-out flow with Solid Flow, read only.
   A new node kind is one entry there.
 - `brands.ts` — SVG path data for the provider logos, with their licenses.
 - `LoopFrame` and `frames.ts` — a dashed frame around each loop card and its body
-  (`graph.groups`), padded one step more per nesting level, drawn behind the cards.
+  (`graph.groups`), padded one step more per nesting level, drawn behind the cards,
+  with room underneath for the return arrow.
+- Every edge has an arrowhead. Each loop also draws a dashed arrow from every end
+  of its body back to the loop card, labelled "next round" (loop) or "next item"
+  (for), so a loop reads as repeating. Those arrows leave and enter by the
+  invisible bottom handles of `NodeCard`.
+- A flow that fits the window readably (zoom ≥ 0.7) is fitted to it; a longer one
+  opens at its start at a readable zoom, to be panned.
 - `metrics.ts` — column and row spacing, derived from the card and space tokens.
 - `flow-theme.css` — maps Solid Flow's `--xy-*` variables onto design tokens.
 

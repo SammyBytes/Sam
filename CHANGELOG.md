@@ -24,6 +24,9 @@ All notable changes to Sam are documented in this file. The format follows
   their provider's logo), a chooser when a file has several public flows,
   and a problems panel from `sam check`. The webview still has no shell access;
   two new Rust commands (`open_flow`, `load_flow`) call the bundled `sam`.
+- `examples/studio_tour.sb`: a flow with cloud providers (OpenAI, Groq,
+  OpenRouter), code agents (`claude`, `opencode`), checks, branches, a parallel
+  `for` and a `loop` with a nested `for`, to look at in Sam Studio.
 - `sam run --events`: streams what a run does as NDJSON on stdout (`run:start`,
   `step:start`, `step:end`, `mark`, `run:end`), with a gap-free `seq`, per-step
   usage and worker indexes for parallel `for`. Events never include prompts,

@@ -35,6 +35,9 @@ export function NodeCard(props: NodeProps<CardData>) {
       <Handle type="target" position={Position.Left} />
       <Card title={props.data.title} detail={props.data.detail} selected={props.selected} mark={<Mark data={props.data} />} />
       <Handle type="source" position={Position.Right} />
+      {/* Bottom handles carry the arrow that returns to the start of a loop; they stay invisible. */}
+      <Handle type="source" id="loop-out" position={Position.Bottom} />
+      <Handle type="target" id="loop-in" position={Position.Bottom} />
     </>
   );
 }

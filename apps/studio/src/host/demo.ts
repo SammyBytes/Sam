@@ -1,4 +1,4 @@
-import type { Plan } from "../domain/plan";
+import { parsePlan, type Plan } from "../domain/plan";
 import type { LoadResult, SamHost } from "./types";
 
 const plan: Plan = {
@@ -29,6 +29,12 @@ const small: Plan = {
 
 const samples: Record<string, Plan> = { "review.sb": plan, "triage.sb": small };
 
+/** A plan pasted as JSON into `localStorage["sam-demo-plan"]` (output of `sam plan --json --full`) replaces the samples. */
+function pasted(): Plan | null {
+  const text = globalThis.localStorage?.getItem("sam-demo-plan");
+  return text ? parsePlan(JSON.parse(text)) : null;
+}
+
 /** Stands in for `sam` when the app runs in a plain browser (development and screenshots). Each Open alternates between two samples. */
 export function createDemoHost(): SamHost {
   let next = 0;
@@ -41,7 +47,7 @@ export function createDemoHost(): SamHost {
         diagnostics: path === "review.sb"
           ? [{ code: "lint/unused-schema", severity: "warning", message: "Schema Review is never used", line: 1, column: 8 }]
           : [],
-        outcome: { ok: true, plan: samples[path] ?? plan },
+        outcome: { ok: true, plan: pasted() ?? samples[path] ?? plan },
       };
     },
   };

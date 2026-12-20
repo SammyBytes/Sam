@@ -93,7 +93,7 @@ describe("layoutPlan", () => {
       { kind: "loop", id: "l", maxRounds: "3", body: [agent("a"), { kind: "check", id: "k", name: "t" }] },
       agent("after"),
     ]));
-    expect(g.groups).toEqual([{ id: "l", members: ["a", "k"], level: 0 }]);
+    expect(g.groups).toEqual([{ id: "l", kind: "loop", members: ["a", "k"], ends: ["k"], level: 0 }]);
     expect(g.groups[0]!.members).not.toContain("after");
   });
 
@@ -113,9 +113,18 @@ describe("layoutPlan", () => {
       ] },
     ]));
     const byId = Object.fromEntries(g.groups.map((x) => [x.id, x]));
-    expect(byId.inner).toEqual({ id: "inner", members: ["a"], level: 0 });
+    expect(byId.inner).toEqual({ id: "inner", kind: "for", members: ["a"], ends: ["a"], level: 0 });
     expect(byId.outer).toMatchObject({ level: 1 });
     expect(byId.outer!.members.sort()).toEqual(["a", "inner"]);
+  });
+
+  test("a group ends where the body can end, branch lanes included", () => {
+    const g = layoutPlan(plan([
+      { kind: "loop", id: "l", maxRounds: "3", body: [
+        { kind: "branch", id: "if", condition: "x", then: [agent("t")], else: [agent("e")] },
+      ] },
+    ]));
+    expect(g.groups[0]!.ends.sort()).toEqual(["e", "t"]);
   });
 
   test("a loop with an empty body has no group", () => {

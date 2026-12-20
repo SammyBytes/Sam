@@ -1,5 +1,5 @@
 import { brandOf, type Brand } from "./brand";
-import type { Plan, Step } from "./plan";
+import type { ForStep, LoopStep, Plan, Step } from "./plan";
 
 export type NodeKind = "start" | Step["kind"];
 
@@ -17,9 +17,17 @@ export type GraphEdge = { id: string; source: string; target: string; label?: st
 /**
  * A `loop` or `for` and everything inside its body, to be drawn as one frame.
  * `members` are the body's cards (nested bodies included); the loop card itself is `id`.
+ * The body is drawn as repeating: an arrow returns from each of `ends` to `id`.
  * `level` is 0 for a loop with no loop inside it, else one more than its deepest inner loop.
  */
-export type GraphGroup = { id: string; members: string[]; level: number };
+export type GraphGroup = {
+  id: string;
+  kind: "loop" | "for";
+  members: string[];
+  /** Cards where one pass of the body can end: a return arrow goes from each back to `id`. */
+  ends: string[];
+  level: number;
+};
 export type Graph = { nodes: GraphNode[]; edges: GraphEdge[]; groups: GraphGroup[] };
 
 type Link = { id: string; label?: string };
@@ -88,7 +96,7 @@ function placeStep(step: Step, col: number, row: number, from: Link[], graph: Gr
       const label = step.kind === "for" ? "each" : "repeat";
       const first = { node: graph.nodes.length, group: graph.groups.length };
       const body = sequence(step.body, col + 1, row, [{ ...self, label }], graph);
-      addGroup(step.id, first, graph);
+      addGroup(step, first, body.ends, graph);
       return {
         col: Math.max(col + 1, body.col),
         ends: step.body.length ? [step.id, ...body.ends] : [step.id],
@@ -98,10 +106,11 @@ function placeStep(step: Step, col: number, row: number, from: Link[], graph: Gr
   }
 }
 
-/** Records the cards and inner groups created since `first` as the group of loop `id`. */
-function addGroup(id: string, first: { node: number; group: number }, graph: Graph): void {
+/** Records the cards and inner groups created since `first` as the group of loop `step`. */
+function addGroup(step: LoopStep | ForStep, first: { node: number; group: number }, ends: string[], graph: Graph): void {
   const members = graph.nodes.slice(first.node).map((n) => n.id);
   if (members.length === 0) return;
   const inner = graph.groups.slice(first.group);
-  graph.groups.push({ id, members, level: inner.length ? 1 + Math.max(...inner.map((g) => g.level)) : 0 });
+  const level = inner.length ? 1 + Math.max(...inner.map((g) => g.level)) : 0;
+  graph.groups.push({ id: step.id, kind: step.kind, members, ends, level });
 }

@@ -5,3 +5,7 @@
   pointer-events: none;
 }
 .solid-flow__node-frame { pointer-events: none; }
+
+/* The return arrow of a loop is dashed, so it reads as "goes round again". */
+.solid-flow__edge.graph-return .solid-flow__edge-path { stroke-dasharray: 4 4; }
+.solid-flow__handle-bottom { opacity: 0; }

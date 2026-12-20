@@ -84,7 +84,10 @@ Returns `{ nodes, edges }` on a grid. A node has `id`, `kind`, `title`,
   from the loop or `for` card (the body can be skipped) and from the last card
   of the body.
 - `groups`: for each `loop` or `for` whose body has at least one step, one entry
-  `{ id, members, level }` where `id` is the loop's id, `members` are the ids of
+  `{ id, kind, members, ends, level }` where `id` is the loop's id, `kind` is
+  `"loop"` or `"for"`, `ends` are the ids of the cards where one pass of the body
+  can end (the same cards that connect to what follows the loop, minus the loop
+  card itself), `members` are the ids of
   every card of its body (cards of branches and loops nested in the body
   included, the loop card itself and anything after the loop excluded), and
   `level` is 0 when no loop is nested inside it, else one more than its deepest

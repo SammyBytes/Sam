@@ -6,5 +6,8 @@ const px = (token: { $value: string }): number => Number.parseFloat(token.$value
 export const CARD = px(tokens.primitive.size.card);
 const GAP = px(tokens.primitive.space["8"]);
 
+/** Room under a loop body for the arrow that returns to the start of the loop. */
+export const RETURN = px(tokens.primitive.space["6"]);
+
 export const PITCH_X = CARD + 2 * GAP;
-export const PITCH_Y = CARD + GAP;
+export const PITCH_Y = CARD + 2 * GAP;
