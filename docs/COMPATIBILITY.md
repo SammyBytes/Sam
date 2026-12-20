@@ -273,7 +273,8 @@ These conditions are a working draft, to be reviewed before they are final:
 2. **`sandbox` is decided.** It is either implemented and tested, or removed
    from the grammar and `@sam-lang/spec`; it is not left parsed but rejected.
 3. **Use outside this repository.** At least one project other than Sam itself
-   has run Sam in CI without needing a breaking change to its flows.
+   has run Sam in CI without needing a breaking change to its flows. *Met as of
+   `0.13.0`: reported by the maintainer; keep watching it as Sam changes.*
 4. **A stable stretch.** The surfaces in §2 go unchanged in a breaking way for
    several consecutive minor releases (proposed: three).
 5. **Tracking issues re-audited.** #13 is reviewed so that nothing it lists as
