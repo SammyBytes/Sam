@@ -11,7 +11,7 @@ import "./toolbar.css";
 const basename = (path: string): string => path.split(/[\\/]/).pop() ?? path;
 
 /** The top bar: where you are (file, flow), what `sam` is running, and the global actions. */
-export function Toolbar(props: { sam: SamStatus; session: FlowSession; run: RunSession; problems: number; onProblems: () => void }) {
+export function Toolbar(props: { sam: SamStatus; session: FlowSession; run: RunSession; problems: number; onProblems: () => void; onPreferences: () => void }) {
   const [input, setInput] = createSignal("");
   const [dryRun, setDryRun] = createSignal(false);
   const plan = () => {
@@ -33,6 +33,7 @@ export function Toolbar(props: { sam: SamStatus; session: FlowSession; run: RunS
       {props.problems > 0 && <Button variant="ghost" size="sm" onClick={props.onProblems}>{props.problems} {props.problems === 1 ? "problem" : "problems"}</Button>}
       <Button variant="secondary" icon="folder" onClick={() => void props.session.open()}>Open</Button>
       <Button variant="ghost" icon={direction() === "down" ? "columns" : "rows"} label={direction() === "down" ? "Read left to right" : "Read top to bottom"} onClick={toggleDirection} />
+      <Button variant="ghost" icon="sliders" label="Preferences" onClick={props.onPreferences} />
       <Button variant="ghost" icon={theme() === "dark" ? "sun" : "moon"} label="Toggle theme" onClick={toggleTheme} />
       <RunMeter run={props.run.state()} />
       <Field id="run-input" label="Flow input" hideLabel placeholder="Input for the flow" value={input()} disabled={props.run.running()} onInput={setInput} />

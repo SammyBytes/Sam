@@ -3,6 +3,7 @@ import { createEffect, createRoot, flush } from "solid-js";
 import { isServer } from "@solidjs/web";
 import type { Plan } from "../domain/plan";
 import type { LoadResult, SamHost } from "../host";
+import { stubHost } from "../host/testing";
 import { createFlowSession } from "./flow";
 
 const plan = (flow: string, agent: string): Plan => ({
@@ -12,13 +13,7 @@ const plan = (flow: string, agent: string): Plan => ({
 const ok = (path: string, p: Plan): LoadResult => ({ path, diagnostics: [], outcome: { ok: true, plan: p } });
 
 function host(results: LoadResult[], paths: (string | null)[]): SamHost {
-  return {
-    samVersion: async () => "test",
-    openFlow: async () => paths.shift() ?? null,
-    onFileDrag: () => () => {},
-    runFlow: () => ({ finished: Promise.resolve(), cancel: async () => {} }),
-    loadFlow: async () => results.shift()!,
-  };
+  return stubHost({ openFlow: async () => paths.shift() ?? null, loadFlow: async () => results.shift()! });
 }
 
 // Needs Solid's browser build: run it with `bun run --cwd apps/studio test` (plain `bun test` loads the
@@ -56,12 +51,24 @@ test("cancelling the dialog keeps what is on screen", async () => {
 
 test("a failing host is reported as a failure, not a source error", async () => {
   await createRoot(async (dispose) => {
-    const failing: SamHost = { samVersion: async () => "t", openFlow: async () => "/a.sb", onFileDrag: () => () => {}, runFlow: () => ({ finished: Promise.resolve(), cancel: async () => {} }), loadFlow: async () => { throw new Error("sidecar missing"); } };
+    const failing = stubHost({ openFlow: async () => "/a.sb", loadFlow: async () => { throw new Error("sidecar missing"); } });
     const session = createFlowSession(failing);
     await session.open();
     flush();
     expect(session.failure()).toBe("sidecar missing");
     expect(session.graph()).toBeNull();
+    dispose();
+  });
+});
+
+test.skipIf(isServer)("openPath says whether the host could load the file", async () => {
+  await createRoot(async (dispose) => {
+    const h = stubHost({ loadFlow: async (path) => { if (path === "/gone.sb") throw new Error("/gone.sb no longer exists."); return ok(path, plan("F", "A")); } });
+    const session = createFlowSession(h);
+    expect(await session.openPath("/here.sb")).toBe(true);
+    expect(await session.openPath("/gone.sb")).toBe(false);
+    flush();
+    expect(session.failure()).toBe("/gone.sb no longer exists.");
     dispose();
   });
 });

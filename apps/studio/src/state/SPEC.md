@@ -37,3 +37,14 @@ Application state as Solid signals.
   is `open`, `refuse` or `null` while a file is dragged; `rejected()` says why a drop
   did nothing (not a `.sb`, or a run is in progress) until `dismiss()`. With several
   files the first `.sb` is opened. `createFlowSession` gains `openPath(path)`.
+
+- `startup()`, `setStartup(value)` — what to do on start: `empty` (default) or `last`
+  (reopen the last flow). `lastFile()`, `rememberFile(path)`, `forgetFile()` — the last
+  flow opened; examples are never remembered. All stored in `localStorage` only.
+  `createFlowSession.openPath(path)` resolves to `false` when the host failed to load.
+  `host/testing.ts` has `stubHost(overrides)` for tests.
+
+- `createProjectCreator(host, flow)` — `create(name)` checks the name, asks the host to make
+  the project and opens its flow; `busy()`, `error()`, `clearError()`. `createFlowSession.close()`
+  returns to the start screen. `sidebarOpen()` and `toggleSidebar()` remember whether the left
+  menu is expanded.

@@ -117,3 +117,15 @@ Returns `{ nodes, edges }` on a grid. A node has `id`, `kind`, `title`,
 - `nodeRun(state, id)` is what a card shows: status and a note (`×2`, `round 3`,
   `retry 1`). Control-flow nodes are running between `enter` and `exit`.
 - `findStep(plan, id)` (plan.ts) finds a step at any depth.
+
+## Examples (`examples.ts`)
+
+`EXAMPLES` lists the flows that ship with the app, with a title and a note for each.
+`availableExamples(paths)` keeps those found among the bundled files, in display
+order, each with its path. A bundled file that is not listed is not offered.
+
+## Project names (`project.ts`)
+
+`projectNameProblem(name)` says why a name cannot be a project folder (empty, over 64
+characters, starting with a dot, or anything but letters, numbers, dots, dashes and
+underscores), or `null`. The native side checks the same rule and is the one that counts.

@@ -25,3 +25,11 @@ everything else through props.
   settings, status, time, tokens, error message, what it was asked and answered.
 
 - `drop/DropOverlay` — covers the window while a file is dragged, saying whether dropping opens it.
+
+- `flow/EmptyState` — open a flow, reopen the last one, or try a bundled example.
+- `preferences/PreferencesPanel` — the app's preferences (today: what happens on start).
+
+- `sidebar/Sidebar` — the left menu (Ctrl/Cmd+B collapses it to icons): Home (back to the
+  start screen), New project, Open flow, reopen the last flow, and the examples. Disabled
+  while a run is in progress.
+- `project/NewProjectDialog` — asks for a project name, then where to put it.

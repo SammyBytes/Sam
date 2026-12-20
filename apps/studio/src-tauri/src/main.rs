@@ -4,7 +4,7 @@
 use std::sync::Mutex;
 
 use serde::Serialize;
-use tauri::{ipc::Channel, AppHandle, State};
+use tauri::{ipc::Channel, AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_shell::{
     process::{CommandChild, CommandEvent},
@@ -74,6 +74,9 @@ async fn load_flow(app: AppHandle, path: String, flow: Option<String>) -> Result
     if !file.is_absolute() || file.extension().and_then(|e| e.to_str()) != Some("sb") {
         return Err("Choose a .sb file.".to_owned());
     }
+    if !file.is_file() {
+        return Err(format!("{path} no longer exists."));
+    }
 
     let check = sam(&app, &["check", &path, "--json"]).await?;
     let mut plan_args = vec!["plan", &path, "--json", "--full"];
@@ -94,6 +97,44 @@ async fn load_flow(app: AppHandle, path: String, flow: Option<String>) -> Result
         plan: plan_json,
         plan_error,
     })
+}
+
+/// Creates a project (`sam init`) in a new folder named `name`, inside a folder the person chooses.
+///
+/// Returns the path of its `main.sb`, or `None` when they cancel the folder dialog.
+/// The name is checked here too: it becomes a folder, so it must be a plain name.
+#[tauri::command]
+async fn create_project(app: AppHandle, name: String) -> Result<Option<String>, String> {
+    let plain = !name.is_empty()
+        && name.len() <= 64
+        && !name.starts_with('.')
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'));
+    if !plain {
+        return Err("Use letters, numbers, dots, dashes and underscores only.".to_owned());
+    }
+    let Some(parent) = app.dialog().file().blocking_pick_folder() else { return Ok(None) };
+    let parent = parent.into_path().map_err(|e| e.to_string())?;
+    let target = parent.join(&name);
+    let printed = sam(&app, &["init", &target.to_string_lossy()]).await?;
+    if !printed.ok {
+        let message = if printed.stderr.is_empty() { printed.stdout } else { printed.stderr };
+        return Err(message);
+    }
+    Ok(Some(target.join("main.sb").to_string_lossy().into_owned()))
+}
+
+/// The example flows that ship with the app, as absolute paths, sorted.
+#[tauri::command]
+fn list_examples(app: AppHandle) -> Result<Vec<String>, String> {
+    let dir = app.path().resource_dir().map_err(|e| e.to_string())?.join("examples");
+    let Ok(entries) = std::fs::read_dir(dir) else { return Ok(vec![]) };
+    let mut paths: Vec<String> = entries
+        .filter_map(|entry| entry.ok().map(|e| e.path()))
+        .filter(|path| path.extension().and_then(|e| e.to_str()) == Some("sb"))
+        .map(|path| path.to_string_lossy().into_owned())
+        .collect();
+    paths.sort();
+    Ok(paths)
 }
 
 /// The run in progress, if any: kept so it can be cancelled. Only one run at a time.
@@ -191,7 +232,7 @@ fn main() {
         .manage(Running::default())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![sam_version, open_flow, load_flow, run_flow, cancel_run])
+        .invoke_handler(tauri::generate_handler![sam_version, open_flow, load_flow, create_project, list_examples, run_flow, cancel_run])
         .run(tauri::generate_context!())
         .expect("failed to run Sam Studio");
 }

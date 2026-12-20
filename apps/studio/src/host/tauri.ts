@@ -10,6 +10,8 @@ export const tauriHost: SamHost = {
   async loadFlow(path, flow) {
     return toLoadResult(path, await invoke<RawLoad>("load_flow", { path, flow: flow ?? null }));
   },
+  createProject: (name) => invoke<string | null>("create_project", { name }),
+  listExamples: () => invoke<string[]>("list_examples"),
   onFileDrag(handler) {
     // `over` only moves the pointer; the app needs enter, leave and drop.
     const stop = getCurrentWebview().onDragDropEvent(({ payload }) => {

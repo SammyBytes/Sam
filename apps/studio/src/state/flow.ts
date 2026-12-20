@@ -8,13 +8,16 @@ export function createFlowSession(host: SamHost) {
   const [busy, setBusy] = createSignal(false);
   const [failure, setFailure] = createSignal<string | null>(null);
 
-  async function load(path: string, flow?: string): Promise<void> {
+  /** Loads a flow. `false` when the host failed (for example the file is gone). */
+  async function load(path: string, flow?: string): Promise<boolean> {
     setBusy(true);
     setFailure(null);
     try {
       setResult(await host.loadFlow(path, flow));
+      return true;
     } catch (error) {
       setFailure(error instanceof Error ? error.message : String(error));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -38,12 +41,17 @@ export function createFlowSession(host: SamHost) {
       });
       if (path) await load(path);
     },
+    /** Leaves the flow on screen and goes back to the start screen. */
+    close(): void {
+      setResult(null);
+      setFailure(null);
+    },
     /** Loads a file the person already chose (for example, by dropping it on the window). */
     openPath: (path: string) => load(path),
     /** Plans another flow of the file already open. */
-    pickFlow(flow: string): Promise<void> {
+    async pickFlow(flow: string): Promise<void> {
       const current = result();
-      return current ? load(current.path, flow) : Promise.resolve();
+      if (current) await load(current.path, flow);
     },
   };
 }

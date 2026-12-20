@@ -85,6 +85,8 @@ export function createDemoHost(): SamHost {
         outcome: { ok: true, plan: chosen },
       };
     },
+    createProject: async (name) => (name === "cancel" ? null : "review.sb"),
+    listExamples: async () => ["studio_tour.sb", "studio_live.sb", "full_pipeline.sb"],
     onFileDrag(handler) {
       // A browser never reveals real paths: file names stand in, and the demo loads its samples by name.
       const names = (e: DragEvent) => [...(e.dataTransfer?.files ?? [])].map((f) => f.name);

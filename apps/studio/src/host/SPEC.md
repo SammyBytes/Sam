@@ -46,3 +46,11 @@ shown in the details panel and never logged or sent anywhere.
 while files are dragged over the window, and returns a function that stops
 listening. In the app the paths are real (Tauri gives them; a browser never does).
 The demo host uses file names instead and loads its samples by name.
+
+`listExamples()` gives the absolute paths of the example flows bundled with the app
+(Tauri resources under `examples/`; empty when there are none). `loadFlow` fails
+with "<path> no longer exists." when the file is gone.
+
+`createProject(name)` asks where (native folder dialog), runs `sam init <folder>/<name>`
+and returns the path of its `main.sb`, or `null` when the person cancels. It fails with
+sam's message when files already exist (sam never overwrites).
