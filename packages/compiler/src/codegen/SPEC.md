@@ -20,6 +20,10 @@ const ts = generateCode(ast, { sourceDir: ".", useGlobalRuntime: true });
 - The emitted code contains no secret values: only `env("NAME")`.
 - Any runner it emits code for exists in `spec`.
 
+- `instrument: true` tags each agent call and `check` with its node id and
+  emits control-flow markers, for `sam run --events`. It is off by default; with
+  it off the output is identical to previous versions, so compiled binaries
+  carry no instrumentation.
 ## What it does not do
 
 - It does not execute the code or resolve the environment.

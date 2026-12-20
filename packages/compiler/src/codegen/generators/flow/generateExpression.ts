@@ -1,6 +1,7 @@
 import type { ExpressionNode } from "../../../parser/ast";
 import { checkVariableName } from "../generateCheck";
 import {
+  callOptions,
   escapeTemplateChunk,
   type GenerateContext,
   MAPPING_BINARY_OPERATOR,
@@ -47,9 +48,7 @@ export function generateExpression(
       const inputPrompt = generateExpression(expression.inputPrompt, context);
       const name = JSON.stringify(expression.agentName);
       const isSafe = expression.variant === "safe";
-      const optionsArg = context.signalName
-        ? `, { signal: ${context.signalName} }`
-        : "";
+      const optionsArg = callOptions(context, expression);
       if (!isSafe) {
         return `await sam.useUnsafe(${name}, ${inputPrompt}${optionsArg})`;
       }
@@ -57,9 +56,7 @@ export function generateExpression(
       return `await sam.use(${name}, ${inputPrompt}, ${schema}${optionsArg})`;
     }
     case "CheckExpression": {
-      const optionsArg = context.signalName
-        ? `, { signal: ${context.signalName} }`
-        : "";
+      const optionsArg = callOptions(context, expression);
       return `await runCheck(${checkVariableName(expression.checkName)}${optionsArg})`;
     }
     case "CallExpression": {

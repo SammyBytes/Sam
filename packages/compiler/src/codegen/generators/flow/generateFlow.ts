@@ -12,6 +12,7 @@ import { collectDeclaredNames, createNameAllocator } from "./names";
 export function generateFlow(
   flowNode: FlowNode,
   flowNames: Set<string> = new Set(),
+  options: { instrument?: boolean } = {},
 ): string {
   const functionName = flowNode.name;
   const functionIsPrivate = flowNode.isPrivate;
@@ -25,6 +26,8 @@ export function generateFlow(
 
   const context: GenerateContext = {
     flowNames,
+    flowName: flowNode.name,
+    instrument: options.instrument ?? false,
     temps: createNameAllocator(collectDeclaredNames(flowNode)),
     returnMode: "flow",
   };

@@ -42,7 +42,8 @@ function tail(text: string): string {
  * `exit_code: -1`; the function never throws for expected failures.
  *
  * @param spec - Command, working directory and timeout from the declaration.
- * @param options - Optional cancellation signal from the surrounding flow.
+ * @param options - Optional cancellation signal from the surrounding flow, and
+ *   the node id that hosts use to report this call (ignored here).
  * @returns `{ ok, exit_code, output_tail }`.
  *
  * @example
@@ -56,7 +57,7 @@ function tail(text: string): string {
  */
 export async function runCheck(
   spec: CheckSpec,
-  options?: { signal?: AbortSignal },
+  options?: { signal?: AbortSignal; node?: string },
 ): Promise<CheckResult> {
   const cwd = resolve(spec.cwd);
   const isWindows = process.platform === "win32";

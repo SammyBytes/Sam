@@ -1,3 +1,4 @@
+import { nodeId } from "@sam-lang/spec";
 import type { TypeAnnotation } from "../../../parser/ast";
 
 /** Maps `.sb` comparison operators to strict TypeScript operators. */
@@ -30,6 +31,10 @@ export interface NameAllocator {
 /** State shared while generating one flow. */
 export interface GenerateContext {
   flowNames: Set<string>;
+  /** Name of the flow being generated, part of every node id. */
+  flowName: string;
+  /** Emit node ids and `sam.mark` calls for `sam run --events`. */
+  instrument: boolean;
   temps: NameAllocator;
   /** Name of the `AbortSignal` of the current parallel worker, if any. */
   signalName?: string;
@@ -61,4 +66,40 @@ export function escapeTemplateChunk(value: string): string {
     .replace(/\\/g, "\\\\")
     .replace(/`/g, "\\`")
     .replace(/\$\{/g, "\\${");
+}
+
+/** Node id for an instrumented node, or `undefined` when not instrumenting. */
+export function nodeIdFor(
+  context: GenerateContext,
+  node: { span?: { start: { line: number; column: number } } },
+): string | undefined {
+  if (!context.instrument || !node.span) return undefined;
+  return nodeId(context.flowName, node.span.start);
+}
+
+/**
+ * Emits the trailing options argument of a runtime call.
+ *
+ * @returns `, { signal, node }` with only the parts that apply, or `""`.
+ */
+export function callOptions(
+  context: GenerateContext,
+  node: { span?: { start: { line: number; column: number } } },
+): string {
+  const parts: string[] = [];
+  if (context.signalName) parts.push(`signal: ${context.signalName}`);
+  const id = nodeIdFor(context, node);
+  if (id) parts.push(`node: ${JSON.stringify(id)}`);
+  return parts.length === 0 ? "" : `, { ${parts.join(", ")} }`;
+}
+
+/** One `sam.mark(...)` line, or `[]` when the node is not instrumented. */
+export function markLines(
+  context: GenerateContext,
+  node: { span?: { start: { line: number; column: number } } },
+  phase: "enter" | "exit" | "iteration" | "then" | "else",
+  indent: string,
+): string[] {
+  const id = nodeIdFor(context, node);
+  return id ? [`${indent}sam.mark(${JSON.stringify(id)}, "${phase}");`] : [];
 }

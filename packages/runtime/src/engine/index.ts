@@ -71,7 +71,7 @@ export function createRuntime(
       agentName: string,
       inputPrompt: string,
       schema: z.ZodType<TSchema>,
-      options?: { signal?: AbortSignal },
+      options?: { signal?: AbortSignal; node?: string },
     ): Promise<Result<TSchema, AgentError>> {
       const agent = agentMap.get(agentName);
       if (!agent) {
@@ -134,7 +134,7 @@ export function createRuntime(
     async useUnsafe(
       agentName: string,
       inputPrompt: string,
-      options?: { signal?: AbortSignal },
+      options?: { signal?: AbortSignal; node?: string },
     ): Promise<Result<string, AgentError>> {
       const agent = agentMap.get(agentName);
       if (!agent) {
@@ -177,9 +177,16 @@ export function createRuntime(
       if (ownsRunnerSupervisor) runnerSupervisor.dispose();
     },
 
+    mark(): void {},
+
     mapParallel: function <TInput, TOutput>(
       iterable: Iterable<TInput>,
-      options: { parallel: number; ordered?: boolean; signal?: AbortSignal },
+      options: {
+        parallel: number;
+        ordered?: boolean;
+        signal?: AbortSignal;
+        node?: string;
+      },
       workerFn: (
         item: TInput,
         signal: AbortSignal,

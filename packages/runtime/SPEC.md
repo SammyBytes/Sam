@@ -52,6 +52,15 @@ const spec = await sam.file("spec.md");
   `budget`, `file`, `internal`) so hosts can map exit codes without duplicating
   lists.
 
+- `createEventTap(write)` — builds the run event stream. It decorates a
+  `Runtime` (`wrapRuntime`), `runCheck` (`wrapCheck`) and a usage collector
+  (`wrapUsage`) so agent calls, checks and control-flow markers emit
+  `RuntimeEvent`s; `emit` writes host events such as `run:start`.
+- `Runtime.mark(node, phase)` — control-flow marker; a no-op unless decorated.
+- `EVENTS_SCHEMA_VERSION` — version of the event contract (currently `1`).
+- `RuntimeEvent` — `run:start`, `step:start`, `step:end`, `mark`, `run:end`.
+  Field-level contract: see the `--events` section of `sam run`.
+
 ## What it guarantees
 
 - Errors are always typed `Result`s; there are no silent exceptions.
@@ -62,6 +71,12 @@ const spec = await sam.file("spec.md");
   runners are one-shot: the supervisor reuses no sessions, it only cleans up and
   optionally bounds concurrency.
 
+- Events carry names, node ids, durations, error codes and token counts, never
+  prompts, outputs or return values.
+- `seq` is strictly increasing by one; a `step:end` is emitted even when the
+  call throws (`error.code` is `EXCEPTION`), so every `step:start` is closed.
+- Per-step `usage` is attributed to the step that produced it, also under
+  parallel workers.
 ## What it does not do
 
 - It does not parse `.sb` or decide which agent to use. That is the compiler's
