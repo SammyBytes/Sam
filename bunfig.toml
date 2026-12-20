@@ -1,0 +1,3 @@
+# JSR packages (used by apps/studio) are installed through JSR's npm mirror.
+[install.scopes]
+"@jsr" = "https://npm.jsr.io"
