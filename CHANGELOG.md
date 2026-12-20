@@ -4,6 +4,24 @@ All notable changes to Sam are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Release signing: the release workflow signs `SHA256SUMS` with Sigstore
+  keyless signing (cosign), verifies the signature against the workflow
+  identity before publishing, and attaches `SHA256SUMS.sigstore.json` to the
+  GitHub Release. README and `docs/ci-deployment.md` document verification.
+- A `workflow_dispatch` rehearsal mode for the release workflow that builds,
+  signs and verifies without creating a release or publishing the extension.
+
+### Changed
+
+- Release jobs now have explicit timeouts and the macOS arm64 build uses the
+  fixed `macos-15` runner label instead of `macos-latest`.
+- The release job fails if `SHA256SUMS`, its signature bundle or the SBOM is
+  missing or empty.
+
 ## [0.12.0] - 2026-12-17
 
 **In plain terms:** the editor now understands what names in a Sam file refer
