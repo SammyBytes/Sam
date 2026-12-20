@@ -20,15 +20,29 @@ const plan: Plan = {
   ],
 };
 
-/** Stands in for `sam` when the app runs in a plain browser (development and screenshots). */
-export const demoHost: SamHost = {
-  samVersion: async () => "demo",
-  openFlow: async () => "review.sb",
-  async loadFlow(path): Promise<LoadResult> {
-    return {
-      path,
-      diagnostics: [{ code: "lint/unused-schema", severity: "warning", message: "Schema Review is never used", line: 1, column: 8 }],
-      outcome: { ok: true, plan },
-    };
-  },
+const small: Plan = {
+  flow: "Triage",
+  agents: 1,
+  checks: 0,
+  steps: [{ kind: "agent", id: "Triage:2:11", agent: "Triager", variant: "safe", provider: "openai", model: "gpt-5" }],
 };
+
+const samples: Record<string, Plan> = { "review.sb": plan, "triage.sb": small };
+
+/** Stands in for `sam` when the app runs in a plain browser (development and screenshots). Each Open alternates between two samples. */
+export function createDemoHost(): SamHost {
+  let next = 0;
+  return {
+    samVersion: async () => "demo",
+    openFlow: async () => Object.keys(samples)[next++ % 2]!,
+    async loadFlow(path): Promise<LoadResult> {
+      return {
+        path,
+        diagnostics: path === "review.sb"
+          ? [{ code: "lint/unused-schema", severity: "warning", message: "Schema Review is never used", line: 1, column: 8 }]
+          : [],
+        outcome: { ok: true, plan: samples[path] ?? plan },
+      };
+    },
+  };
+}

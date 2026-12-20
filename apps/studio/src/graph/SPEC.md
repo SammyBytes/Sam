@@ -5,7 +5,8 @@ Draws a laid-out flow with Solid Flow, read only.
 ## API
 
 - `FlowCanvas({ graph })` — pans and zooms; nodes cannot be dragged or connected.
-  It builds its stores once, so give it a new `graph` by remounting it.
+  It builds its stores once, so a new `graph` must remount it: `FlowScreen` keys it
+  on the graph object, and `createFlowSession` returns a new object per load.
 - `NodeCard` — the one node component. Agents show their provider's logo
   (Claude, OpenAI) or a generic icon; other kinds show an icon from `KIND_ICON`.
   A new node kind is one entry there.

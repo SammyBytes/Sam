@@ -16,7 +16,8 @@ export function FlowScreen(props: { session: FlowSession }) {
   return (
     <Switch>
       <Match when={session.failure()}><Problem message={session.failure() ?? ""} /></Match>
-      <Match when={session.graph()}>{<FlowCanvas graph={session.graph()!} />}</Match>
+      {/* Keyed: the canvas builds its stores once, so a new graph must remount it. */}
+      <Match when={session.graph()} keyed>{(graph) => <FlowCanvas graph={graph} />}</Match>
       <Match when={failedOutcome()?.flows.length}>
         <FlowPicker flows={failedOutcome()!.flows} onPick={(flow) => void session.pickFlow(flow)} />
       </Match>
