@@ -37,3 +37,8 @@ Draws a laid-out flow with Solid Flow, read only.
 
 - It does not read files or talk to `sam`.
 - It does not know about status or runs yet.
+
+- `RunContext` gives cards the run state; `NodeCard` shows status, a pulsing ring while
+  running and a corner note. `Follow` glides the camera to each call as it starts,
+  keeping the zoom (no glide with reduced motion). `FlowCanvas` reports clicks through
+  `onSelect(id | null)`.

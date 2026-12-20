@@ -1,2 +1,20 @@
 .app { display: grid; grid-template-rows: var(--space-12) 1fr; height: 100%; }
 .app__canvas { position: relative; min-height: 0; }
+
+.app__run-error {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-6);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 80%;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-raised);
+  border: var(--size-stroke-hairline) solid var(--status-error);
+  border-radius: var(--radius-surface);
+  box-shadow: var(--shadow-raised);
+  z-index: 10;
+}
+.app__run-error p { margin: 0; font: var(--font-size-xs) / 1.4 var(--font-code); color: var(--text-secondary); white-space: pre-wrap; }

@@ -1,0 +1,74 @@
+edition "2026"
+
+// A small flow to watch live in Sam Studio: three different agents and a check,
+// cheap to run. Needs GROQ_API_KEY and GROQ_BASE_URL (https://api.groq.com/openai/v1),
+// plus the `claude` and `opencode` commands installed and signed in.
+provider Groq {
+  protocol: "openai-compatible",
+  base_url: env("GROQ_BASE_URL"),
+  api_key: env("GROQ_API_KEY"),
+  strict_schema: true
+}
+
+schema Summary {
+  summary: string
+}
+
+schema Critique {
+  clear: boolean,
+  note: string
+}
+
+schema Rewrite {
+  text: string
+}
+
+// A cloud model through an HTTP provider.
+agent Summarizer {
+  provider: Groq,
+  model: "openai/gpt-oss-20b",
+  system_prompt: "Summarize the topic in two short sentences.",
+  max_tokens: 200
+}
+
+// A code agent: the Claude Code runner with a small model, read-only.
+agent Critic {
+  runner: claude,
+  model: "haiku",
+  workspace: ".",
+  system_prompt: "Judge if the summary is clear to a newcomer. Answer only with the requested JSON.",
+  permission_mode: "plan",
+  disallowed_tools: "Bash, Edit, Write",
+  max_turns: 4,
+  max_budget_usd: 0.25,
+  timeout: 120
+}
+
+// Another code agent: the opencode runner.
+agent Rewriter {
+  runner: opencode,
+  model: "opencode-go/claude-haiku-5-5",
+  workspace: ".",
+  system_prompt: "Polish the text so a newcomer understands it. Answer only with the requested JSON.",
+  timeout: 120
+}
+
+check Echo {
+  run: "echo critique done",
+  cwd: ".",
+  timeout: 30s
+}
+
+flow Live(topic: string) {
+  let summary = use Summarizer<Summary>(topic)
+  if (!summary.ok) {
+    return summary
+  }
+  let critique = use Critic<Critique>(summary.value.summary)
+  if (!critique.ok) {
+    return critique
+  }
+  let echoed = check Echo
+  let better = use Rewriter<Rewrite>(summary.value.summary)
+  return better
+}

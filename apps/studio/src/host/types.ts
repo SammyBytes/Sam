@@ -9,6 +9,17 @@ export type LoadResult = { path: string; diagnostics: Diagnostic[]; outcome: Pla
 /** What the native side returns: sam's raw stdout and stderr, untouched. */
 export type RawLoad = { check: string | null; plan: string | null; planError: string | null };
 
+/** What to run: a flow of a file, with the text arguments it takes. */
+export type RunRequest = { path: string; flow?: string; args: string[]; dryRun: boolean };
+
+/** A run in progress. */
+export interface RunHandle {
+  /** Stops the run and the agent processes it started. */
+  cancel(): Promise<void>;
+  /** Settles when the run ends; rejects with sam's message when it could not start. */
+  finished: Promise<void>;
+}
+
 /** Everything the app needs from the outside world. Features never see Tauri, only this. */
 export interface SamHost {
   /** The version of the bundled `sam`. */
@@ -17,4 +28,6 @@ export interface SamHost {
   openFlow(): Promise<string | null>;
   /** Checks a file and plans one of its flows (the entry flow when `flow` is omitted). */
   loadFlow(path: string, flow?: string): Promise<LoadResult>;
+  /** Runs a flow, calling `onLine` with each line of `sam run --events` as it is printed. */
+  runFlow(request: RunRequest, onLine: (line: string) => void): RunHandle;
 }

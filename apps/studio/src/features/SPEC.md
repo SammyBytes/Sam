@@ -18,3 +18,8 @@ everything else through props.
 ## What it does not do
 
 - It does not run flows yet.
+
+- `toolbar/RunMeter` — run state, tokens and (when a provider reported prices) cost.
+  Run/Stop, a dry-run toggle and the flow input live in the toolbar; Esc stops a run.
+- `node/NodePanel` — details of the picked card, or of the call the run is at: its
+  settings, status, time, tokens, error message, what it was asked and answered.

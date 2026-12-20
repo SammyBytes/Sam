@@ -28,3 +28,21 @@
 .s-card__title, .s-card__detail { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .s-card__title { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); letter-spacing: var(--font-tracking-tight); }
 .s-card__detail { font-size: var(--font-size-2xs); color: var(--text-tertiary); font-family: var(--font-code); }
+
+/* Run state: color appears only here, while a flow runs. */
+.s-card { position: relative; }
+.s-card__dot { position: absolute; top: var(--space-2); right: var(--space-2); width: var(--space-2); height: var(--space-2); border-radius: var(--radius-full); background: var(--status-idle); }
+.s-card__note { position: absolute; top: var(--space-2); left: var(--space-2); font: var(--font-size-2xs) / 1 var(--font-code); color: var(--text-tertiary); }
+.s-card--running { border-color: var(--status-running); background: linear-gradient(var(--status-running-bg), var(--status-running-bg)), var(--surface-raised); }
+.s-card--running .s-card__dot { background: var(--status-running); }
+.s-card--ok { border-color: var(--status-ok); }
+.s-card--ok .s-card__dot { background: var(--status-ok); }
+.s-card--failed { border-color: var(--status-error); background: linear-gradient(var(--status-error-bg), var(--status-error-bg)), var(--surface-raised); }
+.s-card--failed .s-card__dot { background: var(--status-error); }
+/* The ring pulses with opacity only (GPU friendly) and stays still for people who ask for less motion. */
+.s-card--running::after { content: ""; position: absolute; inset: calc(var(--space-1) * -1); border-radius: inherit; border: var(--size-stroke-focus) solid var(--status-running); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .s-card--running::after { animation: s-card-pulse var(--duration-ambient) var(--ease-standard) infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .s-card--running::after { opacity: 0.5; } }
+@keyframes s-card-pulse { 0% { opacity: 0.7; } 100% { opacity: 0; } }

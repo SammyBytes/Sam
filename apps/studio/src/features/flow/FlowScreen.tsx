@@ -1,14 +1,26 @@
-import { Match, Show, Switch } from "solid-js";
+import { createSignal, Match, Show, Switch } from "solid-js";
 import { FlowCanvas } from "../../graph/FlowCanvas";
+import { RunContext } from "../../graph/run-context";
 import type { FlowSession } from "../../state/flow";
+import { findStep } from "../../domain/plan";
 import { direction } from "../../state/orientation";
+import type { RunSession } from "../../state/run";
+import { NodePanel } from "../node/NodePanel";
 import { EmptyState } from "./EmptyState";
 import { FlowPicker } from "./FlowPicker";
 import { Problem } from "./Problem";
 
 /** The main area: whichever of empty, choosing, drawn or failed applies right now. */
-export function FlowScreen(props: { session: FlowSession }) {
+export function FlowScreen(props: { session: FlowSession; run: RunSession }) {
   const { session } = props;
+  // What the details panel shows: the card the person picked, else the call the run is at.
+  const [picked, setPicked] = createSignal<string | null>(null);
+  const [closed, setClosed] = createSignal(false);
+  const shown = () => picked() ?? (closed() ? null : props.run.state().active ?? props.run.state().lastActive);
+  const select = (id: string | null) => {
+    setPicked(id === "start" ? null : id);
+    setClosed(id === null);
+  };
   const outcome = () => session.result()?.outcome;
   const failedOutcome = () => {
     const o = outcome();
@@ -19,7 +31,22 @@ export function FlowScreen(props: { session: FlowSession }) {
       <Match when={session.failure()}><Problem message={session.failure() ?? ""} /></Match>
       {/* Keyed: the canvas builds its stores once, so a new graph or direction must remount it. */}
       <Match when={session.graph()} keyed>
-        {(graph) => <Show when={direction()} keyed>{(d) => <FlowCanvas graph={graph} direction={d} />}</Show>}
+        {(graph) => <Show when={direction()} keyed>{(d) => (
+          <RunContext value={props.run.state}>
+            <FlowCanvas graph={graph} direction={d} onSelect={select} />
+            <Show when={shown()} keyed>
+              {(id) => (
+                <NodePanel
+                  id={id}
+                  title={graph.nodes.find((n) => n.id === id)?.title ?? id}
+                  step={(() => { const o = outcome(); return o?.ok ? findStep(o.plan, id) : null; })()}
+                  run={props.run.state()}
+                  onClose={() => { setPicked(null); setClosed(true); }}
+                />
+              )}
+            </Show>
+          </RunContext>
+        )}</Show>}
       </Match>
       <Match when={failedOutcome()?.flows.length}>
         <FlowPicker flows={failedOutcome()!.flows} onPick={(flow) => void session.pickFlow(flow)} />

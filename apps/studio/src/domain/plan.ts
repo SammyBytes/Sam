@@ -81,3 +81,16 @@ export function flowsFromAmbiguity(message: string): string[] {
   const match = message.match(/multiple public flows \(([^)]+)\)/);
   return match ? match[1]!.split(",").map((name) => name.trim()) : [];
 }
+
+/** The step with this id, wherever it is nested. */
+export function findStep(plan: Plan, id: string): Step | null {
+  const search = (list: Step[]): Step | null => {
+    for (const step of list) {
+      if (step.id === id) return step;
+      const inner = step.kind === "branch" ? search([...step.then, ...step.else]) : step.kind === "loop" || step.kind === "for" ? search(step.body) : null;
+      if (inner) return inner;
+    }
+    return null;
+  };
+  return search(plan.steps);
+}
