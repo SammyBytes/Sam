@@ -26,6 +26,9 @@ const kind: AgentRunnerKind = AgentRunner.OPENCODE;
 - `RETRY_LIMIT` — the maximum retries the runtime performs for one provider
   request. The analyzer warns when a declaration exceeds it.
 
+- `nodeId(flow, { line, column })` — the stable `Flow:line:column` id shared by
+  `sam plan --json`, instrumented code and `sam run --events`.
+
 ## What it guarantees
 
 - It imports no `node:*`, `Bun.*` or any other workspace package.

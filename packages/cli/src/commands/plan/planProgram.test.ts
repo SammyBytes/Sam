@@ -231,3 +231,33 @@ describe("staticString", () => {
     ).toBeNull();
   });
 });
+
+describe("node ids", () => {
+  test("agent, check, branch and for steps carry Flow:line:column ids", () => {
+    const report = plan(`${declarations}
+flow main(x: string) {
+  let run = check Tests
+  if (run.ok) {
+    for item in [x] {
+      let r = use unsafe Fixer(item)
+    }
+  }
+}
+`);
+    const ids: string[] = [];
+    const collect = (steps: typeof report.steps): void => {
+      for (const step of steps) {
+        if (step.id) ids.push(step.id);
+        if (step.kind === "branch") {
+          collect(step.then);
+          collect(step.else);
+        }
+        if (step.kind === "for" || step.kind === "loop") collect(step.body);
+      }
+    };
+    collect(report.steps);
+    expect(ids.length).toBe(4);
+    expect(new Set(ids).size).toBe(4);
+    for (const id of ids) expect(id).toMatch(/^main:\d+:\d+$/);
+  });
+});

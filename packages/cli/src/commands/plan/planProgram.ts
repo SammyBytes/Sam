@@ -6,10 +6,13 @@ import type {
   ProgramNode,
   StatementNode,
 } from "@sam-lang/compiler";
+import { nodeId } from "@sam-lang/spec";
 import { renderExpression, staticString } from "./renderExpression";
 
 /** A planned agent call. */
 export interface PlanAgentStep {
+  /** Stable node id shared with `sam run --events`. */
+  id?: string;
   kind: "agent";
   agent: string;
   /** `safe` validates a schema; `unsafe` trusts the runner output. */
@@ -24,6 +27,8 @@ export interface PlanAgentStep {
 
 /** A planned check execution. */
 export interface PlanCheckStep {
+  /** Stable node id shared with `sam run --events`. */
+  id?: string;
   kind: "check";
   name: string;
   /** Command declared by the check, if the declaration is present. */
@@ -32,6 +37,8 @@ export interface PlanCheckStep {
 
 /** Both sides of a conditional, at least one of which contains a call. */
 export interface PlanBranchStep {
+  /** Stable node id shared with `sam run --events`. */
+  id?: string;
   kind: "branch";
   condition: string;
   then: PlanStep[];
@@ -40,6 +47,8 @@ export interface PlanBranchStep {
 
 /** A bounded loop, planned once and annotated with its round cap. */
 export interface PlanLoopStep {
+  /** Stable node id shared with `sam run --events`. */
+  id?: string;
   kind: "loop";
   maxRounds: string;
   body: PlanStep[];
@@ -47,6 +56,8 @@ export interface PlanLoopStep {
 
 /** A `for` body, planned once. */
 export interface PlanForStep {
+  /** Stable node id shared with `sam run --events`. */
+  id?: string;
   kind: "for";
   iterator: string;
   iterable: string;
@@ -73,6 +84,7 @@ export interface PlanReport {
 }
 
 interface PlanContext {
+  flow: string;
   agents: Map<string, AgentNode>;
   checks: Map<string, CheckNode>;
 }
@@ -92,7 +104,11 @@ interface PlanContext {
  * @returns A deterministic tree of planned calls.
  */
 export function planFlow(program: ProgramNode, flow: FlowNode): PlanReport {
-  const context: PlanContext = { agents: new Map(), checks: new Map() };
+  const context: PlanContext = {
+    flow: flow.name,
+    agents: new Map(),
+    checks: new Map(),
+  };
 
   for (const node of program.body) {
     if (node.type === "AgentDeclaration") context.agents.set(node.name, node);
@@ -106,6 +122,14 @@ export function planFlow(program: ProgramNode, flow: FlowNode): PlanReport {
     checks: countKind(steps, "check"),
     steps,
   };
+}
+
+/** `{ id }` for a node with a span, or nothing when the AST has none. */
+function idOf(
+  context: PlanContext,
+  node: { span?: { start: { line: number; column: number } } },
+): { id?: string } {
+  return node.span ? { id: nodeId(context.flow, node.span.start) } : {};
 }
 
 function walkStatements(
@@ -139,6 +163,7 @@ function walkStatement(
         ...conditionSteps,
         {
           kind: "branch",
+          ...idOf(context, statement),
           condition: renderExpression(statement.condition),
           then: thenSteps,
           else: elseSteps,
@@ -167,13 +192,14 @@ function walkExpression(
     case "UseExpression": {
       const promptSteps = walkExpression(expression.inputPrompt, context);
       const declared = context.agents.get(expression.agentName);
-      return [agentStep(expression, declared), ...promptSteps];
+      return [agentStep(expression, declared, context), ...promptSteps];
     }
     case "CheckExpression": {
       const declared = context.checks.get(expression.checkName);
       return [
         {
           kind: "check",
+          ...idOf(context, expression),
           name: expression.checkName,
           ...(declared === undefined ? {} : { command: declared.command }),
         },
@@ -209,6 +235,7 @@ function walkExpression(
       return [
         {
           kind: "loop",
+          ...idOf(context, expression),
           maxRounds: renderExpression(expression.maxRounds),
           body,
         },
@@ -232,6 +259,7 @@ function walkFor(
   return [
     {
       kind: "for",
+      ...idOf(context, statement),
       iterator: statement.iterator,
       iterable: renderExpression(statement.iterable),
       parallel: statement.parallel !== undefined,
@@ -243,9 +271,11 @@ function walkFor(
 function agentStep(
   expression: Extract<ExpressionNode, { type: "UseExpression" }>,
   declared: AgentNode | undefined,
+  context: PlanContext,
 ): PlanAgentStep {
   const step: PlanAgentStep = {
     kind: "agent",
+    ...idOf(context, expression),
     agent: expression.agentName,
     variant: expression.variant,
     prompt: staticString(expression.inputPrompt),

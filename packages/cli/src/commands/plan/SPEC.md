@@ -35,6 +35,11 @@ sam plan review.sb --json
   unexpected failures exit `1`.
 - Output order follows the AST, so repeated runs are identical.
 
+- Every agent, check, branch, loop and `for` step in `--json` carries an `id`
+  of the form `Flow:line:column` (1-based position of the node's first
+  character). The same id appears as `node` in `sam run --events`, so a plan
+  and a run can be joined. Ids depend on source position and change when the
+  file is edited above the node.
 ## What it does not do
 
 - It does not simulate values or estimate tokens; `sam run --dry-run` owns
