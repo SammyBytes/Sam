@@ -4,8 +4,9 @@ Sam Studio: a desktop app (Tauri + SolidJS) that shows a `.sb` flow as a graph
 and, in later phases, runs and edits it. This is a **host**, like `sam` and the
 VS Code extension: it contains no compiler or runtime logic.
 
-Status: scaffold. It opens a window, asks the bundled `sam` for its version and
-renders a sample graph. Loading real flows arrives in the next changes.
+Status: scaffold with a design system. It opens a window, asks the bundled `sam`
+for its version and renders a sample graph inside the final chrome. Loading real
+flows arrives in the next changes.
 
 ## Usage
 
@@ -15,14 +16,26 @@ bun run --cwd apps/studio tauri dev     # window + dev server
 bun run --cwd apps/studio tauri build   # release binary
 bun run --cwd apps/studio build         # frontend only
 bun run --cwd apps/studio check:pins    # exact-version check
+bun run --cwd apps/studio tokens         # regenerate src/tokens/tokens.css
+bun run --cwd apps/studio check:tokens   # tokens.css matches tokens.json
+bun run --cwd apps/studio check:boundaries  # folder rules and token usage
+bun run --cwd apps/studio test           # token and boundary tests
 ```
+
+The component gallery (every token and component) runs only in development:
+`bun run --cwd apps/studio dev`, then open `http://localhost:1420/gallery`.
+
 
 Needs Rust (see `src-tauri/rust-toolchain.toml`) and, on Linux,
 `libwebkit2gtk-4.1-dev`, `libgtk-3-dev` and `librsvg2-dev`.
 
 ## API
 
-- `src/` — Solid frontend (entry `main.tsx`).
+- `src/` — Solid frontend (entry `main.tsx`), in layers. A folder may import
+  only the folders to its left in this list; `scripts/check-boundaries.ts`
+  enforces it:
+  `tokens` → `styles`, `ui` → `graph` → `state` → app root. `gallery` is
+  development only. Each folder has its own `SPEC.md`.
 - `src-tauri/` — Rust shell. One command, `sam_version`, runs the sidecar.
 - `scripts/solid-plugin.ts` — Bun plugin that compiles Solid 2.0 JSX with
   `@solidjs/compiler`. Used by `build.ts` and by the dev server (`bunfig.toml`).
@@ -40,7 +53,10 @@ Needs Rust (see `src-tauri/rust-toolchain.toml`) and, on Linux,
 - Every dependency is pinned to an exact version, and `bun.lock` and
   `Cargo.lock` are committed with their checksums. CI installs with
   `--frozen-lockfile` and builds with `cargo --locked`.
-- No telemetry and no network access of its own.
+- No telemetry and no network access of its own. Fonts (Geist, OFL-1.1) are
+  bundled, never fetched.
+- Component CSS contains no literal colors, lengths, durations or easings:
+  only `var(--token)`. CI fails otherwise.
 
 ## What it does not do
 

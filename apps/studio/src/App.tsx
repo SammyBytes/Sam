@@ -8,6 +8,10 @@ import {
 import "@dschz/solid-flow/style.css";
 import { invoke } from "@tauri-apps/api/core";
 import { createSignal } from "solid-js";
+import "./app.css";
+import "./graph/flow-theme.css";
+import { theme, toggleTheme } from "./state/theme";
+import { Badge, Button, type Status } from "./ui";
 
 const [nodes] = createNodeStore([
   { id: "in", type: "input", data: { label: "Input" }, position: { x: 0, y: 0 } },
@@ -19,22 +23,35 @@ const [edges] = createEdgeStore([
   { id: "agent-out", source: "agent", target: "out" },
 ]);
 
-/** Scaffold screen: proves the sidecar answers and the graph renders. */
+type SamState = { status: Status; text: string };
+
+/** Scaffold shell: real chrome around a sample graph, until flows can be opened. */
 export function App() {
-  const [version, setVersion] = createSignal("checking sam…");
+  const [sam, setSam] = createSignal<SamState>({ status: "idle", text: "checking sam" });
   invoke<string>("sam_version")
-    .then((v) => setVersion(`sam ${v}`))
-    .catch(() => setVersion("sam sidecar unavailable"));
+    .then((v) => setSam({ status: "ok", text: `sam ${v}` }))
+    .catch(() => setSam({ status: "error", text: "sam unavailable" }));
 
   return (
-    <div style={{ width: "100vw", height: "100vh" }}>
-      <SolidFlow nodes={nodes} edges={edges} fitView>
-        <Controls />
-        <Background variant="dots" />
-      </SolidFlow>
-      <div data-testid="sam-version" style={{ position: "fixed", top: "8px", left: "8px", color: "#9ca3af", "font-family": "monospace" }}>
-        {version()}
-      </div>
+    <div class="app">
+      <header class="app__bar">
+        <span class="app__brand">Sam Studio</span>
+        <Badge status={sam().status}>{sam().text}</Badge>
+        <span class="app__spacer" />
+        <Button
+          variant="ghost"
+          icon={theme() === "dark" ? "sun" : "moon"}
+          label="Toggle theme"
+          onClick={toggleTheme}
+        />
+        <Button variant="signal" icon="play" disabled>Run</Button>
+      </header>
+      <main class="app__canvas">
+        <SolidFlow nodes={nodes} edges={edges} fitView>
+          <Controls />
+          <Background variant="dots" />
+        </SolidFlow>
+      </main>
     </div>
   );
 }

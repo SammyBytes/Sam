@@ -1,0 +1,28 @@
+# ui
+
+The design system's components: `Button`, `Badge`, `Panel`, `Field`, `Icon`.
+They know nothing about flows, graphs or Tauri.
+
+## API
+
+Import from `./ui` (`index.ts`):
+
+- `Button` — `variant` primary | secondary | ghost | signal, `size` sm | md | lg,
+  `icon`, `label` (required for icon-only), `disabled`, `onClick`.
+  `signal` is reserved for starting a run.
+- `Badge` — `status` idle | running | ok | error | warn. `running` pulses.
+- `Panel` — raised surface, optional `title` and `actions`.
+- `Field` — labelled text input with `hint`, `error`, `disabled`, `onInput`.
+- `Icon` — stroke icons from a fixed set; decorative unless given `label`.
+
+## What it guarantees
+
+- Each component has one `.tsx` and one `.css` file, and styles only itself.
+- CSS uses semantic tokens only (`check:boundaries` fails on literals).
+- Keyboard focus is always visible. Disabled controls are not focusable.
+- Only `transform`, `opacity` and colors animate.
+
+## What it does not do
+
+- No state outside its props, no data fetching, no imports from other layers
+  except `tokens`.

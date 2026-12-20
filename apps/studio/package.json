@@ -8,10 +8,16 @@
     "build": "bun scripts/build.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check:pins": "bun scripts/check-pins.ts",
-    "tauri": "bun scripts/prepare-sidecar.ts && tauri"
+    "tauri": "bun scripts/prepare-sidecar.ts && tauri",
+    "tokens": "bun src/tokens/generate.ts",
+    "check:tokens": "bun src/tokens/generate.ts --check",
+    "check:boundaries": "bun scripts/check-boundaries.ts",
+    "test": "bun test"
   },
   "dependencies": {
     "@dschz/solid-flow": "npm:@jsr/dschz__solid-flow@1.0.1",
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
     "@solidjs/web": "2.0.6",
     "@tauri-apps/api": "2.13.0",
     "solid-js": "2.0.6"

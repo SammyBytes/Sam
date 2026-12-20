@@ -1,0 +1,23 @@
+/* Maps Solid Flow's CSS variables onto the design tokens. Unlayered, so it wins
+   over the library stylesheet, which lives in the `xyflow` layer. */
+.solid-flow {
+  --xy-background-color: var(--surface-base);
+  --xy-background-pattern-color: var(--border-default);
+  --xy-edge-stroke: var(--border-strong);
+  --xy-edge-stroke-selected: var(--text-secondary);
+  --xy-edge-stroke-width: var(--size-stroke-focus);
+  --xy-handle-background-color: var(--border-strong);
+  --xy-node-background-color: var(--surface-raised);
+  --xy-node-color: var(--text-primary);
+  --xy-node-border: var(--size-stroke-hairline) solid var(--border-default);
+  --xy-node-border-radius: var(--radius-surface);
+  --xy-node-boxshadow: var(--shadow-raised);
+  --xy-node-border-selected: var(--size-stroke-hairline) solid var(--focus-ring);
+  --xy-controls-button-background-color: var(--surface-overlay);
+  --xy-controls-button-background-color-hover: var(--surface-hover);
+  --xy-controls-button-color: var(--text-secondary);
+  --xy-controls-button-border-color: var(--border-subtle);
+  --xy-minimap-background-color: var(--surface-raised);
+  --xy-attribution-background-color: transparent;
+}
+.solid-flow .solid-flow__node { font: var(--font-weight-medium) var(--font-size-sm) / 1 var(--font-ui); }
