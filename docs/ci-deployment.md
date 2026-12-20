@@ -25,15 +25,25 @@ curl -fsSL -o "$ASSET" \
   "https://github.com/SammyBytes/Sam/releases/download/$VERSION/$ASSET"
 curl -fsSL -o SHA256SUMS \
   "https://github.com/SammyBytes/Sam/releases/download/$VERSION/SHA256SUMS"
+curl -fsSL -o SHA256SUMS.sigstore.json \
+  "https://github.com/SammyBytes/Sam/releases/download/$VERSION/SHA256SUMS.sigstore.json"
 
+cosign verify-blob \
+  --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/SammyBytes/Sam/\.github/workflows/release\.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  SHA256SUMS
 sha256sum --ignore-missing -c SHA256SUMS
 chmod +x "$ASSET"
 sudo mv "$ASSET" /usr/local/bin/sam
 sam --version
 ```
 
-The release also publishes a build-provenance attestation; verification with
-`gh attestation verify` is described in the README. The example above is for a
+`SHA256SUMS` is signed with Sigstore keyless signing, so the `cosign` step
+needs [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) on
+the runner. The release also publishes a build-provenance attestation and an
+SBOM; the full verification steps and what each one proves are in the
+[README](../README.md#internal-automation). The example above is for a
 Linux x64 runner; substitute the asset for your platform. Prebuilt binaries
 still need the `opencode` or `claude` CLI on `PATH` if your flows use those
 local runners. Provider-only flows do not need a local runner binary.
