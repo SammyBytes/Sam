@@ -1,0 +1,29 @@
+@import "./fonts.css";
+@import "../tokens/tokens.css";
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body, #root { height: 100%; margin: 0; }
+
+body {
+  background: var(--surface-base);
+  color: var(--text-primary);
+  font: var(--font-weight-regular) var(--font-size-md) / var(--font-leading-normal) var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+/* Theme changes cross-fade the whole surface instead of snapping. */
+body.is-theming, body.is-theming * {
+  transition:
+    background-color var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard),
+    color var(--duration-base) var(--ease-standard) !important;
+}
+
+::selection { background: var(--status-running-bg); }
+
+* { scrollbar-width: thin; scrollbar-color: var(--border-default) transparent; }
+
+h1, h2, h3, p { margin: 0; }

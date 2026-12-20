@@ -1,0 +1,19 @@
+.s-field { display: grid; gap: var(--space-1); font-family: var(--font-ui); }
+.s-field__label { font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); color: var(--text-secondary); }
+.s-field__input {
+  height: var(--size-control-md);
+  padding: 0 var(--space-3);
+  border: var(--size-stroke-hairline) solid var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--surface-base);
+  color: var(--text-primary);
+  font: var(--font-size-sm) / 1 var(--font-ui);
+  transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+}
+.s-field__input::placeholder { color: var(--text-tertiary); }
+.s-field__input:hover:not(:disabled) { border-color: var(--border-strong); }
+.s-field__input:focus-visible { outline: none; border-color: var(--focus-ring); box-shadow: 0 0 0 var(--size-stroke-focus) var(--status-running-bg); }
+.s-field__input:disabled { opacity: 0.4; cursor: not-allowed; }
+.s-field__note { margin: 0; font-size: var(--font-size-xs); color: var(--text-tertiary); }
+.s-field--error .s-field__input { border-color: var(--status-error); }
+.s-field--error .s-field__note { color: var(--status-error); }

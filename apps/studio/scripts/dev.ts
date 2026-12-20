@@ -1,9 +1,11 @@
+import gallery from "../gallery.html";
 import index from "../index.html";
 
 // Port and URL must match `build.devUrl` in src-tauri/tauri.conf.json.
+// `/gallery` (every UI component in every state) exists only in development.
 const server = Bun.serve({
   port: 1420,
   development: true,
-  routes: { "/*": index },
+  routes: { "/gallery": gallery, "/*": index },
 });
-console.log(`Sam Studio dev server: ${server.url}`);
+console.log(`Sam Studio dev server: ${server.url}  (gallery: ${server.url}gallery)`);

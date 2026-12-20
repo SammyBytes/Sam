@@ -14,6 +14,11 @@ All notable changes to Sam are documented in this file. The format follows
   Vite). Dependencies are pinned to exact versions with committed lockfiles;
   `.github/workflows/studio.yml` builds it with `--frozen-lockfile` and
   `cargo --locked`.
+- Sam Studio design system: design tokens (`tokens.json` to generated
+  `tokens.css`, dark default and light theme, motion tokens that respect
+  reduced motion), UI components (Button, Badge, Panel, Field, Icon), bundled
+  Geist fonts, a development-only `/gallery`, and CI checks for folder
+  boundaries and for literal colors, lengths and durations in component CSS.
 - `sam run --events`: streams what a run does as NDJSON on stdout (`run:start`,
   `step:start`, `step:end`, `mark`, `run:end`), with a gap-free `seq`, per-step
   usage and worker indexes for parallel `for`. Events never include prompts,
