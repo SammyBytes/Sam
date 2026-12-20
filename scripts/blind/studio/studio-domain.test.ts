@@ -8,10 +8,10 @@ import { brandOf } from "../../../apps/studio/src/domain/brand";
 import { parseDiagnostics } from "../../../apps/studio/src/domain/diagnostics";
 import { layoutPlan, type Graph } from "../../../apps/studio/src/domain/layout";
 import { flowsFromAmbiguity, parsePlan, type Plan } from "../../../apps/studio/src/domain/plan";
-import { Case, type LayoutCheck } from "./cases";
+import type { Case, LayoutCheck } from "./types";
 
 const FILE = join(import.meta.dir, "../cases/studio-domain.json");
-const cases: Case[] = existsSync(FILE) ? (JSON.parse(readFileSync(FILE, "utf8")) as unknown[]).map((c) => Case.parse(c)) : [];
+const cases: Case[] = existsSync(FILE) ? (JSON.parse(readFileSync(FILE, "utf8")) as Case[]) : [];
 
 function runCheck(graph: Graph, check: LayoutCheck): void {
   const node = (id: string) => graph.nodes.find((n) => n.id === id);

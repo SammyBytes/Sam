@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Case as CaseType } from "./types";
 
 const Brand = z.enum(["claude", "openai", "generic"]);
 
@@ -42,5 +43,5 @@ export const Case = z.discriminatedUnion("fn", [
   z.object({ ...base, fn: z.literal("layoutPlan"), input: z.unknown(), checks: z.array(Check) }),
 ]);
 
-export type Case = z.infer<typeof Case>;
-export type LayoutCheck = z.infer<typeof Check>;
+/** Fails to compile if the schema and the plain types drift apart. */
+export const sync = (c: z.infer<typeof Case>): CaseType => c;
