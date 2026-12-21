@@ -6,6 +6,7 @@ import { findStep } from "../../domain/plan";
 import { pathsOf } from "../../domain/layout-file";
 import { direction } from "../../state/orientation";
 import type { RunSession } from "../../state/run";
+import { AddPanel } from "../add/AddPanel";
 import { NodePanel } from "../node/NodePanel";
 import type { ExampleInfo } from "../../domain/examples";
 import { EmptyState } from "./EmptyState";
@@ -43,6 +44,11 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
     setClosed(id === null);
   };
   const outcome = () => session.result()?.outcome;
+  /** The name of the flow on screen, when it drew (the one new steps are added to). */
+  const editableFlow = (): string | null => {
+    const o = outcome();
+    return o?.ok ? o.plan.flow : null;
+  };
   const failedOutcome = () => {
     const o = outcome();
     return o && !o.ok ? o : null;
@@ -64,6 +70,9 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
               onArranged={(spots) => { const o = outcome(); if (o?.ok) session.arrange.place(o.plan, d, spots); }}
               resets={session.arrange.resets}
             />
+            <Show when={session.arrange.editing() && editableFlow()}>
+              <AddPanel session={session} flow={editableFlow()!} picked={pickedId} />
+            </Show>
             <Timeline run={props.run} />
             <Show when={shown()} keyed>
               {(id) => (
