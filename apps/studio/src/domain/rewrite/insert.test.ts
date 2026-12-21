@@ -15,8 +15,8 @@ flow F(x: string) {
 }
 `;
 
-function add(source: string, after: string | null, step: NewStep) {
-  const edits = addStep(source, samAst(source) as never, "F", after, step);
+function add(source: string, after: string | null, step: NewStep, where: "after" | "before" = "after") {
+  const edits = addStep(source, samAst(source) as never, "F", after, step, where);
   const out = applyEdits(source, edits);
   expect(samAccepts(out)).toBe(true);
   expect(applyEdits(out, invert(source, edits))).toBe(source);
@@ -45,6 +45,18 @@ describe("adding a step", () => {
   });
   test("a decision before any call has something true to ask", () => {
     add(SRC.replace("  let a = use unsafe A(x)\n", ""), null, { kind: "branch" });
+  });
+  test("before a card, it goes on the path into it and takes what came before as input", () => {
+    const out = add(SRC, "F:6:3", { kind: "agent", agent: "A" }, "before");
+    expect(out).toContain("  let a = use unsafe A(x)\n  let a2 = use unsafe A(a)\n  if (a.ok)");
+  });
+  test("before the first card of a block it goes inside the block", () => {
+    const out = add(SRC, "F:7:15", { kind: "check", check: "C" }, "before");
+    expect(out).toContain("  if (a.ok) {\n    let c = check C\n    let b = use unsafe A(x)");
+  });
+  test("before the very first step uses the flow's input", () => {
+    const out = add(SRC, "F:5:11", { kind: "agent", agent: "A" }, "before");
+    expect(out).toContain("flow F(x: string) {\n  let a2 = use unsafe A(x)\n  let a = use unsafe A(x)");
   });
   test("CRLF files keep their line endings", () => {
     const out = add(SRC.replace(/\n/g, "\r\n"), "F:5:3", { kind: "agent", agent: "A" });

@@ -74,10 +74,11 @@ function linesOf(step: NewStep, flow: Node, used: Set<string>, last: string | nu
 }
 
 /**
- * Adds `step` right after the step with card id `afterId` (in the same block), or at the end of the flow when null.
+ * Adds `step` right after the step with card id `afterId` (in the same block) — or right before it when `where` is "before" —
+ * or at the end of the flow when the id is null.
  * Refuses when the neighbouring step shares its line with other code, because a new line there could land outside its block.
  */
-export function addStep(source: string, ast: Ast, flowName: string, afterId: string | null, step: NewStep): Edit[] {
+export function addStep(source: string, ast: Ast, flowName: string, afterId: string | null, step: NewStep, where: "after" | "before" = "after"): Edit[] {
   const flow = ast.body.find((n) => n.type === "FlowDeclaration" && n.name === flowName);
   if (!flow) throw new RewriteError("Cannot find the flow in the file any more.");
   const at = offsets(source);
@@ -85,6 +86,7 @@ export function addStep(source: string, ast: Ast, flowName: string, afterId: str
   const all = lists(flow.body);
 
   let target: Node | undefined;
+  let container: Node[] = [];
   let beforeIt = false;
   const pos = afterId === null ? null : positionOf(afterId);
   if (afterId !== null && !pos) throw new RewriteError("Cannot tell where that step is in the file.");
@@ -92,7 +94,10 @@ export function addStep(source: string, ast: Ast, flowName: string, afterId: str
     // The innermost list holding a statement that contains the card's start.
     for (const list of all) {
       const hit = list.find((s) => before(s.span.start, pos) && before(pos, s.span.end));
-      if (hit) target = hit;
+      if (hit) {
+        target = hit;
+        container = list;
+      }
     }
     if (!target) throw new RewriteError("Cannot find that step in the file any more.");
   } else {
@@ -101,7 +106,7 @@ export function addStep(source: string, ast: Ast, flowName: string, afterId: str
     if (!target) target = top[0];
     if (!target) throw new RewriteError("This flow has no steps to put the new one next to.");
   }
-  beforeIt = ENDS.has(target.type);
+  beforeIt = ENDS.has(target.type) || (pos !== null && where === "before");
 
   const start = at(target.span.start);
   const lineStart = source.lastIndexOf("\n", start - 1) + 1;
@@ -115,8 +120,12 @@ export function addStep(source: string, ast: Ast, flowName: string, afterId: str
   const unit = indentUnit(source);
   const used = taken(flow);
   // Variable of the step before the new one, when it is a call or a check (it has `.ok`).
-  const lastLet = target.type === "LetStatement" && typeof target.name === "string" && !["loop", "for"].includes(String((target.value as Node | undefined)?.type)) ? target.name : null;
-  const body = linesOf(step, flow, used, beforeIt ? null : lastLet, unit);
+  const resultOf = (s: Node | undefined): string | null =>
+    s?.type === "LetStatement" && typeof s.name === "string" && !["LoopExpression", "ForStatement"].includes(String((s.value as Node | undefined)?.type)) ? s.name : null;
+  // The step before the new one: the neighbour it follows, or the one above the card it goes before.
+  const previous = where === "before" && pos !== null && !ENDS.has(target.type) ? container[container.indexOf(target) - 1] : target;
+  const lastLet = ENDS.has(target.type) ? null : resultOf(previous);
+  const body = linesOf(step, flow, used, lastLet, unit);
   const text = body.map((line, i) => `${indent}${i === 0 ? "" : ""}${line}`).join(eol) + eol;
 
   if (beforeIt) return [{ from: lineStart, to: lineStart, text }];
