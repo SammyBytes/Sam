@@ -1,3 +1,4 @@
+import type { Accessor } from "solid-js";
 import { Background, Controls, createEdgeStore, createNodeStore, MarkerType, SolidFlow } from "@dschz/solid-flow";
 import "@dschz/solid-flow/style.css";
 import type { Direction } from "../domain/direction";
@@ -29,7 +30,7 @@ const startViewport = (direction: Direction) =>
     : { x: 48, y: 160, zoom: OPEN_ZOOM };
 
 /** Draws a laid-out flow, read only: it can be panned and zoomed, not edited. */
-export function FlowCanvas(props: { graph: Graph; direction: Direction; onSelect?: (id: string | null) => void }) {
+export function FlowCanvas(props: { graph: Graph; direction: Direction; onSelect?: (id: string | null) => void; focus?: Accessor<{ id: string } | null> }) {
   // Frames go first and sit behind the cards; a bigger (outer) frame sits behind a smaller one.
   const frames = props.graph.groups.map((group) => {
     const { x, y, width, height } = frameRect(group, props.graph, props.direction);
@@ -87,7 +88,7 @@ export function FlowCanvas(props: { graph: Graph; direction: Direction; onSelect
       fitViewOptions={{ maxZoom: 1, padding: 0.3 }}
       initialViewport={startViewport(props.direction)}
     >
-      <Follow graph={props.graph} direction={props.direction} />
+      <Follow graph={props.graph} direction={props.direction} focus={props.focus} />
       <Controls showLock={false} />
       <Background variant="dots" />
     </SolidFlow>

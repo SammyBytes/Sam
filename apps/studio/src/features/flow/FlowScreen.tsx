@@ -1,4 +1,4 @@
-import { createSignal, Match, Show, Switch } from "solid-js";
+import { createEffect, createSignal, Match, Show, Switch, type Accessor } from "solid-js";
 import { FlowCanvas } from "../../graph/FlowCanvas";
 import { RunContext } from "../../graph/run-context";
 import type { FlowSession } from "../../state/flow";
@@ -15,12 +15,16 @@ import { FlowPicker } from "./FlowPicker";
 import { Problem } from "./Problem";
 
 /** The main area: whichever of empty, choosing, drawn or failed applies right now. */
-export function FlowScreen(props: { session: FlowSession; run: RunSession; start: StartProps }) {
+export function FlowScreen(props: { session: FlowSession; run: RunSession; start: StartProps; goTo: Accessor<{ id: string } | null> }) {
   const { session } = props;
   // What the details panel shows: the card the person picked, else the call the run is at.
   const [picked, setPicked] = createSignal<string | null>(null);
   const [closed, setClosed] = createSignal(false);
   const shown = () => picked() ?? (closed() ? null : props.run.state().active ?? props.run.state().lastActive);
+  // Asked from outside (the command palette): show that card's details too.
+  createEffect(() => props.goTo(), (request) => {
+    if (request) select(request.id);
+  });
   const select = (id: string | null) => {
     setPicked(id === "start" ? null : id);
     setClosed(id === null);
@@ -37,7 +41,7 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
       <Match when={session.graph()} keyed>
         {(graph) => <Show when={direction()} keyed>{(d) => (
           <RunContext value={props.run.state}>
-            <FlowCanvas graph={graph} direction={d} onSelect={select} />
+            <FlowCanvas graph={graph} direction={d} onSelect={select} focus={props.goTo} />
             <Show when={shown()} keyed>
               {(id) => (
                 <NodePanel

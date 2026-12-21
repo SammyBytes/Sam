@@ -46,3 +46,5 @@ Draws a laid-out flow with Solid Flow, read only.
   answered (or why it failed), or "Working…" while it runs. Text is cut at 280
   characters (a constant for now, to become a setting); the details panel shows all.
   It shows what sam streams (prompt, output); sam does not stream a model's reasoning.
+
+- `FlowCanvas` takes `focus`: each new request `{ id }` glides the camera to that card (reduced motion: no glide).

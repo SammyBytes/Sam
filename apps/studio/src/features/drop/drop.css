@@ -9,7 +9,8 @@
   gap: var(--space-3);
   border: var(--size-stroke-focus) dashed var(--text-tertiary);
   border-radius: var(--radius-xl);
-  background: var(--surface-base);
+  background: var(--surface-scrim);
+  backdrop-filter: blur(var(--size-blur));
   color: var(--text-primary);
   font: var(--font-size-md) / 1.4 var(--font-ui);
   pointer-events: none;

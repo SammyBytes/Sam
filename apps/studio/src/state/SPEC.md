@@ -48,3 +48,9 @@ Application state as Solid signals.
   the project and opens its flow; `busy()`, `error()`, `clearError()`. `createFlowSession.close()`
   returns to the start screen. `sidebarOpen()` and `toggleSidebar()` remember whether the left
   menu is expanded.
+
+- `createCommands(deps)` — a function returning every command as of now (the list changes with a run in
+  progress and with the cards of the open flow: "Go to <card>"). It is the one place shortcuts are defined.
+  `createRunSession` now also holds `input()`, `setInput`, `dryRun()` and `toggleDryRun`, shared by the
+  toolbar and the palette.
+- `commandUses()` and `recordCommandUse(id)` — how many times each command was run from the palette; `localStorage` only, never sent anywhere.

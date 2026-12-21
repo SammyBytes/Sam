@@ -1,0 +1,52 @@
+import type { Command } from "../domain/commands";
+import { toggleDirection, direction } from "./orientation";
+import { toggleSidebar } from "./settings";
+import { toggleTheme } from "./theme";
+import type { FlowSession } from "./flow";
+import type { RunSession } from "./run";
+
+/** What the commands need from the window: the sessions, and the few things only the window can do. */
+export type CommandDeps = {
+  flow: FlowSession;
+  run: RunSession;
+  newProject: () => void;
+  preferences: () => void;
+  problems: () => void;
+  /** Whether `sam check` found anything, so "Show problems" is only offered when it would show something. */
+  hasProblems: () => boolean;
+  goToNode: (id: string) => void;
+};
+
+/**
+ * Every command the app has, as of now: the list changes with what is open (a run in progress,
+ * the cards of the flow). Ask again whenever you need to show or run one.
+ */
+export function createCommands(d: CommandDeps): () => Command[] {
+  return () => {
+    const hasFlow = d.flow.result() !== null;
+    const hasPlan = d.flow.graph() !== null;
+    const idle = !d.run.running();
+    const nodes = (d.flow.graph()?.nodes ?? []).filter((n) => n.id !== "start");
+    const base: Command[] = [
+      { id: "open", title: "Open flow…", group: "Flow", keys: "mod+o", enabled: () => idle, run: () => void d.flow.open() },
+      { id: "new-project", title: "New project…", group: "Flow", enabled: () => idle, run: d.newProject },
+      { id: "home", title: "Go to start screen", group: "Flow", enabled: () => hasFlow && idle, run: () => d.flow.close() },
+      { id: "run", title: "Run the flow", group: "Run", enabled: () => hasPlan && idle, run: () => void d.run.start(d.run.input(), d.run.dryRun()) },
+      { id: "stop", title: "Stop the run", group: "Run", keys: "escape", enabled: () => !idle, run: () => void d.run.cancel() },
+      { id: "dry-run", title: d.run.dryRun() ? "Turn dry run off" : "Turn dry run on", group: "Run", enabled: () => idle, run: d.run.toggleDryRun },
+      { id: "problems", title: "Show problems", group: "View", enabled: d.hasProblems, run: d.problems },
+      { id: "direction", title: direction() === "down" ? "Read the flow left to right" : "Read the flow top to bottom", group: "View", enabled: () => true, run: toggleDirection },
+      { id: "sidebar", title: "Show or hide the menu", group: "View", keys: "mod+b", enabled: () => true, run: toggleSidebar },
+      { id: "theme", title: "Switch light and dark theme", group: "View", enabled: () => true, run: toggleTheme },
+      { id: "preferences", title: "Preferences…", group: "App", enabled: () => true, run: d.preferences },
+    ];
+    const go: Command[] = nodes.map((n) => ({
+      id: `go:${n.id}`,
+      title: `Go to ${n.title}${n.detail ? ` · ${n.detail}` : ""}`,
+      group: "Nodes",
+      enabled: () => true,
+      run: () => d.goToNode(n.id),
+    }));
+    return [...base, ...go];
+  };
+}

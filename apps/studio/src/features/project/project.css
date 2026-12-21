@@ -1,4 +1,4 @@
-.project-dialog { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: var(--surface-base); animation: project-in var(--duration-fast) var(--ease-enter); }
+.project-dialog { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: var(--surface-scrim); backdrop-filter: blur(var(--size-blur)); animation: project-in var(--duration-fast) var(--ease-enter); }
 .project-dialog__box { width: calc(var(--size-card) * 3.5); max-width: 90vw; }
 .project-dialog__actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-4); }
 @keyframes project-in { from { opacity: 0; } }
