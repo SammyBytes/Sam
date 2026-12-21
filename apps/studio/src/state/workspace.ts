@@ -1,4 +1,5 @@
 import { createRoot, createSignal } from "solid-js";
+import { withTransition } from "./transition";
 import type { SamHost } from "../host";
 import { createFlowSession, type FlowSession } from "./flow";
 import { createRunSession, type RunSession } from "./run";
@@ -19,18 +20,33 @@ function through<T extends object>(pick: () => T, own: Partial<T> = {}): T {
  * rest of the app does not need to know there are tabs; only opening and closing are different.
  * The start screen is not a tab: going home keeps the tabs.
  */
-export function createWorkspace(host: SamHost) {
+export function createWorkspace(host: SamHost, options: { maxRuns?: () => number } = {}) {
+  const maxRuns = options.maxRuns ?? (() => 3);
   let count = 0;
+  /** Why a run may not start now: as many are already in progress as the preference allows. */
+  const blockedStart = (): string | null => {
+    const going = tabs().filter((t) => t.run.running()).length;
+    return going >= maxRuns()
+      ? `${going} ${going === 1 ? "run is" : "runs are"} already in progress, which is the most Preferences allows. Wait for one to finish or stop one.`
+      : null;
+  };
   const make = (): Tab =>
     createRoot((dispose) => {
       const flow = createFlowSession(host);
-      return { id: ++count, flow, run: createRunSession(host, flow), dispose };
+      return { id: ++count, flow, run: createRunSession(host, flow, blockedStart), dispose };
     });
   const home = make();
   const [tabs, setTabs] = createSignal<Tab[]>([]);
   const [current, setCurrent] = createSignal<Tab>(home);
 
-  const select = (tab: Tab) => setCurrent(tab);
+  // The tab being looked at, known at once: on screen it changes with the transition, and a quick second key press
+  // (Ctrl+Tab twice) must start from where the first one went, not from where the screen still is.
+  let shown: Tab = home;
+  const select = (tab: Tab) => {
+    if (tab === shown) return;
+    shown = tab;
+    withTransition(() => setCurrent(tab));
+  };
 
   /** Opens a file in its own tab, or shows its tab when it is already open. `false` when it could not be read. */
   async function openPath(path: string): Promise<boolean> {
@@ -54,7 +70,7 @@ export function createWorkspace(host: SamHost) {
     if (at < 0) return;
     const rest = all.filter((t) => t !== tab);
     setTabs(rest);
-    if (current() === tab) select(rest[Math.min(at, rest.length - 1)] ?? home);
+    if (shown === tab) select(rest[Math.min(at, rest.length - 1)] ?? home);
     tab.dispose();
   }
 
@@ -78,14 +94,13 @@ export function createWorkspace(host: SamHost) {
     closeTab,
     /** Closes the tab being looked at (nothing on the start screen). */
     closeActive: async (): Promise<void> => {
-      const tab = current();
-      if (tab !== home) await closeTab(tab);
+      if (shown !== home) await closeTab(shown);
     },
     /** Moves to the next (`1`) or previous (`-1`) tab, round the ends. */
     step(by: 1 | -1): void {
       const all = tabs();
       if (all.length < 2) return;
-      const at = all.indexOf(current());
+      const at = all.indexOf(shown);
       select(all[(at + by + all.length) % all.length] ?? all[0]!);
     },
   };

@@ -24,6 +24,7 @@ All notable changes to Sam are documented in this file. The format follows
   their provider's logo), a chooser when a file has several public flows,
   and a problems panel from `sam check`. The webview still has no shell access;
   two new Rust commands (`open_flow`, `load_flow`) call the bundled `sam`.
+- Sam Studio can run several flows at once, one per tab (up to a limit in Preferences, 3 by default); Ctrl/Cmd+1 to 9 and 0 jump to a tab, Control+Tab and Control+Shift+Tab go to the next and previous one, and changing tab cross-fades where the system supports it.
 - Sam Studio opens each flow in its own tab, so several can be open at once (Ctrl/Cmd+W closes one).
 - Sam Studio can arrange the cards: drag them (pencil button), and Studio remembers where, in a `.sb.layout.json` file next to the flow. "Reset layout" puts them back.
 - `sam run --no-stdin` never reads the flow input from stdin, and `--events`/`--events-verbose` are no longer taken as flow arguments when `--` is not used. Sam Studio uses it, so a run with no input fails at once with a clear message instead of hanging.

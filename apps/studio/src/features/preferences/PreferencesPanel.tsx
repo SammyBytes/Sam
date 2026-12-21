@@ -1,4 +1,4 @@
-import { setStartup, startup, type Startup } from "../../state/settings";
+import { MAX_RUNS, maxRuns, setMaxRuns, setStartup, startup, type Startup } from "../../state/settings";
 import { Button, Panel } from "../../ui";
 import "./preferences.css";
 
@@ -19,6 +19,15 @@ export function PreferencesPanel(props: { onClose: () => void }) {
               <Button size="sm" variant={startup() === choice.value ? "primary" : "secondary"} onClick={() => setStartup(choice.value)}>{choice.label}</Button>
             ))}
           </div>
+        </div>
+        <div class="preferences__group" role="group" aria-labelledby="pref-runs">
+          <h3 class="preferences__label" id="pref-runs">Runs at the same time</h3>
+          <div class="preferences__choices">
+            {Array.from({ length: MAX_RUNS }, (_, i) => i + 1).map((n) => (
+              <Button size="sm" variant={maxRuns() === n ? "primary" : "secondary"} onClick={() => setMaxRuns(n)}>{String(n)}</Button>
+            ))}
+          </div>
+          <p class="preferences__note">Each is a process and, with real agents, a bill: keep it low.</p>
         </div>
         <p class="preferences__note">Saved on this computer. Nothing is sent anywhere.</p>
       </Panel>

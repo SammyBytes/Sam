@@ -8,7 +8,7 @@ import { NewProjectDialog } from "./features/project/NewProjectDialog";
 import { Sidebar } from "./features/sidebar/Sidebar";
 import { createProjectCreator } from "./state/project";
 import { PreferencesPanel } from "./features/preferences/PreferencesPanel";
-import { forgetFile, lastFile, rememberFile, startup } from "./state/settings";
+import { forgetFile, lastFile, maxRuns, rememberFile, startup } from "./state/settings";
 import "./app.css";
 import { DiagnosticsPanel } from "./features/diagnostics/DiagnosticsPanel";
 import { DropOverlay } from "./features/drop/DropOverlay";
@@ -24,7 +24,7 @@ import { createSamStatus } from "./state/sam";
 /** The window: a toolbar over the flow, with the problems panel on top when asked for. */
 export function App() {
   const host = defaultHost;
-  const workspace = createWorkspace(host);
+  const workspace = createWorkspace(host, { maxRuns });
   const session = workspace.flow;
   const run = workspace.run;
   const drop = createFileDrop(host, { open: (path) => void session.openPath(path), canOpen: () => !run.running() });

@@ -14,26 +14,29 @@ export type Command = {
 
 type KeyEvent = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
 
-/** Whether this key press is the shortcut. Modifiers must match exactly (an extra Shift or Alt is a different shortcut). */
+/**
+ * Whether this key press is the shortcut. Modifiers must match exactly (an extra Shift or Alt is a different shortcut).
+ * `mod` is Ctrl, or Cmd on a Mac; `ctrl` is always the Control key (on a Mac, Control+Tab and Cmd+Tab are different things).
+ */
 export function matchesShortcut(event: KeyEvent, keys: string): boolean {
   const parts = keys.toLowerCase().split("+");
   const key = parts.pop();
   const wants = new Set(parts);
   return (
     event.key.toLowerCase() === key &&
-    (event.ctrlKey || event.metaKey) === wants.has("mod") &&
+    (wants.has("ctrl") ? event.ctrlKey && !event.metaKey : (event.ctrlKey || event.metaKey) === wants.has("mod")) &&
     event.shiftKey === wants.has("shift") &&
     event.altKey === wants.has("alt")
   );
 }
 
-const WORDS: Record<string, string> = { escape: "Esc", enter: "Enter" };
+const WORDS: Record<string, string> = { escape: "Esc", enter: "Enter", tab: "Tab" };
 
 /** A shortcut as the person reads it: `Ctrl O`, or `⌘ O` on a Mac. */
 export function showShortcut(keys: string, mac: boolean): string {
   return keys
     .split("+")
-    .map((part) => (part === "mod" ? (mac ? "⌘" : "Ctrl") : part === "shift" ? (mac ? "⇧" : "Shift") : part === "alt" ? (mac ? "⌥" : "Alt") : (WORDS[part] ?? part.toUpperCase())))
+    .map((part) => (part === "mod" ? (mac ? "⌘" : "Ctrl") : part === "ctrl" ? (mac ? "⌃" : "Ctrl") : part === "shift" ? (mac ? "⇧" : "Shift") : part === "alt" ? (mac ? "⌥" : "Alt") : (WORDS[part] ?? part.toUpperCase())))
     .join(" ");
 }
 

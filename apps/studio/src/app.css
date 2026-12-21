@@ -23,3 +23,8 @@
 }
 .app__run-error p { margin: 0; font: var(--font-size-xs) / 1.4 var(--font-code); color: var(--text-secondary); white-space: pre-wrap; }
 .app__run-error--warn { border-color: var(--status-warn); }
+
+/* Changing tab cross-fades only the canvas; the bars around it stay still. */
+.app__canvas { view-transition-name: canvas; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-old(canvas), ::view-transition-new(canvas) { animation-duration: var(--duration-fast); animation-timing-function: var(--ease-standard); }

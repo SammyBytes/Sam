@@ -27,7 +27,9 @@ export const tauriHost: SamHost = {
   runFlow({ path, flow, args, dryRun }, onLine) {
     const onLineChannel = new Channel<string>();
     onLineChannel.onmessage = onLine;
-    const finished = invoke<void>("run_flow", { path, flow: flow ?? null, args, dryRun, onLine: onLineChannel });
-    return { finished, cancel: () => invoke<void>("cancel_run") };
+    // Each run has its own id, so several can be in progress and each one cancelled on its own.
+    const runId = crypto.randomUUID();
+    const finished = invoke<void>("run_flow", { runId, path, flow: flow ?? null, args, dryRun, onLine: onLineChannel });
+    return { finished, cancel: () => invoke<void>("cancel_run", { runId }) };
   },
 };

@@ -42,3 +42,4 @@ everything else through props.
 - `diagnostics/DiagnosticsPanel` — each problem that belongs to a card is a button: it closes the list and shows that card (camera and details). Problems that belong to none stay as text.
 - `toolbar/Toolbar` has a pencil button to arrange the cards (also "Arrange the cards" in the palette); while arranging and when some card was moved, "Reset layout" appears.
 - `tabs/TabBar` — one tab per open flow (file name, path on hover, a dot when unsaved, a close button); `role=tablist`. Hidden until a flow is open. Ctrl/Cmd+W closes the tab; "Next tab" and "Previous tab" are in the palette.
+- `preferences/PreferencesPanel` also sets "Runs at the same time" (1 to 6).

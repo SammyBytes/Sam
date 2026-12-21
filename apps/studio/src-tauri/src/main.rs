@@ -182,9 +182,12 @@ fn unset_env(names: Vec<String>) -> Vec<String> {
     names.into_iter().filter(|name| std::env::var_os(name).map_or(true, |value| value.is_empty())).collect()
 }
 
-/// The run in progress, if any: kept so it can be cancelled. Only one run at a time.
+/// The runs in progress, by the id the window gave each: kept so they can be cancelled. The window decides how many
+/// may run at once (a preference); this is only a ceiling so a bug there cannot start processes without end.
 #[derive(Default)]
-struct Running(Mutex<Option<CommandChild>>);
+struct Running(Mutex<std::collections::HashMap<String, CommandChild>>);
+
+const MOST_RUNS: usize = 8;
 
 /// Runs a flow with `sam run --events` and sends each line of the event stream to `on_line`.
 ///
@@ -195,6 +198,7 @@ struct Running(Mutex<Option<CommandChild>>);
 async fn run_flow(
     app: AppHandle,
     running: State<'_, Running>,
+    run_id: String,
     path: String,
     flow: Option<String>,
     args: Vec<String>,
@@ -229,12 +233,12 @@ async fn run_flow(
         .map_err(|e| e.to_string())?;
 
     {
-        let mut slot = running.0.lock().map_err(|e| e.to_string())?;
-        if slot.is_some() {
+        let mut all = running.0.lock().map_err(|e| e.to_string())?;
+        if all.contains_key(&run_id) || all.len() >= MOST_RUNS {
             let _ = child.kill();
-            return Err("A run is already in progress.".to_owned());
+            return Err(format!("{MOST_RUNS} runs are already in progress."));
         }
-        *slot = Some(child);
+        all.insert(run_id.clone(), child);
     }
 
     let (mut printed, mut stderr, mut code) = (false, String::new(), None);
@@ -253,8 +257,8 @@ async fn run_flow(
             _ => {}
         }
     }
-    if let Ok(mut slot) = running.0.lock() {
-        *slot = None;
+    if let Ok(mut all) = running.0.lock() {
+        all.remove(&run_id);
     }
     // A cancelled run ends by signal (no code); anything else that failed silently is an error.
     if !printed && code.is_some_and(|c| c != 0) {
@@ -263,10 +267,10 @@ async fn run_flow(
     Ok(())
 }
 
-/// Stops the run in progress, together with the agent processes it started.
+/// Stops a run, together with the agent processes it started.
 #[tauri::command]
-fn cancel_run(running: State<'_, Running>) -> Result<(), String> {
-    let child = running.0.lock().map_err(|e| e.to_string())?.take();
+fn cancel_run(running: State<'_, Running>, run_id: String) -> Result<(), String> {
+    let child = running.0.lock().map_err(|e| e.to_string())?.remove(&run_id);
     match child {
         Some(child) => child.kill().map_err(|e| e.to_string()),
         None => Ok(()),
