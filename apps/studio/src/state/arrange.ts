@@ -1,0 +1,60 @@
+import { createSignal } from "solid-js";
+import type { Direction } from "../domain/direction";
+import { emptyLayout, parseLayout, pathsOf, serializeLayout, spotsFor, withSpots, type LayoutFile, type Spot, type Spots } from "../domain/layout-file";
+import type { Plan } from "../domain/plan";
+import type { SamHost } from "../host";
+
+/** Moving the cards: whether the person is arranging, and where the cards they moved are, kept next to the flow. */
+export function createArrangeSession(host: SamHost) {
+  const [editing, setEditing] = createSignal(false);
+  const [layout, setLayout] = createSignal<LayoutFile>(emptyLayout());
+  let path: string | null = null;
+  /** Counts the times the cards were put back, so a drawn canvas knows to do it too. */
+  const [resets, setResets] = createSignal(0);
+
+  /** Saving is a courtesy: if the folder cannot be written, the cards still move for this session. */
+  const save = (next: LayoutFile) => {
+    setLayout(next);
+    if (path) void host.writeLayout(path, serializeLayout(next)).catch(() => {});
+  };
+
+  return {
+    editing,
+    resets,
+    /** The file whose positions are loaded. */
+    file: (): string | null => path,
+    toggleEditing: () => setEditing(!editing()),
+    /** Reads the saved positions of a file; call before showing its flow. */
+    async load(file: string): Promise<void> {
+      path = file;
+      setLayout(parseLayout(await host.readLayout(file).catch(() => null)));
+    },
+    forget(): void {
+      path = null;
+      setLayout(emptyLayout());
+      setEditing(false);
+    },
+    /** The positions chosen for this drawing of the flow, by card id (cards never moved are absent). */
+    spotsById(plan: Plan, direction: Direction): Record<string, Spot> {
+      const spots = spotsFor(layout(), plan.flow, direction);
+      const out: Record<string, Spot> = {};
+      for (const [id, key] of pathsOf(plan)) if (spots[key]) out[id] = spots[key]!;
+      return out;
+    },
+    /** Remembers where the cards are now (every card of the drawing, by id). */
+    place(plan: Plan, direction: Direction, byId: Record<string, Spot>): void {
+      const spots: Spots = {};
+      for (const [id, key] of pathsOf(plan)) if (byId[id]) spots[key] = { x: Math.round(byId[id]!.x), y: Math.round(byId[id]!.y) };
+      save(withSpots(layout(), plan.flow, direction, spots));
+    },
+    /** Puts the cards back where the automatic layout wants them. */
+    reset(plan: Plan, direction: Direction): void {
+      save(withSpots(layout(), plan.flow, direction, {}));
+      setResets(resets() + 1);
+    },
+    /** Whether this drawing has cards the person moved. */
+    moved: (plan: Plan, direction: Direction): boolean => Object.keys(spotsFor(layout(), plan.flow, direction)).length > 0,
+  };
+}
+
+export type ArrangeSession = ReturnType<typeof createArrangeSession>;

@@ -143,6 +143,39 @@ fn read_flow(path: String) -> Result<String, String> {
     std::fs::read_to_string(&path).map_err(|e| format!("Could not read {path}: {e}"))
 }
 
+/// Where a flow's card positions live: right next to it, `<file>.sb.layout.json`. Nothing else can be read or written through this.
+fn layout_file(path: &str) -> Result<std::path::PathBuf, String> {
+    let file = std::path::Path::new(path);
+    if !file.is_absolute() || file.extension().and_then(|e| e.to_str()) != Some("sb") {
+        return Err("Choose a .sb file.".to_owned());
+    }
+    Ok(std::path::PathBuf::from(format!("{path}.layout.json")))
+}
+
+/// The saved card positions of a flow, or nothing when there are none.
+#[tauri::command]
+fn read_layout(path: String) -> Result<Option<String>, String> {
+    match std::fs::read_to_string(layout_file(&path)?) {
+        Ok(text) => Ok(Some(text)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// Saves the card positions of a flow; no text removes the file.
+#[tauri::command]
+fn write_layout(path: String, text: Option<String>) -> Result<(), String> {
+    let file = layout_file(&path)?;
+    match text {
+        Some(text) if text.len() <= 1_000_000 => std::fs::write(&file, text).map_err(|e| e.to_string()),
+        Some(_) => Err("The layout is too large to save.".to_owned()),
+        None => match std::fs::remove_file(&file) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+            _ => Ok(()),
+        },
+    }
+}
+
 /// Of these environment variable names, the ones that are not set or are empty. Values never leave this function.
 #[tauri::command]
 fn unset_env(names: Vec<String>) -> Vec<String> {
@@ -245,7 +278,7 @@ fn main() {
         .manage(Running::default())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![sam_version, open_flow, load_flow, create_project, list_examples, read_flow, unset_env, run_flow, cancel_run])
+        .invoke_handler(tauri::generate_handler![sam_version, open_flow, load_flow, create_project, list_examples, read_flow, read_layout, write_layout, unset_env, run_flow, cancel_run])
         .run(tauri::generate_context!())
         .expect("failed to run Sam Studio");
 }

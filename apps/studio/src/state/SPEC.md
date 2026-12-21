@@ -62,3 +62,5 @@ Application state as Solid signals.
 
 - `FlowSession.unset()` — of the variables the open flow reads, the ones not set for the app (names only). Reading the file or the environment failing means no warning, never an error.
 - `FlowSession.cardAtLine(line)` — the card a line of the open file belongs to (`null` if unknown or the file could not be read).
+
+- `FlowSession.arrange` (`createArrangeSession`) — whether the person is arranging (`editing`), the saved positions (`load` before a flow is shown, `forget` on close), `spotsById(plan, direction)`, `place` (after a drag: saved at once next to the file; a failing write is ignored), `reset` (back to the automatic layout, removes the file when nothing is left; `resets()` counts them so a drawn canvas follows) and `moved`.

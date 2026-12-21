@@ -12,6 +12,8 @@ export const tauriHost: SamHost = {
   },
   createProject: (name) => invoke<string | null>("create_project", { name }),
   listExamples: () => invoke<string[]>("list_examples"),
+  readLayout: (path) => invoke<string | null>("read_layout", { path }),
+  writeLayout: (path, text) => invoke<void>("write_layout", { path, text }),
   readFlow: (path) => invoke<string>("read_flow", { path }),
   unsetEnv: (names) => invoke<string[]>("unset_env", { names }),
   onFileDrag(handler) {

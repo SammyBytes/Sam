@@ -86,6 +86,9 @@ export function createDemoHost(): SamHost {
       };
     },
     createProject: async (name) => (name === "cancel" ? null : "review.sb"),
+    // Positions live in localStorage in the browser demo, by path.
+    readLayout: async (path) => localStorage.getItem(`sam-demo-layout:${path}`),
+    writeLayout: async (path, text) => (text === null ? localStorage.removeItem(`sam-demo-layout:${path}`) : localStorage.setItem(`sam-demo-layout:${path}`, text)),
     // A source made from the plan: the first agent is on line 1 (where the demo's sample problem points), then each provider.
     // To see the missing-variable warning in a browser: localStorage["sam-demo-unset"] = "1"; every provider then reads `<NAME>_API_KEY`.
     readFlow: async (path) => {

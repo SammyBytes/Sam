@@ -48,3 +48,4 @@ Draws a laid-out flow with Solid Flow, read only.
   It shows what sam streams (prompt, output); sam does not stream a model's reasoning.
 
 - `FlowCanvas` takes `focus`: each new request `{ id }` glides the camera to that card (reduced motion: no glide).
+- `FlowCanvas` can arrange: with `arranging()` the cards drag, loop frames follow their cards while dragging, `onArranged` gets where every card is when a drag ends, `spots` are the saved positions to open with and `resets()` puts every card back on its grid cell.
