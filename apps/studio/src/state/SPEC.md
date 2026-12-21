@@ -69,4 +69,4 @@ Application state as Solid signals.
 
 - Runs at once: every tab has its own run, so several flows can run at the same time, up to `maxRuns` (a preference, 1 to 6, default 3). A run that would pass the limit does not start and says why. `createRunSession(host, flow, canStart)` takes the check; `createWorkspace(host, { maxRuns })` supplies it.
 - Changing tab is a short cross-fade of the canvas (`withTransition`, View Transitions) where the platform has them and the person has not asked for less motion; otherwise it is a plain change. The window's WebKitGTK on Linux may not have them: nothing breaks, there is just no fade.
-- `go to tab` commands: one per open tab, Ctrl/Cmd+1 to 9 for the first nine.
+- `go to tab` commands: one per open tab, Ctrl/Cmd+1 to 9 and 0 for the first ten. "Next tab" is Control+Tab and "Previous tab" Control+Shift+Tab.

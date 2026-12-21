@@ -63,3 +63,21 @@ describe("suggestCommands", () => {
     expect(suggestCommands(list.slice(0, 3), { z: 50, b: 1, a: 1 }, 2).map((c) => c.id)).toEqual(["a", "b"]);
   });
 });
+
+describe("the Control key and Tab", () => {
+  const press = (o: Partial<{ key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }>) => ({ key: "Tab", ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...o });
+  test("ctrl+tab is Control+Tab, and shift makes it the other direction", () => {
+    expect(matchesShortcut(press({ ctrlKey: true }), "ctrl+tab")).toBe(true);
+    expect(matchesShortcut(press({ ctrlKey: true, shiftKey: true }), "ctrl+tab")).toBe(false);
+    expect(matchesShortcut(press({ ctrlKey: true, shiftKey: true }), "ctrl+shift+tab")).toBe(true);
+  });
+  test("ctrl is never Cmd, while mod is either", () => {
+    expect(matchesShortcut(press({ metaKey: true }), "ctrl+tab")).toBe(false);
+    expect(matchesShortcut(press({ metaKey: true, key: "1" }), "mod+1")).toBe(true);
+  });
+  test("how they read", () => {
+    expect(showShortcut("ctrl+shift+tab", false)).toBe("Ctrl Shift Tab");
+    expect(showShortcut("ctrl+tab", true)).toBe("⌃ Tab");
+    expect(showShortcut("mod+0", false)).toBe("Ctrl 0");
+  });
+});

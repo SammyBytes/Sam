@@ -34,8 +34,8 @@ export function createCommands(d: CommandDeps): () => Command[] {
       { id: "open", title: "Open flow…", group: "Flow", keys: "mod+o", enabled: () => idle, run: () => void d.flow.open() },
       { id: "new-project", title: "New project…", group: "Flow", enabled: () => idle, run: d.newProject },
       { id: "close-tab", title: "Close tab", group: "Flow", keys: "mod+w", enabled: () => workspace.active() !== null, run: () => void workspace.closeActive() },
-      { id: "next-tab", title: "Next tab", group: "Flow", enabled: () => workspace.tabs().length > 1, run: () => workspace.step(1) },
-      { id: "previous-tab", title: "Previous tab", group: "Flow", enabled: () => workspace.tabs().length > 1, run: () => workspace.step(-1) },
+      { id: "next-tab", title: "Next tab", group: "Flow", keys: "ctrl+tab", enabled: () => workspace.tabs().length > 1, run: () => workspace.step(1) },
+      { id: "previous-tab", title: "Previous tab", group: "Flow", keys: "ctrl+shift+tab", enabled: () => workspace.tabs().length > 1, run: () => workspace.step(-1) },
       ...tabCommands(workspace),
       { id: "home", title: "Go to start screen", group: "Flow", enabled: () => hasFlow && idle, run: () => d.flow.close() },
       { id: "run", title: "Run the flow", group: "Run", enabled: () => hasPlan && idle, run: () => void d.run.start(d.run.input(), false) },
@@ -61,13 +61,13 @@ export function createCommands(d: CommandDeps): () => Command[] {
 
 const basename = (path: string): string => path.split(/[\\/]/).pop() ?? path;
 
-/** "Go to tab" for each open tab; Ctrl/Cmd+1 to 9 are the first nine. */
+/** "Go to tab" for each open tab; Ctrl/Cmd+1 to 9 and 0 are the first ten. */
 function tabCommands(workspace: Workspace): Command[] {
   return workspace.tabs().map((tab, index) => ({
     id: `tab-${tab.id}`,
     title: `Go to tab: ${basename(tab.flow.result()?.path ?? "") || "Flow"}`,
     group: "Flow",
-    keys: index < 9 ? `mod+${index + 1}` : undefined,
+    keys: index < 9 ? `mod+${index + 1}` : index === 9 ? "mod+0" : undefined,
     enabled: () => workspace.active() !== tab,
     run: () => workspace.select(tab),
   }));
