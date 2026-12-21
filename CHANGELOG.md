@@ -25,6 +25,7 @@ All notable changes to Sam are documented in this file. The format follows
   and a problems panel from `sam check`. The webview still has no shell access;
   two new Rust commands (`open_flow`, `load_flow`) call the bundled `sam`.
 - `sam run --no-stdin` never reads the flow input from stdin, and `--events`/`--events-verbose` are no longer taken as flow arguments when `--` is not used. Sam Studio uses it, so a run with no input fails at once with a clear message instead of hanging.
+- In Sam Studio, "Dry run" is a button that runs the flow at once without calling any agent (before, it was a switch to turn on and then press Run). The command palette has "Run the flow" and "Dry run the flow".
 - In Sam Studio, a problem in the list takes you to its card.
 - Sam Studio warns before a run when the flow reads environment variables that are not set.
 - Sam Studio can replay the last run: drag a timeline to any moment, play it back at 1×/2×/4× or jump to the failure.
