@@ -10,7 +10,7 @@ import { HoverPreview } from "./HoverPreview";
 import { AddContext } from "./add-context";
 import { RunContext } from "./run-context";
 
-export type CardData = { kind: NodeKind; title: string; detail?: string; brand?: Brand; direction: Direction; /** A step put on the canvas that is not connected to the flow yet. */ draft?: boolean };
+export type CardData = { kind: NodeKind; title: string; detail?: string; brand?: Brand; direction: Direction; /** A step put on the canvas that is not connected to the flow yet. */ draft?: boolean; /** Just appeared on the canvas: it animates in. */ fresh?: boolean };
 
 const KIND_ICON: Record<NodeKind, IconName> = {
   start: "play",
@@ -44,7 +44,7 @@ export function NodeCard(props: NodeProps<CardData>) {
   const step = () => run?.().steps[props.id];
   const [hovered, setHovered] = createSignal(false);
   return (
-    <div class="node-card" data-kind={props.data.kind} data-draft={props.data.draft ? "" : undefined} data-tour={props.data.kind === "agent" ? "agent-card" : undefined} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
+    <div class="node-card" data-kind={props.data.kind} data-draft={props.data.draft ? "" : undefined} data-fresh={props.data.fresh ? "" : undefined} data-tour={props.data.kind === "agent" ? "agent-card" : undefined} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
       <Handle type="target" position={down() ? Position.Top : Position.Left} />
       <Show when={hovered() && step() && (step()!.prompt || step()!.output || step()!.status === "running")}>
         <HoverPreview step={step()!} />

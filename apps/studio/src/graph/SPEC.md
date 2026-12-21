@@ -57,3 +57,5 @@ Draws a laid-out flow with Solid Flow, read only.
 - New steps are cards with id `draft:<id>` (dashed, with a remove button), added to and removed from the canvas as the list changes without rebuilding the flow. While editing, the free ends of the cards are shown and can be dragged: a connection is valid only between a loose step and a card of the flow (either way round); `onConnect(from, to)` tells the editor. `screen.flowPointAt` turns a point of the window into a canvas point.
 
 - The canvas never removes anything by itself: Delete and Backspace report the selected ids through `onRemove` (`onBeforeDelete` always refuses), so what is drawn is what the file says.
+
+- The canvas is built once per flow and then updated in place (`sync.ts`): unchanged cards, the camera and the selection stay; only a card standing on new ground animates in (none with reduced motion).
