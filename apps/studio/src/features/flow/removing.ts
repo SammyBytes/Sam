@@ -1,11 +1,11 @@
 import { createSignal } from "solid-js";
-import { describeRemoval, removeSteps } from "../../domain/rewrite/remove";
+import { describeRemoval, planRemoval } from "../../domain/rewrite/remove";
 import type { FlowSession } from "../../state/flow";
 
 const DRAFT = "draft:";
 
 /** What the person is asked before removing: how much goes. */
-export type Asking = { ids: string[]; steps: number; inside: number; used: number };
+export type Asking = { ids: string[]; steps: number; inside: number; used: number; returnsNow: string[]; returnsDropped: number };
 
 /**
  * Removing what is selected on the canvas. New steps (not in the file) just go; steps of the flow are removed from the
@@ -19,7 +19,7 @@ export function createRemoving(session: FlowSession, flow: () => string | null, 
     const name = flow();
     setAsking(null);
     if (!name) return;
-    const problem = await session.editing.edit((text, ast) => removeSteps(text, ast as never, name, ids));
+    const problem = await session.editing.edit((text, ast) => planRemoval(text, ast as never, name, ids).edits);
     setNotice(problem);
     if (!problem) done();
   }
@@ -43,9 +43,11 @@ export function createRemoving(session: FlowSession, flow: () => string | null, 
       try {
         const losses = ids.map((id) => describeRemoval(session.source(), ast as never, name, id));
         const inside = losses.reduce((n, l) => n + l.inside, 0);
-        const used = losses.reduce((n, l) => n + l.uses, 0);
-        if (ids.length === 1 && inside === 0 && used === 0) await apply(ids);
-        else setAsking({ ids, steps: ids.length, inside, used });
+        const after = planRemoval(session.source(), ast as never, name, ids);
+        // Mentions in a `return` are taken care of, so they are told apart from the ones that will stop working.
+        const used = Math.max(0, losses.reduce((n, l) => n + l.uses, 0) - after.returnMentions);
+        if (ids.length === 1 && inside === 0 && used === 0 && after.returnMentions === 0) await apply(ids);
+        else setAsking({ ids, steps: ids.length, inside, used, returnsNow: after.returnsNow, returnsDropped: after.returnsDropped });
       } catch (error) {
         setNotice(error instanceof Error ? error.message : String(error));
       }

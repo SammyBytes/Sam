@@ -14,6 +14,8 @@ export function RemoveDialog(props: { asking: Asking; onConfirm: () => void; onC
         Remove {props.asking.steps} {one() ? "step" : "steps"}?
         <Show when={props.asking.inside > 0}> What is inside goes too.</Show>
         <Show when={props.asking.used > 0}> Other steps use results from what you are removing.</Show>
+        <Show when={props.asking.returnsNow.length > 0}> The flow will give back the result of {props.asking.returnsNow.join(", ")} instead.</Show>
+        <Show when={props.asking.returnsDropped > 0}> The flow will no longer give back {one() ? "its result" : "their results"}.</Show>
         {one() ? " Undo brings it back." : " Undo brings them back."}
       </p>
       <Button size="sm" variant="primary" onClick={props.onConfirm}>Remove</Button>
