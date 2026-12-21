@@ -10,6 +10,8 @@ import type { LoadResult, SamHost } from "../host";
 /** The flow the user is looking at: what is loaded, whether it is loading, and what went wrong. */
 export function createFlowSession(host: SamHost, options: { autosave?: () => boolean; cell?: Cell } = {}) {
   const [result, setResult] = createSignal<LoadResult | null>(null);
+  /** The newest result, readable at once (see where it is used). */
+  let latest: LoadResult | null = null;
   const [busy, setBusy] = createSignal(false);
   /** Where the person put the cards, read before a flow is shown so it opens as they left it. */
   const arrange = createArrangeSession(host, options.cell);
@@ -26,9 +28,11 @@ export function createFlowSession(host: SamHost, options: { autosave?: () => boo
     setSource,
     // A change to the flow's shape keeps the cards where they are (see `arrange.carry`).
     setResult: (next) => {
-      const before = result();
+      // `latest` and not `result()`: the signal only shows a new result after the batch, and two changes can land in one.
+      const before = latest;
       const after = typeof next === "function" ? null : next;
       if (before && after && before.path === after.path && before.outcome.ok && after.outcome.ok) arrange.carry(before.outcome.plan, after.outcome.plan);
+      latest = after;
       setResult(next);
     },
     autosave: options.autosave ?? (() => false),
@@ -57,6 +61,7 @@ export function createFlowSession(host: SamHost, options: { autosave?: () => boo
     try {
       const loaded = await host.loadFlow(path, flow);
       if (loaded.path !== arrange.file()) await arrange.load(loaded.path);
+      latest = loaded;
       setResult(loaded);
       setUnset(await missing(path, loaded));
       return true;
@@ -103,6 +108,7 @@ export function createFlowSession(host: SamHost, options: { autosave?: () => boo
     },
     /** Leaves the flow on screen and goes back to the start screen. */
     close(): void {
+      latest = null;
       setResult(null);
       arrange.forget();
       setUnset([]);

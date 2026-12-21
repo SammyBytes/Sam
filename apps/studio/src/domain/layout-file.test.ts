@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { emptyLayout, parseLayout, pathsOf, serializeLayout, spotsFor, withSpots } from "./layout-file";
+import { draftsFor, emptyLayout, parseLayout, pathsOf, serializeLayout, spotsFor, withDrafts, withSpots } from "./layout-file";
 import type { Plan } from "./plan";
 
 const plan: Plan = {
@@ -53,5 +53,25 @@ describe("the layout file", () => {
   test("bad entries are dropped, good ones kept", () => {
     const text = '{"version":1,"flows":{"F":{"down":{"0":{"x":1,"y":2},"1":{"x":"a","y":2},"2":null},"up":{"0":{"x":9,"y":9}}}}}';
     expect(parseLayout(text)).toEqual({ version: 1, flows: { F: { down: { "0": { x: 1, y: 2 } } } } });
+  });
+});
+
+describe("drafts", () => {
+  const draft = { id: "d1", step: { kind: "agent" as const, agent: "A" }, x: 10, y: 20 };
+  test("are kept in the layout and read back", () => {
+    const text = serializeLayout(withDrafts(emptyLayout(), "F", [draft]));
+    expect(draftsFor(parseLayout(text), "F")).toEqual([draft]);
+  });
+  test("a layout with only drafts is still worth keeping, and none left means nothing to keep", () => {
+    expect(serializeLayout(withDrafts(emptyLayout(), "F", [draft]))).not.toBeNull();
+    expect(serializeLayout(withDrafts(withDrafts(emptyLayout(), "F", [draft]), "F", []))).toBeNull();
+  });
+  test("moving cards keeps the drafts", () => {
+    const layout = withSpots(withDrafts(emptyLayout(), "F", [draft]), "F", "down", { "0": { x: 1, y: 2 } });
+    expect(draftsFor(layout, "F")).toEqual([draft]);
+  });
+  test("unreadable drafts are ignored", () => {
+    const text = JSON.stringify({ version: 1, flows: {}, drafts: { F: [{ id: "x" }, { id: "y", step: { kind: "nope" }, x: 1, y: 1 }, draft] } });
+    expect(draftsFor(parseLayout(text), "F")).toEqual([draft]);
   });
 });

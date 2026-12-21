@@ -3,6 +3,7 @@ import { Background, Controls, createEdgeStore, createNodeStore, MarkerType, Sol
 import "@dschz/solid-flow/style.css";
 import type { Direction } from "../domain/direction";
 import { isSlot, type Graph } from "../domain/layout";
+import type { Draft } from "../domain/layout-file";
 import type { Spot } from "../domain/layout-file";
 import { frameRect, returnOffset } from "./frames";
 import { Follow } from "./Follow";
@@ -10,6 +11,7 @@ import { LoopFrame } from "./LoopFrame";
 import "./flow-theme.css";
 import { CARD, cellPosition, PITCH } from "./metrics";
 import { AddEdge } from "./AddEdge";
+import { Bridge } from "./Bridge";
 import { NodeCard } from "./NodeCard";
 
 const nodeTypes = { card: NodeCard, frame: LoopFrame };
@@ -46,9 +48,19 @@ type CanvasProps = {
   arranging?: Accessor<boolean>;
   /** Called when a drag ends with where every card is now. */
   onArranged?: (spots: Record<string, Spot>) => void;
+  /** Steps put on the canvas that are not connected to the flow yet. */
+  drafts?: Accessor<Draft[]>;
+  /** A draft was dragged somewhere. */
+  onDraftMoved?: (id: string, spot: Spot) => void;
+  /** An end of one card was dragged onto an end of another: `from` leads to `to` (ids of cards or `draft:<id>`). */
+  onConnect?: (from: string, to: string) => void;
   /** Changes each time the cards are to go back to their grid cells. */
   resets?: Accessor<number>;
 };
+
+const draftKind = (step: Draft["step"]) => step.kind;
+const draftTitle = (step: Draft["step"]): string => (step.kind === "agent" ? step.agent : step.kind === "check" ? step.check : step.kind === "branch" ? "If" : step.kind === "for" ? "For each" : "Loop");
+const DRAFT = "draft:";
 
 /** Draws a laid-out flow: it can be panned and zoomed, and its cards dragged when arranging. */
 export function FlowCanvas(props: CanvasProps) {
@@ -84,9 +96,23 @@ export function FlowCanvas(props: CanvasProps) {
       data: { ...data, direction: props.direction },
     })),
   ]);
+  const draftNode = (d: Draft, direction: Direction) => ({
+    id: `${DRAFT}${d.id}`,
+    type: "card" as const,
+    position: { x: d.x, y: d.y },
+    data: { kind: draftKind(d.step), title: draftTitle(d.step), detail: "Not connected yet", direction, draft: true },
+  });
+  // Drafts come and go as the person drops and removes them; the cards of the flow are not rebuilt for that.
+  createEffect(() => props.drafts?.() ?? [], (list) => {
+    setNodes((draft) => {
+      const wanted = new Set(list.map((d) => `${DRAFT}${d.id}`));
+      for (let i = draft.length - 1; i >= 0; i--) if (draft[i]!.id.startsWith(DRAFT) && !wanted.has(draft[i]!.id)) draft.splice(i, 1);
+      for (const d of list) if (!draft.some((n) => n.id === `${DRAFT}${d.id}`)) draft.push(draftNode(d, props.direction));
+    });
+  });
   /** Where every card is now. */
   const spotsNow = (): Record<string, Spot> =>
-    Object.fromEntries(nodes.filter((n) => n.type === "card").map((n) => [n.id, { x: n.position.x, y: n.position.y }]));
+    Object.fromEntries(nodes.filter((n) => n.type === "card" && !n.id.startsWith(DRAFT)).map((n) => [n.id, { x: n.position.x, y: n.position.y }]));
   /** Frames are drawn around their cards: when a card moves, they follow. */
   const refit = () => {
     const at = spotsNow();
@@ -143,10 +169,15 @@ export function FlowCanvas(props: CanvasProps) {
       nodesDraggable={props.arranging?.() ?? false}
       onNodeDrag={refit}
       onNodeDragStop={() => {
+        for (const n of nodes) if (n.id.startsWith(DRAFT)) props.onDraftMoved?.(n.id.slice(DRAFT.length), { x: n.position.x, y: n.position.y });
         refit();
         props.onArranged?.(spotsNow());
       }}
-      nodesConnectable={false}
+      class={props.arranging?.() ? "flow--editing" : undefined}
+      nodesConnectable={props.arranging?.() ?? false}
+      // Only a new step can be connected to a card (either way round): the flow's own cards are connected by what the file says.
+      isValidConnection={(c) => c.source !== c.target && (c.source.startsWith(DRAFT) !== c.target.startsWith(DRAFT)) && !c.sourceHandle && !c.targetHandle}
+      onConnect={(c) => props.onConnect?.(c.source, c.target)}
       onNodeClick={({ node, event }) => props.onSelect?.(node.id, event instanceof MouseEvent && (event.shiftKey || event.ctrlKey || event.metaKey))}
       onNodeContextMenu={({ node, event }) => {
         if (!(props.arranging?.() ?? false)) return;
@@ -159,6 +190,7 @@ export function FlowCanvas(props: CanvasProps) {
       fitViewOptions={{ maxZoom: 1, padding: 0.3 }}
       initialViewport={startViewport(props.direction)}
     >
+      <Bridge />
       <Follow graph={props.graph} direction={props.direction} focus={props.focus} />
       <Controls showLock={false} />
       <Background variant="dots" />
