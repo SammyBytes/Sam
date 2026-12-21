@@ -10,6 +10,9 @@ import "./toolbar.css";
 const basename = (path: string): string => path.split(/[\\/]/).pop() ?? path;
 
 /** The top bar: where you are (file, flow), what `sam` is running, and the global actions. */
+const unsetHelp = (names: string[]): string =>
+  `This flow reads ${names.join(", ")}, which ${names.length === 1 ? "is" : "are"} not set for Sam Studio, so a run that reaches it will fail. Set ${names.length === 1 ? "it" : "them"} in the terminal that starts Sam Studio.`;
+
 export function Toolbar(props: { sam: SamStatus; session: FlowSession; run: RunSession; problems: number; onProblems: () => void; onPreferences: () => void }) {
   const plan = () => {
     const outcome = props.session.result()?.outcome;
@@ -28,17 +31,22 @@ export function Toolbar(props: { sam: SamStatus; session: FlowSession; run: RunS
       )}
       <span class="toolbar__spacer" />
       {props.problems > 0 && <Button variant="ghost" size="sm" onClick={props.onProblems}>{props.problems} {props.problems === 1 ? "problem" : "problems"}</Button>}
+      {props.session.unset().length > 0 && (
+        <span class="toolbar__unset" tabindex="0" role="status" aria-label={unsetHelp(props.session.unset())} title={unsetHelp(props.session.unset())}>
+          <Badge status="warn">{props.session.unset().length} {props.session.unset().length === 1 ? "variable" : "variables"} missing</Badge>
+        </span>
+      )}
       <Button variant="secondary" icon="folder" onClick={() => void props.session.open()}>Open</Button>
       <Button variant="ghost" icon={direction() === "down" ? "columns" : "rows"} label={direction() === "down" ? "Read left to right" : "Read top to bottom"} onClick={toggleDirection} />
       <Button variant="ghost" icon="sliders" label="Preferences" onClick={props.onPreferences} />
       <Button variant="ghost" icon={theme() === "dark" ? "sun" : "moon"} label="Toggle theme" onClick={toggleTheme} />
       <RunMeter run={props.run.state()} />
       <Field id="run-input" label="Flow input" hideLabel placeholder="Input for the flow" value={props.run.input()} disabled={props.run.running()} onInput={props.run.setInput} />
-      <Button variant={props.run.dryRun() ? "secondary" : "ghost"} size="sm" disabled={props.run.running()} onClick={props.run.toggleDryRun} label="Dry run: do not call any agent">Dry run</Button>
+      <Button variant="secondary" size="sm" disabled={!plan() || props.run.running()} onClick={() => void props.run.start(props.run.input(), true)} label="Dry run: run the flow without calling any agent">Dry run</Button>
       {props.run.running() ? (
         <Button variant="secondary" icon="stop" onClick={() => void props.run.cancel()}>Stop</Button>
       ) : (
-        <Button variant="signal" icon="play" disabled={!plan()} onClick={() => void props.run.start(props.run.input(), props.run.dryRun())}>Run</Button>
+        <Button variant="signal" icon="play" disabled={!plan()} onClick={() => void props.run.start(props.run.input(), false)}>Run</Button>
       )}
     </header>
   );

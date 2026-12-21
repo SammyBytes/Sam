@@ -86,6 +86,14 @@ export function createDemoHost(): SamHost {
       };
     },
     createProject: async (name) => (name === "cancel" ? null : "review.sb"),
+    // A source made from the plan: the first agent is on line 1 (where the demo's sample problem points), then each provider.
+    // To see the missing-variable warning in a browser: localStorage["sam-demo-unset"] = "1"; every provider then reads `<NAME>_API_KEY`.
+    readFlow: async (path) => {
+      const agents = (plans.get(path)?.steps ?? []).flatMap((s) => (s.kind === "agent" ? [s] : []));
+      const providers = new Set(agents.flatMap((s) => (s.provider ? [s.provider] : [])));
+      return [...(agents[0] ? [`agent ${agents[0].agent} { runner: mock }`] : []), ...[...providers].map((p) => `provider ${p} { api_key: env("${p.toUpperCase()}_API_KEY") }`)].join("\n");
+    },
+    unsetEnv: async (names) => (localStorage.getItem("sam-demo-unset") ? names : []),
     listExamples: async () => ["studio_tour.sb", "studio_live.sb", "full_pipeline.sb"],
     onFileDrag(handler) {
       // A browser never reveals real paths: file names stand in, and the demo loads its samples by name.

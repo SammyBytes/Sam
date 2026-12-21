@@ -149,3 +149,13 @@ A run is the list of its events, each with `t` (ms into the run). From it, any m
 - `firstFailure(events)` — the `n` that shows the first failed step, failed end or stop; `null` if none.
 - `replayDelay(events, i, speed)` — real gap before event `i`, kept between 120 and 900 ms, divided by `speed`.
 - `run:stopped` is an event of ours (the person stopped it, or the stream ended without `run:end`); it reduces like a cancel.
+
+## Environment (`env.ts`)
+
+- `envNeeds(source, plan)` — the `env("NAME")` variables read by the `provider` and `agent` blocks of the agents the plan can call (inside branches, loops and for-each too), in order of first use, without repeats. Comments are ignored; a `//` inside a string (a URL) is not a comment. Other agents and providers of the file do not count.
+
+## Source and locating (`source.ts`, `locate.ts`)
+
+- `blocks(source)` — the top-level `provider`, `agent` and `schema` blocks with their first and last line and body (comments removed, line numbers kept). A light reading, not a parser.
+- `cardAt(source, plan, line)` — the card for something at `line`: the step written on that line, else the first step that calls the agent (or uses the provider or schema) whose block contains it; `null` when none.
+- `explainStartFailure(message)` — sam's "expects N argument(s), got M" said as "the flow needs an input / takes no input" and where to type it; any other message unchanged.

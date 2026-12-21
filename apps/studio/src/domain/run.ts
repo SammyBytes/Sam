@@ -170,6 +170,16 @@ export function reduceRun(state: RunState, event: RunEvent): RunState {
   }
 }
 
+/** Sam's message for a run that could not start, in words for someone who has not seen the command line. */
+export function explainStartFailure(message: string): string {
+  const needs = /Flow '([^']+)' expects (\d+) argument\(s\), got (\d+)/.exec(message);
+  if (!needs) return message;
+  const [, flow, expected, got] = needs;
+  return Number(expected) > Number(got)
+    ? `The flow ${flow} needs ${expected === "1" ? "an input" : `${expected} inputs`}. Type ${expected === "1" ? "it" : "them"} in the box next to Dry run and run it again.`
+    : `The flow ${flow} takes no input, but one was given. Clear the box next to Dry run and run it again.`;
+}
+
 /** The user stopped the run: whatever was running stops being shown as running. */
 export function cancelRun(state: RunState): RunState {
   const steps = Object.fromEntries(Object.entries(state.steps).map(([id, s]) => [id, s.status === "running" ? { ...s, status: "failed" as const, error: "cancelled" } : s]));

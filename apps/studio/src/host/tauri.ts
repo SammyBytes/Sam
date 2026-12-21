@@ -12,6 +12,8 @@ export const tauriHost: SamHost = {
   },
   createProject: (name) => invoke<string | null>("create_project", { name }),
   listExamples: () => invoke<string[]>("list_examples"),
+  readFlow: (path) => invoke<string>("read_flow", { path }),
+  unsetEnv: (names) => invoke<string[]>("unset_env", { names }),
   onFileDrag(handler) {
     // `over` only moves the pointer; the app needs enter, leave and drop.
     const stop = getCurrentWebview().onDragDropEvent(({ payload }) => {

@@ -1,6 +1,6 @@
 import { createMemo, createSignal, onCleanup } from "solid-js";
 import { firstFailure, replayDelay, stateAt, timeAt } from "../domain/replay";
-import { idleRun, parseRunEvent, reduceRun, type RunEvent, type RunState } from "../domain/run";
+import { explainStartFailure, idleRun, parseRunEvent, reduceRun, type RunEvent, type RunState } from "../domain/run";
 import type { RunHandle, SamHost } from "../host";
 import type { FlowSession } from "./flow";
 
@@ -17,9 +17,8 @@ export function createRunSession(host: SamHost, flow: FlowSession) {
   const [playing, setPlaying] = createSignal(false);
   const [speed, setSpeed] = createSignal(1);
   const [failure, setFailure] = createSignal<string | null>(null);
-  // What the next run will be given: kept here so the toolbar and the command palette share them.
+  // What the next run will be given: kept here so the toolbar and the command palette share it.
   const [input, setInput] = createSignal("");
-  const [dryRun, setDryRun] = createSignal(false);
   let handle: RunHandle | null = null;
   /** Identifies the run whose events count; a run that was cancelled or replaced stops being heard. */
   let active: object | null = null;
@@ -54,11 +53,9 @@ export function createRunSession(host: SamHost, flow: FlowSession) {
   return {
     /** The run as shown now (live, or the replayed moment). */
     state,
-    /** The text given to the flow, and whether the next run is a dry run (no agent is called). */
+    /** The text given to the flow by the next run. */
     input,
     setInput,
-    dryRun,
-    toggleDryRun: () => setDryRun(!dryRun()),
     /** Why the last run could not start (sam's message), if it could not. */
     failure,
     /** A run is in progress (whatever moment is being shown). */
@@ -92,7 +89,7 @@ export function createRunSession(host: SamHost, flow: FlowSession) {
         if (active === token && !ended) record({ type: "run:stopped" });
       } catch (error) {
         if (active === token) {
-          setFailure(error instanceof Error ? error.message : String(error));
+          setFailure(explainStartFailure(error instanceof Error ? error.message : String(error)));
           setLive(idleRun());
           setEvents([]);
         }

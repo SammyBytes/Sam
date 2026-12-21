@@ -51,7 +51,7 @@ Application state as Solid signals.
 
 - `createCommands(deps)` — a function returning every command as of now (the list changes with a run in
   progress and with the cards of the open flow: "Go to <card>"). It is the one place shortcuts are defined.
-  `createRunSession` now also holds `input()`, `setInput`, `dryRun()` and `toggleDryRun`, shared by the
+  `createRunSession` now also holds `input()` and `setInput`, shared by the
   toolbar and the palette.
 - `commandUses()` and `recordCommandUse(id)` — how many times each command was run from the palette; `localStorage` only, never sent anywhere.
 
@@ -59,3 +59,6 @@ Application state as Solid signals.
   `isLive` (cards follow the run) , `scrubTo(n)`, `goLive`, `togglePlay` (from the shown moment; from the start at
   the end), `cycleSpeed` (1×/2×/4×), `jumpToFailure`. `state()` is the shown moment. Nothing is written to disk;
   a new run or `clear()` forgets the old one.
+
+- `FlowSession.unset()` — of the variables the open flow reads, the ones not set for the app (names only). Reading the file or the environment failing means no warning, never an error.
+- `FlowSession.cardAtLine(line)` — the card a line of the open file belongs to (`null` if unknown or the file could not be read).

@@ -111,7 +111,7 @@ export function App() {
             <Button variant="ghost" size="sm" onClick={() => run.dismissFailure()}>Dismiss</Button>
           </div>
         )}
-        {showProblems() && problems().length > 0 && <DiagnosticsPanel items={problems()} onClose={() => setShowProblems(false)} />}
+        {showProblems() && problems().length > 0 && <DiagnosticsPanel items={problems()} cardFor={(d) => session.cardAtLine(d.line)} onGo={(id) => { setGoTo({ id }); setShowProblems(false); }} onClose={() => setShowProblems(false)} />}
       </main>
       </div>
       {palette() && <CommandPalette commands={commands().filter((c) => c.enabled())} uses={commandUses()} onUse={recordCommandUse} onClose={() => setPalette(false)} />}

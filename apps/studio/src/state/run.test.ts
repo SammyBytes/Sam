@@ -44,7 +44,7 @@ test.skipIf(isServer)("a run reduces the stream into state and passes the input 
   });
 });
 
-test.skipIf(isServer)("a run that cannot start reports sam's message and leaves the flow at rest", async () => {
+test.skipIf(isServer)("a run that cannot start says why in plain words and leaves the flow at rest", async () => {
   await createRoot(async (dispose) => {
     const h = host(() => {}, async () => { throw new Error("Flow 'F' expects 1 argument(s), got 0."); });
     const flow = createFlowSession(h);
@@ -52,7 +52,7 @@ test.skipIf(isServer)("a run that cannot start reports sam's message and leaves 
     const run = createRunSession(h, flow);
     await run.start("", false);
     flush();
-    expect(run.failure()).toBe("Flow 'F' expects 1 argument(s), got 0.");
+    expect(run.failure()).toBe("The flow F needs an input. Type it in the box next to Dry run and run it again.");
     expect(run.state().status).toBe("idle");
     dispose();
   });
