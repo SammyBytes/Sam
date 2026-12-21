@@ -11,6 +11,7 @@ import { EmptyState } from "./EmptyState";
 
 /** What the start screen offers besides opening a file. */
 export type StartProps = { last: string | null; examples: (ExampleInfo & { path: string })[] };
+import { Timeline } from "./Timeline";
 import { FlowPicker } from "./FlowPicker";
 import { Problem } from "./Problem";
 
@@ -42,6 +43,7 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
         {(graph) => <Show when={direction()} keyed>{(d) => (
           <RunContext value={props.run.state}>
             <FlowCanvas graph={graph} direction={d} onSelect={select} focus={props.goTo} />
+            <Timeline run={props.run} />
             <Show when={shown()} keyed>
               {(id) => (
                 <NodePanel

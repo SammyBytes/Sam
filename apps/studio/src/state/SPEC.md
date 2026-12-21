@@ -54,3 +54,8 @@ Application state as Solid signals.
   `createRunSession` now also holds `input()`, `setInput`, `dryRun()` and `toggleDryRun`, shared by the
   toolbar and the palette.
 - `commandUses()` and `recordCommandUse(id)` — how many times each command was run from the palette; `localStorage` only, never sent anywhere.
+
+- `createRunSession` also records the events of the last run (up to 20 000) for replay: `total`, `count`, `time`,
+  `isLive` (cards follow the run) , `scrubTo(n)`, `goLive`, `togglePlay` (from the shown moment; from the start at
+  the end), `cycleSpeed` (1×/2×/4×), `jumpToFailure`. `state()` is the shown moment. Nothing is written to disk;
+  a new run or `clear()` forgets the old one.

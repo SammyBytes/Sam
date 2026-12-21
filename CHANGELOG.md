@@ -24,6 +24,7 @@ All notable changes to Sam are documented in this file. The format follows
   their provider's logo), a chooser when a file has several public flows,
   and a problems panel from `sam check`. The webview still has no shell access;
   two new Rust commands (`open_flow`, `load_flow`) call the bundled `sam`.
+- Sam Studio can replay the last run: drag a timeline to any moment, play it back at 1×/2×/4× or jump to the failure.
 - Sam Studio has a command palette (Ctrl/Cmd+K): it suggests the five commands you use most, and typing finds any action or jumps to a card by name.
 - Sam Studio has a left menu (collapsible, Ctrl/Cmd+B) with Home, New project, Open flow and the examples; New project creates a folder with `sam init` and opens its flow.
 - Sam Studio's start screen offers bundled examples and reopening your last flow; a new Preferences panel chooses whether it starts empty or reopens it.

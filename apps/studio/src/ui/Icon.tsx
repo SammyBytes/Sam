@@ -3,6 +3,8 @@ import "./icon.css";
 const PATHS = {
   play: "M8 5.5v13l10.5-6.5z",
   stop: "M7 7h10v10H7z",
+  pause: "M7.5 6h3v12h-3zM13.5 6h3v12h-3z",
+  alert: "M12 4l9 16H3zM12 10v4M12 17v.5",
   file: "M7 3.5h7l4 4v13H7zM14 3.5v4h4",
   check: "M5 12.5l4.5 4.5L19 7.5",
   x: "M6.5 6.5l11 11M17.5 6.5l-11 11",
