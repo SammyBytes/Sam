@@ -29,3 +29,7 @@
 /* A card under the pointer rises above its neighbours so its hover preview is not covered. */
 .solid-flow__node:hover { z-index: 1000 !important; }
 .node-card { position: relative; }
+
+/* A place where a step can be added: a card drawn with a dashed edge, quieter than a real step. */
+.node-card[data-kind="slot"] .s-card { border-style: dashed; color: var(--text-secondary); }
+.node-card[data-kind="slot"]:hover .s-card { border-color: var(--border-strong); }

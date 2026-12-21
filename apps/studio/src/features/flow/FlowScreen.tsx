@@ -11,7 +11,8 @@ import { AddMenu, type Choice } from "../add/AddMenu";
 import { WrapMenu } from "../add/WrapMenu";
 import { AddContext } from "../../graph/add-context";
 import { addAgent } from "../../domain/rewrite/declarations";
-import { addStep } from "../../domain/rewrite/insert";
+import { addInto, addStep } from "../../domain/rewrite/insert";
+import { isSlot } from "../../domain/layout";
 import { libraryOf } from "../../domain/library";
 import { wrapSteps, type Wrapper } from "../../domain/rewrite/wrap";
 import { NodePanel } from "../node/NodePanel";
@@ -57,6 +58,7 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
   });
   createEffect(() => session.arrange.editing(), (on) => { if (!on) clearMarks(); });
   // The "+" on an arrow opens a search for what to add on the way into the card the arrow leads to.
+  // `before` is a card id (a "+" on an arrow) or a slot id (an empty branch or body: the step goes inside it).
   const [adding, setAdding] = createSignal<{ before: string; x: number; y: number } | null>(null);
   const library = () => (session.editing.ast() ? libraryOf(session.editing.ast() as never) : null);
   async function addHere(choice: Choice): Promise<void> {
@@ -67,7 +69,8 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
     await session.editing.edit((text, ast) => {
       const agent = "newAgent" in choice ? choice.newAgent : null;
       const step = "step" in choice ? choice.step : { kind: "agent" as const, agent: agent! };
-      return [...(agent ? addAgent(text, ast as never, agent) : []), ...addStep(text, ast as never, flow, spot.before, step, "before")];
+      const place = isSlot(spot.before) ? addInto(text, ast as never, flow, spot.before, step) : addStep(text, ast as never, flow, spot.before, step, "before");
+      return [...(agent ? addAgent(text, ast as never, agent) : []), ...place];
     });
   }
   const isCard = (id: string) => id !== "start" && !id.startsWith("frame:");
@@ -80,6 +83,13 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
     else clearMarks();
   }
   const select = (id: string | null, extend = false) => {
+    // An empty place in a branch or body: clicking it (while editing) asks what to put there.
+    if (id !== null && isSlot(id)) {
+      if (!session.arrange.editing()) return;
+      const box = document.querySelector(`.solid-flow__node[data-id="${CSS.escape(id)}"]`)?.getBoundingClientRect();
+      void session.editing.ensureAst();
+      return void setAdding({ before: id, x: (box?.right ?? 200) + 8, y: box?.top ?? 200 });
+    }
     if (extend && id !== null && session.arrange.editing() && isCard(id)) return void mark(id);
     clearMarks();
     setPicked(id === null || id === "start" ? null : (paths().get(id) ?? null));

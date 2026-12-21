@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { applyEdits, invert } from "./edit";
-import { findStatement, optionValue, positionOf, setCondition, setLoopRounds, setOptions } from "./statements";
+import { findStatement, MOST_ROUNDS, optionValue, positionOf, setCondition, setLoopRounds, setOptions } from "./statements";
 import { samAccepts, samAst } from "./testing";
 
 const TOUR = readFileSync(join(import.meta.dir, "../../../../../examples/studio_tour.sb"), "utf8");
@@ -63,5 +63,14 @@ describe("loop rounds and for options", () => {
     // The loop has its own options, so this only checks that a for inside it is found separately.
     expect(optionValue(TOUR, at(ast, "Tour:134:5"), "parallel")).toBeUndefined();
     expect(optionValue(TOUR, node, "max_rounds")).toBe("3");
+  });
+});
+
+describe("limits", () => {
+  test("a loop cannot be set above the most rounds", () => {
+    const src = `agent A { runner: mock, workspace: "." }\nflow F(x: string) {\n  let r = loop with { max_rounds: 3 } {\n    stop "done", x\n  }\n  return r\n}\n`;
+    const statement = findStatement(samAst(src), 3, 11);
+    expect(() => setLoopRounds(src, statement, MOST_ROUNDS + 1)).toThrow("at most");
+    expect(setLoopRounds(src, statement, MOST_ROUNDS)).toHaveLength(1);
   });
 });

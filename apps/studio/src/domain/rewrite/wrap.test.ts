@@ -55,7 +55,8 @@ describe("agent declarations", () => {
   test("a new agent is declared after the last one and sam accepts it", () => {
     const edits = addAgent(SRC, samAst(SRC) as never, "Writer");
     const out = applyEdits(SRC, edits);
-    expect(out).toContain('agent Writer {\n  runner: claude,\n  workspace: "."\n}');
+    expect(out).toContain('agent Writer {\n  runner: claude,\n  workspace: ".",\n  timeout: 300,\n  max_turns: 8,\n  max_budget_usd: 0.5\n}');
+    expect(samAccepts(out)).toBe(true);
     expect(applyEdits(out, invert(SRC, edits))).toBe(SRC);
   });
   test("names that are taken or not identifiers are refused", () => {

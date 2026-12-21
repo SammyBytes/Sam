@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { applyEdits, invert } from "./edit";
-import { addStep, type NewStep } from "./insert";
+import { addInto, addStep, type NewStep } from "./insert";
 import { samAccepts, samAst } from "./testing";
 
 const SRC = `agent A { runner: mock, workspace: "." }
@@ -70,5 +70,46 @@ describe("adding a step", () => {
     const once = add(SRC, "F:5:3", { kind: "agent", agent: "A" });
     const twice = add(once, "F:5:3", { kind: "agent", agent: "A" });
     expect(twice).toContain("let a3 =");
+  });
+});
+
+describe("adding into a block", () => {
+  const FILE = `agent A { runner: mock, workspace: "." }
+
+flow F(x: string) {
+  let a = use unsafe A(x)
+  if (a.ok) {
+    // Steps for when this is true
+  }
+  let items = ["p", "q"]
+  for item in items {
+  }
+  let r = loop with { max_rounds: 3 } {
+  }
+  return a
+}
+`;
+  const into = (source: string, slot: string, step: NewStep) => {
+    const edits = addInto(source, samAst(source) as never, "F", slot, step);
+    const out = applyEdits(source, edits);
+    expect(samAccepts(out)).toBe(true);
+    expect(applyEdits(out, invert(source, edits))).toBe(source);
+    return out;
+  };
+  test("an empty then block (with a comment) gets the step, fed what came before", () => {
+    expect(into(FILE, "F:5:3#then", { kind: "agent", agent: "A" })).toContain("    // Steps for when this is true\n    let a2 = use unsafe A(a)\n  }");
+  });
+  test("a missing else is created", () => {
+    expect(into(FILE, "F:5:3#else", { kind: "agent", agent: "A" })).toContain("  } else {\n    let a2 = use unsafe A(a)\n  }");
+  });
+  test("a for-each body is fed its item", () => {
+    expect(into(FILE, "F:9:3#body", { kind: "agent", agent: "A" })).toContain("  for item in items {\n    let a2 = use unsafe A(item)\n  }");
+  });
+  test("a loop body with options finds its own block", () => {
+    expect(into(FILE, "F:11:11#body", { kind: "branch" })).toContain("loop with { max_rounds: 3 } {\n    if (true) {");
+  });
+  test("a block written as {} on one line is opened up", () => {
+    const one = FILE.replace("for item in items {\n  }", "for item in items {}");
+    expect(into(one, "F:9:3#body", { kind: "agent", agent: "A" })).toContain("for item in items {\n    let a2 = use unsafe A(item)\n  }");
   });
 });

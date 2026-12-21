@@ -1,5 +1,6 @@
 import { useContext } from "solid-js";
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, Position, type EdgeProps } from "@dschz/solid-flow";
+import { isSlot } from "../domain/layout";
 import { Icon } from "../ui";
 import { AddContext } from "./add-context";
 import "./add-edge.css";
@@ -19,7 +20,7 @@ export function AddEdge(props: EdgeProps) {
         <button
           type="button"
           class="add-edge"
-          hidden={!add?.enabled()}
+          hidden={!add?.enabled() || isSlot(props.target)}
           style={{ transform: `translate(-50%, -50%) translate(${plus().x}px, ${plus().y}px)` }}
           aria-label="Add a step here"
           onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); add?.open(props.target, box.right + 8, box.top); }}

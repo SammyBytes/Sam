@@ -130,4 +130,17 @@ describe("layoutPlan", () => {
   test("a loop with an empty body has no group", () => {
     expect(layoutPlan(plan([{ kind: "loop", id: "l", maxRounds: "3", body: [] }])).groups).toEqual([]);
   });
+
+  test("with slots, empty branches and bodies get a place to add a step, hanging off their card", () => {
+    const g = layoutPlan(plan([{ kind: "branch", id: "if", condition: "x", then: [], else: [agent("e")] }, { kind: "loop", id: "lp", maxRounds: "3", body: [] }, agent("after")]), { slots: true });
+    expect(g.nodes.filter((n) => n.kind === "slot").map((n) => n.id)).toEqual(["if#then", "lp#body"]);
+    expect(edges(g)).toEqual(expect.arrayContaining(["if>if#then:then", "lp>lp#body:repeat", "if>lp", "lp>after"]));
+    expect(g.groups.map((x) => [x.id, x.members])).toEqual([["lp", ["lp#body"]]]);
+  });
+
+  test("without slots an empty branch has no card", () => {
+    const g = layoutPlan(plan([{ kind: "loop", id: "lp", maxRounds: "3", body: [] }]));
+    expect(g.nodes.some((n) => n.kind === "slot")).toBe(false);
+    expect(g.groups).toEqual([]);
+  });
 });

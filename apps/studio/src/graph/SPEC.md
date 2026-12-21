@@ -51,3 +51,5 @@ Draws a laid-out flow with Solid Flow, read only.
 - `FlowCanvas` can arrange: with `arranging()` the cards drag, loop frames follow their cards while dragging, `onArranged` gets where every card is when a drag ends, `spots` are the saved positions to open with and `resets()` puts every card back on its grid cell.
 
 - Every arrow between cards is an `AddEdge`: the usual arrow plus, while the flow is being edited, a "+" next to the card it leads to. Clicking it asks the editor (through `AddContext`) to open the search at that place; the new step goes on the way into that card (`addStep(..., "before")`).
+
+- A `slot` card (dashed, quiet) is an empty branch or body while editing; clicking it opens the search to add a step inside. The graph is only rebuilt when it is drawn differently, so turning editing on does not reset the view.
