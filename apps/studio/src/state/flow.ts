@@ -1,4 +1,5 @@
 import { createMemo, createSignal } from "solid-js";
+import { envNeeds } from "../domain/env";
 import { layoutPlan } from "../domain/layout";
 import type { LoadResult, SamHost } from "../host";
 
@@ -7,13 +8,28 @@ export function createFlowSession(host: SamHost) {
   const [result, setResult] = createSignal<LoadResult | null>(null);
   const [busy, setBusy] = createSignal(false);
   const [failure, setFailure] = createSignal<string | null>(null);
+  /** The environment variables the flow on screen reads that are not set for the app. */
+  const [unset, setUnset] = createSignal<string[]>([]);
+
+  /** Reading the file or the environment is only a courtesy: when it fails, there is simply no warning. */
+  async function missing(path: string, loaded: LoadResult): Promise<string[]> {
+    if (!loaded.outcome.ok) return [];
+    try {
+      const names = envNeeds(await host.readFlow(path), loaded.outcome.plan);
+      return names.length ? await host.unsetEnv(names) : [];
+    } catch {
+      return [];
+    }
+  }
 
   /** Loads a flow. `false` when the host failed (for example the file is gone). */
   async function load(path: string, flow?: string): Promise<boolean> {
     setBusy(true);
     setFailure(null);
     try {
-      setResult(await host.loadFlow(path, flow));
+      const loaded = await host.loadFlow(path, flow);
+      setResult(loaded);
+      setUnset(await missing(path, loaded));
       return true;
     } catch (error) {
       setFailure(error instanceof Error ? error.message : String(error));
@@ -30,6 +46,7 @@ export function createFlowSession(host: SamHost) {
 
   return {
     result,
+    unset,
     busy,
     failure,
     graph,
@@ -44,6 +61,7 @@ export function createFlowSession(host: SamHost) {
     /** Leaves the flow on screen and goes back to the start screen. */
     close(): void {
       setResult(null);
+      setUnset([]);
       setFailure(null);
     },
     /** Loads a file the person already chose (for example, by dropping it on the window). */

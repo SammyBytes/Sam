@@ -35,6 +35,10 @@ export interface SamHost {
   createProject(name: string): Promise<string | null>;
   /** The example flows that ship with the app, as absolute paths. */
   listExamples(): Promise<string[]>;
+  /** The text of a flow file. */
+  readFlow(path: string): Promise<string>;
+  /** Of these environment variable names, the ones that are not set (or are empty) for the app. Never their values. */
+  unsetEnv(names: string[]): Promise<string[]>;
   /** Listens for files dragged over the window. Returns a function that stops listening. */
   onFileDrag(handler: (drag: FileDrag) => void): () => void;
   /** Runs a flow, calling `onLine` with each line of `sam run --events` as it is printed. */

@@ -149,3 +149,7 @@ A run is the list of its events, each with `t` (ms into the run). From it, any m
 - `firstFailure(events)` — the `n` that shows the first failed step, failed end or stop; `null` if none.
 - `replayDelay(events, i, speed)` — real gap before event `i`, kept between 120 and 900 ms, divided by `speed`.
 - `run:stopped` is an event of ours (the person stopped it, or the stream ended without `run:end`); it reduces like a cancel.
+
+## Environment (`env.ts`)
+
+- `envNeeds(source, plan)` — the `env("NAME")` variables read by the `provider` and `agent` blocks of the agents the plan can call (inside branches, loops and for-each too), in order of first use, without repeats. Comments are ignored; a `//` inside a string (a URL) is not a comment. Other agents and providers of the file do not count.

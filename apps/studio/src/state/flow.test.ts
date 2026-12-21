@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createEffect, createRoot, flush } from "solid-js";
 import { isServer } from "@solidjs/web";
 import type { Plan } from "../domain/plan";
@@ -70,5 +70,31 @@ test.skipIf(isServer)("openPath says whether the host could load the file", asyn
     flush();
     expect(session.failure()).toBe("/gone.sb no longer exists.");
     dispose();
+  });
+});
+
+describe("variables the flow reads", () => {
+  const withProvider: LoadResult = {
+    path: "/a.sb",
+    diagnostics: [],
+    outcome: { ok: true, plan: { flow: "F", agents: 1, checks: 0, steps: [{ kind: "agent", id: "F:1:1", agent: "A", variant: "safe", provider: "P" }] } },
+  };
+  const source = 'provider P { base_url: env("P_URL"), api_key: env("P_KEY") }\nagent A { provider: P, model: "m" }';
+
+  test("the ones that are not set are listed, and only those are asked about", async () => {
+    let asked: string[] = [];
+    const session = createFlowSession(stubHost({ loadFlow: async () => withProvider, readFlow: async () => source, unsetEnv: async (names) => ((asked = names), ["P_KEY"]) }));
+    await session.openPath("/a.sb");
+    flush();
+    expect(asked).toEqual(["P_URL", "P_KEY"]);
+    expect(session.unset()).toEqual(["P_KEY"]);
+    session.close();
+    flush();
+    expect(session.unset()).toEqual([]);
+  });
+  test("a host that cannot read the file or the environment just gives no warning", async () => {
+    const session = createFlowSession(stubHost({ loadFlow: async () => withProvider, readFlow: async () => { throw new Error("gone"); } }));
+    expect(await session.openPath("/a.sb")).toBe(true);
+    expect(session.unset()).toEqual([]);
   });
 });

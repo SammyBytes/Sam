@@ -37,3 +37,5 @@ everything else through props.
 - `palette/CommandPalette` — Ctrl/Cmd+K: type to find a command or a card; arrows choose, Enter runs,
   Esc closes and returns the focus to where it was. Before typing it offers the five most used commands; typing shows every match, best first, in a list always five rows tall (so the box stays centered). The backdrop blurs the app behind it (tokens `surface-scrim`, `size-blur`, also used by the new-project dialog and the drop overlay). Announced as a combobox over a listbox.
 - `flow/Timeline` — after a run ends: play/pause, a slider over its events, time, speed, jump to the failure and "End" to return to the final state. Hidden while a run is in progress.
+
+- `toolbar/Toolbar` shows "N variables missing" (hover or focus for the names and what to do) when the flow reads variables that are not set. It does not block Run: a branch may never reach the agent that needs them.

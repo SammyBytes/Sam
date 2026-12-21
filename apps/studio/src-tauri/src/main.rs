@@ -137,6 +137,18 @@ fn list_examples(app: AppHandle) -> Result<Vec<String>, String> {
     Ok(paths)
 }
 
+/// The text of a flow file.
+#[tauri::command]
+fn read_flow(path: String) -> Result<String, String> {
+    std::fs::read_to_string(&path).map_err(|e| format!("Could not read {path}: {e}"))
+}
+
+/// Of these environment variable names, the ones that are not set or are empty. Values never leave this function.
+#[tauri::command]
+fn unset_env(names: Vec<String>) -> Vec<String> {
+    names.into_iter().filter(|name| std::env::var_os(name).map_or(true, |value| value.is_empty())).collect()
+}
+
 /// The run in progress, if any: kept so it can be cancelled. Only one run at a time.
 #[derive(Default)]
 struct Running(Mutex<Option<CommandChild>>);
@@ -232,7 +244,7 @@ fn main() {
         .manage(Running::default())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![sam_version, open_flow, load_flow, create_project, list_examples, run_flow, cancel_run])
+        .invoke_handler(tauri::generate_handler![sam_version, open_flow, load_flow, create_project, list_examples, read_flow, unset_env, run_flow, cancel_run])
         .run(tauri::generate_context!())
         .expect("failed to run Sam Studio");
 }

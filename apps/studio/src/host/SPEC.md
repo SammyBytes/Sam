@@ -54,3 +54,5 @@ with "<path> no longer exists." when the file is gone.
 `createProject(name)` asks where (native folder dialog), runs `sam init <folder>/<name>`
 and returns the path of its `main.sb`, or `null` when the person cancels. It fails with
 sam's message when files already exist (sam never overwrites).
+
+- `readFlow(path)` gives the text of a flow; `unsetEnv(names)` gives the names, out of those asked, that are not set or are empty. Values never cross the boundary.

@@ -9,6 +9,8 @@ export const stubHost = (overrides: Partial<SamHost> = {}): SamHost => ({
   },
   createProject: async () => null,
   listExamples: async () => [],
+  readFlow: async () => "",
+  unsetEnv: async () => [],
   onFileDrag: () => () => {},
   runFlow: () => ({ finished: Promise.resolve(), cancel: async () => {} }),
   ...overrides,

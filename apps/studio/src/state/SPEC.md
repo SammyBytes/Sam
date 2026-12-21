@@ -59,3 +59,5 @@ Application state as Solid signals.
   `isLive` (cards follow the run) , `scrubTo(n)`, `goLive`, `togglePlay` (from the shown moment; from the start at
   the end), `cycleSpeed` (1×/2×/4×), `jumpToFailure`. `state()` is the shown moment. Nothing is written to disk;
   a new run or `clear()` forgets the old one.
+
+- `FlowSession.unset()` — of the variables the open flow reads, the ones not set for the app (names only). Reading the file or the environment failing means no warning, never an error.
