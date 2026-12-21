@@ -25,6 +25,15 @@ export function Field(props: FieldProps) {
   const [open, setOpen] = createSignal(false);
   const [active, setActive] = createSignal(0);
   const [typed, setTyped] = createSignal<string | null>(null);
+  // The list is drawn over everything (fixed), so a panel that scrolls or clips its content cannot cut it off.
+  const [place, setPlace] = createSignal({ top: 0, left: 0, width: 0 });
+  const show = (on: boolean) => {
+    if (on && input) {
+      const box = input.getBoundingClientRect();
+      setPlace({ top: box.bottom + 4, left: box.left, width: box.width });
+    }
+    setOpen(on);
+  };
   let input: HTMLInputElement | undefined;
   const note = () => props.error ?? props.hint;
   const listId = () => `${props.id}-list`;
@@ -48,10 +57,10 @@ export function Field(props: FieldProps) {
     if (event.code === "Space" && event.ctrlKey) {
       event.preventDefault();
       setActive(0);
-      setOpen(!open());
+      show(!open());
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      if (!open()) return setOpen(true);
+      if (!open()) return show(true);
       const n = options().length;
       if (n) setActive((active() + (event.key === "ArrowDown" ? 1 : n - 1)) % n);
     } else if (open() && event.key === "Enter" && options()[active()]) {
@@ -103,7 +112,7 @@ export function Field(props: FieldProps) {
         />
       )}
       <Show when={open() && options().length > 0}>
-        <ul class="s-field__list" id={listId()} role="listbox" aria-label={`${props.label} suggestions`}>
+        <ul class="s-field__list" id={listId()} role="listbox" style={{ top: `${place().top}px`, left: `${place().left}px`, width: `${place().width}px` }} aria-label={`${props.label} suggestions`}>
           <For each={options()}>
             {(name, index) => (
               <li id={`${props.id}-opt-${index()}`} role="option" class={["s-field__option", { "s-field__option--active": index() === active() }]} aria-selected={index() === active() ? "true" : "false"} onMouseDown={(e) => { e.preventDefault(); pick(name); }}>{name}</li>
