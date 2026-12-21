@@ -13,6 +13,7 @@ import { CARD, cellPosition, PITCH } from "./metrics";
 import { AddEdge } from "./AddEdge";
 import { Bridge } from "./Bridge";
 import { NodeCard } from "./NodeCard";
+import { syncEdges, syncNodes } from "./sync";
 
 const nodeTypes = { card: NodeCard, frame: LoopFrame };
 const edgeTypes = { add: AddEdge };
@@ -66,38 +67,39 @@ const DRAFT = "draft:";
 
 /** Draws a laid-out flow: it can be panned and zoomed, and its cards dragged when arranging. */
 export function FlowCanvas(props: CanvasProps) {
-  // Frames go first and sit behind the cards; a bigger (outer) frame sits behind a smaller one.
-  const frames = props.graph.groups.map((group) => {
-    const { x, y, width, height } = frameRect(group, props.graph, props.direction, (id) => props.spots?.[id]);
-    return {
-      id: `frame:${group.id}`,
-      type: "frame" as const,
-      position: { x, y },
-      data: { width, height },
-      zIndex: -(group.level + 1),
-      selectable: false,
-      draggable: false,
-      focusable: false,
+  /** The frames and cards of the drawing as it is now. Frames go first and sit behind the cards (outer ones furthest). */
+  const drawn = () => {
+    const frames = props.graph.groups.map((group) => {
+      const { x, y, width, height } = frameRect(group, props.graph, props.direction, (id) => props.spots?.[id]);
+      return {
+        id: `frame:${group.id}`,
+        type: "frame" as const,
+        position: { x, y },
+        data: { width, height },
+        zIndex: -(group.level + 1),
+        selectable: false,
+        draggable: false,
+        focusable: false,
+      };
+    });
+    /** A card on its grid cell; an empty place (slot) beside the card that owns it, as far from it as the grid would put it. */
+    const slotPosition = (id: string, col: number, row: number) => {
+      const owner = isSlot(id) ? props.graph.nodes.find((n) => n.id === id.split("#")[0]) : undefined;
+      const base = cellPosition(col, row, props.direction);
+      if (!owner) return base;
+      const there = props.spots?.[owner.id] ?? cellPosition(owner.col, owner.row, props.direction);
+      const was = cellPosition(owner.col, owner.row, props.direction);
+      return { x: there.x + base.x - was.x, y: there.y + base.y - was.y };
     };
-  });
-  /** A card on its grid cell; an empty place (slot) beside the card that owns it, as far from it as the grid would put it. */
-  const slotPosition = (id: string, col: number, row: number) => {
-    const owner = isSlot(id) ? props.graph.nodes.find((n) => n.id === id.split("#")[0]) : undefined;
-    const base = cellPosition(col, row, props.direction);
-    if (!owner) return base;
-    const there = props.spots?.[owner.id] ?? cellPosition(owner.col, owner.row, props.direction);
-    const was = cellPosition(owner.col, owner.row, props.direction);
-    return { x: there.x + base.x - was.x, y: there.y + base.y - was.y };
-  };
-  const [nodes, setNodes] = createNodeStore<typeof nodeTypes>([
-    ...frames,
-    ...props.graph.nodes.map(({ id, col, row, ...data }) => ({
+    const cards = props.graph.nodes.map(({ id, col, row, ...data }) => ({
       id,
       type: "card" as const,
       position: props.spots?.[id] ?? slotPosition(id, col, row),
       data: { ...data, direction: props.direction },
-    })),
-  ]);
+    }));
+    return [...frames, ...cards];
+  };
+  const [nodes, setNodes] = createNodeStore<typeof nodeTypes>(drawn());
   const draftNode = (d: Draft, direction: Direction) => ({
     id: `${DRAFT}${d.id}`,
     type: "card" as const,
@@ -143,25 +145,34 @@ export function FlowCanvas(props: CanvasProps) {
     },
   );
   const arrow = { type: MarkerType.ArrowClosed };
-  // Every loop body returns to its loop card, so a loop reads as a loop and not as a line.
-  const returns = props.graph.groups.flatMap((group) =>
-    group.ends.map((end) => ({
-      id: `return:${end}->${group.id}`,
-      source: end,
-      sourceHandle: "loop-out",
-      target: group.id,
-      targetHandle: "loop-in",
-      type: "smoothstep" as const,
-      label: group.kind === "for" ? "next item" : "next round",
-      markerEnd: arrow,
-      pathOptions: { offset: returnOffset(group.level), borderRadius: 16 },
-      class: "graph-return",
-    })),
+  const lines = () => {
+    // Every loop body returns to its loop card, so a loop reads as a loop and not as a line.
+    const returns = props.graph.groups.flatMap((group) =>
+      group.ends.map((end) => ({
+        id: `return:${end}->${group.id}`,
+        source: end,
+        sourceHandle: "loop-out",
+        target: group.id,
+        targetHandle: "loop-in",
+        type: "smoothstep" as const,
+        label: group.kind === "for" ? "next item" : "next round",
+        markerEnd: arrow,
+        pathOptions: { offset: returnOffset(group.level), borderRadius: 16 },
+        class: "graph-return",
+      })),
+    );
+    return [...props.graph.edges.map((edge) => ({ ...edge, type: "add" as const, markerEnd: arrow })), ...returns];
+  };
+  const [edges, setEdges] = createEdgeStore<typeof edgeTypes>(lines());
+  // A change to the flow (a step added, removed, moved) updates the canvas where it differs; it is never rebuilt.
+  createEffect(
+    () => ({ cards: drawn(), lines: lines() }),
+    (next) => {
+      setNodes((draft) => syncNodes(draft as never, next.cards as never, (id) => !id.startsWith(DRAFT), (n) => n.type === "card"));
+      setEdges((draft) => syncEdges(draft as never, next.lines as never));
+    },
+    { defer: true },
   );
-  const [edges] = createEdgeStore<typeof edgeTypes>([
-    ...props.graph.edges.map((edge) => ({ ...edge, type: "add" as const, markerEnd: arrow })),
-    ...returns,
-  ]);
   return (
     <SolidFlow
       nodes={nodes}

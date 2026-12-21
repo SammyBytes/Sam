@@ -115,13 +115,13 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
   return (
     <Switch>
       <Match when={session.failure()}><Problem message={session.failure() ?? ""} /></Match>
-      {/* Keyed: the canvas builds its stores once, so a new graph or direction must remount it. */}
-      <Match when={session.graph()} keyed>
-        {(graph) => <Show when={direction()} keyed>{(d) => (
+      {/* Keyed on which flow is shown, not on its drawing: an edit updates the canvas in place (see graph/sync). */}
+      <Match when={session.graph() && `${session.result()?.path}:${editableFlow()}`} keyed>
+        {(_shownFlow) => <Show when={direction()} keyed>{(d) => (
           <RunContext value={props.run.state}>
             <AddContext value={{ enabled: () => session.arrange.editing(), removeDraft: ties.remove, open: (before, x, y) => { void session.editing.ensureAst(); setAdding({ before, x, y }); } }}>
             <FlowCanvas
-              graph={graph}
+              graph={session.graph()!}
               direction={d}
               onSelect={select}
               drafts={ties.drafts}
@@ -158,7 +158,7 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
               {(id) => (
                 <NodePanel
                   id={id}
-                  title={graph.nodes.find((n) => n.id === id)?.title ?? id}
+                  title={session.graph()?.nodes.find((n) => n.id === id)?.title ?? id}
                   step={(() => { const o = outcome(); return o?.ok ? findStep(o.plan, id) : null; })()}
                   run={props.run.state()}
                   session={session}
