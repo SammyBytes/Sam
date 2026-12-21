@@ -1,7 +1,9 @@
 import { For, Show } from "solid-js";
 import type { Step } from "../../domain/plan";
 import { nodeRun, type RunState } from "../../domain/run";
+import type { FlowSession } from "../../state/flow";
 import { Badge, Button, Panel, type Status } from "../../ui";
+import { Settings } from "./Settings";
 import "./node.css";
 
 const STATUS: Record<string, Status> = { running: "running", ok: "ok", failed: "error" };
@@ -28,7 +30,7 @@ function facts(step: Step): [string, string][] {
 const tokens = (n: number): string => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
 
 /** What a node is and, once a run touched it, what happened there: status, time, cost, and the text exchanged. */
-export function NodePanel(props: { title: string; step: Step | null; run: RunState; id: string; onClose: () => void }) {
+export function NodePanel(props: { title: string; step: Step | null; run: RunState; id: string; session?: FlowSession; onClose: () => void }) {
   const view = () => nodeRun(props.run, props.id);
   const step = () => props.run.steps[props.id];
   return (
@@ -41,6 +43,9 @@ export function NodePanel(props: { title: string; step: Step | null; run: RunSta
               {(row) => (<><dt>{row()[0]}</dt><dd>{row()[1]}</dd></>)}
             </For>
           </dl>
+        </Show>
+        <Show when={props.session?.arrange.editing() && props.step?.kind === "agent" ? (props.step as { agent: string }).agent : null} keyed>
+          {(agent) => <Settings session={props.session!} agent={agent} />}
         </Show>
         <Show when={view().status}>
           <h3 class="node-panel__heading">This run</h3>

@@ -7,7 +7,10 @@ export type PlanOutcome = { ok: true; plan: Plan } | { ok: false; message: strin
 export type LoadResult = { path: string; diagnostics: Diagnostic[]; outcome: PlanOutcome };
 
 /** What the native side returns: sam's raw stdout and stderr, untouched. */
-export type RawLoad = { check: string | null; plan: string | null; planError: string | null };
+export type RawLoad = { check: string | null; plan: string | null; planError: string | null; ast?: string | null };
+
+/** A load of text that is not saved yet, with sam's AST of it (`null` when sam could not read it). */
+export type Inspected = LoadResult & { ast: unknown | null };
 
 /** What to run: a flow of a file, with the text arguments it takes. */
 export type RunRequest = { path: string; flow?: string; args: string[]; dryRun: boolean };
@@ -35,6 +38,10 @@ export interface SamHost {
   createProject(name: string): Promise<string | null>;
   /** The example flows that ship with the app, as absolute paths. */
   listExamples(): Promise<string[]>;
+  /** Checks and plans `text` as if it were the file at `path`, without saving it, and returns sam's AST of it too. */
+  inspectText(path: string, text: string, flow?: string): Promise<Inspected>;
+  /** Saves the text of a flow that already exists. */
+  writeFlow(path: string, text: string): Promise<void>;
   /** The text of a flow file. */
   readFlow(path: string): Promise<string>;
   /** Of these environment variable names, the ones that are not set (or are empty) for the app. Never their values. */

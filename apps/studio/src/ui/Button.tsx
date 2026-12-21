@@ -10,6 +10,8 @@ export type ButtonProps = {
   /** Icon-only buttons need a `label` for assistive technology. */
   label?: string;
   disabled?: boolean;
+  /** For a button that is one of a set of choices: whether it is the chosen one (announced to assistive technology). */
+  pressed?: boolean;
   type?: "button" | "submit";
   onClick?: (event: MouseEvent) => void;
   children?: JSX.Element;
@@ -27,6 +29,7 @@ export function Button(props: ButtonProps) {
       type={props.type ?? "button"}
       disabled={props.disabled}
       aria-label={props.label}
+      aria-pressed={props.pressed === undefined ? undefined : props.pressed ? "true" : "false"}
       onClick={props.onClick}
     >
       {props.icon && <Icon name={props.icon} size={props.size === "sm" ? "sm" : "md"} />}

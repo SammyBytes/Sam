@@ -1,4 +1,4 @@
-import { MAX_RUNS, maxRuns, setMaxRuns, setStartup, startup, type Startup } from "../../state/settings";
+import { autosave, MAX_RUNS, setAutosave, maxRuns, setMaxRuns, setStartup, startup, type Startup } from "../../state/settings";
 import { Button, Panel } from "../../ui";
 import "./preferences.css";
 
@@ -16,15 +16,23 @@ export function PreferencesPanel(props: { onClose: () => void }) {
           <h3 class="preferences__label" id="pref-startup">When Sam Studio starts</h3>
           <div class="preferences__choices">
             {CHOICES.map((choice) => (
-              <Button size="sm" variant={startup() === choice.value ? "primary" : "secondary"} onClick={() => setStartup(choice.value)}>{choice.label}</Button>
+              <Button size="sm" variant={startup() === choice.value ? "primary" : "secondary"} pressed={startup() === choice.value} onClick={() => setStartup(choice.value)}>{choice.label}</Button>
             ))}
           </div>
+        </div>
+        <div class="preferences__group" role="group" aria-labelledby="pref-autosave">
+          <h3 class="preferences__label" id="pref-autosave">Saving changes</h3>
+          <div class="preferences__choices">
+            <Button size="sm" variant={autosave() ? "primary" : "secondary"} pressed={autosave()} onClick={() => setAutosave(true)}>Automatically</Button>
+            <Button size="sm" variant={autosave() ? "secondary" : "primary"} pressed={!autosave()} onClick={() => setAutosave(false)}>When I press Save</Button>
+          </div>
+          <p class="preferences__note">A change that would break the flow is never saved.</p>
         </div>
         <div class="preferences__group" role="group" aria-labelledby="pref-runs">
           <h3 class="preferences__label" id="pref-runs">Runs at the same time</h3>
           <div class="preferences__choices">
             {Array.from({ length: MAX_RUNS }, (_, i) => i + 1).map((n) => (
-              <Button size="sm" variant={maxRuns() === n ? "primary" : "secondary"} onClick={() => setMaxRuns(n)}>{String(n)}</Button>
+              <Button size="sm" variant={maxRuns() === n ? "primary" : "secondary"} pressed={maxRuns() === n} onClick={() => setMaxRuns(n)}>{String(n)}</Button>
             ))}
           </div>
           <p class="preferences__note">Each is a process and, with real agents, a bill: keep it low.</p>

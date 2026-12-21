@@ -20,3 +20,7 @@
 /* In a narrow window the figures of the run are clipped (hover shows them whole) before the input or anything the person has to press. */
 .toolbar > .run-meter { flex: 0 1 auto; min-width: 0; overflow: hidden; }
 .toolbar > .toolbar__unset { flex: 0 1 auto; min-width: 0; overflow: hidden; border-radius: var(--radius-control); }
+
+.toolbar__enter { display: inline-flex; animation: toolbar-enter var(--duration-base) var(--ease-standard); }
+@keyframes toolbar-enter { from { opacity: 0; transform: translateX(var(--space-2)); } }
+@media (prefers-reduced-motion: reduce) { .toolbar__enter { animation: none; } }

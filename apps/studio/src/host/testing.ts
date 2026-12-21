@@ -11,6 +11,10 @@ export const stubHost = (overrides: Partial<SamHost> = {}): SamHost => ({
   listExamples: async () => [],
   readLayout: async () => null,
   writeLayout: async () => {},
+  inspectText: async () => {
+    throw new Error("not stubbed");
+  },
+  writeFlow: async () => {},
   readFlow: async () => "",
   unsetEnv: async () => [],
   onFileDrag: () => () => {},

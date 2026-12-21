@@ -38,8 +38,15 @@ export function Toolbar(props: { sam: SamStatus; session: FlowSession; run: RunS
       )}
       <Button variant="secondary" icon="folder" onClick={() => void props.session.open()}>Open</Button>
       {plan() && (
-        <Button variant={props.session.arrange.editing() ? "secondary" : "ghost"} icon="pencil" label={props.session.arrange.editing() ? "Done arranging" : "Arrange the cards"} onClick={props.session.arrange.toggleEditing} />
+        <Button variant={props.session.arrange.editing() ? "secondary" : "ghost"} icon="pencil" label={props.session.arrange.editing() ? "Done editing" : "Edit the flow"} onClick={() => { props.session.arrange.toggleEditing(); if (props.session.arrange.editing()) void props.session.editing.ensureAst(); }} />
       )}
+      {plan() && props.session.arrange.editing() && (
+        <span class="toolbar__enter">
+          <Button variant="ghost" icon="undo" label="Undo" disabled={!props.session.editing.canUndo()} onClick={() => void props.session.editing.undo()} />
+          <Button variant="ghost" icon="redo" label="Redo" disabled={!props.session.editing.canRedo()} onClick={() => void props.session.editing.redo()} />
+        </span>
+      )}
+      {props.session.unsaved() && <Button variant="secondary" size="sm"  onClick={() => void props.session.editing.save()}>{props.session.editing.saving() ? "Saving…" : "Save"}</Button>}
       {plan() && props.session.arrange.editing() && props.session.arrange.moved(plan()!, direction()) && (
         <Button variant="ghost" size="sm" onClick={() => props.session.arrange.reset(plan()!, direction())} label="Put the cards back in the automatic layout">Reset layout</Button>
       )}

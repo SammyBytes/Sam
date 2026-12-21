@@ -19,6 +19,7 @@ export function Controls() {
       <h3 class="gallery__sub">Fields</h3>
       <div class="gallery__fields">
         <Field id="f-default" label="Flow file" placeholder="review.sb" />
+        <Field id="f-suggest" label="Model" placeholder="Default" hint="Ctrl Space for suggestions" suggestions={["sonnet", "opus", "haiku", "claude-sonnet-5-5"]} />
         <Field id="f-hint" label="Argument" value="main.rs" hint="Passed to the flow as its first argument." />
         <Field id="f-error" label="Provider URL" value="htp://x" error="Use a URL that starts with http:// or https://." />
         <Field id="f-off" label="Model" value="sonnet" disabled />

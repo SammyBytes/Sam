@@ -31,3 +31,7 @@ Import from `./ui` (`index.ts`):
   except `tokens`.
 
 - `Card` takes `status` (`running`, `ok`, `failed`) and `note`; `Field` takes `hideLabel`. Icons `plus`, `home`, `panel`, `sliders`.
+
+- `Segmented` — a short row of exclusive views (tabs inside a panel): `options`, `value`, `onChange`, `label` for assistive technology; `role=tablist`.
+
+- `Field` can offer `suggestions` (one-line fields): Ctrl+Space or the down arrow opens a list that narrows as the person types, arrows and Enter pick, Esc closes; it is a combobox for assistive technology, and any other text can still be typed.

@@ -20,8 +20,9 @@ function through<T extends object>(pick: () => T, own: Partial<T> = {}): T {
  * rest of the app does not need to know there are tabs; only opening and closing are different.
  * The start screen is not a tab: going home keeps the tabs.
  */
-export function createWorkspace(host: SamHost, options: { maxRuns?: () => number } = {}) {
+export function createWorkspace(host: SamHost, options: { maxRuns?: () => number; autosave?: () => boolean } = {}) {
   const maxRuns = options.maxRuns ?? (() => 3);
+  const autosave = options.autosave ?? (() => false);
   let count = 0;
   /** Why a run may not start now: as many are already in progress as the preference allows. */
   const blockedStart = (): string | null => {
@@ -32,7 +33,7 @@ export function createWorkspace(host: SamHost, options: { maxRuns?: () => number
   };
   const make = (): Tab =>
     createRoot((dispose) => {
-      const flow = createFlowSession(host);
+      const flow = createFlowSession(host, { autosave });
       return { id: ++count, flow, run: createRunSession(host, flow, blockedStart), dispose };
     });
   const home = make();

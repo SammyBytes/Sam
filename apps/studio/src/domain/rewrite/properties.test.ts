@@ -60,6 +60,24 @@ describe("setProperty", () => {
   });
 });
 
+describe("strings with escapes", () => {
+  test("sam's span of \"a \\\"b\\\"\" ends early; the whole value is still replaced", () => {
+    const text = PRE + 'agent A {\n  provider: P,\n  model: "a \\"b\\"",\n  timeout: 5\n}\n';
+    const out = run(text, (b) => setProperty(text, b("agent", "A"), "model", '"c"'));
+    expect(out).toBe(PRE + 'agent A {\n  provider: P,\n  model: "c",\n  timeout: 5\n}\n');
+  });
+});
+
+describe("escaped strings as the last property", () => {
+  const text = PRE + 'agent A {\n  provider: P,\n  model: "a \\"b\\""\n}\n';
+  test("add after it", () => {
+    expect(run(text, (b) => addProperty(text, b("agent", "A"), "timeout", "5"))).toBe(PRE + 'agent A {\n  provider: P,\n  model: "a \\"b\\"",\n  timeout: 5\n}\n');
+  });
+  test("remove it", () => {
+    expect(run(text, (b) => removeProperty(text, b("agent", "A"), "model"))).toBe(PRE + 'agent A {\n  provider: P,\n}\n');
+  });
+});
+
 describe("addProperty", () => {
   test("after the last one, with its indentation, adding the comma it lacked", () => {
     const out = run(SRC, (b) => addProperty(SRC, b("agent", "Fixer"), "max_turns", "4"));

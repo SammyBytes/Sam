@@ -8,7 +8,7 @@ import { NewProjectDialog } from "./features/project/NewProjectDialog";
 import { Sidebar } from "./features/sidebar/Sidebar";
 import { createProjectCreator } from "./state/project";
 import { PreferencesPanel } from "./features/preferences/PreferencesPanel";
-import { forgetFile, lastFile, maxRuns, rememberFile, startup } from "./state/settings";
+import { forgetFile, autosave, lastFile, maxRuns, rememberFile, startup } from "./state/settings";
 import "./app.css";
 import { DiagnosticsPanel } from "./features/diagnostics/DiagnosticsPanel";
 import { DropOverlay } from "./features/drop/DropOverlay";
@@ -24,7 +24,7 @@ import { createSamStatus } from "./state/sam";
 /** The window: a toolbar over the flow, with the problems panel on top when asked for. */
 export function App() {
   const host = defaultHost;
-  const workspace = createWorkspace(host, { maxRuns });
+  const workspace = createWorkspace(host, { maxRuns, autosave });
   const session = workspace.flow;
   const run = workspace.run;
   const drop = createFileDrop(host, { open: (path) => void session.openPath(path), canOpen: () => !run.running() });
@@ -72,7 +72,9 @@ export function App() {
       return;
     }
     if (palette() || newProject()) return;
-    const command = commands().find((c) => c.keys && matchesShortcut(event, c.keys) && c.enabled());
+    // In a text box, Ctrl+Z is that box's own undo, not the flow's.
+    const typing = event.target instanceof HTMLElement && event.target.matches("input, textarea");
+    const command = commands().find((c) => c.keys && matchesShortcut(event, c.keys) && c.enabled() && !(typing && /^mod\+(shift\+)?z$/.test(c.keys)));
     if (command) {
       event.preventDefault();
       command.run();

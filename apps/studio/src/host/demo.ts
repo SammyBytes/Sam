@@ -85,6 +85,11 @@ export function createDemoHost(): SamHost {
         outcome: { ok: true, plan: chosen },
       };
     },
+    // Editing needs the real sam: the browser demo only shows flows.
+    inspectText: async () => {
+      throw new Error("Editing needs the Sam Studio app.");
+    },
+    writeFlow: async () => {},
     createProject: async (name) => (name === "cancel" ? null : "review.sb"),
     // Positions live in localStorage in the browser demo, by path.
     readLayout: async (path) => localStorage.getItem(`sam-demo-layout:${path}`),

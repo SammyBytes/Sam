@@ -63,3 +63,13 @@ export function setMaxRuns(value: number): void {
   localStorage.setItem(RUNS, String(n));
   setMaxRunsSignal(n);
 }
+
+const AUTOSAVE = "sam-studio-autosave";
+/** Whether a change is saved to the file by itself a moment after it is made. Only changes sam accepts are ever made, so what is saved is always valid. On unless turned off. */
+const [autosave, setAutosaveSignal] = createSignal(localStorage.getItem(AUTOSAVE) !== "off");
+export { autosave };
+
+export function setAutosave(on: boolean): void {
+  localStorage.setItem(AUTOSAVE, on ? "on" : "off");
+  setAutosaveSignal(on);
+}
