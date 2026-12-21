@@ -39,8 +39,13 @@ export function createWorkspace(host: SamHost, options: { maxRuns?: () => number
   const [tabs, setTabs] = createSignal<Tab[]>([]);
   const [current, setCurrent] = createSignal<Tab>(home);
 
+  // The tab being looked at, known at once: on screen it changes with the transition, and a quick second key press
+  // (Ctrl+Tab twice) must start from where the first one went, not from where the screen still is.
+  let shown: Tab = home;
   const select = (tab: Tab) => {
-    if (tab !== current()) withTransition(() => setCurrent(tab));
+    if (tab === shown) return;
+    shown = tab;
+    withTransition(() => setCurrent(tab));
   };
 
   /** Opens a file in its own tab, or shows its tab when it is already open. `false` when it could not be read. */
@@ -65,7 +70,7 @@ export function createWorkspace(host: SamHost, options: { maxRuns?: () => number
     if (at < 0) return;
     const rest = all.filter((t) => t !== tab);
     setTabs(rest);
-    if (current() === tab) select(rest[Math.min(at, rest.length - 1)] ?? home);
+    if (shown === tab) select(rest[Math.min(at, rest.length - 1)] ?? home);
     tab.dispose();
   }
 
@@ -89,14 +94,13 @@ export function createWorkspace(host: SamHost, options: { maxRuns?: () => number
     closeTab,
     /** Closes the tab being looked at (nothing on the start screen). */
     closeActive: async (): Promise<void> => {
-      const tab = current();
-      if (tab !== home) await closeTab(tab);
+      if (shown !== home) await closeTab(shown);
     },
     /** Moves to the next (`1`) or previous (`-1`) tab, round the ends. */
     step(by: 1 | -1): void {
       const all = tabs();
       if (all.length < 2) return;
-      const at = all.indexOf(current());
+      const at = all.indexOf(shown);
       select(all[(at + by + all.length) % all.length] ?? all[0]!);
     },
   };

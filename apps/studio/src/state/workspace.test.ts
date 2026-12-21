@@ -155,3 +155,23 @@ describe.skipIf(isServer)("several runs at once", () => {
     });
   });
 });
+
+describe.skipIf(isServer)("quick key presses", () => {
+  test("two steps in a row go two tabs, not one twice", async () => {
+    await createRoot(async (dispose) => {
+      const ws = createWorkspace(host());
+      for (const p of ["/a.sb", "/b.sb", "/c.sb", "/d.sb"]) await ws.flow.openPath(p);
+      ws.select(ws.tabs()[0]!);
+      ws.step(1);
+      ws.step(1);
+      flush();
+      expect(ws.flow.result()?.path).toBe("/c.sb");
+      ws.step(-1);
+      ws.step(-1);
+      ws.step(-1);
+      flush();
+      expect(ws.flow.result()?.path).toBe("/d.sb");
+      dispose();
+    });
+  });
+});
