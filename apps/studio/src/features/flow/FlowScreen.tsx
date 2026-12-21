@@ -12,6 +12,8 @@ import { WrapMenu } from "../add/WrapMenu";
 import { AddContext } from "../../graph/add-context";
 import { ConnectMenu } from "../add/ConnectMenu";
 import { createTies } from "./ties";
+import { createRemoving } from "./removing";
+import { RemoveDialog } from "./RemoveDialog";
 import { addAgent } from "../../domain/rewrite/declarations";
 import { addInto, addStep } from "../../domain/rewrite/insert";
 import { isSlot } from "../../domain/layout";
@@ -85,6 +87,7 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
     else clearMarks();
   }
   const ties = createTies(session, () => editableFlow());
+  const removing = createRemoving(session, () => editableFlow(), ties.remove, () => { clearMarks(); setPicked(null); });
   const select = (id: string | null, extend = false) => {
     // An empty place in a branch or body: clicking it (while editing) asks what to put there.
     if (id !== null && id.startsWith("draft:")) return;
@@ -124,6 +127,7 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
               drafts={ties.drafts}
               onDraftMoved={ties.moved}
               onConnect={ties.connect}
+              onRemove={(ids) => void removing.remove(ids)}
               onCardMenu={(id, x, y) => { if (!isCard(id)) return; if (!marks().includes(id)) setMarks([id]); setWrapProblem(null); setMenuAt({ x, y }); }}
               focus={props.goTo}
               spots={(() => { const o = outcome(); return o?.ok ? session.arrange.spotsById(o.plan, d) : {}; })()}
@@ -143,7 +147,12 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
             <Show when={ties.pending()} keyed>
               {(p) => <ConnectMenu at={p.at} ways={p.ways} onChoose={ties.choose} onClose={ties.dismiss} />}
             </Show>
-            <Show when={ties.notice()}><p class="flow-notice" role="status">{ties.notice()}</p></Show>
+            <Show when={removing.asking()} keyed>
+              {(a) => <RemoveDialog asking={a} onConfirm={removing.confirm} onCancel={removing.cancel} />}
+            </Show>
+            <Show when={!removing.asking() && (removing.notice() ?? ties.notice())}>
+              {(text) => <p class="flow-notice" role="status">{text()}</p>}
+            </Show>
             <Timeline run={props.run} />
             <Show when={shown()} keyed>
               {(id) => (

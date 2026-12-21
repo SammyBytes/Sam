@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { applyEdits, invert } from "./edit";
-import { describeRemoval, removeStep } from "./remove";
+import { describeRemoval, removeStep, removeSteps } from "./remove";
 import { samAccepts, samAst } from "./testing";
 
 const SRC = `agent A { runner: mock, workspace: "." }
@@ -66,5 +66,22 @@ describe("what a removal would lose", () => {
   });
   test("an empty for-each loses nothing", () => {
     expect(describeRemoval(SRC, ast(), "F", "F:10:3")).toMatchObject({ inside: 0, uses: 0 });
+  });
+});
+
+describe("removing several steps", () => {
+  test("they go in one change, a step inside a removed decision only once, and undo brings all back", () => {
+    const edits = removeSteps(SRC, ast(), "F", ["F:6:3", "F:8:15", "F:10:3"]);
+    const out = applyEdits(SRC, edits);
+    expect(samAccepts(out)).toBe(true);
+    expect(out).not.toContain("if (b.ok)");
+    expect(out).not.toContain("for item");
+    expect(applyEdits(out, invert(SRC, edits))).toBe(SRC);
+  });
+  test("every step of a flow can be removed: only Run is left", () => {
+    const source = `agent A { runner: mock, workspace: "." }\n\nflow F(x: string) {\n  let a = use unsafe A(x)\n  let b = use unsafe A(a)\n}\n`;
+    const out = applyEdits(source, removeSteps(source, ast(source), "F", ["F:4:11", "F:5:11"]));
+    expect(samAccepts(out)).toBe(true);
+    expect(out).not.toContain("use unsafe");
   });
 });
