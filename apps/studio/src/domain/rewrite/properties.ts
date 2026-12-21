@@ -28,16 +28,32 @@ const property = (block: Block, name: string): Property => {
   return found;
 };
 
-/** Replaces the value of an existing property; the name, the colon, the comma and any comment stay. */
-export function setProperty(source: string, block: Block, name: string, value: string): Edit[] {
-  checkValue(name, value);
+/** Where the value of a property is in the text (after the colon and its spaces, up to the end of the property). */
+export function valueRange(source: string, block: Block, name: string): { from: number; to: number } {
   const at = offsets(source);
   const span = property(block, name).span;
   const [from, to] = [at(span.start), at(span.end)];
   const colon = source.indexOf(":", from + name.length);
   if (colon < 0 || colon >= to) throw new RewriteError(`Cannot find where the value of ${name} starts.`);
-  const start = colon + 1 + (/^[ \t]*/.exec(source.slice(colon + 1, to))![0].length);
-  return source.slice(start, to) === value ? [] : [{ from: start, to, text: value }];
+  const start = colon + 1 + /^[ \t]*/.exec(source.slice(colon + 1, to))![0].length;
+  // sam measures the span of a string with escapes by its unescaped length, so it ends early: find the real closing quote.
+  return { from: start, to: source[start] === '"' ? endOfString(source, start) : to };
+}
+
+function endOfString(source: string, open: number): number {
+  for (let i = open + 1; i < source.length; i++) {
+    if (source[i] === "\\") i++;
+    else if (source[i] === '"') return i + 1;
+    else if (source[i] === "\n") break;
+  }
+  throw new RewriteError("Cannot find where a text value ends.");
+}
+
+/** Replaces the value of an existing property; the name, the colon, the comma and any comment stay. */
+export function setProperty(source: string, block: Block, name: string, value: string): Edit[] {
+  checkValue(name, value);
+  const { from, to } = valueRange(source, block, name);
+  return source.slice(from, to) === value ? [] : [{ from, to, text: value }];
 }
 
 /** Adds a property after the last one, in the block's own indentation and comma style. */
@@ -55,7 +71,7 @@ export function addProperty(source: string, block: Block, name: string, value: s
     if (inner.trim() !== "") throw new RewriteError(`Cannot tell where to add ${name} in ${block.name}.`);
     return [{ from: open + 1, to: close, text: `${eol}${indent}${indentUnit(source)}${name}: ${value}${eol}${indent}` }];
   }
-  const lastEnd = at(last.span.end);
+  const lastEnd = valueRange(source, block, last.name).to;
   const lastStart = at(last.span.start);
   if (source.slice(source.lastIndexOf("\n", lastStart - 1) + 1, lastStart).trim() !== "") {
     throw new RewriteError(`${block.name} is written on one line, so ${name} cannot be added without rewriting it.`);
@@ -76,7 +92,8 @@ export function addProperty(source: string, block: Block, name: string, value: s
 export function removeProperty(source: string, block: Block, name: string): Edit[] {
   const at = offsets(source);
   const span = property(block, name).span;
-  let [from, to] = [at(span.start), at(span.end)];
+  const from = at(span.start);
+  let to = valueRange(source, block, name).to;
   const comma = /^[ \t]*,/.exec(source.slice(to));
   if (comma) to += comma[0].length;
   const lineStart = source.lastIndexOf("\n", from - 1) + 1;

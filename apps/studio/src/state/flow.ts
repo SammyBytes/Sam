@@ -2,11 +2,12 @@ import { createMemo, createSignal } from "solid-js";
 import { envNeeds } from "../domain/env";
 import { cardAt } from "../domain/locate";
 import { createArrangeSession } from "./arrange";
+import { createEditing } from "./editing";
 import { layoutPlan } from "../domain/layout";
 import type { LoadResult, SamHost } from "../host";
 
 /** The flow the user is looking at: what is loaded, whether it is loading, and what went wrong. */
-export function createFlowSession(host: SamHost) {
+export function createFlowSession(host: SamHost, options: { autosave?: () => boolean } = {}) {
   const [result, setResult] = createSignal<LoadResult | null>(null);
   const [busy, setBusy] = createSignal(false);
   /** Where the person put the cards, read before a flow is shown so it opens as they left it. */
@@ -17,13 +18,24 @@ export function createFlowSession(host: SamHost) {
   /** The text of the open file (empty if it could not be read): used to tell which card a line belongs to. */
   const [source, setSource] = createSignal("");
 
+  const editing = createEditing(host, {
+    path: () => result()?.path ?? null,
+    flowName: () => (result()?.outcome.ok ? (result()!.outcome as { plan: { flow: string } }).plan.flow : undefined),
+    source,
+    setSource,
+    setResult,
+    autosave: options.autosave ?? (() => false),
+  });
+
   /** Reading the file or the environment is only a courtesy: when it fails, there is no warning and no links from problems. */
   async function missing(path: string, loaded: LoadResult): Promise<string[]> {
     setSource("");
+    editing.opened(null);
     if (!loaded.outcome.ok) return [];
     try {
       const text = await host.readFlow(path);
       setSource(text);
+      editing.opened(text);
       const names = envNeeds(text, loaded.outcome.plan);
       return names.length ? await host.unsetEnv(names) : [];
     } catch {
@@ -57,8 +69,12 @@ export function createFlowSession(host: SamHost) {
   return {
     result,
     arrange,
-    /** Whether the file on screen has changes not saved to disk. Always false until the editor can change the file. */
-    unsaved: (): boolean => false,
+    /** Changing the open file: edit, undo, redo, save. */
+    editing,
+    /** Whether the file on screen has changes not saved to disk. */
+    unsaved: editing.unsaved,
+    /** The text on screen (what is saved plus unsaved changes). */
+    source,
     unset,
     /** The card (its id) a line of the open file belongs to, or `null`. */
     cardAtLine(line: number): string | null {
@@ -82,6 +98,7 @@ export function createFlowSession(host: SamHost) {
       arrange.forget();
       setUnset([]);
       setSource("");
+      editing.opened(null);
       setFailure(null);
     },
     /** Loads a file the person already chose (for example, by dropping it on the window). */

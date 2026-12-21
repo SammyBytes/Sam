@@ -21,6 +21,8 @@ struct RawLoad {
     plan: Option<String>,
     /// Why there is no plan (sam's message), when there is none.
     plan_error: Option<String>,
+    /// Stdout of `sam ast`, only when the text of a flow is inspected (the editor needs the positions).
+    ast: Option<String>,
 }
 
 struct Printed {
@@ -77,13 +79,17 @@ async fn load_flow(app: AppHandle, path: String, flow: Option<String>) -> Result
     if !file.is_file() {
         return Err(format!("{path} no longer exists."));
     }
+    analyze(&app, &path, flow.as_deref()).await
+}
 
-    let check = sam(&app, &["check", &path, "--json"]).await?;
-    let mut plan_args = vec!["plan", &path, "--json", "--full"];
-    if let Some(name) = flow.as_deref() {
+/// `sam check` and `sam plan` on a file that exists.
+async fn analyze(app: &AppHandle, path: &str, flow: Option<&str>) -> Result<RawLoad, String> {
+    let check = sam(app, &["check", path, "--json"]).await?;
+    let mut plan_args = vec!["plan", path, "--json", "--full"];
+    if let Some(name) = flow {
         plan_args.extend(["--flow", name]);
     }
-    let plan = sam(&app, &plan_args).await?;
+    let plan = sam(app, &plan_args).await?;
 
     let (plan_json, plan_error) = if plan.ok {
         (Some(plan.stdout), None)
@@ -96,6 +102,47 @@ async fn load_flow(app: AppHandle, path: String, flow: Option<String>) -> Result
         check: Some(check.stdout).filter(|s| !s.is_empty()),
         plan: plan_json,
         plan_error,
+        ast: None,
+    })
+}
+
+/// Checks and plans text that is not saved yet, as if it were the file at `path`.
+///
+/// sam only reads files, so the text goes to a hidden sibling of `path` (relative paths inside the flow, such as
+/// `system_prompt_file`, then resolve as they will once saved) and is removed straight after.
+#[tauri::command]
+async fn inspect_text(app: AppHandle, path: String, text: String, flow: Option<String>) -> Result<RawLoad, String> {
+    let file = std::path::Path::new(&path);
+    if !file.is_absolute() || file.extension().and_then(|e| e.to_str()) != Some("sb") {
+        return Err("Choose a .sb file.".to_owned());
+    }
+    let name = file.file_stem().and_then(|s| s.to_str()).unwrap_or("flow");
+    let temp = file.with_file_name(format!(".{name}.studio-edit.sb"));
+    let temp_path = temp.to_string_lossy().into_owned();
+    std::fs::write(&temp, &text).map_err(|e| format!("Could not check the change: {e}"))?;
+    let result = async {
+        let mut load = analyze(&app, &temp_path, flow.as_deref()).await?;
+        let ast = sam(&app, &["ast", &temp_path]).await?;
+        load.ast = Some(ast.stdout).filter(|_| ast.ok);
+        Ok(load)
+    }
+    .await;
+    let _ = std::fs::remove_file(&temp);
+    result
+}
+
+/// Saves the text of a flow. Only an existing `.sb` file can be written, and it is replaced whole or not at all.
+#[tauri::command]
+fn write_flow(path: String, text: String) -> Result<(), String> {
+    let file = std::path::Path::new(&path);
+    if !file.is_absolute() || file.extension().and_then(|e| e.to_str()) != Some("sb") || !file.is_file() {
+        return Err("Choose a .sb file that exists.".to_owned());
+    }
+    let temp = file.with_extension("sb.studio-save");
+    std::fs::write(&temp, text).map_err(|e| format!("Could not save {path}: {e}"))?;
+    std::fs::rename(&temp, file).map_err(|e| {
+        let _ = std::fs::remove_file(&temp);
+        format!("Could not save {path}: {e}")
     })
 }
 
@@ -282,7 +329,7 @@ fn main() {
         .manage(Running::default())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![sam_version, open_flow, load_flow, create_project, list_examples, read_flow, read_layout, write_layout, unset_env, run_flow, cancel_run])
+        .invoke_handler(tauri::generate_handler![sam_version, open_flow, load_flow, create_project, list_examples, read_flow, inspect_text, write_flow, read_layout, write_layout, unset_env, run_flow, cancel_run])
         .run(tauri::generate_context!())
         .expect("failed to run Sam Studio");
 }

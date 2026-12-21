@@ -10,6 +10,11 @@ export const tauriHost: SamHost = {
   async loadFlow(path, flow) {
     return toLoadResult(path, await invoke<RawLoad>("load_flow", { path, flow: flow ?? null }));
   },
+  async inspectText(path, text, flow) {
+    const raw = await invoke<RawLoad>("inspect_text", { path, text, flow: flow ?? null });
+    return { ...toLoadResult(path, raw), ast: raw.ast ? (JSON.parse(raw.ast) as unknown) : null };
+  },
+  writeFlow: (path, text) => invoke<void>("write_flow", { path, text }),
   createProject: (name) => invoke<string | null>("create_project", { name }),
   listExamples: () => invoke<string[]>("list_examples"),
   readLayout: (path) => invoke<string | null>("read_layout", { path }),

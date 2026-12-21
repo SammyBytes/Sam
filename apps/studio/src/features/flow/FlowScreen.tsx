@@ -60,6 +60,7 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
                   title={graph.nodes.find((n) => n.id === id)?.title ?? id}
                   step={(() => { const o = outcome(); return o?.ok ? findStep(o.plan, id) : null; })()}
                   run={props.run.state()}
+                  session={session}
                   onClose={() => { setPicked(null); setClosed(true); }}
                 />
               )}

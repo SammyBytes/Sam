@@ -168,3 +168,5 @@ Where the person put the cards, kept in `<file>.sb.layout.json` next to the flow
 - Format: `{ "version": 1, "flows": { "<flow>": { "down": { "<path>": {x, y} }, "right": { … } } } }`: per flow and per reading direction, which are different drawings.
 - `parseLayout(text)` — anything unreadable or unexpected is an empty layout (it is a preference, never an error); bad entries are dropped, good ones kept.
 - `withSpots` / `serializeLayout` — an empty drawing disappears, and with nothing left there is no text (`null`): the file is removed.
+
+- `rewrite/settings`: the panel's view of an agent's properties (`settingsOf`: label, hint, text without quotes) and `valueFor`/`newValue` to turn typed text back into the file's text. `rewrite/properties` also corrects sam's span of strings with escapes (sam ends it early).
