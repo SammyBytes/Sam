@@ -7,7 +7,8 @@ export function RemoveDialog(props: { asking: Asking; onConfirm: () => void; onC
   const one = () => props.asking.steps === 1;
   // Focus goes to the question and back to where it was when the question closes.
   const before = document.activeElement as HTMLElement | null;
-  onCleanup(() => before?.focus?.());
+  // After the dialog is gone: focusing while it is being taken down writes state from inside that (an error).
+  onCleanup(() => queueMicrotask(() => before?.focus?.()));
   return (
     <div class="flow-ask" ref={(el) => queueMicrotask(() => el.querySelector("button")?.focus())} role="alertdialog" aria-labelledby="flow-ask-text" onKeyDown={(e) => { if (e.key === "Escape") props.onCancel(); }}>
       <p class="flow-ask__text" id="flow-ask-text">
