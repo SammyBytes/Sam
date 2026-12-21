@@ -11,7 +11,7 @@ import type { ExampleInfo } from "../../domain/examples";
 import { EmptyState } from "./EmptyState";
 
 /** What the start screen offers besides opening a file. */
-export type StartProps = { last: string | null; examples: (ExampleInfo & { path: string })[] };
+export type StartProps = { last: string | null; examples: (ExampleInfo & { path: string })[]; onTour?: () => void };
 import { Timeline } from "./Timeline";
 import { FlowPicker } from "./FlowPicker";
 import { Problem } from "./Problem";
@@ -89,6 +89,7 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
           onOpen={() => void session.open()}
           last={props.start.last}
           onOpenLast={() => void session.openPath(props.start.last!)}
+          onTour={props.start.onTour}
           examples={props.start.examples}
           onOpenExample={(path) => void session.openPath(path)}
         />

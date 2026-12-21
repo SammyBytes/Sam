@@ -24,6 +24,7 @@ All notable changes to Sam are documented in this file. The format follows
   their provider's logo), a chooser when a file has several public flows,
   and a problems panel from `sam check`. The webview still has no shell access;
   two new Rust commands (`open_flow`, `load_flow`) call the bundled `sam`.
+- Sam Studio has a Guide in the menu and a one-minute guided tour (Driver.js) for people who have never used Sam: it opens an example, shows how to run it, change a helper and save. The start screen invites new people to it.
 - Sam Studio can edit agents: with "Edit the flow" on, an agent card's panel has its settings (model, instructions, time limit, ...) as fields. Changes edit only that text of the `.sb` file, are checked by sam before they are taken, can be undone, and are saved with Ctrl/Cmd+S or automatically (a Preferences choice). Tabs show a dot while a flow has unsaved changes.
 - `bun run review:design` asks Claude for a design second opinion on the interface changes of a branch.
 - Sam Studio can run several flows at once, one per tab (up to a limit in Preferences, 3 by default); Ctrl/Cmd+1 to 9 and 0 jump to a tab, Control+Tab and Control+Shift+Tab go to the next and previous one, and changing tab cross-fades where the system supports it.

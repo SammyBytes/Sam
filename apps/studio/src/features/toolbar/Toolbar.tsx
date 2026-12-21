@@ -38,7 +38,7 @@ export function Toolbar(props: { sam: SamStatus; session: FlowSession; run: RunS
       )}
       <Button variant="secondary" icon="folder" onClick={() => void props.session.open()}>Open</Button>
       {plan() && (
-        <Button variant={props.session.arrange.editing() ? "secondary" : "ghost"} icon="pencil" label={props.session.arrange.editing() ? "Done editing" : "Edit the flow"} onClick={() => { props.session.arrange.toggleEditing(); if (props.session.arrange.editing()) void props.session.editing.ensureAst(); }} />
+        <span class="toolbar__tour" data-tour="edit"><Button variant={props.session.arrange.editing() ? "secondary" : "ghost"} icon="pencil" label={props.session.arrange.editing() ? "Done editing" : "Edit the flow"} onClick={() => { props.session.arrange.toggleEditing(); if (props.session.arrange.editing()) void props.session.editing.ensureAst(); }} /></span>
       )}
       {plan() && props.session.arrange.editing() && (
         <span class="toolbar__enter">
@@ -55,12 +55,14 @@ export function Toolbar(props: { sam: SamStatus; session: FlowSession; run: RunS
       <Button variant="ghost" icon={theme() === "dark" ? "sun" : "moon"} label="Toggle theme" onClick={toggleTheme} />
       <RunMeter run={props.run.state()} />
       <Field id="run-input" label="Flow input" hideLabel placeholder="Input for the flow" value={props.run.input()} disabled={props.run.running()} onInput={props.run.setInput} />
+      <span class="toolbar__tour" data-tour="run">
       <Button variant="secondary" size="sm" disabled={!plan() || props.run.running()} onClick={() => void props.run.start(props.run.input(), true)} label="Dry run: run the flow without calling any agent">Dry run</Button>
       {props.run.running() ? (
         <Button variant="secondary" icon="stop" onClick={() => void props.run.cancel()}>Stop</Button>
       ) : (
         <Button variant="signal" icon="play" disabled={!plan()} onClick={() => void props.run.start(props.run.input(), false)}>Run</Button>
       )}
+      </span>
     </header>
   );
 }

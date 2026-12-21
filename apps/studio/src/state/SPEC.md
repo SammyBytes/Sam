@@ -72,3 +72,5 @@ Application state as Solid signals.
 - `go to tab` commands: one per open tab, Ctrl/Cmd+1 to 9 and 0 for the first ten. "Next tab" is Control+Tab and "Previous tab" Control+Shift+Tab.
 
 - `createEditing(host, flow)` (inside `FlowSession.editing`) — changes to the open flow. `edit(make)` turns `make(text, ast)`'s edits into new text, has `host.inspectText` check it, and only then takes it (text and plan on screen change together); a refusal leaves everything as it was and is kept in `problem` in plain words. Changes are queued so two quick ones never interleave. Undo/redo are whole-text snapshots (200). `save()` writes the text (`host.writeFlow`); `unsaved()` is "text differs from what is on disk", so undoing back to the saved text is not unsaved. With the auto-save preference on, a change is saved 0.8 s later. `ensureAst()` reads sam's AST once when editing starts. Closing the flow forgets history.
+
+- `guide.tourSeen/markTourSeen` — whether the tour was taken or closed (kept on this computer); only the start screen's invitation depends on it.

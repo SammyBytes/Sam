@@ -34,7 +34,7 @@ export function NodePanel(props: { title: string; step: Step | null; run: RunSta
   const view = () => nodeRun(props.run, props.id);
   const step = () => props.run.steps[props.id];
   return (
-    <aside class="node-panel" aria-label={`Details of ${props.title}`}>
+    <aside class="node-panel" data-tour="panel" aria-label={`Details of ${props.title}`}>
       <Panel title={props.title} actions={<Button size="sm" variant="ghost" icon="x" label="Close details" onClick={props.onClose} />}>
         <Show when={props.step}>
           <div class="node-panel__kind">{KIND[props.step!.kind]}</div>
