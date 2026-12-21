@@ -9,9 +9,11 @@ import { Follow } from "./Follow";
 import { LoopFrame } from "./LoopFrame";
 import "./flow-theme.css";
 import { CARD, cellPosition, PITCH } from "./metrics";
+import { AddEdge } from "./AddEdge";
 import { NodeCard } from "./NodeCard";
 
 const nodeTypes = { card: NodeCard, frame: LoopFrame };
+const edgeTypes = { add: AddEdge };
 
 /** Below this zoom, cards stop being readable. */
 const READABLE_ZOOM = 0.7;
@@ -119,8 +121,8 @@ export function FlowCanvas(props: CanvasProps) {
       class: "graph-return",
     })),
   );
-  const [edges] = createEdgeStore([
-    ...props.graph.edges.map((edge) => ({ ...edge, type: "smoothstep" as const, markerEnd: arrow })),
+  const [edges] = createEdgeStore<typeof edgeTypes>([
+    ...props.graph.edges.map((edge) => ({ ...edge, type: "add" as const, markerEnd: arrow })),
     ...returns,
   ]);
   return (
@@ -128,6 +130,7 @@ export function FlowCanvas(props: CanvasProps) {
       nodes={nodes}
       edges={edges}
       nodeTypes={nodeTypes}
+      edgeTypes={edgeTypes}
       nodesDraggable={props.arranging?.() ?? false}
       onNodeDrag={refit}
       onNodeDragStop={() => {

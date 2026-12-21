@@ -7,7 +7,12 @@ import { pathsOf } from "../../domain/layout-file";
 import { direction } from "../../state/orientation";
 import type { RunSession } from "../../state/run";
 import { AddPanel } from "../add/AddPanel";
+import { AddMenu, type Choice } from "../add/AddMenu";
 import { WrapMenu } from "../add/WrapMenu";
+import { AddContext } from "../../graph/add-context";
+import { addAgent } from "../../domain/rewrite/declarations";
+import { addStep } from "../../domain/rewrite/insert";
+import { libraryOf } from "../../domain/library";
 import { wrapSteps, type Wrapper } from "../../domain/rewrite/wrap";
 import { NodePanel } from "../node/NodePanel";
 import type { ExampleInfo } from "../../domain/examples";
@@ -51,6 +56,20 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
     for (const id of ids) document.querySelector(`.solid-flow__node[data-id="${CSS.escape(id)}"]`)?.setAttribute("data-marked", "");
   });
   createEffect(() => session.arrange.editing(), (on) => { if (!on) clearMarks(); });
+  // The "+" on an arrow opens a search for what to add on the way into the card the arrow leads to.
+  const [adding, setAdding] = createSignal<{ before: string; x: number; y: number } | null>(null);
+  const library = () => (session.editing.ast() ? libraryOf(session.editing.ast() as never) : null);
+  async function addHere(choice: Choice): Promise<void> {
+    const spot = adding();
+    const flow = editableFlow();
+    if (!spot || !flow) return;
+    setAdding(null);
+    await session.editing.edit((text, ast) => {
+      const agent = "newAgent" in choice ? choice.newAgent : null;
+      const step = "step" in choice ? choice.step : { kind: "agent" as const, agent: agent! };
+      return [...(agent ? addAgent(text, ast as never, agent) : []), ...addStep(text, ast as never, flow, spot.before, step, "before")];
+    });
+  }
   const isCard = (id: string) => id !== "start" && !id.startsWith("frame:");
   const mark = (id: string) => setMarks(marks().includes(id) ? marks().filter((m) => m !== id) : [...marks(), id]);
   async function wrap(wrapper: Wrapper): Promise<void> {
@@ -83,6 +102,7 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
       <Match when={session.graph()} keyed>
         {(graph) => <Show when={direction()} keyed>{(d) => (
           <RunContext value={props.run.state}>
+            <AddContext value={{ enabled: () => session.arrange.editing(), open: (before, x, y) => { void session.editing.ensureAst(); setAdding({ before, x, y }); } }}>
             <FlowCanvas
               graph={graph}
               direction={d}
@@ -100,6 +120,9 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
             <Show when={session.arrange.editing() && marks().length > 0}>
               <WrapMenu count={marks().length} at={menuAt()} problem={wrapProblem()} onWrap={(w) => void wrap(w)} onClear={clearMarks} />
             </Show>
+            <Show when={adding()} keyed>
+              {(spot) => <AddMenu at={spot} library={library()} onPick={(choice) => void addHere(choice)} onClose={() => setAdding(null)} />}
+            </Show>
             <Timeline run={props.run} />
             <Show when={shown()} keyed>
               {(id) => (
@@ -113,6 +136,7 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
                 />
               )}
             </Show>
+          </AddContext>
           </RunContext>
         )}</Show>}
       </Match>
