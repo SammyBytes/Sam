@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { cancelRun, idleRun, nodeRun, parseRunEvent, reduceRun, type RunEvent, type RunState } from "./run";
+import { cancelRun, explainStartFailure, idleRun, nodeRun, parseRunEvent, reduceRun, type RunEvent, type RunState } from "./run";
 
 const play = (events: RunEvent[]): RunState => events.reduce(reduceRun, idleRun());
 const start = (node: string): RunEvent => ({ type: "step:start", node, kind: "agent", name: "A" });
@@ -99,5 +99,18 @@ describe("content of a verbose run", () => {
       parseRunEvent('{"type":"step:end","node":"a","kind":"agent","name":"A","ok":false,"duration_ms":3,"output":{"x":1},"error":{"code":"E","message":"it broke"}}')!,
     ]);
     expect(s.steps.a).toMatchObject({ prompt: "say hi", output: '{\n  "x": 1\n}', error: "E", errorMessage: "it broke" });
+  });
+});
+
+describe("explainStartFailure", () => {
+  test("a missing input is said in plain words and says where to type it", () => {
+    expect(explainStartFailure("Flow 'Tour' expects 1 argument(s), got 0.")).toContain("needs an input");
+    expect(explainStartFailure("Flow 'Tour' expects 3 argument(s), got 1.")).toContain("3 inputs");
+  });
+  test("an input the flow does not take", () => {
+    expect(explainStartFailure("Flow 'Tour' expects 0 argument(s), got 1.")).toContain("takes no input");
+  });
+  test("anything else is left as sam said it", () => {
+    expect(explainStartFailure("Something else.")).toBe("Something else.");
   });
 });

@@ -100,6 +100,12 @@ export default defineCommand({
       description:
         "Like --events, but events also carry prompts, outputs and the result",
     },
+    stdin: {
+      type: "boolean",
+      default: true,
+      description:
+        "Read the flow input from piped stdin when no arguments are given (--no-stdin: never)",
+    },
     dryRunCheck: {
       type: "string",
       description:
@@ -129,7 +135,7 @@ export default defineCommand({
     }
 
     const flowArgs = extractFlowArgs(rawArgs, args.file);
-    const stdinText = await readPipedStdin(flowArgs);
+    const stdinText = await readPipedStdin(flowArgs, args.stdin !== false);
 
     let program: ReturnType<typeof prepareProgram>;
     try {

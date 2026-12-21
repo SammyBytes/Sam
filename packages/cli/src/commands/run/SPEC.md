@@ -44,7 +44,10 @@ sam run review.sb --events-verbose
 - A `check` with `ok: false` is data, not a failed `Result`: it is printed as
   JSON and the command exits `0` if the flow returns it.
 - Reading stdin only happens when there are no positional arguments and stdin is
-  not a TTY.
+  not a TTY. `--no-stdin` never reads it: a host that keeps stdin open without
+  writing to it (a desktop app) would otherwise wait for it forever.
+- `--events`, `--events-verbose` and `--no-stdin` are options of `run`, never
+  flow arguments, with or without `--`.
 - `--dry-run` never starts a runner process, provider request, check, worktree
   or publish operation. Agents return schema-shaped mocks and checks return
   `{ ok: true, exit_code: 0 }` unless a selection flag forces a failure.

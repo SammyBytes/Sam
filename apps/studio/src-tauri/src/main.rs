@@ -174,7 +174,8 @@ async fn run_flow(
     }
 
     // Verbose: the operator sees what each agent was asked and answered. It stays on this machine and is never logged.
-    let mut argv = vec!["run".to_owned(), path, "--events-verbose".to_owned()];
+    // `--no-stdin`: the window keeps sam's stdin open and never writes to it, so without it an empty input waits forever.
+    let mut argv = vec!["run".to_owned(), path, "--events-verbose".to_owned(), "--no-stdin".to_owned()];
     if dry_run {
         argv.push("--dry-run".to_owned());
     }

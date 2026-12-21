@@ -29,6 +29,13 @@ export function extractFlowArgs(rawArgs: string[], fileArg: string): string[] {
     if (token === "--json" || token.startsWith("--json=")) {
       continue;
     }
+    if (
+      token === "--events" ||
+      token === "--events-verbose" ||
+      token === "--no-stdin"
+    ) {
+      continue;
+    }
     if (token === "--dry-run" || token.startsWith("--dry-run=")) {
       continue;
     }

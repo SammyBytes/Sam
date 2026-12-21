@@ -26,14 +26,18 @@ export async function readSource(
 
 /**
  * Reads stdin only when the flow has no positional arguments and stdin is piped.
+ * A host that keeps stdin open without writing to it (a desktop app, a CI step)
+ * passes `allow: false` (`--no-stdin`), or this would wait forever.
  *
  * @param flowArgs - Positional arguments already extracted.
+ * @param allow - `false` never reads stdin.
  * @returns The piped text, or `undefined` for a terminal.
  */
 export async function readPipedStdin(
   flowArgs: string[],
+  allow = true,
 ): Promise<string | undefined> {
-  if (flowArgs.length > 0 || process.stdin.isTTY) {
+  if (!allow || flowArgs.length > 0 || process.stdin.isTTY) {
     return undefined;
   }
   return Bun.stdin.text();

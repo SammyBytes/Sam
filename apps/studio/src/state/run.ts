@@ -1,6 +1,6 @@
 import { createMemo, createSignal, onCleanup } from "solid-js";
 import { firstFailure, replayDelay, stateAt, timeAt } from "../domain/replay";
-import { idleRun, parseRunEvent, reduceRun, type RunEvent, type RunState } from "../domain/run";
+import { explainStartFailure, idleRun, parseRunEvent, reduceRun, type RunEvent, type RunState } from "../domain/run";
 import type { RunHandle, SamHost } from "../host";
 import type { FlowSession } from "./flow";
 
@@ -92,7 +92,7 @@ export function createRunSession(host: SamHost, flow: FlowSession) {
         if (active === token && !ended) record({ type: "run:stopped" });
       } catch (error) {
         if (active === token) {
-          setFailure(error instanceof Error ? error.message : String(error));
+          setFailure(explainStartFailure(error instanceof Error ? error.message : String(error)));
           setLive(idleRun());
           setEvents([]);
         }

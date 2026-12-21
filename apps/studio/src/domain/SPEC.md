@@ -158,3 +158,4 @@ A run is the list of its events, each with `t` (ms into the run). From it, any m
 
 - `blocks(source)` — the top-level `provider`, `agent` and `schema` blocks with their first and last line and body (comments removed, line numbers kept). A light reading, not a parser.
 - `cardAt(source, plan, line)` — the card for something at `line`: the step written on that line, else the first step that calls the agent (or uses the provider or schema) whose block contains it; `null` when none.
+- `explainStartFailure(message)` — sam's "expects N argument(s), got M" said as "the flow needs an input / takes no input" and where to type it; any other message unchanged.
