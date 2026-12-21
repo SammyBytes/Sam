@@ -1,4 +1,5 @@
-.app { display: grid; grid-template-rows: var(--space-12) 1fr; height: 100%; }
+/* `clip`, unlike `hidden`, cannot be scrolled even by focusing something partly outside. */
+.app { overflow: clip; display: grid; grid-template: var(--space-12) 1fr / minmax(0, 1fr); height: 100%; }
 .app__body { display: flex; min-height: 0; }
 .app__body > .app__canvas { flex: 1; min-width: 0; }
 .app__canvas { position: relative; min-height: 0; }
