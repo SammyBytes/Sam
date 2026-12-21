@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { findStep, flowsFromAmbiguity, parsePlan, type Plan } from "./plan";
+import { countAgentUses, findStep, flowsFromAmbiguity, parsePlan, type Plan, type Step } from "./plan";
 
 const agent = { kind: "agent", id: "F:2:3", agent: "A", variant: "safe", schema: "S", runner: "claude", model: "sonnet" };
 
@@ -54,4 +54,14 @@ test("findStep finds a step at any depth", () => {
   };
   expect(findStep(plan, "C")).toMatchObject({ kind: "check" });
   expect(findStep(plan, "nope")).toBeNull();
+});
+
+describe("countAgentUses", () => {
+  const agent = (id: string, name: string): Step => ({ kind: "agent", id, agent: name, variant: "safe" });
+  test("counts the calls of an agent everywhere, nested ones included", () => {
+    const plan: Plan = { flow: "F", agents: 2, checks: 0, steps: [agent("a", "A"), { kind: "branch", id: "b", condition: "x", then: [agent("c", "A")], else: [agent("d", "B")] }, { kind: "for", id: "e", iterator: "i", iterable: "xs", parallel: false, body: [agent("f", "A")] }] };
+    expect(countAgentUses(plan, "A")).toBe(3);
+    expect(countAgentUses(plan, "B")).toBe(1);
+    expect(countAgentUses(plan, "Z")).toBe(0);
+  });
 });

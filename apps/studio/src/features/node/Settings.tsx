@@ -1,5 +1,6 @@
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { modelSuggestions } from "../../domain/models";
+import { countAgentUses } from "../../domain/plan";
 import { addProperty, findBlock, removeProperty, setProperty } from "../../domain/rewrite/properties";
 import { AGENT_SETTINGS, agentKind, GROUPS, type Group, newValue, settingsOf, valueFor } from "../../domain/rewrite/settings";
 import type { FlowSession } from "../../state/flow";
@@ -31,6 +32,10 @@ export function Settings(props: { session: FlowSession; agent: string }) {
   });
   const kind = () => (block() ? agentKind(props.session.source(), block()!) : "mock");
   const shown = () => AGENT_SETTINGS.filter((s) => s.group === group() && s.for.includes(kind()));
+  const uses = () => {
+    const outcome = props.session.result()?.outcome;
+    return outcome?.ok ? countAgentUses(outcome.plan, props.agent) : 0;
+  };
   const provider = () => all().find((s) => s.name === "provider")?.text ?? "";
   const required = (name: string) => name === "model" && kind() === "provider";
 
@@ -50,6 +55,7 @@ export function Settings(props: { session: FlowSession; agent: string }) {
 
   return (
     <section class="node-panel__settings node-panel__enter" aria-label={`Settings of ${props.agent}`}>
+      <Show when={uses() > 1}><p class="node-panel__muted node-panel__shared node-panel__enter" role="note">This agent is used by {uses()} cards. Changing it here changes all of them.</p></Show>
       <Segmented label="Kind of setting" options={GROUPS} value={group()} onChange={setGroup} />
       <Show when={editing().problem()}><p class="node-panel__error" role="alert">{editing().problem()}</p></Show>
       <Show when={block()} fallback={<p class="node-panel__muted">Reading the flow…</p>}>
