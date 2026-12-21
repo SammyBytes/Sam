@@ -46,13 +46,26 @@ export function AddPanel(props: { session: FlowSession; flow: string; picked: ()
     else { floatAt(null, { kind: "agent", agent }); setName(""); }
   }
 
-  /** Puts a step on the canvas, not connected yet: where it was dropped, or (no point) near the middle of what is on screen. */
+  /**
+   * Puts a step on the canvas, not connected yet: where it was dropped, or (no point) in the middle of what is on screen,
+   * moved along until it does not sit on top of another card.
+   */
   function floatAt(point: { x: number; y: number } | null, step: NewStep): void {
     const pane = document.querySelector(".solid-flow")?.getBoundingClientRect();
-    const at = point ?? (pane ? flowPointAt(pane.left + pane.width / 2, pane.top + pane.height / 2) : null) ?? { x: 0, y: 0 };
-    // Several steps added by clicking fan out a little so they do not pile up.
-    const fan = point ? 0 : session.arrange.drafts(props.flow).length * (CARD / 4);
-    session.arrange.addDraft(props.flow, step, { x: at.x - CARD / 2 + fan, y: at.y - CARD / 2 + fan });
+    let at = point;
+    if (!at && pane) {
+      const cards = [...document.querySelectorAll(".solid-flow__node")].map((n) => n.getBoundingClientRect());
+      const size = cards[0]?.width ?? 0;
+      let x = pane.left + pane.width / 2;
+      let y = pane.top + pane.height / 2;
+      for (let tries = 0; tries < 40 && cards.some((r) => Math.abs(r.left + r.width / 2 - x) < (r.width + size) / 2 && Math.abs(r.top + r.height / 2 - y) < (r.height + size) / 2); tries++) {
+        x += size * 0.6;
+        if (x > pane.right - size) { x = pane.left + pane.width / 2; y += size * 0.6; }
+      }
+      at = flowPointAt(x, y);
+    }
+    const spot = at ?? { x: 0, y: 0 };
+    session.arrange.addDraft(props.flow, step, { x: spot.x - CARD / 2, y: spot.y - CARD / 2 });
   }
 
   async function add(step: NewStep, afterId: string | null): Promise<void> {
