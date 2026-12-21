@@ -1,17 +1,18 @@
 import { createMemo, createSignal } from "solid-js";
 import { envNeeds } from "../domain/env";
 import { cardAt } from "../domain/locate";
+import type { Cell } from "../domain/carry";
 import { createArrangeSession } from "./arrange";
 import { createEditing } from "./editing";
 import { layoutPlan } from "../domain/layout";
 import type { LoadResult, SamHost } from "../host";
 
 /** The flow the user is looking at: what is loaded, whether it is loading, and what went wrong. */
-export function createFlowSession(host: SamHost, options: { autosave?: () => boolean } = {}) {
+export function createFlowSession(host: SamHost, options: { autosave?: () => boolean; cell?: Cell } = {}) {
   const [result, setResult] = createSignal<LoadResult | null>(null);
   const [busy, setBusy] = createSignal(false);
   /** Where the person put the cards, read before a flow is shown so it opens as they left it. */
-  const arrange = createArrangeSession(host);
+  const arrange = createArrangeSession(host, options.cell);
   const [failure, setFailure] = createSignal<string | null>(null);
   /** The environment variables the flow on screen reads that are not set for the app. */
   const [unset, setUnset] = createSignal<string[]>([]);
@@ -23,7 +24,13 @@ export function createFlowSession(host: SamHost, options: { autosave?: () => boo
     flowName: () => (result()?.outcome.ok ? (result()!.outcome as { plan: { flow: string } }).plan.flow : undefined),
     source,
     setSource,
-    setResult,
+    // A change to the flow's shape keeps the cards where they are (see `arrange.carry`).
+    setResult: (next) => {
+      const before = result();
+      const after = typeof next === "function" ? null : next;
+      if (before && after && before.path === after.path && before.outcome.ok && after.outcome.ok) arrange.carry(before.outcome.plan, after.outcome.plan);
+      setResult(next);
+    },
     autosave: options.autosave ?? (() => false),
   });
 

@@ -1,5 +1,6 @@
 import { createRoot, createSignal } from "solid-js";
 import { withTransition } from "./transition";
+import type { Cell } from "../domain/carry";
 import type { SamHost } from "../host";
 import { createFlowSession, type FlowSession } from "./flow";
 import { createRunSession, type RunSession } from "./run";
@@ -20,7 +21,7 @@ function through<T extends object>(pick: () => T, own: Partial<T> = {}): T {
  * rest of the app does not need to know there are tabs; only opening and closing are different.
  * The start screen is not a tab: going home keeps the tabs.
  */
-export function createWorkspace(host: SamHost, options: { maxRuns?: () => number; autosave?: () => boolean } = {}) {
+export function createWorkspace(host: SamHost, options: { maxRuns?: () => number; autosave?: () => boolean; cell?: Cell } = {}) {
   const maxRuns = options.maxRuns ?? (() => 3);
   const autosave = options.autosave ?? (() => false);
   let count = 0;
@@ -33,7 +34,7 @@ export function createWorkspace(host: SamHost, options: { maxRuns?: () => number
   };
   const make = (): Tab =>
     createRoot((dispose) => {
-      const flow = createFlowSession(host, { autosave });
+      const flow = createFlowSession(host, { autosave, cell: options.cell });
       return { id: ++count, flow, run: createRunSession(host, flow, blockedStart), dispose };
     });
   const home = make();
