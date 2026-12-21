@@ -7,6 +7,8 @@ import { pathsOf } from "../../domain/layout-file";
 import { direction } from "../../state/orientation";
 import type { RunSession } from "../../state/run";
 import { AddPanel } from "../add/AddPanel";
+import { WrapMenu } from "../add/WrapMenu";
+import { wrapSteps, type Wrapper } from "../../domain/rewrite/wrap";
 import { NodePanel } from "../node/NodePanel";
 import type { ExampleInfo } from "../../domain/examples";
 import { EmptyState } from "./EmptyState";
@@ -39,7 +41,28 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
   createEffect(() => props.goTo(), (request) => {
     if (request) select(request.id);
   });
-  const select = (id: string | null) => {
+  // Cards picked together (shift-click or right click) to be put inside a for-each, a loop or a decision.
+  const [marks, setMarks] = createSignal<string[]>([]);
+  const [menuAt, setMenuAt] = createSignal<{ x: number; y: number } | null>(null);
+  const [wrapProblem, setWrapProblem] = createSignal<string | null>(null);
+  const clearMarks = () => { setMarks([]); setMenuAt(null); setWrapProblem(null); };
+  createEffect(() => marks(), (ids) => {
+    for (const old of document.querySelectorAll("[data-marked]")) old.removeAttribute("data-marked");
+    for (const id of ids) document.querySelector(`.solid-flow__node[data-id="${CSS.escape(id)}"]`)?.setAttribute("data-marked", "");
+  });
+  createEffect(() => session.arrange.editing(), (on) => { if (!on) clearMarks(); });
+  const isCard = (id: string) => id !== "start" && !id.startsWith("frame:");
+  const mark = (id: string) => setMarks(marks().includes(id) ? marks().filter((m) => m !== id) : [...marks(), id]);
+  async function wrap(wrapper: Wrapper): Promise<void> {
+    const flow = editableFlow();
+    if (!flow) return;
+    const problem = await session.editing.edit((text, ast) => wrapSteps(text, ast as never, flow, marks(), wrapper));
+    if (problem) setWrapProblem(problem);
+    else clearMarks();
+  }
+  const select = (id: string | null, extend = false) => {
+    if (extend && id !== null && session.arrange.editing() && isCard(id)) return void mark(id);
+    clearMarks();
     setPicked(id === null || id === "start" ? null : (paths().get(id) ?? null));
     setClosed(id === null);
   };
@@ -64,6 +87,7 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
               graph={graph}
               direction={d}
               onSelect={select}
+              onCardMenu={(id, x, y) => { if (!isCard(id)) return; if (!marks().includes(id)) setMarks([id]); setWrapProblem(null); setMenuAt({ x, y }); }}
               focus={props.goTo}
               spots={(() => { const o = outcome(); return o?.ok ? session.arrange.spotsById(o.plan, d) : {}; })()}
               arranging={session.arrange.editing}
@@ -72,6 +96,9 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
             />
             <Show when={session.arrange.editing() && editableFlow()}>
               <AddPanel session={session} flow={editableFlow()!} picked={pickedId} />
+            </Show>
+            <Show when={session.arrange.editing() && marks().length > 0}>
+              <WrapMenu count={marks().length} at={menuAt()} problem={wrapProblem()} onWrap={(w) => void wrap(w)} onClear={clearMarks} />
             </Show>
             <Timeline run={props.run} />
             <Show when={shown()} keyed>

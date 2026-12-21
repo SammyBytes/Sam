@@ -33,7 +33,10 @@ const startViewport = (direction: Direction) =>
 type CanvasProps = {
   graph: Graph;
   direction: Direction;
-  onSelect?: (id: string | null) => void;
+  /** `extend` is true when a modifier key was held (shift, control or command): the card is added to the pick. */
+  onSelect?: (id: string | null, extend?: boolean) => void;
+  /** A right click on a card, with where it happened. */
+  onCardMenu?: (id: string, x: number, y: number) => void;
   focus?: Accessor<{ id: string } | null>;
   /** Cards the person moved, by id; the others sit on their grid cell. */
   spots?: Record<string, Spot>;
@@ -132,7 +135,12 @@ export function FlowCanvas(props: CanvasProps) {
         props.onArranged?.(spotsNow());
       }}
       nodesConnectable={false}
-      onNodeClick={({ node }) => props.onSelect?.(node.id)}
+      onNodeClick={({ node, event }) => props.onSelect?.(node.id, event instanceof MouseEvent && (event.shiftKey || event.ctrlKey || event.metaKey))}
+      onNodeContextMenu={({ node, event }) => {
+        if (!(props.arranging?.() ?? false)) return;
+        event.preventDefault();
+        props.onCardMenu?.(node.id, event.clientX, event.clientY);
+      }}
       onPaneClick={() => props.onSelect?.(null)}
       minZoom={0.2}
       fitView={fitsReadably(props.graph, props.direction)}

@@ -2,7 +2,8 @@ import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "so
 import { libraryOf } from "../../domain/library";
 import { addStep, type NewStep } from "../../domain/rewrite/insert";
 import type { FlowSession } from "../../state/flow";
-import { Panel } from "../../ui";
+import { addAgent } from "../../domain/rewrite/declarations";
+import { Button, Field, Panel } from "../../ui";
 import "./add.css";
 
 type Item = { id: string; label: string; hint: string; step: NewStep };
@@ -45,6 +46,17 @@ export function AddPanel(props: { session: FlowSession; flow: string; picked: ()
     ];
     return all.filter((group) => group.items.length > 0);
   });
+
+  const [name, setName] = createSignal("");
+  /** Declares an agent with the name the person typed and puts a call to it in the flow. */
+  async function createAgent(): Promise<void> {
+    const agent = name().trim();
+    if (!agent) return void setMessage("Give the agent a name first.");
+    setMessage(null);
+    const problem = await session.editing.edit((text, ast) => [...addAgent(text, ast as never, agent), ...addStep(text, ast as never, props.flow, props.picked(), { kind: "agent", agent })]);
+    if (problem) setMessage(problem);
+    else setName("");
+  }
 
   async function add(step: NewStep, afterId: string | null): Promise<void> {
     setMessage(null);
@@ -96,6 +108,11 @@ export function AddPanel(props: { session: FlowSession; flow: string; picked: ()
       <Panel title="Add a step">
         <p class="add__hint">Drag a step onto the canvas: onto a card to put it right after, onto empty space to put it at the end. Or click it to add it after the picked card.</p>
         <Show when={message()}><p class="add__problem" role="alert">{message()}</p></Show>
+        <section class="add__group add__create">
+          <h3 class="add__title">New agent</h3>
+          <Field id="add-agent-name" label="Name" hideLabel placeholder="Name, like Reviewer" value={name()} onInput={setName} onChange={setName} hint="An AI that does one job. Choose where it runs after adding it." />
+          <Button size="sm" variant="secondary" icon="plus" onClick={() => void createAgent()}>Add agent</Button>
+        </section>
         <For each={groups()}>
           {(group) => (
             <section class="add__group">
