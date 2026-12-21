@@ -24,6 +24,7 @@ All notable changes to Sam are documented in this file. The format follows
   their provider's logo), a chooser when a file has several public flows,
   and a problems panel from `sam check`. The webview still has no shell access;
   two new Rust commands (`open_flow`, `load_flow`) call the bundled `sam`.
+- Sam Studio can pick several cards (shift-click) and, with a right click, put them inside a for-each, a loop or a decision, which draws its border. New agents get a name when created and any agent can be renamed.
 - Sam Studio has an "Add a step" panel while editing: drag an agent, a check, a decision, a for-each or a loop onto the canvas to add it to the flow (onto a card to put it after that card).
 - Sam Studio has a "What it uses" panel listing the flow's providers (and which keys are missing), agents and answer shapes.
 - Sam Studio can change how an agent runs: on this computer (Claude Code, OpenCode, or a practice runner with no AI) or online through a provider (OpenAI, Groq, OpenRouter or the file's own). The file is kept valid: the provider is declared, or removed when nothing uses it, and the settings the new way does not accept are dropped.

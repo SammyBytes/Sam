@@ -16,3 +16,17 @@
 .solid-flow__node[data-drop-target] { outline: var(--size-stroke-focus) solid var(--focus-ring); outline-offset: var(--space-1); border-radius: var(--radius-surface); }
 @keyframes add-in { from { opacity: 0; transform: translateX(calc(var(--space-2) * -1)); } }
 @media (prefers-reduced-motion: reduce) { .add .s-panel { animation: none; } }
+.wrap { position: absolute; z-index: 8; display: grid; gap: var(--space-2); padding: var(--space-3); width: calc(var(--size-card) * 2.4); background: var(--surface-raised); border: var(--size-stroke-hairline) solid var(--border-subtle); border-radius: var(--radius-surface); box-shadow: var(--shadow-overlay); animation: add-in var(--duration-base) var(--ease-standard); }
+.wrap[data-at="bottom"] { left: 50%; bottom: var(--space-6); transform: translateX(-50%); }
+.wrap__title { margin: 0; font-size: var(--font-size-sm); color: var(--text-primary); }
+.wrap__choices { display: grid; gap: var(--space-1); }
+.wrap__choice { all: unset; box-sizing: border-box; display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: var(--size-stroke-hairline) solid var(--border-subtle); border-radius: var(--radius-control); cursor: pointer; transition: border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard); }
+.wrap__choice:hover { border-color: var(--border-strong); background: var(--surface-base); }
+.wrap__choice:active { background: var(--surface-raised); }
+.wrap__choice:focus-visible { outline: var(--size-stroke-focus) solid var(--focus-ring); outline-offset: var(--size-stroke-hairline); }
+.wrap__label { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--text-primary); }
+.wrap__note, .wrap__hint { font-size: var(--font-size-xs); color: var(--text-secondary); margin: 0; }
+.wrap__problem { margin: 0; font-size: var(--font-size-xs); color: var(--status-error); line-height: 1.5; }
+.solid-flow__node[data-marked] { outline: var(--size-stroke-focus) dashed var(--text-primary); outline-offset: var(--space-1); border-radius: var(--radius-surface); }
+.add__create { display: grid; gap: var(--space-2); }
+@media (prefers-reduced-motion: reduce) { .wrap { animation: none; } }
