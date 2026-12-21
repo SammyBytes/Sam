@@ -18,4 +18,4 @@
 .run-meter__figure { font: var(--font-size-xs) / 1 var(--font-code); color: var(--text-secondary); }
 .toolbar > .s-field { flex: 0 1 calc(var(--size-card) * 2); min-width: 0; overflow: hidden; }
 /* In a narrow window the figures of the run are clipped before anything the person has to press. */
-.toolbar > .run-meter { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.toolbar > .run-meter { flex: 0 0.1 auto; min-width: 0; overflow: hidden; }
