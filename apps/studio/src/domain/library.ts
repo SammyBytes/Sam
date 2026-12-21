@@ -12,7 +12,7 @@ type Node = {
 export type LibraryProvider = { name: string; vars: string[]; agents: string[] };
 export type LibraryAgent = { name: string; runs: "runner" | "provider"; via: string; model: string | null };
 export type LibrarySchema = { name: string; fields: { name: string; type: string }[] };
-export type Library = { providers: LibraryProvider[]; agents: LibraryAgent[]; schemas: LibrarySchema[] };
+export type Library = { providers: LibraryProvider[]; agents: LibraryAgent[]; schemas: LibrarySchema[]; checks: string[] };
 
 const text = (value: Value | undefined): string | null => (value && (typeof value.value === "string" || typeof value.value === "number") ? String(value.value) : null);
 const prop = (node: Node, name: string) => node.properties?.find((p) => p.name === name)?.value;
@@ -29,6 +29,7 @@ export function libraryOf(ast: { body: Node[] }): Library {
       agents: agents.filter((a) => a.runs === "provider" && a.via === p.name).map((a) => a.name),
     })),
     agents,
+    checks: ast.body.filter((n) => n.type === "CheckDeclaration").map((n) => n.name),
     schemas: ast.body.filter((n) => n.type === "SchemaDeclaration").map((s) => ({ name: s.name, fields: (s.fields ?? []).map((f) => ({ name: f.name, type: f.fieldType?.name ?? "" })) })),
   };
 }

@@ -23,3 +23,7 @@ test("lists schemas with their fields", () => {
   const triage = libraryOf(samAst(TOUR) as never).schemas.find((s) => s.name === "Triage")!;
   expect(triage.fields).toEqual([{ name: "needs_review", type: "boolean" }, { name: "summary", type: "string" }]);
 });
+
+test("lists the checks", () => {
+  expect(libraryOf(samAst(TOUR) as never).checks).toEqual(["Lint", "Tests"]);
+});
