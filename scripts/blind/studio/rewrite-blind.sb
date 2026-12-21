@@ -1,0 +1,31 @@
+edition "2026"
+
+// Blind test generation for the .sb rewriter (apps/studio/src/domain/rewrite). The agents read ONLY
+// the text of rewrite/SPEC.md and work in an empty directory. Run through generate-rewrite.ts.
+schema CaseBatch {
+  cases: string[]
+}
+
+agent RewriteTester {
+  runner: claude,
+  model: env("BLIND_MODEL"),
+  workspace: env("BLIND_WORKSPACE"),
+  system_prompt_file: "./rewrite-tester.md",
+  permission_mode: "plan",
+  disallowed_tools: "Bash, Edit, Write, Read, Glob, Grep, WebFetch, WebSearch",
+  max_turns: 4,
+  max_budget_usd: 0.2,
+  timeout: 180
+}
+
+flow main(spec: string) {
+  let foci = ["set: every kind of value, comments and commas around it, CRLF files", "add: indentation, trailing-comma styles, trailing comments, the block's own indentation unit", "remove: first, middle and last property, with comments, commas and blank lines", "refusals and text: api_key literals, missing or duplicate properties, one-line blocks, accents and emoji"]
+  let batches = for focus in foci with { parallel: 2, ordered: true } {
+    let res = use RewriteTester<CaseBatch>(`Focus for this batch: ${focus}\n\nSPECIFICATION:\n\n${spec}`)
+    if (!res.ok) {
+      continue
+    }
+    yield res.value
+  }
+  return batches
+}

@@ -1,6 +1,6 @@
 # domain/rewrite — change a `.sb` file without rewriting it
 
-Status: proposal (E0). No code yet. Layer: `domain` (pure: text in, text out; no host, no UI).
+Status: the property operations (`setProperty`, `addProperty`, `removeProperty`) and the edit core (`applyEdits`, `invert`) are built (E2a); declarations, statements and `inspectText` are next. Tests: plain, property (seeded, against the real `sam`) and 19 saved blind cases (`scripts/blind/cases/studio-rewrite.json`, replayed free). Layer: `domain` (pure: text in, text out; no host, no UI).
 
 ## Why
 

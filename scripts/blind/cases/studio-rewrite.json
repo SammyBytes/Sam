@@ -1,0 +1,222 @@
+[
+  {
+    "name": "set_string",
+    "source": "provider P {\n  protocol: \"openai-compatible\",\n  base_url: env(\"U\")\n}\n\nagent A {\n  provider: P,\n  model: \"m\",\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n",
+    "op": "set",
+    "kind": "agent",
+    "block": "A",
+    "property": "model",
+    "value": "\"gpt-5\"",
+    "expect": {
+      "output": "provider P {\n  protocol: \"openai-compatible\",\n  base_url: env(\"U\")\n}\n\nagent A {\n  provider: P,\n  model: \"gpt-5\",\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n"
+    }
+  },
+  {
+    "name": "set_number_longer",
+    "source": "provider P {\n  protocol: \"openai-compatible\",\n  base_url: env(\"U\")\n}\n\nagent A {\n  provider: P,\n  model: \"m\",\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n",
+    "op": "set",
+    "kind": "agent",
+    "block": "A",
+    "property": "timeout",
+    "value": "120",
+    "expect": {
+      "output": "provider P {\n  protocol: \"openai-compatible\",\n  base_url: env(\"U\")\n}\n\nagent A {\n  provider: P,\n  model: \"m\",\n  timeout: 120\n}\n\nflow Main(input: string) {\n  return input\n}\n"
+    }
+  },
+  {
+    "name": "set_env_value_provider",
+    "source": "provider P {\n  protocol: \"openai-compatible\",\n  base_url: env(\"U\")\n}\n\nagent A {\n  provider: P,\n  model: \"m\",\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n",
+    "op": "set",
+    "kind": "provider",
+    "block": "P",
+    "property": "base_url",
+    "value": "env(\"OTHER_URL\")",
+    "expect": {
+      "output": "provider P {\n  protocol: \"openai-compatible\",\n  base_url: env(\"OTHER_URL\")\n}\n\nagent A {\n  provider: P,\n  model: \"m\",\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n"
+    }
+  },
+  {
+    "name": "set_last_with_trailing_comment",
+    "source": "provider P {\n  protocol: \"openai-compatible\",\n  base_url: env(\"U\")\n}\n\nagent A {\n  provider: P,\n  model: \"m\",\n  timeout: 30 // secs\n}\n\nflow Main(input: string) {\n  return input\n}\n",
+    "op": "set",
+    "kind": "agent",
+    "block": "A",
+    "property": "timeout",
+    "value": "45",
+    "expect": {
+      "output": "provider P {\n  protocol: \"openai-compatible\",\n  base_url: env(\"U\")\n}\n\nagent A {\n  provider: P,\n  model: \"m\",\n  timeout: 45 // secs\n}\n\nflow Main(input: string) {\n  return input\n}\n"
+    }
+  },
+  {
+    "name": "set_with_comma_and_comments_around",
+    "source": "provider P {\n  protocol: \"openai-compatible\",\n  base_url: env(\"U\")\n}\n\nagent A {\n  provider: P,\n  // choose model\n  model: \"m\", // pick\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n",
+    "op": "set",
+    "kind": "agent",
+    "block": "A",
+    "property": "model",
+    "value": "\"n\"",
+    "expect": {
+      "output": "provider P {\n  protocol: \"openai-compatible\",\n  base_url: env(\"U\")\n}\n\nagent A {\n  provider: P,\n  // choose model\n  model: \"n\", // pick\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n"
+    }
+  },
+  {
+    "name": "set_crlf_number",
+    "source": "provider P {\r\n  protocol: \"openai-compatible\",\r\n  base_url: env(\"U\")\r\n}\r\n\r\nagent A {\r\n  provider: P,\r\n  model: \"m\",\r\n  timeout: 30\r\n}\r\n\r\nflow Main(input: string) {\r\n  return input\r\n}\r\n",
+    "op": "set",
+    "kind": "agent",
+    "block": "A",
+    "property": "timeout",
+    "value": "60",
+    "expect": {
+      "output": "provider P {\r\n  protocol: \"openai-compatible\",\r\n  base_url: env(\"U\")\r\n}\r\n\r\nagent A {\r\n  provider: P,\r\n  model: \"m\",\r\n  timeout: 60\r\n}\r\n\r\nflow Main(input: string) {\r\n  return input\r\n}\r\n"
+    }
+  },
+  {
+    "name": "set_crlf_string_with_comment",
+    "source": "provider P {\r\n  protocol: \"openai-compatible\",\r\n  base_url: env(\"U\")\r\n}\r\n\r\nagent A {\r\n  provider: P,\r\n  // note\r\n  model: \"m\", // pick\r\n  timeout: 30,\r\n}\r\n\r\nflow Main(input: string) {\r\n  return input\r\n}\r\n",
+    "op": "set",
+    "kind": "agent",
+    "block": "A",
+    "property": "model",
+    "value": "\"gpt-5\"",
+    "expect": {
+      "output": "provider P {\r\n  protocol: \"openai-compatible\",\r\n  base_url: env(\"U\")\r\n}\r\n\r\nagent A {\r\n  provider: P,\r\n  // note\r\n  model: \"gpt-5\", // pick\r\n  timeout: 30,\r\n}\r\n\r\nflow Main(input: string) {\r\n  return input\r\n}\r\n"
+    }
+  },
+  {
+    "name": "set_unicode_value_and_comment",
+    "source": "provider P {\n  protocol: \"openai-compatible\",\n  base_url: env(\"U\")\n}\n\nagent A {\n  provider: P,\n  // modèle 🎉\n  model: \"héllo 🎉\",\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n",
+    "op": "set",
+    "kind": "agent",
+    "block": "A",
+    "property": "model",
+    "value": "\"日本語\"",
+    "expect": {
+      "output": "provider P {\n  protocol: \"openai-compatible\",\n  base_url: env(\"U\")\n}\n\nagent A {\n  provider: P,\n  // modèle 🎉\n  model: \"日本語\",\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n"
+    }
+  },
+  {
+    "name": "set_last_with_trailing_comma",
+    "source": "provider P {\n  protocol: \"openai-compatible\",\n  base_url: env(\"U\"),\n}\n\nagent A {\n  provider: P,\n  model: \"m\",\n  timeout: 30,\n}\n\nflow Main(input: string) {\n  return input\n}\n",
+    "op": "set",
+    "kind": "agent",
+    "block": "A",
+    "property": "timeout",
+    "value": "5",
+    "expect": {
+      "output": "provider P {\n  protocol: \"openai-compatible\",\n  base_url: env(\"U\"),\n}\n\nagent A {\n  provider: P,\n  model: \"m\",\n  timeout: 5,\n}\n\nflow Main(input: string) {\n  return input\n}\n"
+    }
+  },
+  {
+    "name": "remove-middle",
+    "source": "provider Groq {\n  protocol: \"openai-compatible\",\n  base_url: env(\"GROQ_BASE_URL\")\n}\n\nagent Fixer {\n  provider: Groq,\n  model: \"llama\",\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n",
+    "op": "remove",
+    "kind": "agent",
+    "block": "Fixer",
+    "property": "model",
+    "expect": {
+      "output": "provider Groq {\n  protocol: \"openai-compatible\",\n  base_url: env(\"GROQ_BASE_URL\")\n}\n\nagent Fixer {\n  provider: Groq,\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n"
+    }
+  },
+  {
+    "name": "remove-first",
+    "source": "provider Groq {\n  protocol: \"openai-compatible\",\n  base_url: env(\"GROQ_BASE_URL\")\n}\n\nagent Fixer {\n  model: \"llama\",\n  provider: Groq,\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n",
+    "op": "remove",
+    "kind": "agent",
+    "block": "Fixer",
+    "property": "model",
+    "expect": {
+      "output": "provider Groq {\n  protocol: \"openai-compatible\",\n  base_url: env(\"GROQ_BASE_URL\")\n}\n\nagent Fixer {\n  provider: Groq,\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n"
+    }
+  },
+  {
+    "name": "remove-last-with-trailing-comma",
+    "source": "provider Groq {\n  protocol: \"openai-compatible\",\n  base_url: env(\"GROQ_BASE_URL\")\n}\n\nagent Fixer {\n  provider: Groq,\n  model: \"llama\",\n  timeout: 30,\n}\n\nflow Main(input: string) {\n  return input\n}\n",
+    "op": "remove",
+    "kind": "agent",
+    "block": "Fixer",
+    "property": "timeout",
+    "expect": {
+      "output": "provider Groq {\n  protocol: \"openai-compatible\",\n  base_url: env(\"GROQ_BASE_URL\")\n}\n\nagent Fixer {\n  provider: Groq,\n  model: \"llama\",\n}\n\nflow Main(input: string) {\n  return input\n}\n"
+    }
+  },
+  {
+    "name": "remove-keeps-other-comment",
+    "source": "provider Groq {\n  protocol: \"openai-compatible\",\n  base_url: env(\"GROQ_BASE_URL\")\n}\n\nagent Fixer {\n  // which backend\n  provider: Groq,\n  model: \"llama\",\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n",
+    "op": "remove",
+    "kind": "agent",
+    "block": "Fixer",
+    "property": "model",
+    "expect": {
+      "output": "provider Groq {\n  protocol: \"openai-compatible\",\n  base_url: env(\"GROQ_BASE_URL\")\n}\n\nagent Fixer {\n  // which backend\n  provider: Groq,\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n"
+    }
+  },
+  {
+    "name": "remove-keeps-blank-line",
+    "source": "provider Groq {\n  protocol: \"openai-compatible\",\n  base_url: env(\"GROQ_BASE_URL\")\n}\n\nagent Fixer {\n  provider: Groq,\n\n  model: \"llama\",\n  timeout: 30,\n}\n\nflow Main(input: string) {\n  return input\n}\n",
+    "op": "remove",
+    "kind": "agent",
+    "block": "Fixer",
+    "property": "timeout",
+    "expect": {
+      "output": "provider Groq {\n  protocol: \"openai-compatible\",\n  base_url: env(\"GROQ_BASE_URL\")\n}\n\nagent Fixer {\n  provider: Groq,\n\n  model: \"llama\",\n}\n\nflow Main(input: string) {\n  return input\n}\n"
+    }
+  },
+  {
+    "name": "remove-middle-crlf",
+    "source": "provider Groq {\r\n  protocol: \"openai-compatible\",\r\n  base_url: env(\"GROQ_BASE_URL\")\r\n}\r\n\r\nagent Fixer {\r\n  provider: Groq,\r\n  model: \"llama\",\r\n  timeout: 30\r\n}\r\n\r\nflow Main(input: string) {\r\n  return input\r\n}\r\n",
+    "op": "remove",
+    "kind": "agent",
+    "block": "Fixer",
+    "property": "model",
+    "expect": {
+      "output": "provider Groq {\r\n  protocol: \"openai-compatible\",\r\n  base_url: env(\"GROQ_BASE_URL\")\r\n}\r\n\r\nagent Fixer {\r\n  provider: Groq,\r\n  timeout: 30\r\n}\r\n\r\nflow Main(input: string) {\r\n  return input\r\n}\r\n"
+    }
+  },
+  {
+    "name": "remove-provider-first-property",
+    "source": "provider Groq {\n  api_key: env(\"GROQ_KEY\"),\n  protocol: \"openai-compatible\",\n  base_url: env(\"GROQ_BASE_URL\")\n}\n\nagent Fixer {\n  provider: Groq,\n  model: \"llama\"\n}\n\nflow Main(input: string) {\n  return input\n}\n",
+    "op": "remove",
+    "kind": "provider",
+    "block": "Groq",
+    "property": "api_key",
+    "expect": {
+      "output": "provider Groq {\n  protocol: \"openai-compatible\",\n  base_url: env(\"GROQ_BASE_URL\")\n}\n\nagent Fixer {\n  provider: Groq,\n  model: \"llama\"\n}\n\nflow Main(input: string) {\n  return input\n}\n"
+    }
+  },
+  {
+    "name": "remove-middle-tabs-unicode",
+    "source": "provider Groq {\n\tprotocol: \"openai-compatible\",\n\tbase_url: env(\"GROQ_BASE_URL\")\n}\n\n// café 日本\nagent Fixer {\n\tprovider: Groq,\n\tmodel: \"é😀日本\",\n\ttimeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n",
+    "op": "remove",
+    "kind": "agent",
+    "block": "Fixer",
+    "property": "model",
+    "expect": {
+      "output": "provider Groq {\n\tprotocol: \"openai-compatible\",\n\tbase_url: env(\"GROQ_BASE_URL\")\n}\n\n// café 日本\nagent Fixer {\n\tprovider: Groq,\n\ttimeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n"
+    }
+  },
+  {
+    "name": "set-in-one-line-agent",
+    "source": "provider Groq { protocol: \"openai-compatible\", base_url: env(\"GROQ_BASE_URL\") }\n\nagent Fixer { provider: Groq, model: \"a\", timeout: 30 }\n\nflow Main(input: string) {\n  return input\n}\n",
+    "op": "set",
+    "kind": "agent",
+    "block": "Fixer",
+    "property": "model",
+    "value": "\"b\"",
+    "expect": {
+      "output": "provider Groq { protocol: \"openai-compatible\", base_url: env(\"GROQ_BASE_URL\") }\n\nagent Fixer { provider: Groq, model: \"b\", timeout: 30 }\n\nflow Main(input: string) {\n  return input\n}\n"
+    }
+  },
+  {
+    "name": "set-unicode-value-after-emoji-comment",
+    "source": "provider Groq {\n  protocol: \"openai-compatible\",\n  base_url: env(\"GROQ_BASE_URL\")\n}\n\n// naïve 😀 agent\nagent Fixer {\n  provider: Groq,\n  model: \"café ☕\",\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n",
+    "op": "set",
+    "kind": "agent",
+    "block": "Fixer",
+    "property": "model",
+    "value": "\"日本語 🚀\"",
+    "expect": {
+      "output": "provider Groq {\n  protocol: \"openai-compatible\",\n  base_url: env(\"GROQ_BASE_URL\")\n}\n\n// naïve 😀 agent\nagent Fixer {\n  provider: Groq,\n  model: \"日本語 🚀\",\n  timeout: 30\n}\n\nflow Main(input: string) {\n  return input\n}\n"
+    }
+  }
+]
