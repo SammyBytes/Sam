@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
+import { type Addable, addableGroups } from "../../domain/addable";
 import { libraryOf } from "../../domain/library";
 import { addStep, type NewStep } from "../../domain/rewrite/insert";
 import type { FlowSession } from "../../state/flow";
@@ -6,7 +7,7 @@ import { addAgent } from "../../domain/rewrite/declarations";
 import { Button, Field, Panel } from "../../ui";
 import "./add.css";
 
-type Item = { id: string; label: string; hint: string; step: NewStep };
+type Item = Addable;
 
 /** How far the pointer must move before a press becomes a drag (below it, it is a click). */
 const DRAG_FROM = 4;
@@ -30,23 +31,7 @@ export function AddPanel(props: { session: FlowSession; flow: string; picked: ()
   const [message, setMessage] = createSignal<string | null>(null);
   const [drag, setDrag] = createSignal<{ label: string; x: number; y: number; over: boolean } | null>(null);
   const library = createMemo(() => (session.editing.ast() ? libraryOf(session.editing.ast() as never) : null));
-  const groups = createMemo(() => {
-    const lib = library();
-    const all: { title: string; items: Item[] }[] = [
-      { title: "Ask an agent", items: (lib?.agents ?? []).map((a) => ({ id: `agent:${a.name}`, label: a.name, hint: a.runs === "provider" ? `Online · ${a.via}` : `On this computer · ${a.via}`, step: { kind: "agent", agent: a.name } })) },
-      { title: "Run a check", items: (lib?.checks ?? []).map((name) => ({ id: `check:${name}`, label: name, hint: "Runs a command", step: { kind: "check", check: name } })) },
-      {
-        title: "Decide and repeat",
-        items: [
-          { id: "branch", label: "Decision", hint: "Different steps if something is true", step: { kind: "branch" } },
-          { id: "for", label: "For each", hint: "The same steps for every item", step: { kind: "for" } },
-          { id: "loop", label: "Loop", hint: "Repeat until it works, up to a few times", step: { kind: "loop" } },
-        ],
-      },
-    ];
-    return all.filter((group) => group.items.length > 0);
-  });
-
+  const groups = createMemo(() => addableGroups(library()));
   const [name, setName] = createSignal("");
   /** Declares an agent with the name the person typed and puts a call to it in the flow. */
   async function createAgent(): Promise<void> {
