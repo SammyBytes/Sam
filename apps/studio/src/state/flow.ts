@@ -57,6 +57,8 @@ export function createFlowSession(host: SamHost) {
   return {
     result,
     arrange,
+    /** Whether the file on screen has changes not saved to disk. Always false until the editor can change the file. */
+    unsaved: (): boolean => false,
     unset,
     /** The card (its id) a line of the open file belongs to, or `null`. */
     cardAtLine(line: number): string | null {
