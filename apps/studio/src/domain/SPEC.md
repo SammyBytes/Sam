@@ -139,3 +139,13 @@ underscores), or `null`. The native side checks the same rule and is the one tha
 - `rankCommands(items, query)` — those whose title matches, best first: the start of a word, then inside
   a word, then letters in order. An empty query keeps the original order; ties keep it too.
 - `suggestCommands(items, uses, limit = 5)` — what to offer before typing: the most used first, then the rest in their original order.
+
+## Replay (`replay.ts`)
+
+A run is the list of its events, each with `t` (ms into the run). From it, any moment can be rebuilt.
+
+- `stateAt(events, n)` — the run as it was after the first `n` events (clamped to `0..length`).
+- `timeAt(events, n)` — `t` of the last event shown (0 before any).
+- `firstFailure(events)` — the `n` that shows the first failed step, failed end or stop; `null` if none.
+- `replayDelay(events, i, speed)` — real gap before event `i`, kept between 120 and 900 ms, divided by `speed`.
+- `run:stopped` is an event of ours (the person stopped it, or the stream ended without `run:end`); it reduces like a cancel.

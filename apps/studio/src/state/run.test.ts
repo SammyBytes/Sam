@@ -70,3 +70,60 @@ test.skipIf(isServer)("a stream that ends without run:end does not leave the run
     dispose();
   });
 });
+
+const failing = [
+  lines[0]!,
+  lines[1]!,
+  '{"type":"step:end","node":"F:1:1","kind":"agent","name":"A","ok":false,"duration_ms":5,"error":{"code":"E","message":"boom"},"seq":2,"t":6}',
+  '{"type":"run:end","ok":false,"exit_code":4,"usage":null,"seq":3,"t":7}',
+];
+
+test.skipIf(isServer)("a finished run can be shown at an earlier moment and back at the end", async () => {
+  await createRoot(async (dispose) => {
+    const h = host(() => {}, async (emit) => failing.forEach(emit));
+    const flow = createFlowSession(h);
+    await flow.open();
+    const run = createRunSession(h, flow);
+    await run.start("", false);
+    flush();
+    expect(run.total()).toBe(4);
+    expect(run.isLive()).toBe(true);
+    expect(run.state().status).toBe("failed");
+    run.scrubTo(2);
+    flush();
+    expect(run.isLive()).toBe(false);
+    expect(run.state().status).toBe("running");
+    expect(run.time()).toBe(1);
+    run.jumpToFailure();
+    flush();
+    expect(run.count()).toBe(3);
+    expect(run.state().steps["F:1:1"]?.status).toBe("failed");
+    run.scrubTo(4);
+    flush();
+    expect(run.isLive()).toBe(true);
+    run.scrubTo(1);
+    run.goLive();
+    flush();
+    expect(run.state().status).toBe("failed");
+    dispose();
+  });
+});
+
+test.skipIf(isServer)("stopping a run is part of what is replayed", async () => {
+  await createRoot(async (dispose) => {
+    let finish = () => {};
+    const h = host(() => {}, (emit) => new Promise<void>((resolve) => { emit(lines[0]!); emit(lines[1]!); finish = resolve; }));
+    const flow = createFlowSession(h);
+    await flow.open();
+    const run = createRunSession(h, flow);
+    void run.start("", false);
+    await Promise.resolve();
+    await run.cancel();
+    flush();
+    expect(run.total()).toBe(3);
+    expect(run.state().status).toBe("cancelled");
+    expect(run.failureAt()).toBe(3);
+    finish();
+    dispose();
+  });
+});

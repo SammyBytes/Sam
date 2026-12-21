@@ -10,8 +10,8 @@ const begin: RunEvent = { type: "run:start", flow: "F", dryRun: false };
 
 describe("parseRunEvent", () => {
   test("reads the events sam prints", () => {
-    expect(parseRunEvent('{"type":"run:start","schema":1,"flow":"Tour","dry_run":true,"seq":0,"t":1}')).toEqual({ type: "run:start", flow: "Tour", dryRun: true });
-    expect(parseRunEvent('{"type":"mark","node":"F:1:1","phase":"else","seq":1,"t":2}')).toEqual({ type: "mark", node: "F:1:1", phase: "else" });
+    expect(parseRunEvent('{"type":"run:start","schema":1,"flow":"Tour","dry_run":true,"seq":0,"t":1}')).toMatchObject({ type: "run:start", flow: "Tour", dryRun: true, t: 1 });
+    expect(parseRunEvent('{"type":"mark","node":"F:1:1","phase":"else","seq":1,"t":2}')).toMatchObject({ type: "mark", node: "F:1:1", phase: "else", t: 2 });
     expect(parseRunEvent('{"type":"step:end","node":"F:1:1","kind":"agent","name":"A","ok":false,"duration_ms":7,"error":{"code":"TIMEOUT"},"seq":2,"t":3}')).toMatchObject({ ok: false, durationMs: 7, error: "TIMEOUT" });
   });
   test("reads the run total from the usage report", () => {

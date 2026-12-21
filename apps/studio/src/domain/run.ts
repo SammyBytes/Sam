@@ -2,13 +2,17 @@
 
 export type Usage = { inputTokens: number; outputTokens: number; costUsd: number | null };
 
-export type RunEvent =
+/** What a run did. `t` is milliseconds since the run began, as sam reported it, or as the session heard it when sam did not. */
+export type RunEvent = (
   | { type: "run:start"; flow: string; dryRun: boolean }
   | { type: "step:start"; node: string; kind: "agent" | "check"; name: string; prompt?: string }
   | { type: "step:retry"; node: string; attempt: number; reason: string; delayMs: number }
   | { type: "step:end"; node: string; ok: boolean; durationMs: number; usage: Usage | null; error?: string; errorMessage?: string; output?: string }
   | { type: "mark"; node: string; phase: "then" | "else" | "enter" | "iteration" | "exit" }
-  | { type: "run:end"; ok: boolean; exitCode: number; usage: Usage | null; error?: string };
+  | { type: "run:end"; ok: boolean; exitCode: number; usage: Usage | null; error?: string }
+  /** Not from sam: the person stopped the run, or the stream ended without `run:end`. */
+  | { type: "run:stopped" }
+) & { t?: number };
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -25,6 +29,13 @@ const PHASES = ["then", "else", "enter", "iteration", "exit"] as const;
 
 /** Reads one line of the stream. `null` for anything that is not an event this app knows (newer events are ignored, not fatal). */
 export function parseRunEvent(line: string): RunEvent | null {
+  const event = parseKnown(line);
+  if (!event) return null;
+  const t = Number((JSON.parse(line) as Obj).t);
+  return Number.isFinite(t) ? { ...event, t } : event;
+}
+
+function parseKnown(line: string): RunEvent | null {
   let value: unknown;
   try {
     value = JSON.parse(line);
@@ -144,6 +155,8 @@ export function reduceRun(state: RunState, event: RunEvent): RunState {
         marks: { ...state.marks, [event.node]: event.phase },
         rounds: event.phase === "iteration" ? { ...state.rounds, [event.node]: (state.rounds[event.node] ?? 0) + 1 } : state.rounds,
       };
+    case "run:stopped":
+      return cancelRun(state);
     case "run:end":
       // The run's own total replaces the sum of the steps: it also counts calls that never reported.
       return {
