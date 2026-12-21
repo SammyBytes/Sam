@@ -12,6 +12,7 @@ const PATHS = {
   alert: "M12 4l9 16H3zM12 10v4M12 17v.5",
   file: "M7 3.5h7l4 4v13H7zM14 3.5v4h4",
   check: "M5 12.5l4.5 4.5L19 7.5",
+  trash: "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5",
   x: "M6.5 6.5l11 11M17.5 6.5l-11 11",
   chevron: "M9.5 6l6 6-6 6",
   search: "M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM20 20l-4.8-4.8",

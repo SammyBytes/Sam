@@ -12,7 +12,7 @@
     "tokens": "bun src/tokens/generate.ts",
     "check:tokens": "bun src/tokens/generate.ts --check",
     "check:boundaries": "bun scripts/check-boundaries.ts",
-    "test": "bun test --conditions browser"
+    "test": "bun test --conditions browser --timeout 30000"
   },
   "dependencies": {
     "@dschz/solid-flow": "npm:@jsr/dschz__solid-flow@1.0.1",

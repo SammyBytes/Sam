@@ -3,6 +3,7 @@ import type { BranchStep, ForStep, LoopStep, Step } from "../../domain/plan";
 import { nodeRun, type RunState } from "../../domain/run";
 import type { FlowSession } from "../../state/flow";
 import { Badge, Button, Panel, type Status } from "../../ui";
+import { RemoveStep } from "./RemoveStep";
 import { Settings } from "./Settings";
 import { StepSettings } from "./StepSettings";
 import "./node.css";
@@ -53,6 +54,9 @@ export function NodePanel(props: { title: string; step: Step | null; run: RunSta
         </Show>
         <Show when={props.session?.arrange.editing() ? flowControl(props.step) : null} keyed>
           {(step) => <StepSettings session={props.session!} step={step} />}
+        </Show>
+        <Show when={props.session?.arrange.editing() && props.step ? props.id : null} keyed>
+          {(id) => <RemoveStep session={props.session!} id={id} onRemoved={props.onClose} />}
         </Show>
         <Show when={view().status}>
           <h3 class="node-panel__heading">This run</h3>
