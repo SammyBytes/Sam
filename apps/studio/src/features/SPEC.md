@@ -33,3 +33,6 @@ everything else through props.
   start screen), New project, Open flow, reopen the last flow, and the examples. Disabled
   while a run is in progress.
 - `project/NewProjectDialog` — asks for a project name, then where to put it.
+
+- `palette/CommandPalette` — Ctrl/Cmd+K: type to find a command or a card; arrows choose, Enter runs,
+  Esc closes and returns the focus to where it was. Announced as a combobox over a listbox.

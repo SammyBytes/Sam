@@ -1,10 +1,13 @@
 import { createEffect, createSignal, onCleanup, onSettled } from "solid-js";
+import { matchesShortcut } from "./domain/commands";
+import { CommandPalette } from "./features/palette/CommandPalette";
+import { createCommands } from "./state/commands";
 import { availableExamples } from "./domain/examples";
 import { NewProjectDialog } from "./features/project/NewProjectDialog";
 import { Sidebar } from "./features/sidebar/Sidebar";
 import { createProjectCreator } from "./state/project";
 import { PreferencesPanel } from "./features/preferences/PreferencesPanel";
-import { forgetFile, lastFile, rememberFile, startup, toggleSidebar } from "./state/settings";
+import { forgetFile, lastFile, rememberFile, startup } from "./state/settings";
 import "./app.css";
 import { DiagnosticsPanel } from "./features/diagnostics/DiagnosticsPanel";
 import { DropOverlay } from "./features/drop/DropOverlay";
@@ -27,6 +30,8 @@ export function App() {
   const [showProblems, setShowProblems] = createSignal(false);
   const [showPreferences, setShowPreferences] = createSignal(false);
   const [newProject, setNewProject] = createSignal(false);
+  const [palette, setPalette] = createSignal(false);
+  const [goTo, setGoTo] = createSignal<{ id: string } | null>(null);
   const creator = createProjectCreator(host, session);
   const [examplePaths, setExamplePaths] = createSignal<string[]>([]);
   host.listExamples().then(setExamplePaths, () => {});
@@ -46,15 +51,28 @@ export function App() {
   );
   const problems = () => session.result()?.diagnostics ?? [];
 
+  const commands = createCommands({
+    flow: session,
+    run,
+    newProject: () => { creator.clearError(); setNewProject(true); },
+    preferences: () => setShowPreferences(true),
+    problems: () => setShowProblems(true),
+    hasProblems: () => problems().length > 0,
+    goToNode: (id) => setGoTo({ id }),
+  });
+
+  // One place for shortcuts: each command says its own keys. The palette opens with Ctrl/Cmd+K.
   const onKey = (event: KeyboardEvent) => {
-    if (event.key === "Escape" && run.running()) void run.cancel();
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "b") {
+    if (matchesShortcut(event, "mod+k")) {
       event.preventDefault();
-      toggleSidebar();
+      setPalette(!palette());
+      return;
     }
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "o") {
+    if (palette() || newProject()) return;
+    const command = commands().find((c) => c.keys && matchesShortcut(event, c.keys) && c.enabled());
+    if (command) {
       event.preventDefault();
-      void session.open();
+      command.run();
     }
   };
   window.addEventListener("keydown", onKey);
@@ -76,7 +94,7 @@ export function App() {
         onOpenPath={(path) => void session.openPath(path)}
       />
       <main class="app__canvas">
-        <FlowScreen session={session} run={run} start={{ last: lastFile(), examples: availableExamples(examplePaths()) }} />
+        <FlowScreen goTo={goTo} session={session} run={run} start={{ last: lastFile(), examples: availableExamples(examplePaths()) }} />
         {showPreferences() && <PreferencesPanel onClose={() => setShowPreferences(false)} />}
         {drop.rejected() && (
           <div class="app__run-error app__run-error--warn" role="alert">
@@ -95,6 +113,7 @@ export function App() {
         {showProblems() && problems().length > 0 && <DiagnosticsPanel items={problems()} onClose={() => setShowProblems(false)} />}
       </main>
       </div>
+      {palette() && <CommandPalette commands={commands().filter((c) => c.enabled())} onClose={() => setPalette(false)} />}
       {newProject() && <NewProjectDialog creator={creator} onClose={() => setNewProject(false)} />}
     </div>
   );

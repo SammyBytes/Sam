@@ -1,0 +1,14 @@
+.palette { position: fixed; inset: 0; z-index: 95; display: flex; justify-content: center; align-items: flex-start; padding-top: calc(var(--space-12) * 2); background: var(--surface-base); animation: palette-in var(--duration-fast) var(--ease-enter); }
+.palette__box { width: calc(var(--size-card) * 5); max-width: 92vw; display: flex; flex-direction: column; max-height: 60vh; background: var(--surface-raised); border: var(--size-stroke-hairline) solid var(--border-strong); border-radius: var(--radius-surface); box-shadow: var(--shadow-raised); overflow: hidden; }
+.palette__input { flex: none; height: var(--size-control-lg); padding: 0 var(--space-4); border: 0; border-bottom: var(--size-stroke-hairline) solid var(--border-subtle); background: transparent; color: var(--text-primary); font: var(--font-size-md) / 1 var(--font-ui); }
+.palette__input:focus { outline: none; }
+.palette__input::placeholder { color: var(--text-tertiary); }
+.palette__list { margin: 0; padding: var(--space-2); list-style: none; overflow: auto; }
+.palette__option { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); color: var(--text-secondary); cursor: pointer; }
+.palette__option--active { background: var(--surface-base); color: var(--text-primary); }
+.palette__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-sm); }
+.palette__group { font-size: var(--font-size-2xs); text-transform: uppercase; letter-spacing: var(--font-tracking-wide); color: var(--text-tertiary); }
+.palette__keys { font: var(--font-size-2xs) / 1 var(--font-code); padding: var(--space-1) var(--space-2); border: var(--size-stroke-hairline) solid var(--border-default); border-radius: var(--radius-sm); color: var(--text-secondary); }
+.palette__empty { margin: 0; padding: var(--space-4); font-size: var(--font-size-sm); color: var(--text-tertiary); text-align: center; }
+@keyframes palette-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .palette { animation: none; } }

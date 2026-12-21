@@ -7,6 +7,9 @@ import type { FlowSession } from "./flow";
 export function createRunSession(host: SamHost, flow: FlowSession) {
   const [state, setState] = createSignal<RunState>(idleRun());
   const [failure, setFailure] = createSignal<string | null>(null);
+  // What the next run will be given: kept here so the toolbar and the command palette share them.
+  const [input, setInput] = createSignal("");
+  const [dryRun, setDryRun] = createSignal(false);
   let handle: RunHandle | null = null;
   /** Identifies the run whose events count; a run that was cancelled or replaced stops being heard. */
   let active: object | null = null;
@@ -15,6 +18,11 @@ export function createRunSession(host: SamHost, flow: FlowSession) {
 
   return {
     state,
+    /** The text given to the flow, and whether the next run is a dry run (no agent is called). */
+    input,
+    setInput,
+    dryRun,
+    toggleDryRun: () => setDryRun(!dryRun()),
     /** Why the last run could not start (sam's message), if it could not. */
     failure,
     running,

@@ -129,3 +129,12 @@ order, each with its path. A bundled file that is not listed is not offered.
 `projectNameProblem(name)` says why a name cannot be a project folder (empty, over 64
 characters, starting with a dot, or anything but letters, numbers, dots, dashes and
 underscores), or `null`. The native side checks the same rule and is the one that counts.
+
+## Commands (`commands.ts`)
+
+- `Command` — `id`, `title`, `group`, optional `keys` (`mod+o`, `escape`; `mod` is Ctrl, or Cmd on a Mac),
+  `enabled()` and `run()`. A command that is not enabled is not offered.
+- `matchesShortcut(event, keys)` — modifiers must match exactly: an extra Shift or Alt is another shortcut.
+- `showShortcut(keys, mac)` — `Ctrl O`, or `⌘ O` on a Mac.
+- `rankCommands(items, query)` — those whose title matches, best first: the start of a word, then inside
+  a word, then letters in order. An empty query keeps the original order; ties keep it too.
