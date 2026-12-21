@@ -3,6 +3,7 @@ import { FlowCanvas } from "../../graph/FlowCanvas";
 import { RunContext } from "../../graph/run-context";
 import type { FlowSession } from "../../state/flow";
 import { findStep } from "../../domain/plan";
+import { pathsOf } from "../../domain/layout-file";
 import { direction } from "../../state/orientation";
 import type { RunSession } from "../../state/run";
 import { NodePanel } from "../node/NodePanel";
@@ -19,15 +20,26 @@ import { Problem } from "./Problem";
 export function FlowScreen(props: { session: FlowSession; run: RunSession; start: StartProps; goTo: Accessor<{ id: string } | null> }) {
   const { session } = props;
   // What the details panel shows: the card the person picked, else the call the run is at.
+  // The pick is kept as the card's place in the flow, not its id: ids contain line numbers, which an edit moves.
   const [picked, setPicked] = createSignal<string | null>(null);
   const [closed, setClosed] = createSignal(false);
-  const shown = () => picked() ?? (closed() ? null : props.run.state().active ?? props.run.state().lastActive);
+  const paths = () => {
+    const o = session.result()?.outcome;
+    return o?.ok ? pathsOf(o.plan) : new Map<string, string>();
+  };
+  const pickedId = (): string | null => {
+    const path = picked();
+    if (path === null) return null;
+    for (const [id, p] of paths()) if (p === path) return id;
+    return null;
+  };
+  const shown = () => (picked() !== null ? pickedId() : closed() ? null : props.run.state().active ?? props.run.state().lastActive);
   // Asked from outside (the command palette): show that card's details too.
   createEffect(() => props.goTo(), (request) => {
     if (request) select(request.id);
   });
   const select = (id: string | null) => {
-    setPicked(id === "start" ? null : id);
+    setPicked(id === null || id === "start" ? null : (paths().get(id) ?? null));
     setClosed(id === null);
   };
   const outcome = () => session.result()?.outcome;
