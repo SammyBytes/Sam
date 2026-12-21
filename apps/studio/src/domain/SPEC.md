@@ -174,3 +174,5 @@ Where the person put the cards, kept in `<file>.sb.layout.json` next to the flow
 - `rewrite/settings` offers each setting only on the kinds of agent the compiler accepts it on (`AGENT_SETTINGS[].for`; claude: no temperature/max_tokens/retries; others: no max_turns/max_budget_usd; a provider agent must keep its model) and a test compares this with the real `sam`. `models.modelSuggestions(kind, provider)` is Studio's own, updatable list of model names shown as suggestions; any other name can be typed.
 
 - `guide`: `TOUR` (steps in plain words, each pointing at a `data-tour` target and saying what the app must prepare first), `LESSONS`, `SHORTCUTS`. Tests keep the words free of jargon.
+
+- `rewrite/statements`: `findStatement(ast, line, column)` finds the `if`/`for`/`loop` of a card (a card id ends in the line and column of its statement), `setCondition` replaces what is between the parentheses of an `if` (strings and nested parentheses respected), `setOptions`/`setLoopRounds` set or remove entries of a `with { ... }` clause, adding the clause before the body or dropping it when empty. `plan.countAgentUses` counts the cards that call an agent.

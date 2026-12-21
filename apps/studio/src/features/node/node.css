@@ -24,3 +24,4 @@
 .node-panel__how { display: grid; gap: var(--space-1); margin-top: var(--space-3); padding: var(--space-3); background: var(--surface-base); border: var(--size-stroke-hairline) solid var(--border-subtle); border-radius: var(--radius-control); }
 .node-panel__how-title { font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); color: var(--text-primary); }
 .node-panel__how code { font-family: var(--font-code); color: var(--text-primary); }
+.node-panel__shared { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--surface-base); border: var(--size-stroke-hairline) solid var(--border-subtle); color: var(--text-primary); }

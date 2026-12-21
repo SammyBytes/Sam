@@ -94,3 +94,15 @@ export function findStep(plan: Plan, id: string): Step | null {
   };
   return search(plan.steps);
 }
+
+/** How many cards of the plan call this agent: changing the agent changes all of them. */
+export function countAgentUses(plan: Plan, agent: string): number {
+  const count = (list: Step[]): number =>
+    list.reduce((n, step) => {
+      if (step.kind === "agent") return n + (step.agent === agent ? 1 : 0);
+      if (step.kind === "branch") return n + count(step.then) + count(step.else);
+      if (step.kind === "loop" || step.kind === "for") return n + count(step.body);
+      return n;
+    }, 0);
+  return count(plan.steps);
+}

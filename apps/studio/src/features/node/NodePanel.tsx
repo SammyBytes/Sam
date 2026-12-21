@@ -1,9 +1,10 @@
 import { For, Show } from "solid-js";
-import type { Step } from "../../domain/plan";
+import type { BranchStep, ForStep, LoopStep, Step } from "../../domain/plan";
 import { nodeRun, type RunState } from "../../domain/run";
 import type { FlowSession } from "../../state/flow";
 import { Badge, Button, Panel, type Status } from "../../ui";
 import { Settings } from "./Settings";
+import { StepSettings } from "./StepSettings";
 import "./node.css";
 
 const STATUS: Record<string, Status> = { running: "running", ok: "ok", failed: "error" };
@@ -27,6 +28,9 @@ function facts(step: Step): [string, string][] {
   }
 }
 
+/** The step when it is a decision, a loop or a for-each: the cards whose behaviour is a condition or a count. */
+const flowControl = (step: Step | null): BranchStep | LoopStep | ForStep | null => (step && (step.kind === "branch" || step.kind === "loop" || step.kind === "for") ? step : null);
+
 const tokens = (n: number): string => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
 
 /** What a node is and, once a run touched it, what happened there: status, time, cost, and the text exchanged. */
@@ -46,6 +50,9 @@ export function NodePanel(props: { title: string; step: Step | null; run: RunSta
         </Show>
         <Show when={props.session?.arrange.editing() && props.step?.kind === "agent" ? (props.step as { agent: string }).agent : null} keyed>
           {(agent) => <Settings session={props.session!} agent={agent} />}
+        </Show>
+        <Show when={props.session?.arrange.editing() ? flowControl(props.step) : null} keyed>
+          {(step) => <StepSettings session={props.session!} step={step} />}
         </Show>
         <Show when={view().status}>
           <h3 class="node-panel__heading">This run</h3>
