@@ -8,7 +8,8 @@ export class RewriteError extends Error {}
 
 /** Applies edits that do not overlap, back to front so earlier offsets stay valid. */
 export function applyEdits(source: string, edits: Edit[]): string {
-  const sorted = [...edits].sort((a, b) => b.from - a.from || b.to - a.to);
+  // Edits at the same place are applied last-listed first, so they end up in the order they were listed.
+  const sorted = edits.map((edit, index) => ({ edit, index })).sort((a, b) => b.edit.from - a.edit.from || b.edit.to - a.edit.to || b.index - a.index).map((x) => x.edit);
   let text = source;
   let limit = source.length;
   for (const edit of sorted) {

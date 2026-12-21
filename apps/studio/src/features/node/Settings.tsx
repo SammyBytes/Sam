@@ -1,10 +1,15 @@
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { modelSuggestions } from "../../domain/models";
 import { countAgentUses } from "../../domain/plan";
+import { changeHowItRuns, type Target } from "../../domain/rewrite/agent";
+import { PROVIDER_PRESETS, providerNames } from "../../domain/rewrite/declarations";
 import { addProperty, findBlock, removeProperty, setProperty } from "../../domain/rewrite/properties";
 import { AGENT_SETTINGS, agentKind, GROUPS, type Group, newValue, settingsOf, valueFor } from "../../domain/rewrite/settings";
 import type { FlowSession } from "../../state/flow";
 import { Field, Segmented } from "../../ui";
+
+const WHERE = [{ id: "local" as const, label: "On this computer" }, { id: "online" as const, label: "Online" }];
+const RUNNERS = [{ id: "claude" as const, label: "Claude Code" }, { id: "opencode" as const, label: "OpenCode" }, { id: "mock" as const, label: "Practice (no AI)" }];
 
 /**
  * An agent's settings, in groups (Model, Instructions, Limits). Every setting the agent can have is a field:
@@ -32,6 +37,12 @@ export function Settings(props: { session: FlowSession; agent: string }) {
   });
   const kind = () => (block() ? agentKind(props.session.source(), block()!) : "mock");
   const shown = () => AGENT_SETTINGS.filter((s) => s.group === group() && s.for.includes(kind()));
+  const providers = () => {
+    const declared = editing().ast() ? providerNames(editing().ast()!) : [];
+    return [...declared, ...PROVIDER_PRESETS.filter((p) => !declared.includes(p))];
+  };
+  const firstModel = (name: string) => modelSuggestions("provider", name)[0] ?? "";
+  const runTo = (to: Target) => void editing().edit((text, ast) => changeHowItRuns(text, ast, props.agent, to));
   const uses = () => {
     const outcome = props.session.result()?.outcome;
     return outcome?.ok ? countAgentUses(outcome.plan, props.agent) : 0;
@@ -60,9 +71,16 @@ export function Settings(props: { session: FlowSession; agent: string }) {
       <Show when={editing().problem()}><p class="node-panel__error" role="alert">{editing().problem()}</p></Show>
       <Show when={block()} fallback={<p class="node-panel__muted">Reading the flow…</p>}>
         <Show when={group() === "model"}>
-          <div class="node-panel__how">
-            <span class="node-panel__how-title">{kind() === "provider" ? "Runs online" : "Runs on this computer"}</span>
-            <span class="node-panel__muted">{kind() === "provider" ? <>through the provider <code>{provider()}</code></> : kind() === "mock" ? "with the test runner: it answers without calling any model" : <>with the <code>{kind()}</code> runner, which starts a program here</>}</span>
+          <div class="node-panel__how node-panel__enter">
+            <Segmented label="Where it runs" options={WHERE} value={kind() === "provider" ? "online" : "local"} onChange={(where) => runTo(where === "online" ? { kind: "provider", provider: providers()[0] ?? PROVIDER_PRESETS[0], model: firstModel(providers()[0] ?? PROVIDER_PRESETS[0]) } : { kind: "runner", runner: "claude" })} />
+            <Show when={kind() !== "provider"}>
+              <Segmented label="Runner" options={RUNNERS} value={kind() as "claude" | "opencode" | "mock"} onChange={(runner) => runTo({ kind: "runner", runner })} />
+              <span class="node-panel__muted">{kind() === "mock" ? "Answers without calling any AI: good for trying a flow." : "Starts a program on this computer that does the work."}</span>
+            </Show>
+            <Show when={kind() === "provider"}>
+              <Segmented label="Provider" options={providers().map((name) => ({ id: name, label: name }))} value={provider()} onChange={(name) => runTo({ kind: "provider", provider: name, model: firstModel(name) })} />
+              <span class="node-panel__muted">It reads its key from <code>{provider().toUpperCase()}_API_KEY</code> on this computer; the key is never written in the file.</span>
+            </Show>
           </div>
         </Show>
         <For each={shown()}>
