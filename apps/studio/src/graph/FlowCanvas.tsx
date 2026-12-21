@@ -1,8 +1,9 @@
-import type { Accessor } from "solid-js";
+import { createEffect, type Accessor } from "solid-js";
 import { Background, Controls, createEdgeStore, createNodeStore, MarkerType, SolidFlow } from "@dschz/solid-flow";
 import "@dschz/solid-flow/style.css";
 import type { Direction } from "../domain/direction";
 import type { Graph } from "../domain/layout";
+import type { Spot } from "../domain/layout-file";
 import { frameRect, returnOffset } from "./frames";
 import { Follow } from "./Follow";
 import { LoopFrame } from "./LoopFrame";
@@ -29,11 +30,26 @@ const startViewport = (direction: Direction) =>
     ? { x: window.innerWidth / 2 - (CARD / 2) * OPEN_ZOOM, y: 40, zoom: OPEN_ZOOM }
     : { x: 48, y: 160, zoom: OPEN_ZOOM };
 
-/** Draws a laid-out flow, read only: it can be panned and zoomed, not edited. */
-export function FlowCanvas(props: { graph: Graph; direction: Direction; onSelect?: (id: string | null) => void; focus?: Accessor<{ id: string } | null> }) {
+type CanvasProps = {
+  graph: Graph;
+  direction: Direction;
+  onSelect?: (id: string | null) => void;
+  focus?: Accessor<{ id: string } | null>;
+  /** Cards the person moved, by id; the others sit on their grid cell. */
+  spots?: Record<string, Spot>;
+  /** Whether the cards can be dragged. */
+  arranging?: Accessor<boolean>;
+  /** Called when a drag ends with where every card is now. */
+  onArranged?: (spots: Record<string, Spot>) => void;
+  /** Changes each time the cards are to go back to their grid cells. */
+  resets?: Accessor<number>;
+};
+
+/** Draws a laid-out flow: it can be panned and zoomed, and its cards dragged when arranging. */
+export function FlowCanvas(props: CanvasProps) {
   // Frames go first and sit behind the cards; a bigger (outer) frame sits behind a smaller one.
   const frames = props.graph.groups.map((group) => {
-    const { x, y, width, height } = frameRect(group, props.graph, props.direction);
+    const { x, y, width, height } = frameRect(group, props.graph, props.direction, (id) => props.spots?.[id]);
     return {
       id: `frame:${group.id}`,
       type: "frame" as const,
@@ -45,15 +61,45 @@ export function FlowCanvas(props: { graph: Graph; direction: Direction; onSelect
       focusable: false,
     };
   });
-  const [nodes] = createNodeStore<typeof nodeTypes>([
+  const [nodes, setNodes] = createNodeStore<typeof nodeTypes>([
     ...frames,
     ...props.graph.nodes.map(({ id, col, row, ...data }) => ({
       id,
       type: "card" as const,
-      position: cellPosition(col, row, props.direction),
+      position: props.spots?.[id] ?? cellPosition(col, row, props.direction),
       data: { ...data, direction: props.direction },
     })),
   ]);
+  /** Where every card is now. */
+  const spotsNow = (): Record<string, Spot> =>
+    Object.fromEntries(nodes.filter((n) => n.type === "card").map((n) => [n.id, { x: n.position.x, y: n.position.y }]));
+  /** Frames are drawn around their cards: when a card moves, they follow. */
+  const refit = () => {
+    const at = spotsNow();
+    setNodes((draft) => {
+      for (const group of props.graph.groups) {
+        const frame = draft.find((n) => n.id === `frame:${group.id}`);
+        if (!frame) continue;
+        const { x, y, width, height } = frameRect(group, props.graph, props.direction, (id) => at[id]);
+        frame.position = { x, y };
+        (frame.data as { width: number; height: number }) = { width, height };
+      }
+    });
+  };
+  // Put back on the grid when asked (not on the first run: that is the drawing as it opens).
+  createEffect(
+    () => props.resets?.() ?? 0,
+    (count) => {
+      if (count === 0) return;
+      setNodes((draft) => {
+        for (const spec of props.graph.nodes) {
+          const card = draft.find((n) => n.id === spec.id);
+          if (card) card.position = cellPosition(spec.col, spec.row, props.direction);
+        }
+      });
+      refit();
+    },
+  );
   const arrow = { type: MarkerType.ArrowClosed };
   // Every loop body returns to its loop card, so a loop reads as a loop and not as a line.
   const returns = props.graph.groups.flatMap((group) =>
@@ -79,7 +125,12 @@ export function FlowCanvas(props: { graph: Graph; direction: Direction; onSelect
       nodes={nodes}
       edges={edges}
       nodeTypes={nodeTypes}
-      nodesDraggable={false}
+      nodesDraggable={props.arranging?.() ?? false}
+      onNodeDrag={refit}
+      onNodeDragStop={() => {
+        refit();
+        props.onArranged?.(spotsNow());
+      }}
       nodesConnectable={false}
       onNodeClick={({ node }) => props.onSelect?.(node.id)}
       onPaneClick={() => props.onSelect?.(null)}

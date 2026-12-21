@@ -159,3 +159,12 @@ A run is the list of its events, each with `t` (ms into the run). From it, any m
 - `blocks(source)` — the top-level `provider`, `agent` and `schema` blocks with their first and last line and body (comments removed, line numbers kept). A light reading, not a parser.
 - `cardAt(source, plan, line)` — the card for something at `line`: the step written on that line, else the first step that calls the agent (or uses the provider or schema) whose block contains it; `null` when none.
 - `explainStartFailure(message)` — sam's "expects N argument(s), got M" said as "the flow needs an input / takes no input" and where to type it; any other message unchanged.
+
+## Layout file (`layout-file.ts`)
+
+Where the person put the cards, kept in `<file>.sb.layout.json` next to the flow, never inside the `.sb`.
+
+- `pathsOf(plan)` — card id → path (`start`, `2`, `1.then.0`, `2.body.0.body.0`). Positions are keyed by path, not id: ids contain line numbers, which move whenever the file is edited.
+- Format: `{ "version": 1, "flows": { "<flow>": { "down": { "<path>": {x, y} }, "right": { … } } } }`: per flow and per reading direction, which are different drawings.
+- `parseLayout(text)` — anything unreadable or unexpected is an empty layout (it is a preference, never an error); bad entries are dropped, good ones kept.
+- `withSpots` / `serializeLayout` — an empty drawing disappears, and with nothing left there is no text (`null`): the file is removed.

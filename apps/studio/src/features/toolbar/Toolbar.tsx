@@ -37,6 +37,12 @@ export function Toolbar(props: { sam: SamStatus; session: FlowSession; run: RunS
         </span>
       )}
       <Button variant="secondary" icon="folder" onClick={() => void props.session.open()}>Open</Button>
+      {plan() && (
+        <Button variant={props.session.arrange.editing() ? "secondary" : "ghost"} icon="pencil" label={props.session.arrange.editing() ? "Done arranging" : "Arrange the cards"} onClick={props.session.arrange.toggleEditing} />
+      )}
+      {plan() && props.session.arrange.editing() && props.session.arrange.moved(plan()!, direction()) && (
+        <Button variant="ghost" size="sm" onClick={() => props.session.arrange.reset(plan()!, direction())} label="Put the cards back in the automatic layout">Reset layout</Button>
+      )}
       <Button variant="ghost" icon={direction() === "down" ? "columns" : "rows"} label={direction() === "down" ? "Read left to right" : "Read top to bottom"} onClick={toggleDirection} />
       <Button variant="ghost" icon="sliders" label="Preferences" onClick={props.onPreferences} />
       <Button variant="ghost" icon={theme() === "dark" ? "sun" : "moon"} label="Toggle theme" onClick={toggleTheme} />

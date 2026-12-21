@@ -17,11 +17,12 @@ export type Rect = { x: number; y: number; width: number; height: number };
  * The frame around a loop card and its body: the box of all their cards, grown by
  * one step of padding per nesting level so an outer frame always encloses an inner one,
  * with extra room on the side where the return arrow runs (under the cards when the flow
- * goes right, to their right when it goes down).
+ * goes right, to their right when it goes down). `at` says where a card is when it is not
+ * on its grid cell (the person moved it).
  */
-export function frameRect(group: GraphGroup, graph: Graph, direction: Direction): Rect {
+export function frameRect(group: GraphGroup, graph: Graph, direction: Direction, at?: (id: string) => { x: number; y: number } | undefined): Rect {
   const ids = new Set([group.id, ...group.members]);
-  const spots = graph.nodes.filter((n) => ids.has(n.id)).map((n) => cellPosition(n.col, n.row, direction));
+  const spots = graph.nodes.filter((n) => ids.has(n.id)).map((n) => at?.(n.id) ?? cellPosition(n.col, n.row, direction));
   const pad = PAD * (group.level + 1);
   const lane = below(group.level) - pad;
   const left = Math.min(...spots.map((p) => p.x));

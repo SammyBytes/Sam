@@ -42,7 +42,16 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
       <Match when={session.graph()} keyed>
         {(graph) => <Show when={direction()} keyed>{(d) => (
           <RunContext value={props.run.state}>
-            <FlowCanvas graph={graph} direction={d} onSelect={select} focus={props.goTo} />
+            <FlowCanvas
+              graph={graph}
+              direction={d}
+              onSelect={select}
+              focus={props.goTo}
+              spots={(() => { const o = outcome(); return o?.ok ? session.arrange.spotsById(o.plan, d) : {}; })()}
+              arranging={session.arrange.editing}
+              onArranged={(spots) => { const o = outcome(); if (o?.ok) session.arrange.place(o.plan, d, spots); }}
+              resets={session.arrange.resets}
+            />
             <Timeline run={props.run} />
             <Show when={shown()} keyed>
               {(id) => (

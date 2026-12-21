@@ -1,6 +1,7 @@
 import { createMemo, createSignal } from "solid-js";
 import { envNeeds } from "../domain/env";
 import { cardAt } from "../domain/locate";
+import { createArrangeSession } from "./arrange";
 import { layoutPlan } from "../domain/layout";
 import type { LoadResult, SamHost } from "../host";
 
@@ -8,6 +9,8 @@ import type { LoadResult, SamHost } from "../host";
 export function createFlowSession(host: SamHost) {
   const [result, setResult] = createSignal<LoadResult | null>(null);
   const [busy, setBusy] = createSignal(false);
+  /** Where the person put the cards, read before a flow is shown so it opens as they left it. */
+  const arrange = createArrangeSession(host);
   const [failure, setFailure] = createSignal<string | null>(null);
   /** The environment variables the flow on screen reads that are not set for the app. */
   const [unset, setUnset] = createSignal<string[]>([]);
@@ -34,6 +37,7 @@ export function createFlowSession(host: SamHost) {
     setFailure(null);
     try {
       const loaded = await host.loadFlow(path, flow);
+      if (loaded.path !== arrange.file()) await arrange.load(loaded.path);
       setResult(loaded);
       setUnset(await missing(path, loaded));
       return true;
@@ -52,6 +56,7 @@ export function createFlowSession(host: SamHost) {
 
   return {
     result,
+    arrange,
     unset,
     /** The card (its id) a line of the open file belongs to, or `null`. */
     cardAtLine(line: number): string | null {
@@ -72,6 +77,7 @@ export function createFlowSession(host: SamHost) {
     /** Leaves the flow on screen and goes back to the start screen. */
     close(): void {
       setResult(null);
+      arrange.forget();
       setUnset([]);
       setSource("");
       setFailure(null);

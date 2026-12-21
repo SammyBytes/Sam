@@ -34,6 +34,7 @@ export function createCommands(d: CommandDeps): () => Command[] {
       { id: "run", title: "Run the flow", group: "Run", enabled: () => hasPlan && idle, run: () => void d.run.start(d.run.input(), false) },
       { id: "stop", title: "Stop the run", group: "Run", keys: "escape", enabled: () => !idle, run: () => void d.run.cancel() },
       { id: "dry-run", title: "Dry run the flow", group: "Run", enabled: () => hasPlan && idle, run: () => void d.run.start(d.run.input(), true) },
+      { id: "arrange", title: d.flow.arrange.editing() ? "Stop arranging the cards" : "Arrange the cards", group: "View", enabled: () => hasPlan, run: d.flow.arrange.toggleEditing },
       { id: "problems", title: "Show problems", group: "View", enabled: d.hasProblems, run: d.problems },
       { id: "direction", title: direction() === "down" ? "Read the flow left to right" : "Read the flow top to bottom", group: "View", enabled: () => true, run: toggleDirection },
       { id: "sidebar", title: "Show or hide the menu", group: "View", keys: "mod+b", enabled: () => true, run: toggleSidebar },

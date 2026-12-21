@@ -39,6 +39,10 @@ export interface SamHost {
   readFlow(path: string): Promise<string>;
   /** Of these environment variable names, the ones that are not set (or are empty) for the app. Never their values. */
   unsetEnv(names: string[]): Promise<string[]>;
+  /** The saved card positions of a flow (`<file>.layout.json`), or `null` when there are none. */
+  readLayout(path: string): Promise<string | null>;
+  /** Saves card positions next to the flow; `null` removes the file. Only that one file can be written. */
+  writeLayout(path: string, text: string | null): Promise<void>;
   /** Listens for files dragged over the window. Returns a function that stops listening. */
   onFileDrag(handler: (drag: FileDrag) => void): () => void;
   /** Runs a flow, calling `onLine` with each line of `sam run --events` as it is printed. */
