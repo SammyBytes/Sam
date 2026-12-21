@@ -3,7 +3,7 @@ import { modelSuggestions } from "../../domain/models";
 import { addProperty, findBlock, removeProperty, setProperty } from "../../domain/rewrite/properties";
 import { AGENT_SETTINGS, agentKind, GROUPS, type Group, newValue, settingsOf, valueFor } from "../../domain/rewrite/settings";
 import type { FlowSession } from "../../state/flow";
-import { Button, Field, Segmented } from "../../ui";
+import { Field, Segmented } from "../../ui";
 
 /**
  * An agent's settings, in groups (Model, Instructions, Limits). Every setting the agent can have is a field:
@@ -53,8 +53,11 @@ export function Settings(props: { session: FlowSession; agent: string }) {
       <Segmented label="Kind of setting" options={GROUPS} value={group()} onChange={setGroup} />
       <Show when={editing().problem()}><p class="node-panel__error" role="alert">{editing().problem()}</p></Show>
       <Show when={block()} fallback={<p class="node-panel__muted">Reading the flow…</p>}>
-        <Show when={group() === "model" && kind() === "provider"}>
-          <p class="node-panel__muted node-panel__provider">Runs through <code>{provider()}</code></p>
+        <Show when={group() === "model"}>
+          <div class="node-panel__how">
+            <span class="node-panel__how-title">{kind() === "provider" ? "Runs online" : "Runs on this computer"}</span>
+            <span class="node-panel__muted">{kind() === "provider" ? <>through the provider <code>{provider()}</code></> : kind() === "mock" ? "with the test runner: it answers without calling any model" : <>with the <code>{kind()}</code> runner, which starts a program here</>}</span>
+          </div>
         </Show>
         <For each={shown()}>
           {(setting) => {
@@ -64,19 +67,13 @@ export function Settings(props: { session: FlowSession; agent: string }) {
                 <Field
                   id={`setting-${props.agent}-${setting.name}`}
                   label={setting.label}
-                  hint={setting.hint}
+                  hint={setting.name === "model" && modelSuggestions(kind(), provider()).length ? `${setting.hint} · Ctrl Space for suggestions` : setting.hint}
                   placeholder={required(setting.name) ? "Required" : "Default"}
                   multiline={setting.kind === "long"}
+                  suggestions={setting.name === "model" ? modelSuggestions(kind(), provider()) : undefined}
                   value={current()?.text ?? ""}
                   onChange={(typed) => commit(setting.name, setting, typed)}
                 />
-                <Show when={setting.name === "model" && modelSuggestions(kind(), provider()).length > 0}>
-                  <div class="node-panel__suggest" role="group" aria-label="Suggested models">
-                    <For each={modelSuggestions(kind(), provider())}>
-                      {(name) => <Button size="sm" variant={current()?.text === name ? "primary" : "ghost"} pressed={current()?.text === name} onClick={() => commit("model", setting, name)}>{name}</Button>}
-                    </For>
-                  </div>
-                </Show>
               </div>
             );
           }}
