@@ -19,6 +19,7 @@ import { FlowScreen } from "./features/flow/FlowScreen";
 import { Toolbar } from "./features/toolbar/Toolbar";
 import { defaultHost } from "./host";
 import { Badge, Button } from "./ui";
+import { cellPosition } from "./graph/metrics";
 import { createWorkspace } from "./state/workspace";
 import { TabBar } from "./features/tabs/TabBar";
 import { createFileDrop } from "./state/drop";
@@ -27,7 +28,7 @@ import { createSamStatus } from "./state/sam";
 /** The window: a toolbar over the flow, with the problems panel on top when asked for. */
 export function App() {
   const host = defaultHost;
-  const workspace = createWorkspace(host, { maxRuns, autosave });
+  const workspace = createWorkspace(host, { maxRuns, autosave, cell: cellPosition });
   const session = workspace.flow;
   const run = workspace.run;
   const drop = createFileDrop(host, { open: (path) => void session.openPath(path), canOpen: () => !run.running() });

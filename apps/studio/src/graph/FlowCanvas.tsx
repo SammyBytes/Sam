@@ -2,7 +2,7 @@ import { createEffect, type Accessor } from "solid-js";
 import { Background, Controls, createEdgeStore, createNodeStore, MarkerType, SolidFlow } from "@dschz/solid-flow";
 import "@dschz/solid-flow/style.css";
 import type { Direction } from "../domain/direction";
-import type { Graph } from "../domain/layout";
+import { isSlot, type Graph } from "../domain/layout";
 import type { Spot } from "../domain/layout-file";
 import { frameRect, returnOffset } from "./frames";
 import { Follow } from "./Follow";
@@ -66,12 +66,21 @@ export function FlowCanvas(props: CanvasProps) {
       focusable: false,
     };
   });
+  /** A card on its grid cell; an empty place (slot) beside the card that owns it, as far from it as the grid would put it. */
+  const slotPosition = (id: string, col: number, row: number) => {
+    const owner = isSlot(id) ? props.graph.nodes.find((n) => n.id === id.split("#")[0]) : undefined;
+    const base = cellPosition(col, row, props.direction);
+    if (!owner) return base;
+    const there = props.spots?.[owner.id] ?? cellPosition(owner.col, owner.row, props.direction);
+    const was = cellPosition(owner.col, owner.row, props.direction);
+    return { x: there.x + base.x - was.x, y: there.y + base.y - was.y };
+  };
   const [nodes, setNodes] = createNodeStore<typeof nodeTypes>([
     ...frames,
     ...props.graph.nodes.map(({ id, col, row, ...data }) => ({
       id,
       type: "card" as const,
-      position: props.spots?.[id] ?? cellPosition(col, row, props.direction),
+      position: props.spots?.[id] ?? slotPosition(id, col, row),
       data: { ...data, direction: props.direction },
     })),
   ]);

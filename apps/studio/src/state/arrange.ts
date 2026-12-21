@@ -1,16 +1,20 @@
 import { createSignal } from "solid-js";
+import { carrySpots, type Cell } from "../domain/carry";
 import type { Direction } from "../domain/direction";
 import { emptyLayout, parseLayout, pathsOf, serializeLayout, spotsFor, withSpots, type LayoutFile, type Spot, type Spots } from "../domain/layout-file";
 import type { Plan } from "../domain/plan";
 import type { SamHost } from "../host";
 
 /** Moving the cards: whether the person is arranging, and where the cards they moved are, kept next to the flow. */
-export function createArrangeSession(host: SamHost) {
+export function createArrangeSession(host: SamHost, cell: Cell = (col, row, direction) => (direction === "right" ? { x: col, y: row } : { x: row, y: col })) {
   const [editing, setEditing] = createSignal(false);
   const [layout, setLayout] = createSignal<LayoutFile>(emptyLayout());
   let path: string | null = null;
   /** Counts the times the cards were put back, so a drawn canvas knows to do it too. */
   const [resets, setResets] = createSignal(0);
+
+  /** Where the next new card should go (set just before a step is added), for one direction. */
+  let expected: { direction: Direction; spot: Spot } | null = null;
 
   /** Saving is a courtesy: if the folder cannot be written, the cards still move for this session. */
   const save = (next: LayoutFile) => {
@@ -46,6 +50,24 @@ export function createArrangeSession(host: SamHost) {
       const spots: Spots = {};
       for (const [id, key] of pathsOf(plan)) if (byId[id]) spots[key] = { x: Math.round(byId[id]!.x), y: Math.round(byId[id]!.y) };
       save(withSpots(layout(), plan.flow, direction, spots));
+    },
+    /** The next card to appear should go here (the spot the person pointed at). */
+    expect(direction: Direction, spot: Spot | null): void {
+      expected = spot ? { direction, spot } : null;
+    },
+    /**
+     * The flow changed shape (a step added, removed, wrapped, undone): every card keeps where it is, so nothing jumps
+     * to the automatic layout, and a new card goes where it was asked or next to the card before it.
+     */
+    carry(oldPlan: Plan, newPlan: Plan): void {
+      let next = layout();
+      let changed = false;
+      for (const direction of ["down", "right"] as const) {
+        const spots = carrySpots({ oldPlan, newPlan, spots: spotsFor(next, newPlan.flow, direction), direction, cell, expected: expected?.direction === direction ? expected.spot : null });
+        if (spots) { next = withSpots(next, newPlan.flow, direction, spots); changed = true; }
+      }
+      expected = null;
+      if (changed) save(next);
     },
     /** Puts the cards back where the automatic layout wants them. */
     reset(plan: Plan, direction: Direction): void {
