@@ -16,16 +16,17 @@ import { FlowScreen } from "./features/flow/FlowScreen";
 import { Toolbar } from "./features/toolbar/Toolbar";
 import { defaultHost } from "./host";
 import { Badge, Button } from "./ui";
-import { createFlowSession } from "./state/flow";
+import { createWorkspace } from "./state/workspace";
+import { TabBar } from "./features/tabs/TabBar";
 import { createFileDrop } from "./state/drop";
-import { createRunSession } from "./state/run";
 import { createSamStatus } from "./state/sam";
 
 /** The window: a toolbar over the flow, with the problems panel on top when asked for. */
 export function App() {
   const host = defaultHost;
-  const session = createFlowSession(host);
-  const run = createRunSession(host, session);
+  const workspace = createWorkspace(host);
+  const session = workspace.flow;
+  const run = workspace.run;
   const drop = createFileDrop(host, { open: (path) => void session.openPath(path), canOpen: () => !run.running() });
   const sam = createSamStatus(host);
   const [showProblems, setShowProblems] = createSignal(false);
@@ -54,6 +55,7 @@ export function App() {
 
   const commands = createCommands({
     flow: session,
+    workspace,
     run,
     newProject: () => { creator.clearError(); setNewProject(true); },
     preferences: () => setShowPreferences(true),
@@ -94,6 +96,8 @@ export function App() {
         onOpen={() => void session.open()}
         onOpenPath={(path) => void session.openPath(path)}
       />
+      <div class="app__column">
+      <TabBar tabs={workspace.tabs()} active={workspace.active()} onSelect={workspace.select} onClose={(tab) => void workspace.closeTab(tab)} />
       <main class="app__canvas">
         <FlowScreen goTo={goTo} session={session} run={run} start={{ last: lastFile(), examples: availableExamples(examplePaths()) }} />
         {showPreferences() && <PreferencesPanel onClose={() => setShowPreferences(false)} />}
@@ -113,6 +117,7 @@ export function App() {
         )}
         {showProblems() && problems().length > 0 && <DiagnosticsPanel items={problems()} cardFor={(d) => session.cardAtLine(d.line)} onGo={(id) => { setGoTo({ id }); setShowProblems(false); }} onClose={() => setShowProblems(false)} />}
       </main>
+      </div>
       </div>
       {palette() && <CommandPalette commands={commands().filter((c) => c.enabled())} uses={commandUses()} onUse={recordCommandUse} onClose={() => setPalette(false)} />}
       {newProject() && <NewProjectDialog creator={creator} onClose={() => setNewProject(false)} />}

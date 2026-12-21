@@ -4,10 +4,12 @@ import { toggleSidebar } from "./settings";
 import { toggleTheme } from "./theme";
 import type { FlowSession } from "./flow";
 import type { RunSession } from "./run";
+import type { Workspace } from "./workspace";
 
 /** What the commands need from the window: the sessions, and the few things only the window can do. */
 export type CommandDeps = {
   flow: FlowSession;
+  workspace: Workspace;
   run: RunSession;
   newProject: () => void;
   preferences: () => void;
@@ -26,10 +28,14 @@ export function createCommands(d: CommandDeps): () => Command[] {
     const hasFlow = d.flow.result() !== null;
     const hasPlan = d.flow.graph() !== null;
     const idle = !d.run.running();
+    const workspace = d.workspace;
     const nodes = (d.flow.graph()?.nodes ?? []).filter((n) => n.id !== "start");
     const base: Command[] = [
       { id: "open", title: "Open flow…", group: "Flow", keys: "mod+o", enabled: () => idle, run: () => void d.flow.open() },
       { id: "new-project", title: "New project…", group: "Flow", enabled: () => idle, run: d.newProject },
+      { id: "close-tab", title: "Close tab", group: "Flow", keys: "mod+w", enabled: () => workspace.active() !== null, run: () => void workspace.closeActive() },
+      { id: "next-tab", title: "Next tab", group: "Flow", enabled: () => workspace.tabs().length > 1, run: () => workspace.step(1) },
+      { id: "previous-tab", title: "Previous tab", group: "Flow", enabled: () => workspace.tabs().length > 1, run: () => workspace.step(-1) },
       { id: "home", title: "Go to start screen", group: "Flow", enabled: () => hasFlow && idle, run: () => d.flow.close() },
       { id: "run", title: "Run the flow", group: "Run", enabled: () => hasPlan && idle, run: () => void d.run.start(d.run.input(), false) },
       { id: "stop", title: "Stop the run", group: "Run", keys: "escape", enabled: () => !idle, run: () => void d.run.cancel() },
