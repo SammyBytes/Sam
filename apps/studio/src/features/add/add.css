@@ -46,3 +46,6 @@
 .flow-notice, .flow-ask { animation: ask-in var(--duration-base) var(--ease-enter); }
 @keyframes ask-in { from { opacity: 0; transform: translate(-50%, var(--space-2)); } }
 @media (prefers-reduced-motion: reduce) { .flow-notice, .flow-ask { animation: none; } }
+.card-menu .card-menu__item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.card-menu__keys { font-family: var(--font-mono); font-size: var(--font-size-xs); color: var(--text-secondary); }
+.add-menu.card-menu { max-height: none; grid-template-rows: auto; }

@@ -59,3 +59,5 @@ Draws a laid-out flow with Solid Flow, read only.
 - The canvas never removes anything by itself: Delete and Backspace report the selected ids through `onRemove` (`onBeforeDelete` always refuses), so what is drawn is what the file says.
 
 - The canvas is built once per flow and then updated in place (`sync.ts`): unchanged cards, the camera and the selection stay; only a card standing on new ground animates in (none with reduced motion).
+
+- While editing, a step card shows a toolbar on hover or focus (open, duplicate, delete, more); right click opens the same menu (several picked cards: the wrap menu).

@@ -47,3 +47,11 @@
 .solid-flow__edge, .graph-frame { animation: line-in var(--duration-base) var(--ease-enter); }
 @keyframes line-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .solid-flow__edge, .graph-frame { animation: none; } }
+/* The hovered or focused card sits above its neighbours so its toolbar is not covered. */
+.solid-flow__node:hover, .solid-flow__node:focus-within { z-index: 5 !important; }
+.node-card__tools { position: absolute; bottom: calc(100% + var(--space-2)); left: 50%; display: flex; padding: var(--space-1); background: var(--surface-raised); border: var(--size-stroke-hairline) solid var(--border-strong); border-radius: var(--radius-control); box-shadow: var(--shadow-overlay); opacity: 0; pointer-events: none; transform: translate(-50%, var(--space-1)); transition: opacity var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); z-index: 2; }
+.node-card:hover .node-card__tools, .node-card:focus-within .node-card__tools { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+.node-card__tool { display: grid; place-items: center; width: var(--size-control-sm); height: var(--size-control-sm); padding: 0; color: var(--text-secondary); background: transparent; border: 0; border-radius: var(--radius-control); cursor: pointer; transition: color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard); }
+.node-card__tool:hover, .node-card__tool:focus-visible { color: var(--text-primary); background: var(--surface-hover); }
+@media (prefers-reduced-motion: reduce) { .node-card__tools { transition: none; transform: translate(-50%, 0); } }
+.node-card__tools::after { content: ""; position: absolute; inset: 100% 0 auto; height: var(--space-3); }

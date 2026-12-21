@@ -32,7 +32,7 @@ function lists(node: unknown, found: Node[][] = []): Node[][] {
 }
 
 /** Names a flow already uses for its variables (and parameters). */
-function taken(flow: Node): Set<string> {
+export function taken(flow: Node): Set<string> {
   const names = new Set((flow.params ?? []).map((p) => p.name));
   const walk = (node: unknown): void => {
     if (Array.isArray(node)) return node.forEach(walk);
@@ -46,7 +46,7 @@ function taken(flow: Node): Set<string> {
   return names;
 }
 
-function fresh(base: string, used: Set<string>): string {
+export function fresh(base: string, used: Set<string>): string {
   const clean = base.replace(/[^A-Za-z0-9_]/g, "_").replace(/^([^A-Za-z_])/, "_$1");
   let name = clean;
   for (let n = 2; used.has(name); n++) name = `${clean}${n}`;
@@ -73,12 +73,8 @@ function linesOf(step: NewStep, flow: Node, used: Set<string>, last: string | nu
   }
 }
 
-/**
- * Adds `step` right after the step with card id `afterId` (in the same block) — or right before it when `where` is "before" —
- * or at the end of the flow when the id is null.
- * Refuses when the neighbouring step shares its line with other code, because a new line there could land outside its block.
- */
-export function addStep(source: string, ast: Ast, flowName: string, afterId: string | null, step: NewStep, where: "after" | "before" = "after"): Edit[] {
+/** Where new lines go: next to which statement, in which list, at what offset and indentation. */
+export function placeFor(source: string, ast: Ast, flowName: string, afterId: string | null, where: "after" | "before" = "after") {
   const flow = ast.body.find((n) => n.type === "FlowDeclaration" && n.name === flowName);
   if (!flow) throw new RewriteError("Cannot find the flow in the file any more.");
   const at = offsets(source);
@@ -117,6 +113,22 @@ export function addStep(source: string, ast: Ast, flowName: string, afterId: str
   if (!beforeIt && source.slice(end, lineEnd).replace(/\/\/.*$/, "").trim() !== "") throw new RewriteError("That step shares its line with other code, so a step cannot be added next to it.");
 
   const indent = indentAt(source, start);
+  /** Edits that put `lines` (without indentation) there, on their own lines. */
+  const insert = (lines: string[]): Edit[] => {
+    const text = lines.map((line) => (line ? `${indent}${line}` : line)).join(eol) + eol;
+    if (beforeIt) return [{ from: lineStart, to: lineStart, text }];
+    return nl < 0 ? [{ from: source.length, to: source.length, text: eol + text.slice(0, -eol.length) }] : [{ from: nl + 1, to: nl + 1, text }];
+  };
+  return { flow, target, container, pos, beforeIt, insert };
+}
+
+/**
+ * Adds `step` right after the step with card id `afterId` (in the same block) — or right before it when `where` is "before" —
+ * or at the end of the flow when the id is null.
+ * Refuses when the neighbouring step shares its line with other code, because a new line there could land outside its block.
+ */
+export function addStep(source: string, ast: Ast, flowName: string, afterId: string | null, step: NewStep, where: "after" | "before" = "after"): Edit[] {
+  const { flow, target, container, pos, insert } = placeFor(source, ast, flowName, afterId, where);
   const unit = indentUnit(source);
   const used = taken(flow);
   // Variable of the step before the new one, when it is a call or a check (it has `.ok`).
@@ -125,11 +137,7 @@ export function addStep(source: string, ast: Ast, flowName: string, afterId: str
   // The step before the new one: the neighbour it follows, or the one above the card it goes before.
   const previous = where === "before" && pos !== null && !ENDS.has(target.type) ? container[container.indexOf(target) - 1] : target;
   const lastLet = ENDS.has(target.type) ? null : resultOf(previous);
-  const body = linesOf(step, flow, used, lastLet, unit);
-  const text = body.map((line, i) => `${indent}${i === 0 ? "" : ""}${line}`).join(eol) + eol;
-
-  if (beforeIt) return [{ from: lineStart, to: lineStart, text }];
-  return nl < 0 ? [{ from: source.length, to: source.length, text: eol + text.slice(0, -eol.length) }] : [{ from: nl + 1, to: nl + 1, text }];
+  return insert(linesOf(step, flow, used, lastLet, unit));
 }
 
 /**

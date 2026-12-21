@@ -9,10 +9,12 @@ import type { RunSession } from "../../state/run";
 import { AddPanel } from "../add/AddPanel";
 import { AddMenu, type Choice } from "../add/AddMenu";
 import { WrapMenu } from "../add/WrapMenu";
-import { AddContext } from "../../graph/add-context";
+import { AddContext, isStepCard } from "../../graph/add-context";
 import { ConnectMenu } from "../add/ConnectMenu";
 import { createTies } from "./ties";
 import { createRemoving } from "./removing";
+import { createCardActions } from "./actions";
+import { CardMenu } from "./CardMenu";
 import { RemoveDialog } from "./RemoveDialog";
 import { addAgent } from "../../domain/rewrite/declarations";
 import { addInto, addStep } from "../../domain/rewrite/insert";
@@ -88,6 +90,19 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
   }
   const ties = createTies(session, () => editableFlow());
   const removing = createRemoving(session, () => editableFlow(), ties.remove, () => { clearMarks(); setPicked(null); });
+  const stepOf = (id: string) => { const o = session.result()?.outcome; return o?.ok ? findStep(o.plan, id) : null; };
+  const [said, say] = createSignal<string | null>(null);
+  const cards = createCardActions({
+    session,
+    flow: () => editableFlow(),
+    current: () => (marks().length === 1 ? marks()[0]! : marks().length ? null : pickedId()),
+    kindOf: (id) => stepOf(id)?.kind,
+    open: (id) => select(id),
+    remove: (ids) => void removing.remove(ids),
+    wrap: (id, x, y) => { setMarks([id]); setWrapProblem(null); setMenuAt({ x, y }); },
+    tidy: () => { const o = session.result()?.outcome; if (o?.ok) session.arrange.reset(o.plan, direction()); },
+    say,
+  });
   const select = (id: string | null, extend = false) => {
     // An empty place in a branch or body: clicking it (while editing) asks what to put there.
     if (id !== null && id.startsWith("draft:")) return;
@@ -119,7 +134,7 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
       <Match when={session.graph() && `${session.result()?.path}:${editableFlow()}`} keyed>
         {(_shownFlow) => <Show when={direction()} keyed>{(d) => (
           <RunContext value={props.run.state}>
-            <AddContext value={{ enabled: () => session.arrange.editing(), removeDraft: ties.remove, open: (before, x, y) => { void session.editing.ensureAst(); setAdding({ before, x, y }); } }}>
+            <AddContext value={{ enabled: () => session.arrange.editing(), removeDraft: ties.remove, act: (id, action) => void cards.act(id, action), menu: cards.open, open: (before, x, y) => { void session.editing.ensureAst(); setAdding({ before, x, y }); } }}>
             <FlowCanvas
               graph={session.graph()!}
               direction={d}
@@ -128,7 +143,7 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
               onDraftMoved={ties.moved}
               onConnect={ties.connect}
               onRemove={(ids) => void removing.remove(ids)}
-              onCardMenu={(id, x, y) => { if (!isCard(id)) return; if (!marks().includes(id)) setMarks([id]); setWrapProblem(null); setMenuAt({ x, y }); }}
+              onCardMenu={(id, x, y) => { if (!isCard(id)) return; if (marks().length > 1 && marks().includes(id)) { setWrapProblem(null); setMenuAt({ x, y }); } else if (isStepCard(id)) { clearMarks(); cards.open(id, x, y); } }}
               focus={props.goTo}
               spots={(() => { const o = outcome(); return o?.ok ? session.arrange.spotsById(o.plan, d) : {}; })()}
               arranging={session.arrange.editing}
@@ -147,10 +162,13 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
             <Show when={ties.pending()} keyed>
               {(p) => <ConnectMenu at={p.at} ways={p.ways} onChoose={ties.choose} onClose={ties.dismiss} />}
             </Show>
+            <Show when={cards.menu()} keyed>
+              {(at) => <CardMenu at={at} agent={stepOf(at.id)?.kind === "agent"} canPaste={cards.canPaste()} onChoose={(action) => void cards.act(at.id, action, at)} onClose={cards.close} />}
+            </Show>
             <Show when={removing.asking()} keyed>
               {(a) => <RemoveDialog asking={a} onConfirm={removing.confirm} onCancel={removing.cancel} />}
             </Show>
-            <Show when={!removing.asking() && (removing.notice() ?? ties.notice())}>
+            <Show when={!removing.asking() && (said() ?? removing.notice() ?? ties.notice())}>
               {(text) => <p class="flow-notice" role="status">{text()}</p>}
             </Show>
             <Timeline run={props.run} />
