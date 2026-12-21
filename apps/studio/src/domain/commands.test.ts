@@ -79,6 +79,9 @@ describe("the Control key and Tab", () => {
     expect(matchesShortcut(press({ key: "ISO_Left_Tab", ctrlKey: true, shiftKey: true }), "ctrl+shift+tab")).toBe(true);
     expect(matchesShortcut(press({ key: "Backtab", ctrlKey: true, shiftKey: true }), "ctrl+shift+tab")).toBe(true);
   });
+  test("the physical Tab key counts even when the key is named something else", () => {
+    expect(matchesShortcut({ ...press({ key: "Unidentified", ctrlKey: true, shiftKey: true }), code: "Tab" }, "ctrl+shift+tab")).toBe(true);
+  });
   test("how they read", () => {
     expect(showShortcut("ctrl+shift+tab", false)).toBe("Ctrl Shift Tab");
     expect(showShortcut("ctrl+tab", true)).toBe("⌃ Tab");

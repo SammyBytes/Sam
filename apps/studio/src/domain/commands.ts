@@ -12,7 +12,7 @@ export type Command = {
   run: () => void;
 };
 
-type KeyEvent = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
+type KeyEvent = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey"> & { code?: string };
 
 /**
  * Whether this key press is the shortcut. Modifiers must match exactly (an extra Shift or Alt is a different shortcut).
@@ -24,7 +24,7 @@ export function matchesShortcut(event: KeyEvent, keys: string): boolean {
   const wants = new Set(parts);
   // With Shift held, some systems (GTK) report Tab as a key of its own.
   const name = event.key.toLowerCase();
-  const same = key === "tab" ? name === "tab" || name === "iso_left_tab" || name === "backtab" : name === key;
+  const same = key === "tab" ? name === "tab" || name === "iso_left_tab" || name === "backtab" || event.code === "Tab" : name === key;
   return (
     same &&
     (wants.has("ctrl") ? event.ctrlKey && !event.metaKey : (event.ctrlKey || event.metaKey) === wants.has("mod")) &&
