@@ -63,8 +63,10 @@ export function createFlowSession(host: SamHost, options: { autosave?: () => boo
 
   const graph = createMemo(() => {
     const current = result();
-    return current?.outcome.ok ? layoutPlan(current.outcome.plan) : null;
-  });
+    // While editing, empty branches and bodies show a place to add a step.
+    return current?.outcome.ok ? layoutPlan(current.outcome.plan, { slots: arrange.editing() }) : null;
+    // The canvas is rebuilt whenever this changes; turning editing on or off must not rebuild it when nothing is drawn differently.
+  }, { equals: (a, b) => JSON.stringify(a) === JSON.stringify(b) });
 
   return {
     result,

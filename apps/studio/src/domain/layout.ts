@@ -1,7 +1,8 @@
 import { brandOf, type Brand } from "./brand";
 import type { ForStep, LoopStep, Plan, Step } from "./plan";
 
-export type NodeKind = "start" | Step["kind"];
+/** A `slot` is an empty place where a step can be added (only drawn while editing); its id is `<card id>#then`, `#else` or `#body`. */
+export type NodeKind = "start" | "slot" | Step["kind"];
 
 /** A card on a grid: `col` runs left to right with the flow, `row` separates parallel paths. */
 export type GraphNode = {
@@ -31,11 +32,17 @@ export type GraphGroup = {
 export type Graph = { nodes: GraphNode[]; edges: GraphEdge[]; groups: GraphGroup[] };
 
 type Link = { id: string; label?: string };
+/** Whether a card id is a slot (an empty place for a step) and not a step. */
+export const isSlot = (id: string): boolean => id.includes("#");
+
+/** The graphs being built with slot cards for empty branches and bodies. */
+const withSlots = new WeakSet<Graph>();
 type Placed = { col: number; ends: string[]; rows: number };
 
 /** Lays a plan out on a grid: a start card, then steps left to right, branches as stacked lanes. */
-export function layoutPlan(plan: Plan): Graph {
+export function layoutPlan(plan: Plan, options: { slots?: boolean } = {}): Graph {
   const graph: Graph = { nodes: [{ id: "start", kind: "start", title: plan.flow, col: 0, row: 0 }], edges: [], groups: [] };
+  if (options.slots) withSlots.add(graph);
   sequence(plan.steps, 1, 0, [{ id: "start" }], graph);
   return graph;
 }
@@ -71,20 +78,28 @@ function describe(step: Step): Pick<GraphNode, "title" | "detail"> {
   }
 }
 
+/** The steps of one branch or body; when it is empty and slots are on, a slot card stands in it. */
+function lane(owner: Step, key: "then" | "else" | "body", steps: Step[], col: number, row: number, graph: Graph, label: string = key): Placed {
+  if (steps.length > 0 || !withSlots.has(graph)) return sequence(steps, col, row, [{ id: owner.id, label }], graph);
+  const id = `${owner.id}#${key}`;
+  graph.nodes.push({ id, kind: "slot", title: "Add a step", detail: key === "then" ? "when true" : key === "else" ? "otherwise" : owner.kind === "for" ? "for each item" : "each round", col, row });
+  link(graph, [{ id: owner.id, label }], id);
+  return { col: col + 1, ends: [owner.id], rows: 1 };
+}
+
 function placeStep(step: Step, col: number, row: number, from: Link[], graph: Graph): Placed {
   graph.nodes.push({
     id: step.id, kind: step.kind, col, row, ...describe(step),
     ...(step.kind === "agent" ? { brand: brandOf(step) } : {}),
   });
   link(graph, from, step.id);
-  const self: Link = { id: step.id };
   switch (step.kind) {
     case "agent":
     case "check":
       return { col: col + 1, ends: [step.id], rows: 1 };
     case "branch": {
-      const yes = sequence(step.then, col + 1, row, [{ ...self, label: "then" }], graph);
-      const no = sequence(step.else, col + 1, row + Math.max(yes.rows, 1), [{ ...self, label: "else" }], graph);
+      const yes = lane(step, "then", step.then, col + 1, row, graph);
+      const no = lane(step, "else", step.else, col + 1, row + Math.max(yes.rows, 1), graph);
       return {
         col: Math.max(col + 1, yes.col, no.col),
         ends: [...(step.then.length ? yes.ends : [step.id]), ...(step.else.length ? no.ends : [step.id])],
@@ -95,8 +110,8 @@ function placeStep(step: Step, col: number, row: number, from: Link[], graph: Gr
     case "for": {
       const label = step.kind === "for" ? "each" : "repeat";
       const first = { node: graph.nodes.length, group: graph.groups.length };
-      const body = sequence(step.body, col + 1, row, [{ ...self, label }], graph);
-      addGroup(step, first, body.ends, graph);
+      const body = lane(step, "body", step.body, col + 1, row, graph, label);
+      addGroup(step, first, step.body.length ? body.ends : [], graph);
       return {
         col: Math.max(col + 1, body.col),
         ends: step.body.length ? [step.id, ...body.ends] : [step.id],

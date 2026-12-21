@@ -111,8 +111,47 @@ export function setOptions(source: string, statement: Statement, changes: Record
   return [{ from: afterHead, to: afterHead + space.length, text: ` ${text} ` }];
 }
 
+/** No loop drawn in Studio goes round more than this: a round of agents costs money. */
+export const MOST_ROUNDS = 20;
+
 /** Sets how many times a `loop` may go round. */
 export const setLoopRounds = (source: string, statement: Statement, rounds: number): Edit[] => {
   if (!Number.isInteger(rounds) || rounds < 1) throw new RewriteError("A loop goes round at least once.");
+  if (rounds > MOST_ROUNDS) throw new RewriteError(`A loop goes round at most ${MOST_ROUNDS} times here: every round can cost money. Lower it, or change the file if you really need more.`);
   return setOptions(source, statement, { max_rounds: String(rounds) });
 };
+
+export type Block = { open: number; close: number };
+
+/**
+ * The `{ ... }` blocks of a statement written at its top level, in order, as positions of their braces: an `if` has its
+ * then block (and its else block when there is one); a `for` or `loop` has its options (when it has them) and its body.
+ */
+export function blocksOf(source: string, statement: Statement): Block[] {
+  const at = offsets(source);
+  const end = at(statement.span.end);
+  const found: Block[] = [];
+  let braces = 0;
+  let others = 0;
+  let open = -1;
+  for (let i = at(statement.span.start); i < end; i++) {
+    const c = source[i]!;
+    if (c === '"' || c === "`") for (i++; i < end && source[i] !== c; i++) { if (source[i] === "\\") i++; }
+    else if (c === "/" && source[i + 1] === "/") i = source.indexOf("\n", i) < 0 ? end : source.indexOf("\n", i);
+    else if (c === "(" || c === "[") others++;
+    else if (c === ")" || c === "]") others--;
+    else if (c === "{" && others === 0) { if (braces++ === 0) open = i; }
+    else if (c === "}" && others === 0 && --braces === 0) found.push({ open, close: i });
+  }
+  return found;
+}
+
+/** The block that holds the steps of an `if` branch (`then` or `else`) or of a `for`/`loop` (`body`); undefined when the file has none. */
+export function blockOf(source: string, statement: Statement, which: "then" | "else" | "body"): Block | undefined {
+  const blocks = blocksOf(source, statement);
+  if (which === "else") return blocks[1];
+  if (which === "then") return blocks[0];
+  const start = offsets(source)(statement.span.start);
+  const hasOptions = blocks[0] !== undefined && /\bwith\s*$/.test(source.slice(start, blocks[0].open));
+  return blocks[hasOptions ? 1 : 0];
+}

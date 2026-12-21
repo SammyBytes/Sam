@@ -2,7 +2,7 @@
 // lines right after another step (or at the end of the flow), with the same indentation, and nothing else is touched.
 
 import { type Edit, type Span, RewriteError, indentAt, indentUnit, lineEnding, offsets } from "./edit";
-import { positionOf } from "./statements";
+import { blockOf, findStatement, positionOf } from "./statements";
 
 export type NewStep =
   | { kind: "agent"; agent: string }
@@ -130,4 +130,47 @@ export function addStep(source: string, ast: Ast, flowName: string, afterId: str
 
   if (beforeIt) return [{ from: lineStart, to: lineStart, text }];
   return nl < 0 ? [{ from: source.length, to: source.length, text: eol + text.slice(0, -eol.length) }] : [{ from: nl + 1, to: nl + 1, text }];
+}
+
+/**
+ * Adds `step` inside an empty (or not) branch or body: `slotId` is a card id followed by `#then`, `#else` or `#body`.
+ * An `if` with no else gets one. The step is fed the iterator of a for-each, or what the step before the block produced.
+ */
+export function addInto(source: string, ast: Ast, flowName: string, slotId: string, step: NewStep): Edit[] {
+  const flow = ast.body.find((n) => n.type === "FlowDeclaration" && n.name === flowName);
+  if (!flow) throw new RewriteError("Cannot find the flow in the file any more.");
+  const match = /^(.*)#(then|else|body)$/.exec(slotId);
+  const pos = match ? positionOf(match[1]!) : null;
+  if (!match || !pos) throw new RewriteError("Cannot tell where that place is in the file.");
+  const which = match[2] as "then" | "else" | "body";
+  const statement = findStatement(ast, pos.line, pos.column);
+  const at = offsets(source);
+  const eol = lineEnding(source);
+  const unit = indentUnit(source);
+  const indent = indentAt(source, at(statement.span.start));
+  const inner = `${indent}${unit}`;
+
+  // What the new step is fed: the loop item, or the result of the step just before the whole statement.
+  let container: Node[] = [];
+  let holder: Node | undefined;
+  for (const list of lists(flow.body)) {
+    const hit = list.find((s) => before(s.span.start, pos) && before(pos, s.span.end));
+    if (hit) { holder = hit; container = list; }
+  }
+  const previous = container[container.indexOf(holder as Node) - 1];
+  const result = previous?.type === "LetStatement" && typeof previous.name === "string" && !["LoopExpression", "ForStatement"].includes(String((previous.value as Node | undefined)?.type)) ? previous.name : null;
+  const iterator = statement.type === "ForStatement" && typeof statement.iterator === "string" ? statement.iterator : null;
+  const text = linesOf(step, flow, taken(flow), iterator ?? result, unit).map((line) => `${inner}${line}`).join(eol);
+
+  const block = blockOf(source, statement, which);
+  if (!block) {
+    if (which !== "else") throw new RewriteError("Cannot find the block of this step in the file.");
+    const then = blockOf(source, statement, "then");
+    if (!then) throw new RewriteError("Cannot find the block of this step in the file.");
+    return [{ from: then.close + 1, to: then.close + 1, text: ` else {${eol}${text}${eol}${indent}}` }];
+  }
+  const closeLine = source.lastIndexOf("\n", block.close - 1) + 1;
+  if (source.slice(closeLine, block.close).trim() === "") return [{ from: closeLine, to: closeLine, text: `${text}${eol}` }];
+  if (source.slice(block.open + 1, block.close).trim() === "") return [{ from: block.open + 1, to: block.close, text: `${eol}${text}${eol}${indent}` }];
+  throw new RewriteError("That block is written on one line with other code, so a step cannot be added into it.");
 }

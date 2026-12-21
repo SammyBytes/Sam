@@ -62,14 +62,15 @@ export function agentNameProblem(ast: Ast, name: string, except?: string): strin
   return used ? `"${name}" is already used in this file.` : null;
 }
 
-/** Declares a new agent that runs Claude Code on this computer, placed after the last agent (or before the first flow). */
+/** Declares a new agent that runs Claude Code on this computer (with a time, turns and money limit), placed after the last agent (or before the first flow). */
 export function addAgent(source: string, ast: Ast, name: string): Edit[] {
   const problem = agentNameProblem(ast, name);
   if (problem) throw new RewriteError(problem);
   const eol = lineEnding(source);
   const at = offsets(source);
   const lastAgent = [...ast.body].reverse().find((n) => n.type === "AgentDeclaration");
-  const text = [`agent ${name} {`, `  runner: claude,`, `  workspace: "."`, `}`].join(eol);
+  // Every agent starts with limits, because a model that runs too long or too often costs money.
+  const text = [`agent ${name} {`, `  runner: claude,`, `  workspace: ".",`, `  timeout: 300,`, `  max_turns: 8,`, `  max_budget_usd: 0.5`, `}`].join(eol);
   if (lastAgent) {
     const nl = source.indexOf("\n", at(lastAgent.span.end));
     const to = nl < 0 ? source.length : nl + 1;

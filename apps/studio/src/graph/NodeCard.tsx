@@ -18,6 +18,7 @@ const KIND_ICON: Record<NodeKind, IconName> = {
   branch: "branch",
   loop: "repeat",
   for: "list",
+  slot: "plus",
 };
 
 const BRAND_MARK: Partial<Record<Brand, string>> = { claude: CLAUDE_MARK, openai: OPENAI_MARK };
@@ -41,7 +42,7 @@ export function NodeCard(props: NodeProps<CardData>) {
   const step = () => run?.().steps[props.id];
   const [hovered, setHovered] = createSignal(false);
   return (
-    <div class="node-card" data-tour={props.data.kind === "agent" ? "agent-card" : undefined} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
+    <div class="node-card" data-kind={props.data.kind} data-tour={props.data.kind === "agent" ? "agent-card" : undefined} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
       <Handle type="target" position={down() ? Position.Top : Position.Left} />
       <Show when={hovered() && step() && (step()!.prompt || step()!.output || step()!.status === "running")}>
         <HoverPreview step={step()!} />
