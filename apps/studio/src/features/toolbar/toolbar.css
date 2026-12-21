@@ -9,14 +9,14 @@
 }
 /* Everything keeps its size except the file name, which gives way, so the bar never grows past the window. */
 .toolbar > * { flex: none; }
-.toolbar > .toolbar__where { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.toolbar > .toolbar__where { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .toolbar__brand { font-weight: var(--font-weight-semibold); letter-spacing: var(--font-tracking-tight); }
 .toolbar__where { margin-left: var(--space-2); font-size: var(--font-size-sm); color: var(--text-secondary); }
 .toolbar__flow { margin-left: var(--space-1); color: var(--text-primary); font-family: var(--font-code); font-size: var(--font-size-xs); }
 .toolbar__spacer { flex: 1; }
 .run-meter { display: inline-flex; align-items: center; gap: var(--space-2); }
 .run-meter__figure { font: var(--font-size-xs) / 1 var(--font-code); color: var(--text-secondary); }
-.toolbar > .s-field { flex: 0 1 calc(var(--size-card) * 2); min-width: 0; overflow: hidden; }
-/* In a narrow window the figures of the run are clipped before anything the person has to press. */
-.toolbar > .run-meter { flex: 0 0.1 auto; min-width: 0; overflow: hidden; }
-.toolbar__unset { border-radius: var(--radius-control); }
+.toolbar > .s-field { flex: 0 1 calc(var(--size-card) * 2); min-width: var(--size-card); overflow: hidden; }
+/* In a narrow window the figures of the run are clipped (hover shows them whole) before the input or anything the person has to press. */
+.toolbar > .run-meter { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.toolbar > .toolbar__unset { flex: 0 1 auto; min-width: 0; overflow: hidden; border-radius: var(--radius-control); }
