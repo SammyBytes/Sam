@@ -23,7 +23,7 @@ export type Removal = {
   canKeep: boolean;
 };
 
-function find(ast: Ast, flowName: string, id: string): { flow: Node; target: Node } {
+export function find(ast: Ast, flowName: string, id: string): { flow: Node; target: Node } {
   const flow = ast.body.find((n) => n.type === "FlowDeclaration" && n.name === flowName);
   const pos = positionOf(id);
   if (!flow || !pos) throw new RewriteError("Cannot find that step in the file any more.");
@@ -44,7 +44,7 @@ function find(ast: Ast, flowName: string, id: string): { flow: Node; target: Nod
 }
 
 /** The lines the statement owns, as a range, or an error when it shares its lines with other code. */
-function lineRange(source: string, target: Node): { from: number; to: number } {
+export function lineRange(source: string, target: Node): { from: number; to: number } {
   const at = offsets(source);
   const start = at(target.span.start);
   const from = source.lastIndexOf("\n", start - 1) + 1;
@@ -129,7 +129,7 @@ type Read = { name: string; span: Span; whole: boolean };
 const isStatements = (node: unknown): node is Node[] =>
   Array.isArray(node) && node.length > 0 && node.every((n) => typeof n === "object" && n !== null && /Statement$/.test((n as Node).type ?? ""));
 
-function reads(node: unknown, whole = true, out: Read[] = []): Read[] {
+export function reads(node: unknown, whole = true, out: Read[] = []): Read[] {
   if (Array.isArray(node)) node.forEach((n) => reads(n, true, out));
   else if (typeof node === "object" && node !== null) {
     const n = node as Node & { object?: Node; property?: string };

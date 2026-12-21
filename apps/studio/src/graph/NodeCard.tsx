@@ -7,7 +7,7 @@ import { nodeRun } from "../domain/run";
 import { Card, Icon, type IconName } from "../ui";
 import { CLAUDE_MARK, OPENAI_MARK } from "./brands";
 import { HoverPreview } from "./HoverPreview";
-import { AddContext } from "./add-context";
+import { AddContext, isStepCard, SHORTCUTS } from "./add-context";
 import { RunContext } from "./run-context";
 
 export type CardData = { kind: NodeKind; title: string; detail?: string; brand?: Brand; direction: Direction; /** A step put on the canvas that is not connected to the flow yet. */ draft?: boolean; /** Just appeared on the canvas: it animates in. */ fresh?: boolean };
@@ -46,6 +46,13 @@ export function NodeCard(props: NodeProps<CardData>) {
   return (
     <div class="node-card" data-kind={props.data.kind} data-draft={props.data.draft ? "" : undefined} data-fresh={props.data.fresh ? "" : undefined} data-tour={props.data.kind === "agent" ? "agent-card" : undefined} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
       <Handle type="target" position={down() ? Position.Top : Position.Left} />
+      <Show when={add?.enabled() && !props.data.draft && isStepCard(props.id)}>
+        <div class="node-card__tools nodrag" role="toolbar" aria-label={`Actions for ${props.data.title}`} onClick={(event) => event.stopPropagation()}>
+          <button type="button" class="node-card__tool" aria-label="Duplicate" title={`Duplicate (${SHORTCUTS.duplicate})`} onClick={() => add!.act(props.id, "duplicate")}><Icon name="copy" size="sm" /></button>
+          <button type="button" class="node-card__tool" aria-label="Delete" title={`Delete (${SHORTCUTS.delete})`} onClick={() => add!.act(props.id, "delete")}><Icon name="trash" size="sm" /></button>
+          <button type="button" class="node-card__tool" aria-label="More actions" title="More actions" aria-haspopup="menu" onClick={(event) => add!.menu(props.id, event.clientX, event.clientY)}><Icon name="more" size="sm" /></button>
+        </div>
+      </Show>
       <Show when={hovered() && step() && (step()!.prompt || step()!.output || step()!.status === "running")}>
         <HoverPreview step={step()!} />
       </Show>

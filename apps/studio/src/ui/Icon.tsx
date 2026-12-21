@@ -27,6 +27,8 @@ const PATHS = {
   sliders: "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4",
   plus: "M12 5v14M5 12h14",
   home: "M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6",
+  copy: "M9 9h10v11H9zM15 9V4H5v11h4",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
   panel: "M3 5a2 2 0 012-2h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2zM9 3v18",
   folder: "M3 7a2 2 0 012-2h4l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z",
 } as const;

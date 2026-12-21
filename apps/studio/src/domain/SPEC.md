@@ -196,3 +196,5 @@ Where the person put the cards, kept in `<file>.sb.layout.json` next to the flow
 - `layout-file` also keeps `drafts` per flow: steps put on the canvas (`Draft`: id, step, x, y) that are not in the `.sb` until they are tied. `draftsFor`, `withDrafts`; unreadable drafts are ignored.
 
 - `rewrite/remove.planRemoval`: several steps in one change; a step inside a removed one goes with it. A `return` that gave back a removed result is pointed at the closest earlier agent result that stays (only for `x`, `x.value`, `x.ok`); otherwise the `return` is removed.
+
+- `rewrite/duplicate`: `copyStep` / `pasteStep`. The copy gets fresh variable names; pasting is refused where a name the step reads does not exist.
