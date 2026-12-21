@@ -3,17 +3,38 @@
 import { type Block, valueRange } from "./properties";
 import { stringLiteral } from "./edit";
 
-/** Settings an agent can have, in the words the panel uses. Order is the order they are offered in. */
-export const AGENT_SETTINGS: { name: string; label: string; hint: string; kind: "text" | "number" | "long" }[] = [
-  { name: "model", label: "Model", hint: "Which model answers", kind: "text" },
-  { name: "system_prompt", label: "Instructions", hint: "What the agent is told before each task", kind: "long" },
-  { name: "timeout", label: "Time limit", hint: "Seconds before it gives up", kind: "number" },
-  { name: "max_turns", label: "Most turns", hint: "How many back-and-forths it may take", kind: "number" },
-  { name: "max_budget_usd", label: "Most it can spend", hint: "Dollars per call", kind: "number" },
-  { name: "temperature", label: "Creativity", hint: "0 is steady, higher is looser", kind: "number" },
-  { name: "max_tokens", label: "Longest answer", hint: "Tokens", kind: "number" },
-  { name: "retries", label: "Retries", hint: "How many times to try again", kind: "number" },
+/** How an agent runs: through one of sam's local runners, or through a provider (HTTP). The compiler allows different settings for each. */
+export type AgentKind = "claude" | "opencode" | "mock" | "provider";
+
+const LOCAL: AgentKind[] = ["claude", "opencode", "mock", "provider"];
+const NOT_CLAUDE: AgentKind[] = ["opencode", "mock", "provider"];
+
+/**
+ * Settings the panel offers, in the words it uses, and which kinds of agent the compiler accepts them on
+ * (checked against the real `sam` by a test, so this cannot drift from the compiler's rules).
+ */
+export const AGENT_SETTINGS: { name: string; label: string; hint: string; kind: "text" | "number" | "long"; for: AgentKind[] }[] = [
+  { name: "model", label: "Model", hint: "Which model answers", kind: "text", for: LOCAL },
+  { name: "system_prompt", label: "Instructions", hint: "What the agent is told before each task", kind: "long", for: LOCAL },
+  { name: "timeout", label: "Time limit", hint: "Seconds before it gives up", kind: "number", for: LOCAL },
+  { name: "max_turns", label: "Most turns", hint: "How many back-and-forths it may take", kind: "number", for: ["claude"] },
+  { name: "max_budget_usd", label: "Most it can spend", hint: "Dollars per call", kind: "number", for: ["claude"] },
+  { name: "temperature", label: "Creativity", hint: "0 is steady, higher is looser", kind: "number", for: NOT_CLAUDE },
+  { name: "max_tokens", label: "Longest answer", hint: "Tokens", kind: "number", for: NOT_CLAUDE },
+  { name: "retries", label: "Retries", hint: "How many times to try again", kind: "number", for: NOT_CLAUDE },
 ];
+
+/** The kind of an agent block: its `runner`, or `provider` when it has a provider instead. */
+export function agentKind(source: string, block: Block): AgentKind {
+  const runner = block.properties.find((p) => p.name === "runner");
+  if (!runner) return "provider";
+  const { from, to } = valueRange(source, block, "runner");
+  const name = source.slice(from, to).replace(/^"|"$/g, "");
+  return name === "claude" || name === "opencode" || name === "mock" ? name : "provider";
+}
+
+/** The settings that can be added to an agent of this kind, minus the ones it has. */
+export const addable = (kind: AgentKind, has: (name: string) => boolean) => AGENT_SETTINGS.filter((s) => s.for.includes(kind) && !has(s.name));
 
 export type Setting = { name: string; label: string; hint: string; kind: "text" | "number" | "long"; text: string; literal: boolean };
 

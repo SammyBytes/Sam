@@ -170,3 +170,5 @@ Where the person put the cards, kept in `<file>.sb.layout.json` next to the flow
 - `withSpots` / `serializeLayout` — an empty drawing disappears, and with nothing left there is no text (`null`): the file is removed.
 
 - `rewrite/settings`: the panel's view of an agent's properties (`settingsOf`: label, hint, text without quotes) and `valueFor`/`newValue` to turn typed text back into the file's text. `rewrite/properties` also corrects sam's span of strings with escapes (sam ends it early).
+
+- `rewrite/settings` offers each setting only on the kinds of agent the compiler accepts it on (`AGENT_SETTINGS[].for`; claude: no temperature/max_tokens/retries; others: no max_turns/max_budget_usd; a provider agent must keep its model) and a test compares this with the real `sam`. `models.modelSuggestions(kind, provider)` is Studio's own, updatable list of model names shown as suggestions; any other name can be typed.

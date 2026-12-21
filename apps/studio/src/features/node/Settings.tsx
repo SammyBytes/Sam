@@ -1,12 +1,14 @@
 import { createMemo, For, Show } from "solid-js";
 import { findBlock } from "../../domain/rewrite/properties";
 import { addProperty, removeProperty, setProperty } from "../../domain/rewrite/properties";
-import { AGENT_SETTINGS, newValue, settingsOf, valueFor } from "../../domain/rewrite/settings";
+import { modelSuggestions } from "../../domain/models";
+import { addable, agentKind, newValue, settingsOf, valueFor } from "../../domain/rewrite/settings";
 import type { FlowSession } from "../../state/flow";
 import { Button, Field } from "../../ui";
 
 const HIDDEN = new Set(["runner", "provider", "workspace"]);
 const STARTING: Record<string, string> = { model: "", system_prompt: "", timeout: "60", max_turns: "4", max_budget_usd: "0.25", temperature: "0.2", max_tokens: "1024", retries: "2" };
+const providerOf = (all: { name: string; text: string }[]): string => all.find((s) => s.name === "provider")?.text ?? "";
 
 /** An agent's settings as fields. A change is made in the file as soon as the person leaves the field, and only if sam accepts it. */
 export function Settings(props: { session: FlowSession; agent: string }) {
@@ -20,11 +22,14 @@ export function Settings(props: { session: FlowSession; agent: string }) {
       return null;
     }
   });
-  const settings = createMemo(() => {
+  const all = createMemo(() => {
     const b = block();
-    return b ? settingsOf(props.session.source(), b).filter((s) => !HIDDEN.has(s.name)) : [];
+    return b ? settingsOf(props.session.source(), b) : [];
   });
-  const missing = () => AGENT_SETTINGS.filter((s) => !block()?.properties.some((p) => p.name === s.name));
+  const settings = () => all().filter((s) => !HIDDEN.has(s.name));
+  const kind = () => (block() ? agentKind(props.session.source(), block()!) : "mock");
+  const missing = () => addable(kind(), (name) => all().some((s) => s.name === name));
+  const change = (name: string, value: string) => void editing().edit((text, ast) => setProperty(text, findBlock(ast, "agent", props.agent), name, value));
 
   return (
     <section class="node-panel__settings node-panel__enter" aria-label={`Settings of ${props.agent}`}>
@@ -41,7 +46,16 @@ export function Settings(props: { session: FlowSession; agent: string }) {
               value={setting().text}
               onChange={(typed) => { if (typed !== setting().text) void editing().edit((text, ast) => setProperty(text, findBlock(ast, "agent", props.agent), setting().name, valueFor(setting(), typed))); }}
             />
-            <Button size="sm" variant="ghost" icon="x" label={`Remove ${setting().label}`} onClick={() => void editing().edit((text, ast) => removeProperty(text, findBlock(ast, "agent", props.agent), setting().name))} />
+            <Show when={!(setting().name === "model" && kind() === "provider")}>
+              <span class="node-panel__remove"><Button size="sm" variant="ghost" icon="x" label={`Remove ${setting().label}`} onClick={() => void editing().edit((text, ast) => removeProperty(text, findBlock(ast, "agent", props.agent), setting().name))} /></span>
+            </Show>
+            <Show when={setting().name === "model" && modelSuggestions(kind(), providerOf(all())).length > 0}>
+              <div class="node-panel__suggest" role="group" aria-label="Suggested models">
+                <For each={modelSuggestions(kind(), providerOf(all()))}>
+                  {(name) => <Button size="sm" variant={setting().text === name ? "primary" : "ghost"} pressed={setting().text === name} onClick={() => change("model", valueFor(setting(), name))}>{name}</Button>}
+                </For>
+              </div>
+            </Show>
           </div>
         )}
       </For>
