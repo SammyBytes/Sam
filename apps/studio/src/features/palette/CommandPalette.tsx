@@ -1,14 +1,16 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
-import { rankCommands, showShortcut, type Command } from "../../domain/commands";
+import { rankCommands, showShortcut, suggestCommands, type Command } from "../../domain/commands";
 import "./palette.css";
 
 const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 
 /** Type to find anything the app can do. Arrows choose, Enter runs, Esc closes and gives the focus back. */
-export function CommandPalette(props: { commands: Command[]; onClose: () => void }) {
+export function CommandPalette(props: { commands: Command[]; uses: Record<string, number>; onUse: (id: string) => void; onClose: () => void }) {
   const [query, setQuery] = createSignal("");
   const [active, setActive] = createSignal(0);
-  const results = createMemo(() => rankCommands(props.commands, query()));
+  const typing = () => query().trim() !== "";
+  // Before typing: the five most used. Typing: everything that matches, best first.
+  const results = createMemo(() => (typing() ? rankCommands(props.commands, query()) : suggestCommands(props.commands, props.uses)));
   let input!: HTMLInputElement;
 
   // Give the focus back to what had it when the palette opened.
@@ -27,6 +29,7 @@ export function CommandPalette(props: { commands: Command[]; onClose: () => void
   const choose = (command: Command | undefined) => {
     if (!command) return;
     props.onClose();
+    props.onUse(command.id);
     command.run();
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -53,6 +56,7 @@ export function CommandPalette(props: { commands: Command[]; onClose: () => void
           value={query()}
           onInput={(e) => { setQuery(e.currentTarget.value); setActive(0); }}
         />
+        <h2 class="palette__heading">{typing() ? "Matches" : "Most used"}</h2>
         <ul class="palette__list" id="palette-list" role="listbox">
           <For each={results()} keyed={false}>
             {(command, index) => (
@@ -70,8 +74,8 @@ export function CommandPalette(props: { commands: Command[]; onClose: () => void
               </li>
             )}
           </For>
+          <Show when={!results().length}><li class="palette__empty" role="presentation">Nothing matches "{query().trim()}".</li></Show>
         </ul>
-        <Show when={!results().length}><p class="palette__empty">Nothing matches "{query().trim()}".</p></Show>
       </div>
     </div>
   );

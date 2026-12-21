@@ -71,6 +71,7 @@
   --size-icon-xl: 36px;
   --size-card: 112px;
   --size-side-panel: 360px;
+  --size-blur: 10px;
   --size-stroke-hairline: 1px;
   --size-stroke-icon: 1.75;
   --size-stroke-focus: 2px;
@@ -95,6 +96,7 @@
   --surface-overlay: var(--color-ink-900);
   --surface-hover: var(--color-ink-850);
   --surface-active: var(--color-ink-800);
+  --surface-scrim: rgba(8, 10, 14, 0.55);
   --border-subtle: var(--color-ink-800);
   --border-default: var(--color-ink-700);
   --border-strong: var(--color-ink-600);
@@ -128,6 +130,7 @@
   --surface-overlay: var(--color-white);
   --surface-hover: var(--color-ink-50);
   --surface-active: var(--color-ink-100);
+  --surface-scrim: rgba(236, 238, 242, 0.6);
   --border-subtle: var(--color-ink-100);
   --border-default: var(--color-ink-200);
   --border-strong: var(--color-ink-400);

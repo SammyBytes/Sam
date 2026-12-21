@@ -62,3 +62,12 @@ export function rankCommands<T extends { title: string }>(commands: T[], query: 
     .sort((a, b) => a.value - b.value || a.index - b.index)
     .map((hit) => hit.command);
 }
+
+/** What to offer before the person types: the `limit` most used, most used first. Never-used commands follow in their original order. */
+export function suggestCommands<T extends { id: string }>(commands: T[], uses: Record<string, number>, limit = 5): T[] {
+  return commands
+    .map((command, index) => ({ command, index, count: uses[command.id] ?? 0 }))
+    .sort((a, b) => b.count - a.count || a.index - b.index)
+    .slice(0, limit)
+    .map((entry) => entry.command);
+}

@@ -2,6 +2,7 @@ import { createEffect, createSignal, onCleanup, onSettled } from "solid-js";
 import { matchesShortcut } from "./domain/commands";
 import { CommandPalette } from "./features/palette/CommandPalette";
 import { createCommands } from "./state/commands";
+import { commandUses, recordCommandUse } from "./state/usage";
 import { availableExamples } from "./domain/examples";
 import { NewProjectDialog } from "./features/project/NewProjectDialog";
 import { Sidebar } from "./features/sidebar/Sidebar";
@@ -113,7 +114,7 @@ export function App() {
         {showProblems() && problems().length > 0 && <DiagnosticsPanel items={problems()} onClose={() => setShowProblems(false)} />}
       </main>
       </div>
-      {palette() && <CommandPalette commands={commands().filter((c) => c.enabled())} onClose={() => setPalette(false)} />}
+      {palette() && <CommandPalette commands={commands().filter((c) => c.enabled())} uses={commandUses()} onUse={recordCommandUse} onClose={() => setPalette(false)} />}
       {newProject() && <NewProjectDialog creator={creator} onClose={() => setNewProject(false)} />}
     </div>
   );

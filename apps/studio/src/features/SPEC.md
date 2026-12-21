@@ -35,4 +35,4 @@ everything else through props.
 - `project/NewProjectDialog` — asks for a project name, then where to put it.
 
 - `palette/CommandPalette` — Ctrl/Cmd+K: type to find a command or a card; arrows choose, Enter runs,
-  Esc closes and returns the focus to where it was. Announced as a combobox over a listbox.
+  Esc closes and returns the focus to where it was. Before typing it offers the five most used commands; typing shows every match, best first, in a list always five rows tall (so the box stays centered). The backdrop blurs the app behind it (tokens `surface-scrim`, `size-blur`, also used by the new-project dialog and the drop overlay). Announced as a combobox over a listbox.

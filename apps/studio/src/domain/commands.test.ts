@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { matchesShortcut, rankCommands, showShortcut } from "./commands";
+import { matchesShortcut, rankCommands, showShortcut, suggestCommands } from "./commands";
 
 const key = (key: string, mods: Partial<Record<"ctrlKey" | "metaKey" | "shiftKey" | "altKey", boolean>> = {}) =>
   ({ key, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...mods });
@@ -48,5 +48,18 @@ describe("rankCommands", () => {
   });
   test("ties keep the original order", () => {
     expect(rankCommands([{ title: "Go to A" }, { title: "Go to B" }], "go")).toEqual([{ title: "Go to A" }, { title: "Go to B" }]);
+  });
+});
+
+describe("suggestCommands", () => {
+  const list = ["a", "b", "c", "d", "e", "f", "g"].map((id) => ({ id }));
+  test("the most used come first, then the rest in order, five by default", () => {
+    expect(suggestCommands(list, { f: 9, c: 2 }).map((c) => c.id)).toEqual(["f", "c", "a", "b", "d"]);
+  });
+  test("with no use at all, it is the first five", () => {
+    expect(suggestCommands(list, {}).map((c) => c.id)).toEqual(["a", "b", "c", "d", "e"]);
+  });
+  test("equal counts keep the original order, and a command that is not offered is ignored", () => {
+    expect(suggestCommands(list.slice(0, 3), { z: 50, b: 1, a: 1 }, 2).map((c) => c.id)).toEqual(["a", "b"]);
   });
 });

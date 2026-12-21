@@ -138,3 +138,4 @@ underscores), or `null`. The native side checks the same rule and is the one tha
 - `showShortcut(keys, mac)` — `Ctrl O`, or `⌘ O` on a Mac.
 - `rankCommands(items, query)` — those whose title matches, best first: the start of a word, then inside
   a word, then letters in order. An empty query keeps the original order; ties keep it too.
+- `suggestCommands(items, uses, limit = 5)` — what to offer before typing: the most used first, then the rest in their original order.
