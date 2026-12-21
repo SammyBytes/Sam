@@ -61,3 +61,4 @@ Application state as Solid signals.
   a new run or `clear()` forgets the old one.
 
 - `FlowSession.unset()` — of the variables the open flow reads, the ones not set for the app (names only). Reading the file or the environment failing means no warning, never an error.
+- `FlowSession.cardAtLine(line)` — the card a line of the open file belongs to (`null` if unknown or the file could not be read).

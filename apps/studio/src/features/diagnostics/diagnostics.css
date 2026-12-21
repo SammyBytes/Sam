@@ -14,6 +14,8 @@
 .diagnostics > * { pointer-events: auto; max-height: 100%; overflow: auto; background: var(--surface-overlay); box-shadow: var(--shadow-overlay); }
 .diagnostics__list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .diagnostics__item { display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: var(--space-2); }
+.diagnostics__item--link { width: 100%; padding: var(--space-2); margin: calc(var(--space-2) * -1); box-sizing: content-box; border: 0; border-radius: var(--radius-control); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--duration-fast) var(--ease-standard); }
+.diagnostics__item--link:hover { background: var(--surface-hover); }
 .diagnostics__message { font-size: var(--font-size-sm); line-height: var(--font-leading-snug); color: var(--text-primary); }
 .diagnostics__where { font-family: var(--font-code); font-size: var(--font-size-xs); color: var(--text-tertiary); }
 

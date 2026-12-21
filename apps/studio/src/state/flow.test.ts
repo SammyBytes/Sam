@@ -98,3 +98,21 @@ describe("variables the flow reads", () => {
     expect(session.unset()).toEqual([]);
   });
 });
+
+test("a line of the file is traced to its card, and nothing when the file could not be read", async () => {
+  const loaded: LoadResult = {
+    path: "/a.sb",
+    diagnostics: [],
+    outcome: { ok: true, plan: { flow: "F", agents: 1, checks: 0, steps: [{ kind: "agent", id: "F:5:3", agent: "A", variant: "safe" }] } },
+  };
+  const source = "agent A {\n  runner: mock\n}\nflow F() {\n  use A(1)\n}";
+  const session = createFlowSession(stubHost({ loadFlow: async () => loaded, readFlow: async () => source }));
+  await session.openPath("/a.sb");
+  flush();
+  expect(session.cardAtLine(2)).toBe("F:5:3");
+  expect(session.cardAtLine(5)).toBe("F:5:3");
+  const blind = createFlowSession(stubHost({ loadFlow: async () => loaded }));
+  await blind.openPath("/a.sb");
+  flush();
+  expect(blind.cardAtLine(2)).toBeNull();
+});

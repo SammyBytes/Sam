@@ -1,5 +1,6 @@
 import { createMemo, createSignal } from "solid-js";
 import { envNeeds } from "../domain/env";
+import { cardAt } from "../domain/locate";
 import { layoutPlan } from "../domain/layout";
 import type { LoadResult, SamHost } from "../host";
 
@@ -10,12 +11,17 @@ export function createFlowSession(host: SamHost) {
   const [failure, setFailure] = createSignal<string | null>(null);
   /** The environment variables the flow on screen reads that are not set for the app. */
   const [unset, setUnset] = createSignal<string[]>([]);
+  /** The text of the open file (empty if it could not be read): used to tell which card a line belongs to. */
+  const [source, setSource] = createSignal("");
 
-  /** Reading the file or the environment is only a courtesy: when it fails, there is simply no warning. */
+  /** Reading the file or the environment is only a courtesy: when it fails, there is no warning and no links from problems. */
   async function missing(path: string, loaded: LoadResult): Promise<string[]> {
+    setSource("");
     if (!loaded.outcome.ok) return [];
     try {
-      const names = envNeeds(await host.readFlow(path), loaded.outcome.plan);
+      const text = await host.readFlow(path);
+      setSource(text);
+      const names = envNeeds(text, loaded.outcome.plan);
       return names.length ? await host.unsetEnv(names) : [];
     } catch {
       return [];
@@ -47,6 +53,11 @@ export function createFlowSession(host: SamHost) {
   return {
     result,
     unset,
+    /** The card (its id) a line of the open file belongs to, or `null`. */
+    cardAtLine(line: number): string | null {
+      const outcome = result()?.outcome;
+      return outcome?.ok && source() ? cardAt(source(), outcome.plan, line) : null;
+    },
     busy,
     failure,
     graph,
@@ -62,6 +73,7 @@ export function createFlowSession(host: SamHost) {
     close(): void {
       setResult(null);
       setUnset([]);
+      setSource("");
       setFailure(null);
     },
     /** Loads a file the person already chose (for example, by dropping it on the window). */
