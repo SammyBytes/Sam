@@ -9,7 +9,7 @@ const MAX_EVENTS = 20000;
 const SPEEDS = [1, 2, 4];
 
 /** Running the flow on screen: starts and stops a run, keeps what it did, and replays it. */
-export function createRunSession(host: SamHost, flow: FlowSession) {
+export function createRunSession(host: SamHost, flow: FlowSession, canStart: () => string | null = () => null) {
   const [live, setLive] = createSignal<RunState>(idleRun());
   const [events, setEvents] = createSignal<RunEvent[]>([]);
   /** How many events are shown. `null` follows the run as it happens. */
@@ -64,6 +64,11 @@ export function createRunSession(host: SamHost, flow: FlowSession) {
     async start(input: string, dryRun: boolean): Promise<void> {
       const loaded = flow.result();
       if (!loaded?.outcome.ok || running()) return;
+      const blocked = canStart();
+      if (blocked) {
+        setFailure(blocked);
+        return;
+      }
       stopPlaying();
       setFailure(null);
       setEvents([]);

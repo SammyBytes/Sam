@@ -105,3 +105,53 @@ describe.skipIf(isServer)("workspace", () => {
     });
   });
 });
+
+describe.skipIf(isServer)("several runs at once", () => {
+  const withRuns = (limit: number) => {
+    const started: string[] = [];
+    const h = stubHost({
+      loadFlow: async (path) => ({ path, diagnostics: [], outcome: { ok: true, plan: { flow: "F", agents: 0, checks: 0, steps: [] } } }),
+      runFlow: (request) => {
+        started.push(request.path);
+        return { finished: new Promise<void>(() => {}), cancel: async () => {} };
+      },
+    });
+    return { ws: createWorkspace(h, { maxRuns: () => limit }), started };
+  };
+
+  test("each tab runs on its own, up to the limit, and the next one is refused with the reason", async () => {
+    await createRoot(async (dispose) => {
+      const { ws, started } = withRuns(2);
+      for (const p of ["/a.sb", "/b.sb", "/c.sb"]) await ws.flow.openPath(p);
+      const [a, b, c] = ws.tabs();
+      void a!.run.start("", false);
+      void b!.run.start("", false);
+      await Promise.resolve();
+      flush();
+      expect(started).toEqual(["/a.sb", "/b.sb"]);
+      await c!.run.start("", false);
+      flush();
+      expect(started.length).toBe(2);
+      expect(c!.run.failure()).toContain("2 runs are already in progress");
+      dispose();
+    });
+  });
+
+  test("a tab whose run finished frees its place", async () => {
+    await createRoot(async (dispose) => {
+      const { ws, started } = withRuns(1);
+      for (const p of ["/a.sb", "/b.sb"]) await ws.flow.openPath(p);
+      const [a, b] = ws.tabs();
+      void a!.run.start("", false);
+      await Promise.resolve();
+      flush();
+      await a!.run.cancel();
+      flush();
+      void b!.run.start("", false);
+      await Promise.resolve();
+      flush();
+      expect(started).toEqual(["/a.sb", "/b.sb"]);
+      dispose();
+    });
+  });
+});

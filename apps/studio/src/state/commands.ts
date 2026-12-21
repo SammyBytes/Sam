@@ -36,6 +36,7 @@ export function createCommands(d: CommandDeps): () => Command[] {
       { id: "close-tab", title: "Close tab", group: "Flow", keys: "mod+w", enabled: () => workspace.active() !== null, run: () => void workspace.closeActive() },
       { id: "next-tab", title: "Next tab", group: "Flow", enabled: () => workspace.tabs().length > 1, run: () => workspace.step(1) },
       { id: "previous-tab", title: "Previous tab", group: "Flow", enabled: () => workspace.tabs().length > 1, run: () => workspace.step(-1) },
+      ...tabCommands(workspace),
       { id: "home", title: "Go to start screen", group: "Flow", enabled: () => hasFlow && idle, run: () => d.flow.close() },
       { id: "run", title: "Run the flow", group: "Run", enabled: () => hasPlan && idle, run: () => void d.run.start(d.run.input(), false) },
       { id: "stop", title: "Stop the run", group: "Run", keys: "escape", enabled: () => !idle, run: () => void d.run.cancel() },
@@ -56,4 +57,18 @@ export function createCommands(d: CommandDeps): () => Command[] {
     }));
     return [...base, ...go];
   };
+}
+
+const basename = (path: string): string => path.split(/[\\/]/).pop() ?? path;
+
+/** "Go to tab" for each open tab; Ctrl/Cmd+1 to 9 are the first nine. */
+function tabCommands(workspace: Workspace): Command[] {
+  return workspace.tabs().map((tab, index) => ({
+    id: `tab-${tab.id}`,
+    title: `Go to tab: ${basename(tab.flow.result()?.path ?? "") || "Flow"}`,
+    group: "Flow",
+    keys: index < 9 ? `mod+${index + 1}` : undefined,
+    enabled: () => workspace.active() !== tab,
+    run: () => workspace.select(tab),
+  }));
 }

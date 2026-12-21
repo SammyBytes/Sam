@@ -47,3 +47,19 @@ export function forgetFile(): void {
   localStorage.removeItem(LAST);
   setLast(null);
 }
+
+const RUNS = "sam-studio-max-runs";
+/** How many runs may be in progress at once, across all tabs (1 to 6). */
+export const MAX_RUNS = 6;
+const storedRuns = (): number => {
+  const n = Number(localStorage.getItem(RUNS));
+  return Number.isInteger(n) && n >= 1 && n <= MAX_RUNS ? n : 3;
+};
+const [maxRuns, setMaxRunsSignal] = createSignal(storedRuns());
+export { maxRuns };
+
+export function setMaxRuns(value: number): void {
+  const n = Math.min(MAX_RUNS, Math.max(1, Math.round(value)));
+  localStorage.setItem(RUNS, String(n));
+  setMaxRunsSignal(n);
+}

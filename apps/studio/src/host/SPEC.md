@@ -58,3 +58,4 @@ sam's message when files already exist (sam never overwrites).
 - `readFlow(path)` gives the text of a flow; `unsetEnv(names)` gives the names, out of those asked, that are not set or are empty. Values never cross the boundary.
 - `runFlow` starts `sam run` with `--no-stdin`: the window keeps its stdin open and never writes to it, and sam would wait for it forever when there is no input.
 - `readLayout(path)` / `writeLayout(path, text | null)` — the card positions of a `.sb` file. The native side derives `<file>.layout.json` itself from a `.sb` path: nothing else can be read or written through them; `null` removes the file.
+- `runFlow` gives each run its own id and `cancel` stops only that run, so several can be in progress. The native side keeps a ceiling of 8 as a guard; the real limit is a preference of the window.

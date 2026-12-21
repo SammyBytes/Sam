@@ -1,4 +1,5 @@
 import { createRoot, createSignal } from "solid-js";
+import { withTransition } from "./transition";
 import type { SamHost } from "../host";
 import { createFlowSession, type FlowSession } from "./flow";
 import { createRunSession, type RunSession } from "./run";
@@ -19,18 +20,28 @@ function through<T extends object>(pick: () => T, own: Partial<T> = {}): T {
  * rest of the app does not need to know there are tabs; only opening and closing are different.
  * The start screen is not a tab: going home keeps the tabs.
  */
-export function createWorkspace(host: SamHost) {
+export function createWorkspace(host: SamHost, options: { maxRuns?: () => number } = {}) {
+  const maxRuns = options.maxRuns ?? (() => 3);
   let count = 0;
+  /** Why a run may not start now: as many are already in progress as the preference allows. */
+  const blockedStart = (): string | null => {
+    const going = tabs().filter((t) => t.run.running()).length;
+    return going >= maxRuns()
+      ? `${going} ${going === 1 ? "run is" : "runs are"} already in progress, which is the most Preferences allows. Wait for one to finish or stop one.`
+      : null;
+  };
   const make = (): Tab =>
     createRoot((dispose) => {
       const flow = createFlowSession(host);
-      return { id: ++count, flow, run: createRunSession(host, flow), dispose };
+      return { id: ++count, flow, run: createRunSession(host, flow, blockedStart), dispose };
     });
   const home = make();
   const [tabs, setTabs] = createSignal<Tab[]>([]);
   const [current, setCurrent] = createSignal<Tab>(home);
 
-  const select = (tab: Tab) => setCurrent(tab);
+  const select = (tab: Tab) => {
+    if (tab !== current()) withTransition(() => setCurrent(tab));
+  };
 
   /** Opens a file in its own tab, or shows its tab when it is already open. `false` when it could not be read. */
   async function openPath(path: string): Promise<boolean> {
