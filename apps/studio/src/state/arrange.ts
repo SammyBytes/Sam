@@ -1,7 +1,8 @@
 import { createSignal } from "solid-js";
 import { carrySpots, type Cell } from "../domain/carry";
 import type { Direction } from "../domain/direction";
-import { emptyLayout, parseLayout, pathsOf, serializeLayout, spotsFor, withSpots, type LayoutFile, type Spot, type Spots } from "../domain/layout-file";
+import { draftsFor, emptyLayout, parseLayout, pathsOf, serializeLayout, spotsFor, withDrafts, withSpots, type Draft, type LayoutFile, type Spot, type Spots } from "../domain/layout-file";
+import type { NewStep } from "../domain/rewrite/insert";
 import type { Plan } from "../domain/plan";
 import type { SamHost } from "../host";
 
@@ -50,6 +51,20 @@ export function createArrangeSession(host: SamHost, cell: Cell = (col, row, dire
       const spots: Spots = {};
       for (const [id, key] of pathsOf(plan)) if (byId[id]) spots[key] = { x: Math.round(byId[id]!.x), y: Math.round(byId[id]!.y) };
       save(withSpots(layout(), plan.flow, direction, spots));
+    },
+    /** The steps put on the canvas of this flow that are not tied to it yet. */
+    drafts: (flow: string): Draft[] => draftsFor(layout(), flow),
+    /** Puts a new step on the canvas, loose, where the person dropped it. Returns its id. */
+    addDraft(flow: string, step: NewStep, spot: Spot): string {
+      const id = `d${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+      save(withDrafts(layout(), flow, [...draftsFor(layout(), flow), { id, step, x: Math.round(spot.x), y: Math.round(spot.y) }]));
+      return id;
+    },
+    moveDraft(flow: string, id: string, spot: Spot): void {
+      save(withDrafts(layout(), flow, draftsFor(layout(), flow).map((d) => (d.id === id ? { ...d, x: Math.round(spot.x), y: Math.round(spot.y) } : d))));
+    },
+    removeDraft(flow: string, id: string): void {
+      save(withDrafts(layout(), flow, draftsFor(layout(), flow).filter((d) => d.id !== id)));
     },
     /** The next card to appear should go here (the spot the person pointed at). */
     expect(direction: Direction, spot: Spot | null): void {

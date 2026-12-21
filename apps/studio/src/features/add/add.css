@@ -40,3 +40,4 @@
 .add-menu__item:focus-visible { outline: var(--size-stroke-focus) solid var(--focus-ring); outline-offset: var(--size-stroke-hairline); }
 .add-menu__item[data-active="true"] { background: var(--surface-base); }
 @media (prefers-reduced-motion: reduce) { .add-menu { animation: none; } }
+.flow-notice { position: absolute; left: 50%; bottom: var(--space-6); transform: translateX(-50%); z-index: 8; margin: 0; padding: var(--space-2) var(--space-4); max-width: calc(var(--size-card) * 4); font-size: var(--font-size-sm); line-height: 1.5; color: var(--text-primary); background: var(--surface-raised); border: var(--size-stroke-hairline) solid var(--status-error); border-radius: var(--radius-control); box-shadow: var(--shadow-overlay); }

@@ -4,6 +4,8 @@ import { libraryOf } from "../../domain/library";
 import { addStep, type NewStep } from "../../domain/rewrite/insert";
 import type { FlowSession } from "../../state/flow";
 import { addAgent } from "../../domain/rewrite/declarations";
+import { flowPointAt } from "../../graph/screen";
+import { CARD } from "../../graph/metrics";
 import { Button, Field, Panel } from "../../ui";
 import "./add.css";
 
@@ -38,9 +40,19 @@ export function AddPanel(props: { session: FlowSession; flow: string; picked: ()
     const agent = name().trim();
     if (!agent) return void setMessage("Give the agent a name first.");
     setMessage(null);
-    const problem = await session.editing.edit((text, ast) => [...addAgent(text, ast as never, agent), ...addStep(text, ast as never, props.flow, props.picked(), { kind: "agent", agent })]);
+    // The agent is declared in the file; the step that calls it is put on the canvas, not connected yet, to be connected where it belongs.
+    const problem = await session.editing.edit((text, ast) => addAgent(text, ast as never, agent));
     if (problem) setMessage(problem);
-    else setName("");
+    else { floatAt(null, { kind: "agent", agent }); setName(""); }
+  }
+
+  /** Puts a step on the canvas, not connected yet: where it was dropped, or (no point) near the middle of what is on screen. */
+  function floatAt(point: { x: number; y: number } | null, step: NewStep): void {
+    const pane = document.querySelector(".solid-flow")?.getBoundingClientRect();
+    const at = point ?? (pane ? flowPointAt(pane.left + pane.width / 2, pane.top + pane.height / 2) : null) ?? { x: 0, y: 0 };
+    // Several steps added by clicking fan out a little so they do not pile up.
+    const fan = point ? 0 : session.arrange.drafts(props.flow).length * (CARD / 4);
+    session.arrange.addDraft(props.flow, step, { x: at.x - CARD / 2 + fan, y: at.y - CARD / 2 + fan });
   }
 
   async function add(step: NewStep, afterId: string | null): Promise<void> {
@@ -74,9 +86,11 @@ export function AddPanel(props: { session: FlowSession; flow: string; picked: ()
       mark(null);
       setDrag(null);
       if (cancelled) return;
-      if (!dragging) return void add(item.step, props.picked());
+      if (!dragging) return void floatAt(null, item.step);
       const at = cardAt(e.clientX, e.clientY);
-      if (at.over) void add(item.step, at.id);
+      if (!at.over) return;
+      if (at.id) void add(item.step, at.id);
+      else floatAt(flowPointAt(e.clientX, e.clientY), item.step);
     };
     const up = (e: PointerEvent) => end(e, false);
     const key = (e: KeyboardEvent) => {
@@ -91,7 +105,7 @@ export function AddPanel(props: { session: FlowSession; flow: string; picked: ()
   return (
     <aside class="add" aria-label="Add a step" data-tour="add">
       <Panel title="Add a step">
-        <p class="add__hint">Drag a step onto the canvas: onto a card to put it right after, onto empty space to put it at the end. Or click it to add it after the picked card.</p>
+        <p class="add__hint">Drag a step onto empty space to leave it there, then drag from the end of a card to the end of that step to connect them. Dropped on a card, it goes right after it. Clicking a step puts it in the middle of the screen.</p>
         <Show when={message()}><p class="add__problem" role="alert">{message()}</p></Show>
         <section class="add__group add__create">
           <h3 class="add__title">New agent</h3>
@@ -107,7 +121,7 @@ export function AddPanel(props: { session: FlowSession; flow: string; picked: ()
                   {(item) => (
                     <li>
                       <button type="button" class="add__item" onPointerDown={(e) => press(e, item)}
-                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); void add(item.step, props.picked()); } }}>
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); floatAt(null, item.step); } }}>
                         <span class="add__label">{item.label}</span>
                         <span class="add__note">{item.hint}</span>
                       </button>

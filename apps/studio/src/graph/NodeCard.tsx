@@ -7,9 +7,10 @@ import { nodeRun } from "../domain/run";
 import { Card, Icon, type IconName } from "../ui";
 import { CLAUDE_MARK, OPENAI_MARK } from "./brands";
 import { HoverPreview } from "./HoverPreview";
+import { AddContext } from "./add-context";
 import { RunContext } from "./run-context";
 
-export type CardData = { kind: NodeKind; title: string; detail?: string; brand?: Brand; direction: Direction };
+export type CardData = { kind: NodeKind; title: string; detail?: string; brand?: Brand; direction: Direction; /** A step put on the canvas that is not connected to the flow yet. */ draft?: boolean };
 
 const KIND_ICON: Record<NodeKind, IconName> = {
   start: "play",
@@ -38,17 +39,21 @@ function Mark(props: { data: CardData }) {
 export function NodeCard(props: NodeProps<CardData>) {
   const down = () => props.data.direction === "down";
   const run = useContext(RunContext);
+  const add = useContext(AddContext);
   const view = () => (run ? nodeRun(run(), props.id) : {});
   const step = () => run?.().steps[props.id];
   const [hovered, setHovered] = createSignal(false);
   return (
-    <div class="node-card" data-kind={props.data.kind} data-tour={props.data.kind === "agent" ? "agent-card" : undefined} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
+    <div class="node-card" data-kind={props.data.kind} data-draft={props.data.draft ? "" : undefined} data-tour={props.data.kind === "agent" ? "agent-card" : undefined} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
       <Handle type="target" position={down() ? Position.Top : Position.Left} />
       <Show when={hovered() && step() && (step()!.prompt || step()!.output || step()!.status === "running")}>
         <HoverPreview step={step()!} />
       </Show>
       <Card title={props.data.title} detail={props.data.detail} selected={props.selected} status={view().status} note={view().note} mark={<Mark data={props.data} />} />
       <Handle type="source" position={down() ? Position.Bottom : Position.Right} />
+      <Show when={props.data.draft}>
+        <button type="button" class="node-card__remove nodrag" aria-label={`Remove ${props.data.title} from the canvas`} onClick={(event) => { event.stopPropagation(); add?.removeDraft(props.id); }}><Icon name="x" size="sm" /></button>
+      </Show>
       {/* The arrow that returns to the start of a loop runs on the side of the flow; these handles stay invisible. */}
       <Handle type="source" id="loop-out" position={down() ? Position.Right : Position.Bottom} />
       <Handle type="target" id="loop-in" position={down() ? Position.Right : Position.Bottom} />

@@ -33,3 +33,11 @@
 /* A place where a step can be added: a card drawn with a dashed edge, quieter than a real step. */
 .node-card[data-kind="slot"] .s-card { border-style: dashed; color: var(--text-secondary); }
 .node-card[data-kind="slot"]:hover .s-card { border-color: var(--border-strong); }
+
+/* A step on the canvas that is not tied to the flow yet: dashed, with a way to take it off. */
+.node-card[data-draft] .s-card { border-style: dashed; }
+.node-card__remove { position: absolute; top: calc(var(--space-2) * -1); right: calc(var(--space-2) * -1); display: grid; place-items: center; width: var(--size-control-sm); height: var(--size-control-sm); padding: 0; border-radius: var(--radius-full); border: var(--size-stroke-hairline) solid var(--border-strong); background: var(--surface-raised); color: var(--text-secondary); cursor: pointer; }
+.node-card__remove:hover { background: var(--text-primary); color: var(--text-inverse); }
+.node-card__remove:focus-visible { outline: var(--size-stroke-focus) solid var(--focus-ring); outline-offset: var(--size-stroke-hairline); }
+/* While editing, a card's ends can be grabbed and dragged to another card to tie them together. */
+.flow--editing .solid-flow__handle:not([data-handleid]) { opacity: 1; width: var(--space-3); height: var(--space-3); background: var(--text-primary); border: var(--size-stroke-hairline) solid var(--border-strong); cursor: crosshair; }

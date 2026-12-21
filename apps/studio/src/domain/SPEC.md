@@ -192,3 +192,5 @@ Where the person put the cards, kept in `<file>.sb.layout.json` next to the flow
 - `rewrite/remove`: `describeRemoval(source, ast, flow, id)` says what removing a step would lose (steps inside, later mentions of its result, whether it can be removed while keeping what is inside); `removeStep(..., "all" | "keep")` removes its lines, or only the decision/loop around the steps inside (they move one level out). Refuses a step that shares its line with other code.
 
 - `carry.carrySpots`: when the flow changes shape (a step added, removed, wrapped, undone) the old and new plans are lined up by what the cards are (longest common run of kind/agent/check), so every card keeps where it was (or where the automatic layout had it: nothing jumps), a card with no old place goes where `expected` says or next to the card before it, sliding sideways while that spot is taken.
+
+- `layout-file` also keeps `drafts` per flow: steps put on the canvas (`Draft`: id, step, x, y) that are not in the `.sb` until they are tied. `draftsFor`, `withDrafts`; unreadable drafts are ignored.

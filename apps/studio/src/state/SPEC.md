@@ -76,3 +76,5 @@ Application state as Solid signals.
 - `guide.tourSeen/markTourSeen` — whether the tour was taken or closed (kept on this computer); only the start screen's invitation depends on it.
 
 - `arrange.carry(oldPlan, newPlan)` runs on every new result of the same file (`flow.ts`), saves the carried positions in the layout file, and `arrange.expect` can name where the next new card goes. After the first change to the shape of a flow the cards stay where the person sees them; "Reset layout" returns to the automatic drawing. `createFlowSession` and `createWorkspace` take `cell` (the grid position function) from the app root.
+
+- `arrange.drafts/addDraft/moveDraft/removeDraft`: the loose steps of a flow, saved in the layout file.

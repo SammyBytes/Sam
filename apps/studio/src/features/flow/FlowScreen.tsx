@@ -10,6 +10,8 @@ import { AddPanel } from "../add/AddPanel";
 import { AddMenu, type Choice } from "../add/AddMenu";
 import { WrapMenu } from "../add/WrapMenu";
 import { AddContext } from "../../graph/add-context";
+import { ConnectMenu } from "../add/ConnectMenu";
+import { createTies } from "./ties";
 import { addAgent } from "../../domain/rewrite/declarations";
 import { addInto, addStep } from "../../domain/rewrite/insert";
 import { isSlot } from "../../domain/layout";
@@ -82,8 +84,10 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
     if (problem) setWrapProblem(problem);
     else clearMarks();
   }
+  const ties = createTies(session, () => editableFlow());
   const select = (id: string | null, extend = false) => {
     // An empty place in a branch or body: clicking it (while editing) asks what to put there.
+    if (id !== null && id.startsWith("draft:")) return;
     if (id !== null && isSlot(id)) {
       if (!session.arrange.editing()) return;
       const box = document.querySelector(`.solid-flow__node[data-id="${CSS.escape(id)}"]`)?.getBoundingClientRect();
@@ -112,11 +116,14 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
       <Match when={session.graph()} keyed>
         {(graph) => <Show when={direction()} keyed>{(d) => (
           <RunContext value={props.run.state}>
-            <AddContext value={{ enabled: () => session.arrange.editing(), open: (before, x, y) => { void session.editing.ensureAst(); setAdding({ before, x, y }); } }}>
+            <AddContext value={{ enabled: () => session.arrange.editing(), removeDraft: ties.remove, open: (before, x, y) => { void session.editing.ensureAst(); setAdding({ before, x, y }); } }}>
             <FlowCanvas
               graph={graph}
               direction={d}
               onSelect={select}
+              drafts={ties.drafts}
+              onDraftMoved={ties.moved}
+              onConnect={ties.connect}
               onCardMenu={(id, x, y) => { if (!isCard(id)) return; if (!marks().includes(id)) setMarks([id]); setWrapProblem(null); setMenuAt({ x, y }); }}
               focus={props.goTo}
               spots={(() => { const o = outcome(); return o?.ok ? session.arrange.spotsById(o.plan, d) : {}; })()}
@@ -133,6 +140,10 @@ export function FlowScreen(props: { session: FlowSession; run: RunSession; start
             <Show when={adding()} keyed>
               {(spot) => <AddMenu at={spot} library={library()} onPick={(choice) => void addHere(choice)} onClose={() => setAdding(null)} />}
             </Show>
+            <Show when={ties.pending()} keyed>
+              {(p) => <ConnectMenu at={p.at} ways={p.ways} onChoose={ties.choose} onClose={ties.dismiss} />}
+            </Show>
+            <Show when={ties.notice()}><p class="flow-notice" role="status">{ties.notice()}</p></Show>
             <Timeline run={props.run} />
             <Show when={shown()} keyed>
               {(id) => (
