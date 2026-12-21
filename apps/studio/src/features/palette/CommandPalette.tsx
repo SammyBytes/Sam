@@ -18,8 +18,9 @@ export function CommandPalette(props: { commands: Command[]; uses: Record<string
   onSettled(() => {
     input.focus();
   });
+  // After the palette is gone: focusing now would run other components' focus handlers inside this cleanup, where they may not write state.
   onCleanup(() => {
-    before?.focus?.();
+    setTimeout(() => before?.focus?.());
   });
 
   createEffect(active, (index) => {
