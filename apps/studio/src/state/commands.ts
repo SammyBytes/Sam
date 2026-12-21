@@ -13,6 +13,10 @@ export type CommandDeps = {
   run: RunSession;
   newProject: () => void;
   preferences: () => void;
+  /** Opens the Guide panel. */
+  guide: () => void;
+  /** Plays the guided tour. */
+  tour: () => void;
   problems: () => void;
   /** Whether `sam check` found anything, so "Show problems" is only offered when it would show something. */
   hasProblems: () => boolean;
@@ -49,6 +53,8 @@ export function createCommands(d: CommandDeps): () => Command[] {
       { id: "direction", title: direction() === "down" ? "Read the flow left to right" : "Read the flow top to bottom", group: "View", enabled: () => true, run: toggleDirection },
       { id: "sidebar", title: "Show or hide the menu", group: "View", keys: "mod+b", enabled: () => true, run: toggleSidebar },
       { id: "theme", title: "Switch light and dark theme", group: "View", enabled: () => true, run: toggleTheme },
+      { id: "guide", title: "Open the Guide", group: "App", enabled: () => true, run: d.guide },
+      { id: "tour", title: "Take the one-minute tour", group: "App", enabled: () => idle, run: d.tour },
       { id: "preferences", title: "Preferences…", group: "App", enabled: () => true, run: d.preferences },
     ];
     const go: Command[] = nodes.map((n) => ({

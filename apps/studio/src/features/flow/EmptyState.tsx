@@ -13,6 +13,8 @@ export function EmptyState(props: {
   onOpenLast?: () => void;
   examples?: (ExampleInfo & { path: string })[];
   onOpenExample?: (path: string) => void;
+  /** Offered to people who have not taken the tour. */
+  onTour?: () => void;
 }) {
   return (
     <div class="flow-empty">
@@ -25,6 +27,9 @@ export function EmptyState(props: {
           <Button variant="secondary" icon="file" onClick={() => props.onOpenLast?.()}>Reopen {basename(props.last!)}</Button>
         </Show>
       </div>
+      <Show when={props.onTour}>
+        <Button variant="ghost" size="sm" icon="help" onClick={() => props.onTour?.()}>New here? Take the one-minute tour</Button>
+      </Show>
       <Show when={props.examples?.length}>
         <h2 class="flow-empty__heading">Or try an example</h2>
         <ul class="flow-examples">

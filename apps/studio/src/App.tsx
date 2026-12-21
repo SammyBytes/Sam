@@ -8,6 +8,8 @@ import { NewProjectDialog } from "./features/project/NewProjectDialog";
 import { Sidebar } from "./features/sidebar/Sidebar";
 import { createProjectCreator } from "./state/project";
 import { PreferencesPanel } from "./features/preferences/PreferencesPanel";
+import { GuidePanel } from "./features/guide/GuidePanel";
+import { tourSeen } from "./state/guide";
 import { forgetFile, autosave, lastFile, maxRuns, rememberFile, startup } from "./state/settings";
 import "./app.css";
 import { DiagnosticsPanel } from "./features/diagnostics/DiagnosticsPanel";
@@ -31,6 +33,7 @@ export function App() {
   const sam = createSamStatus(host);
   const [showProblems, setShowProblems] = createSignal(false);
   const [showPreferences, setShowPreferences] = createSignal(false);
+  const [showGuide, setShowGuide] = createSignal(false);
   const [newProject, setNewProject] = createSignal(false);
   const [palette, setPalette] = createSignal(false);
   const [goTo, setGoTo] = createSignal<{ id: string } | null>(null);
@@ -53,12 +56,41 @@ export function App() {
   );
   const problems = () => session.result()?.diagnostics ?? [];
 
+  // The tour asks the app for what it needs on screen (a flow, editing on, a helper picked); it never reaches into it.
+  async function takeTour(): Promise<void> {
+    setShowGuide(false);
+    setShowPreferences(false);
+    const { startTour } = await import("./features/guide/tour");
+    const wasEditing = session.arrange.editing();
+    await startTour({
+      finish: () => {
+        if (!wasEditing && session.arrange.editing()) session.arrange.toggleEditing();
+      },
+      flow: async () => {
+        const first = availableExamples(examplePaths())[0];
+        if (!session.result() && first) await session.openPath(first.path);
+      },
+      edit: () => {
+        if (!session.arrange.editing()) {
+          session.arrange.toggleEditing();
+          void session.editing.ensureAst();
+        }
+      },
+      agent: () => {
+        const card = session.graph()?.nodes.find((n) => n.kind === "agent");
+        if (card) setGoTo({ id: card.id });
+      },
+    });
+  }
+
   const commands = createCommands({
     flow: session,
     workspace,
     run,
     newProject: () => { creator.clearError(); setNewProject(true); },
     preferences: () => setShowPreferences(true),
+    guide: () => { setShowPreferences(false); setShowGuide(true); },
+    tour: () => void takeTour(),
     problems: () => setShowProblems(true),
     hasProblems: () => problems().length > 0,
     goToNode: (id) => setGoTo({ id }),
@@ -97,12 +129,14 @@ export function App() {
         onNewProject={() => { creator.clearError(); setNewProject(true); }}
         onOpen={() => void session.open()}
         onOpenPath={(path) => void session.openPath(path)}
+        onGuide={() => { setShowPreferences(false); setShowGuide(!showGuide()); }}
       />
       <div class="app__column">
       <TabBar tabs={workspace.tabs()} active={workspace.active()} onSelect={workspace.select} onClose={(tab) => void workspace.closeTab(tab)} />
-      <main class="app__canvas">
-        <FlowScreen goTo={goTo} session={session} run={run} start={{ last: lastFile(), examples: availableExamples(examplePaths()) }} />
+      <main class="app__canvas" data-tour="canvas">
+        <FlowScreen goTo={goTo} session={session} run={run} start={{ last: lastFile(), examples: availableExamples(examplePaths()), onTour: tourSeen() ? undefined : () => void takeTour() }} />
         {showPreferences() && <PreferencesPanel onClose={() => setShowPreferences(false)} />}
+        {showGuide() && <GuidePanel onTour={() => void takeTour()} onClose={() => setShowGuide(false)} />}
         {drop.rejected() && (
           <div class="app__run-error app__run-error--warn" role="alert">
             <Badge status="warn">Nothing opened</Badge>

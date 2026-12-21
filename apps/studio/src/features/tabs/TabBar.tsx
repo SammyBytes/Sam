@@ -9,7 +9,7 @@ const basename = (path: string): string => path.split(/[\\/]/).pop() ?? path;
 export function TabBar(props: { tabs: Tab[]; active: Tab | null; onSelect: (tab: Tab) => void; onClose: (tab: Tab) => void }) {
   return (
     <Show when={props.tabs.length > 0}>
-      <div class="tabs" role="tablist" aria-label="Open flows">
+      <div class="tabs" data-tour="tabs" role="tablist" aria-label="Open flows">
         <For each={props.tabs} keyed={false}>
           {(tab) => {
             const path = () => tab().flow.result()?.path ?? "";
