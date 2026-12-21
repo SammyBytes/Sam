@@ -9,6 +9,7 @@ import { Sidebar } from "./features/sidebar/Sidebar";
 import { createProjectCreator } from "./state/project";
 import { PreferencesPanel } from "./features/preferences/PreferencesPanel";
 import { GuidePanel } from "./features/guide/GuidePanel";
+import { LibraryPanel } from "./features/library/LibraryPanel";
 import { tourSeen } from "./state/guide";
 import { forgetFile, autosave, lastFile, maxRuns, rememberFile, startup } from "./state/settings";
 import "./app.css";
@@ -32,8 +33,18 @@ export function App() {
   const drop = createFileDrop(host, { open: (path) => void session.openPath(path), canOpen: () => !run.running() });
   const sam = createSamStatus(host);
   const [showProblems, setShowProblems] = createSignal(false);
-  const [showPreferences, setShowPreferences] = createSignal(false);
-  const [showGuide, setShowGuide] = createSignal(false);
+  // One side panel at a time: opening one closes the others.
+  const [panel, setPanel] = createSignal<"preferences" | "guide" | "library" | null>(null);
+  const toggle = (name: "preferences" | "guide" | "library") => setPanel(panel() === name ? null : name);
+  const closePanel = () => setPanel(null);
+  /** Takes the person to the card of an agent; false when the flow no longer has one. */
+  const showAgent = (agent: string): boolean => {
+    const card = session.graph()?.nodes.find((n) => n.kind === "agent" && n.title === agent);
+    if (!card) return false;
+    setGoTo({ id: card.id });
+    closePanel();
+    return true;
+  };
   const [newProject, setNewProject] = createSignal(false);
   const [palette, setPalette] = createSignal(false);
   const [goTo, setGoTo] = createSignal<{ id: string } | null>(null);
@@ -58,8 +69,7 @@ export function App() {
 
   // The tour asks the app for what it needs on screen (a flow, editing on, a helper picked); it never reaches into it.
   async function takeTour(): Promise<void> {
-    setShowGuide(false);
-    setShowPreferences(false);
+    closePanel();
     const { startTour } = await import("./features/guide/tour");
     const wasEditing = session.arrange.editing();
     await startTour({
@@ -88,8 +98,8 @@ export function App() {
     workspace,
     run,
     newProject: () => { creator.clearError(); setNewProject(true); },
-    preferences: () => setShowPreferences(true),
-    guide: () => { setShowPreferences(false); setShowGuide(true); },
+    preferences: () => setPanel("preferences"),
+    guide: () => setPanel("guide"),
     tour: () => void takeTour(),
     problems: () => setShowProblems(true),
     hasProblems: () => problems().length > 0,
@@ -118,7 +128,7 @@ export function App() {
   return (
     <div class="app">
       <DropOverlay over={drop.over()} />
-      <Toolbar sam={sam()} session={session} run={run} problems={problems().length} onProblems={() => setShowProblems(!showProblems())} onPreferences={() => setShowPreferences(!showPreferences())} />
+      <Toolbar sam={sam()} session={session} run={run} problems={problems().length} onProblems={() => setShowProblems(!showProblems())} onPreferences={() => toggle("preferences")} />
       <div class="app__body">
       <Sidebar
         hasFlow={session.result() !== null}
@@ -129,14 +139,16 @@ export function App() {
         onNewProject={() => { creator.clearError(); setNewProject(true); }}
         onOpen={() => void session.open()}
         onOpenPath={(path) => void session.openPath(path)}
-        onGuide={() => { setShowPreferences(false); setShowGuide(!showGuide()); }}
+        onGuide={() => toggle("guide")}
+        onLibrary={() => toggle("library")}
       />
       <div class="app__column">
       <TabBar tabs={workspace.tabs()} active={workspace.active()} onSelect={workspace.select} onClose={(tab) => void workspace.closeTab(tab)} />
       <main class="app__canvas" data-tour="canvas">
         <FlowScreen goTo={goTo} session={session} run={run} start={{ last: lastFile(), examples: availableExamples(examplePaths()), onTour: tourSeen() ? undefined : () => void takeTour() }} />
-        {showPreferences() && <PreferencesPanel onClose={() => setShowPreferences(false)} />}
-        {showGuide() && <GuidePanel onTour={() => void takeTour()} onClose={() => setShowGuide(false)} />}
+        {panel() === "preferences" && <PreferencesPanel onClose={closePanel} />}
+        {panel() === "library" && <LibraryPanel session={session} onShow={showAgent} onClose={closePanel} />}
+        {panel() === "guide" && <GuidePanel onTour={() => void takeTour()} onClose={closePanel} />}
         {drop.rejected() && (
           <div class="app__run-error app__run-error--warn" role="alert">
             <Badge status="warn">Nothing opened</Badge>

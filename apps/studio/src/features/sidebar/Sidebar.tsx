@@ -39,6 +39,7 @@ export function Sidebar(props: {
   onOpen: () => void;
   onOpenPath: (path: string) => void;
   onGuide: () => void;
+  onLibrary: () => void;
 }) {
   return (
     <nav class={["sidebar", { "sidebar--collapsed": !sidebarOpen() }]} aria-label="Menu">
@@ -59,6 +60,7 @@ export function Sidebar(props: {
         </div>
       </Show>
       <div class="sidebar__spacer" />
+      <Item icon="book" label="What it uses" disabled={!props.hasFlow} onClick={props.onLibrary} />
       <Item icon="help" label="Guide" onClick={props.onGuide} />
       <Item icon="panel" label={sidebarOpen() ? "Collapse menu" : "Expand menu"} onClick={toggleSidebar} />
     </nav>
