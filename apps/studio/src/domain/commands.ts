@@ -22,8 +22,11 @@ export function matchesShortcut(event: KeyEvent, keys: string): boolean {
   const parts = keys.toLowerCase().split("+");
   const key = parts.pop();
   const wants = new Set(parts);
+  // With Shift held, some systems (GTK) report Tab as a key of its own.
+  const name = event.key.toLowerCase();
+  const same = key === "tab" ? name === "tab" || name === "iso_left_tab" || name === "backtab" : name === key;
   return (
-    event.key.toLowerCase() === key &&
+    same &&
     (wants.has("ctrl") ? event.ctrlKey && !event.metaKey : (event.ctrlKey || event.metaKey) === wants.has("mod")) &&
     event.shiftKey === wants.has("shift") &&
     event.altKey === wants.has("alt")

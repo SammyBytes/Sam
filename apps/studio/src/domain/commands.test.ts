@@ -75,6 +75,10 @@ describe("the Control key and Tab", () => {
     expect(matchesShortcut(press({ metaKey: true }), "ctrl+tab")).toBe(false);
     expect(matchesShortcut(press({ metaKey: true, key: "1" }), "mod+1")).toBe(true);
   });
+  test("systems that name Shift+Tab by itself still match", () => {
+    expect(matchesShortcut(press({ key: "ISO_Left_Tab", ctrlKey: true, shiftKey: true }), "ctrl+shift+tab")).toBe(true);
+    expect(matchesShortcut(press({ key: "Backtab", ctrlKey: true, shiftKey: true }), "ctrl+shift+tab")).toBe(true);
+  });
   test("how they read", () => {
     expect(showShortcut("ctrl+shift+tab", false)).toBe("Ctrl Shift Tab");
     expect(showShortcut("ctrl+tab", true)).toBe("⌃ Tab");
