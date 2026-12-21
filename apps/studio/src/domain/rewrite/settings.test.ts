@@ -57,7 +57,7 @@ test("the settings offered for each kind of agent are exactly what sam accepts",
 test("an agent's kind is its runner, or provider", () => {
   const src = (head: string) => `${head.includes("provider") ? PROVIDER : ""}agent A {\n  ${head}\n}\n${FLOW}`;
   for (const kind of ["claude", "opencode", "mock", "provider"] as const) {
-    const text = src(HEADS[kind].replace(/,\n  /g, ",\n  "));
+    const text = src(HEADS[kind]);
     const block = findBlock(samAst(text) as { body: Block[] }, "agent", "A");
     expect(agentKind(text, block)).toBe(kind);
   }
