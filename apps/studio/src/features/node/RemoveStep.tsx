@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, Show } from "solid-js";
 import { describeRemoval, removeStep } from "../../domain/rewrite/remove";
 import type { FlowSession } from "../../state/flow";
 import { Button } from "../../ui";
@@ -7,7 +7,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /**
  * Removes the step shown in the panel. A step with nothing in it and nothing using its result goes at once (undo is
- * one click away); otherwise the person is told what would be lost and chooses. Delete does the same from the keyboard.
+ * one click away); otherwise the person is told what would be lost and chooses. Delete on the canvas does the same (see `flow/removing`).
  */
 export function RemoveStep(props: { session: FlowSession; id: string; onRemoved: () => void }) {
   const editing = () => props.session.editing;
@@ -43,15 +43,6 @@ export function RemoveStep(props: { session: FlowSession; id: string; onRemoved:
     if (l.inside === 0 && l.uses === 0) void remove("all");
     else setAsking(true);
   }
-
-  const key = (event: KeyboardEvent) => {
-    const target = event.target as HTMLElement | null;
-    if (event.key !== "Delete" || event.defaultPrevented || target?.closest("input, textarea, select, [contenteditable]")) return;
-    event.preventDefault();
-    ask();
-  };
-  window.addEventListener("keydown", key);
-  onCleanup(() => window.removeEventListener("keydown", key));
 
   return (
     <section class="node-panel__danger" aria-label="Remove this step">

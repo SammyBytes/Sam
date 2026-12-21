@@ -111,3 +111,9 @@ export function removeStep(source: string, ast: Ast, flowName: string, id: strin
   const dedented = inside.split(/\r?\n/).map((line) => (line.startsWith(unit) ? line.slice(unit.length) : line)).join(eol);
   return [{ from, to, text: dedented }];
 }
+
+/** Edits that remove several steps at once. A step inside another removed one goes with it. */
+export function removeSteps(source: string, ast: Ast, flowName: string, ids: string[]): Edit[] {
+  const all = ids.flatMap((id) => removeStep(source, ast, flowName, id)).sort((a, b) => a.from - b.from || b.to - a.to);
+  return all.filter((e, i) => !all.slice(0, i).some((outer) => outer.from <= e.from && e.to <= outer.to));
+}

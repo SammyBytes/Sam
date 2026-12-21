@@ -54,6 +54,8 @@ type CanvasProps = {
   onDraftMoved?: (id: string, spot: Spot) => void;
   /** An end of one card was dragged onto an end of another: `from` leads to `to` (ids of cards or `draft:<id>`). */
   onConnect?: (from: string, to: string) => void;
+  /** Delete or Backspace with cards selected (ids of cards or `draft:<id>`). The canvas itself removes nothing. */
+  onRemove?: (ids: string[]) => void;
   /** Changes each time the cards are to go back to their grid cells. */
   resets?: Accessor<number>;
 };
@@ -178,6 +180,12 @@ export function FlowCanvas(props: CanvasProps) {
       // Only a new step can be connected to a card (either way round): the flow's own cards are connected by what the file says.
       isValidConnection={(c) => c.source !== c.target && (c.source.startsWith(DRAFT) !== c.target.startsWith(DRAFT)) && !c.sourceHandle && !c.targetHandle}
       onConnect={(c) => props.onConnect?.(c.source, c.target)}
+      deleteKey={["Delete", "Backspace"]}
+      // What is on the canvas is what the file says: never let the library take a card off by itself.
+      onBeforeDelete={async ({ nodes: gone }) => {
+        if (gone.length > 0) props.onRemove?.(gone.map((n) => n.id));
+        return false;
+      }}
       onNodeClick={({ node, event }) => props.onSelect?.(node.id, event instanceof MouseEvent && (event.shiftKey || event.ctrlKey || event.metaKey))}
       onNodeContextMenu={({ node, event }) => {
         if (!(props.arranging?.() ?? false)) return;

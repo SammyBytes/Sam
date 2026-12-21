@@ -24,6 +24,7 @@ All notable changes to Sam are documented in this file. The format follows
   their provider's logo), a chooser when a file has several public flows,
   and a problems panel from `sam check`. The webview still has no shell access;
   two new Rust commands (`open_flow`, `load_flow`) call the bundled `sam`.
+- Sam Studio: Delete or Backspace with cards selected now removes those steps from the file (asking first, undo in one click); before, they only vanished from the screen and came back on the next change.
 - Sam Studio has a free canvas: steps dropped from the Add panel stay where you leave them, loose, and you tie them to the flow by dragging from the end of a card to the end of the loose step (or the other way round); the file is written when you tie them.
 - Sam Studio no longer re-arranges the cards when a step is added, removed or wrapped: every card stays where it is, and a new card appears next to the one before it, on free ground. "Reset layout" puts everything back on the automatic grid.
 - Sam Studio can remove a step (button in its panel, or Delete): an empty one goes at once; one with steps inside or used later asks first, and a decision or loop can be removed keeping its steps.
