@@ -17,7 +17,8 @@ export function CardMenu(props: { at: { x: number; y: number }; agent: boolean; 
     { action: "delete", label: "Delete", keys: SHORTCUTS.delete },
   ];
   const before = document.activeElement as HTMLElement | null;
-  onCleanup(() => before?.focus?.());
+  // After the menu is gone: focusing while it is being taken down writes state from inside that (an error).
+  onCleanup(() => queueMicrotask(() => before?.focus?.()));
   let menu!: HTMLDivElement;
   const entries = () => [...menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
   // The menu is placed where it was asked for, then pulled back inside the window by its real size.
