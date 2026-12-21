@@ -13,15 +13,18 @@ const NOT_CLAUDE: AgentKind[] = ["opencode", "mock", "provider"];
  * Settings the panel offers, in the words it uses, and which kinds of agent the compiler accepts them on
  * (checked against the real `sam` by a test, so this cannot drift from the compiler's rules).
  */
-export const AGENT_SETTINGS: { name: string; label: string; hint: string; kind: "text" | "number" | "long"; for: AgentKind[] }[] = [
-  { name: "model", label: "Model", hint: "Which model answers", kind: "text", for: LOCAL },
-  { name: "system_prompt", label: "Instructions", hint: "What the agent is told before each task", kind: "long", for: LOCAL },
-  { name: "timeout", label: "Time limit", hint: "Seconds before it gives up", kind: "number", for: LOCAL },
-  { name: "max_turns", label: "Most turns", hint: "How many back-and-forths it may take", kind: "number", for: ["claude"] },
-  { name: "max_budget_usd", label: "Most it can spend", hint: "Dollars per call", kind: "number", for: ["claude"] },
-  { name: "temperature", label: "Creativity", hint: "0 is steady, higher is looser", kind: "number", for: NOT_CLAUDE },
-  { name: "max_tokens", label: "Longest answer", hint: "Tokens", kind: "number", for: NOT_CLAUDE },
-  { name: "retries", label: "Retries", hint: "How many times to try again", kind: "number", for: NOT_CLAUDE },
+export type Group = "model" | "instructions" | "limits";
+export const GROUPS: { id: Group; label: string }[] = [{ id: "model", label: "Model" }, { id: "instructions", label: "Instructions" }, { id: "limits", label: "Limits" }];
+
+export const AGENT_SETTINGS: { name: string; label: string; hint: string; kind: "text" | "number" | "long"; group: Group; for: AgentKind[] }[] = [
+  { name: "model", label: "Model", hint: "Which model answers", kind: "text", group: "model", for: LOCAL },
+  { name: "system_prompt", label: "Instructions", hint: "What the agent is told before each task", kind: "long", group: "instructions", for: LOCAL },
+  { name: "timeout", label: "Time limit", hint: "Seconds before it gives up", kind: "number", group: "limits", for: LOCAL },
+  { name: "max_turns", label: "Most turns", hint: "How many back-and-forths it may take", kind: "number", group: "limits", for: ["claude"] },
+  { name: "max_budget_usd", label: "Most it can spend", hint: "Dollars per call", kind: "number", group: "limits", for: ["claude"] },
+  { name: "temperature", label: "Creativity", hint: "0 is steady, higher is looser", kind: "number", group: "model", for: NOT_CLAUDE },
+  { name: "max_tokens", label: "Longest answer", hint: "Tokens", kind: "number", group: "limits", for: NOT_CLAUDE },
+  { name: "retries", label: "Retries", hint: "How many times to try again", kind: "number", group: "limits", for: NOT_CLAUDE },
 ];
 
 /** The kind of an agent block: its `runner`, or `provider` when it has a provider instead. */

@@ -31,3 +31,5 @@ Import from `./ui` (`index.ts`):
   except `tokens`.
 
 - `Card` takes `status` (`running`, `ok`, `failed`) and `note`; `Field` takes `hideLabel`. Icons `plus`, `home`, `panel`, `sliders`.
+
+- `Segmented` — a short row of exclusive views (tabs inside a panel): `options`, `value`, `onChange`, `label` for assistive technology; `role=tablist`.

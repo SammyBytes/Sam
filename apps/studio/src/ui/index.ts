@@ -4,3 +4,4 @@ export { Card, type CardProps } from "./Card";
 export { Field, type FieldProps } from "./Field";
 export { Icon, type IconName } from "./Icon";
 export { Panel } from "./Panel";
+export { Segmented } from "./Segmented";

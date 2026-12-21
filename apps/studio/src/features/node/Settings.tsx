@@ -1,18 +1,21 @@
-import { createMemo, For, Show } from "solid-js";
-import { findBlock } from "../../domain/rewrite/properties";
-import { addProperty, removeProperty, setProperty } from "../../domain/rewrite/properties";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { modelSuggestions } from "../../domain/models";
-import { addable, agentKind, newValue, settingsOf, valueFor } from "../../domain/rewrite/settings";
+import { addProperty, findBlock, removeProperty, setProperty } from "../../domain/rewrite/properties";
+import { AGENT_SETTINGS, agentKind, GROUPS, type Group, newValue, settingsOf, valueFor } from "../../domain/rewrite/settings";
 import type { FlowSession } from "../../state/flow";
-import { Button, Field } from "../../ui";
+import { Button, Field, Segmented } from "../../ui";
 
-const HIDDEN = new Set(["runner", "provider", "workspace"]);
-const STARTING: Record<string, string> = { model: "", system_prompt: "", timeout: "60", max_turns: "4", max_budget_usd: "0.25", temperature: "0.2", max_tokens: "1024", retries: "2" };
-const providerOf = (all: { name: string; text: string }[]): string => all.find((s) => s.name === "provider")?.text ?? "";
-
-/** An agent's settings as fields. A change is made in the file as soon as the person leaves the field, and only if sam accepts it. */
+/**
+ * An agent's settings, in groups (Model, Instructions, Limits). Every setting the agent can have is a field:
+ * empty means "not set, use the default", so there is nothing to add or remove, only to fill or clear.
+ * A change is made in the file when the person leaves the field, and only if sam accepts it.
+ */
 export function Settings(props: { session: FlowSession; agent: string }) {
   const editing = () => props.session.editing;
+  const [group, setGroup] = createSignal<Group>("model");
+  // The file's structure is read once editing starts; opening a flow with editing already on needs it too.
+  createEffect(() => props.agent, () => void editing().ensureAst());
+
   const block = createMemo(() => {
     const ast = editing().ast();
     if (!ast) return null;
@@ -26,47 +29,60 @@ export function Settings(props: { session: FlowSession; agent: string }) {
     const b = block();
     return b ? settingsOf(props.session.source(), b) : [];
   });
-  const settings = () => all().filter((s) => !HIDDEN.has(s.name));
   const kind = () => (block() ? agentKind(props.session.source(), block()!) : "mock");
-  const missing = () => addable(kind(), (name) => all().some((s) => s.name === name));
-  const change = (name: string, value: string) => void editing().edit((text, ast) => setProperty(text, findBlock(ast, "agent", props.agent), name, value));
+  const shown = () => AGENT_SETTINGS.filter((s) => s.group === group() && s.for.includes(kind()));
+  const provider = () => all().find((s) => s.name === "provider")?.text ?? "";
+  const required = (name: string) => name === "model" && kind() === "provider";
+
+  /** Filling a field sets or adds the setting; clearing it removes it (so the default applies). */
+  function commit(name: string, kindOfValue: { kind: "text" | "number" | "long" }, typed: string): void {
+    const current = all().find((s) => s.name === name);
+    const empty = typed.trim() === "";
+    if (current && empty) {
+      if (required(name)) return void editing().edit(() => { throw new Error("A model is needed: this agent runs through a provider."); });
+      void editing().edit((text, ast) => removeProperty(text, findBlock(ast, "agent", props.agent), name));
+    } else if (current) {
+      if (typed !== current.text) void editing().edit((text, ast) => setProperty(text, findBlock(ast, "agent", props.agent), name, valueFor({ kind: kindOfValue.kind, literal: current.literal }, typed)));
+    } else if (!empty) {
+      void editing().edit((text, ast) => addProperty(text, findBlock(ast, "agent", props.agent), name, newValue(name, typed)));
+    }
+  }
 
   return (
     <section class="node-panel__settings node-panel__enter" aria-label={`Settings of ${props.agent}`}>
-      <h3 class="node-panel__heading">Settings</h3>
+      <Segmented label="Kind of setting" options={GROUPS} value={group()} onChange={setGroup} />
       <Show when={editing().problem()}><p class="node-panel__error" role="alert">{editing().problem()}</p></Show>
-      <For each={settings()} keyed={false}>
-        {(setting) => (
-          <div class="node-panel__setting">
-            <Field
-              id={`setting-${props.agent}-${setting().name}`}
-              label={setting().label}
-              hint={setting().hint}
-              multiline={setting().kind === "long"}
-              value={setting().text}
-              onChange={(typed) => { if (typed !== setting().text) void editing().edit((text, ast) => setProperty(text, findBlock(ast, "agent", props.agent), setting().name, valueFor(setting(), typed))); }}
-            />
-            <Show when={!(setting().name === "model" && kind() === "provider")}>
-              <span class="node-panel__remove"><Button size="sm" variant="ghost" icon="x" label={`Remove ${setting().label}`} onClick={() => void editing().edit((text, ast) => removeProperty(text, findBlock(ast, "agent", props.agent), setting().name))} /></span>
-            </Show>
-            <Show when={setting().name === "model" && modelSuggestions(kind(), providerOf(all())).length > 0}>
-              <div class="node-panel__suggest" role="group" aria-label="Suggested models">
-                <For each={modelSuggestions(kind(), providerOf(all()))}>
-                  {(name) => <Button size="sm" variant={setting().text === name ? "primary" : "ghost"} pressed={setting().text === name} onClick={() => change("model", valueFor(setting(), name))}>{name}</Button>}
-                </For>
+      <Show when={block()} fallback={<p class="node-panel__muted">Reading the flow…</p>}>
+        <Show when={group() === "model" && kind() === "provider"}>
+          <p class="node-panel__muted node-panel__provider">Runs through <code>{provider()}</code></p>
+        </Show>
+        <For each={shown()}>
+          {(setting) => {
+            const current = () => all().find((s) => s.name === setting.name);
+            return (
+              <div class="node-panel__setting">
+                <Field
+                  id={`setting-${props.agent}-${setting.name}`}
+                  label={setting.label}
+                  hint={setting.hint}
+                  placeholder={required(setting.name) ? "Required" : "Default"}
+                  multiline={setting.kind === "long"}
+                  value={current()?.text ?? ""}
+                  onChange={(typed) => commit(setting.name, setting, typed)}
+                />
+                <Show when={setting.name === "model" && modelSuggestions(kind(), provider()).length > 0}>
+                  <div class="node-panel__suggest" role="group" aria-label="Suggested models">
+                    <For each={modelSuggestions(kind(), provider())}>
+                      {(name) => <Button size="sm" variant={current()?.text === name ? "primary" : "ghost"} pressed={current()?.text === name} onClick={() => commit("model", setting, name)}>{name}</Button>}
+                    </For>
+                  </div>
+                </Show>
               </div>
-            </Show>
-          </div>
-        )}
-      </For>
-      <Show when={missing().length > 0}>
-        <div class="node-panel__add" role="group" aria-label="Add a setting">
-          <For each={missing()}>
-            {(option) => (
-              <Button size="sm" variant="secondary" icon="plus" onClick={() => void editing().edit((text, ast) => addProperty(text, findBlock(ast, "agent", props.agent), option.name, newValue(option.name, STARTING[option.name] ?? "")))}>{option.label}</Button>
-            )}
-          </For>
-        </div>
+            );
+          }}
+        </For>
+        <Show when={shown().length === 0}><p class="node-panel__muted">Nothing to set here for this agent.</p></Show>
+        <p class="node-panel__muted node-panel__tip">Leave a field empty to use the default.</p>
       </Show>
     </section>
   );
