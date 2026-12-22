@@ -154,7 +154,7 @@ export function Card(props: { id: string }) {
         <div class="card__in">
           <header class="card__head">
             <Show when={step().kind === "agent"} fallback={<span class="card__icon"><Icon d={step().icon || KIND[step().kind].icon} /></span>}><Mark id={step().provider} /></Show>
-            <span class="card__names"><span class="card__name">{step().name}</span><Show when={step().kind === "agent"}><span class="card__who">{providerOf(step().provider).title} · {providerOf(step().provider).models.find((m) => m.id === step().model)?.short ?? step().model}</span></Show></span>
+            <span class="card__names"><span class="card__name">{step().name}</span><Show when={step().kind === "agent"}><span class="card__who">{step().name.includes(providerOf(step().provider).title) ? "" : `${providerOf(step().provider).title} · `}{providerOf(step().provider).models.find((m) => m.id === step().model)?.short ?? step().model}</span></Show></span>
           </header>
           <p class="card__summary" data-missing={todo() ? "" : undefined}><Show when={todo()} fallback={<Words text={summary(props.id)} />}>⚠ {todo()}</Show></p>
           <div class="card__pills">

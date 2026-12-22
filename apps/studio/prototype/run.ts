@@ -23,6 +23,14 @@ export const askRun = () => put({ ...idle(), input: state.input, choices: state.
 const PROBLEMS = ["No dice qué pasa si no hay datos", "Falta el nombre del archivo"];
 const STEPS = ["Crear el botón", "Generar el archivo", "Probar la descarga"];
 /** A made-up answer that reads like the job the step was given. */
+/** Made-up text that looks like what such a field would hold. */
+const believable = (name: string): string =>
+  /t[ií]tulo/i.test(name) ? "Falta el caso sin datos"
+  : /lugar|archivo|ruta/i.test(name) ? "informes/exportar.ts"
+  : /motivo|raz[oó]n|por ?que|detalle|descrip/i.test(name) ? "Sin datos, la descarga sale vacía"
+  : /nombre/i.test(name) ? "Informe de ventas"
+  : /fecha/i.test(name) ? "15 de enero"
+  : `algo sobre ${name}`;
 function sample(f: Field, yes: boolean, context: { input: string; read: string; round: number; loop: boolean; writes: boolean; changes: boolean }): unknown {
   const name = f.name.toLowerCase();
   if (f.list) {
@@ -31,8 +39,8 @@ function sample(f: Field, yes: boolean, context: { input: string; read: string; 
   }
   if (f.type === "boolean") return yes;
   if (f.type === "choice") return f.options[0] ?? "una opción";
-  if (f.type === "object") return Object.fromEntries(f.fields.map((x) => [x.name, x.type === "string" && !x.list ? `ejemplo de ${x.name}` : sample(x, yes, context)]));
-  if (f.type === "number") return 8;
+  if (f.type === "object") return Object.fromEntries(f.fields.map((x) => [x.name, x.type === "string" && !x.list ? believable(x.name) : sample(x, yes, context)]));
+  if (f.type === "number") return /l[ií]nea|line/i.test(f.name) ? 42 : /hora|d[ií]a/i.test(f.name) ? 3 : 8;
   const ask = context.input.split(/(?<=[.!?])\s/)[0]!.replace(/[.!?]$/, "");
   if (/corrig|arregl/i.test(context.read)) return context.changes ? "Corregido: ahora avisa cuando no hay datos y el archivo lleva la fecha en el nombre." : "Propone avisar cuando no hay datos y poner la fecha en el nombre del archivo. No cambió ningún archivo.";
   if (/resum/i.test(name) || /resum/i.test(context.read)) return "Se hicieron las tres tareas: el botón, el archivo y la prueba de descarga.";
@@ -150,10 +158,18 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
 }
 
 /** What a step would answer in a rehearsal, shown while it is being written. */
-export function preview(flow: Flow, id: string, input: string): { label: string; value: string }[] {
+export type Row = { label: string; depth: number; value: string; options?: string[] };
+/** An example answer, one row for each line of the shape and indented like it. */
+export function preview(flow: Flow, id: string, input: string): Row[] {
   const step = flow.steps[id];
   if (!step || step.kind !== "agent" || !step.prompt.trim()) return [];
   const fields = step.fields.length > 0 ? step.fields : [field("respuesta", "string")];
-  const read = step.prompt.replace(/\{[^{}]+\}/g, "");
-  return fields.map((f) => ({ label: f.name, value: show(sample(f, false, { input, read, round: 0, loop: false, writes: false, changes: step.writes !== "" })) }));
+  const context = { input, read: step.prompt.replace(/\{[^{}]+\}/g, ""), round: 0, loop: false, writes: false, changes: step.writes !== "" };
+  const rows = (list: Field[], depth: number): Row[] =>
+    list.flatMap((f): Row[] => {
+      if (f.type === "object") return [{ label: f.name, depth, value: f.list ? "el primero de la lista:" : "" }, ...rows(f.fields, depth + 1)];
+      const made = depth > 0 && f.type === "string" && !f.list ? believable(f.name) : sample(f, false, context);
+      return [{ label: f.name, depth, value: show(made).replaceAll("\n", " "), options: f.type === "choice" && !f.list ? f.options : undefined }];
+    });
+  return rows(fields, 0);
 }

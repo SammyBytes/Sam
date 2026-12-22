@@ -6,9 +6,20 @@ import { providerOf, type ProviderId } from "./providers";
 
 export function Mark(props: { id: ProviderId }) {
   return (
-    <span class="mark" style={{ "--mark": providerOf(props.id).color }} title={providerOf(props.id).title} aria-hidden="true">
+    <span class="mark" data-provider={props.id} style={{ "--mark": providerOf(props.id).color }} title={providerOf(props.id).title} aria-hidden="true">
       <svg viewBox="0 0 24 24"><path d={providerOf(props.id).glyph} /></svg>
     </span>
+  );
+}
+
+/** Any model by its name, for the ones nobody listed. */
+export function OtherModel(props: { provider: ProviderId; onPick: (model: string) => void }) {
+  const [typing, setTyping] = createSignal(false);
+  const send = (raw: string) => { const v = raw.trim().replace(/["\\\s]/g, ""); setTyping(false); if (v) props.onPick(v); };
+  return (
+    <Show when={typing()} fallback={<button type="button" class="other" onClick={() => setTyping(true)}><b>Otro…</b><small>el que quieras</small></button>}>
+      <input class="other__name mono" aria-label={`Nombre del modelo de ${providerOf(props.provider).title}`} placeholder="nombre del modelo ↵" ref={(el) => queueMicrotask(() => el.focus())} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") send(e.currentTarget.value); else if (e.key === "Escape") setTyping(false); }} onBlur={(e) => { if (!e.currentTarget.value.trim()) setTyping(false); }} />
+    </Show>
   );
 }
 
@@ -18,10 +29,9 @@ export function Models(props: { provider: ProviderId; model: string; onPick: (mo
   const known = () => p().models.some((m) => m.id === props.model);
   return (
     <div class="models" role="radiogroup" aria-label="Modelo">
-      <For each={p().models}>{(m) => <button type="button" role="radio" title={m.label} aria-checked={props.model === m.id ? "true" : "false"} onClick={() => props.onPick(m.id)}>{m.short}</button>}</For>
-      <Show when={!known() && props.provider !== "custom"}><button type="button" role="radio" aria-checked="true">{props.model}</button></Show>
-      {/* a server of one's own has model names nobody can guess */}
-      <Show when={props.provider === "custom"}><input class="mono" aria-label="Nombre del modelo en tu servidor" value={props.model} onChange={(e) => { const v = e.currentTarget.value.trim().replace(/["\\]/g, ""); if (v) props.onPick(v); }} /></Show>
+      <For each={p().models}>{(m) => <button type="button" role="radio" aria-checked={props.model === m.id ? "true" : "false"} onClick={() => props.onPick(m.id)}><b>{m.label}</b><small>{m.short}</small></button>}</For>
+      <Show when={!known()}><button type="button" role="radio" aria-checked="true"><b>el tuyo</b><small>{props.model}</small></button></Show>
+      <OtherModel provider={props.provider} onPick={props.onPick} />
     </div>
   );
 }
@@ -36,7 +46,7 @@ export function KeyPaste(props: { id: ProviderId }) {
     <>
       <Show when={need()}>
         <div class="paste">
-          <input type="password" autocomplete="off" placeholder={`Pega tu clave de ${providerOf(props.id).title}`} aria-label={`Clave de ${providerOf(props.id).title}`} onPaste={(e) => { e.preventDefault(); void save(e.clipboardData?.getData("text/plain") ?? ""); }} onKeyDown={(e) => { if (e.key === "Enter") void save(e.currentTarget.value); }} />
+          <input type="password" autocomplete="off" placeholder={props.id === "custom" ? "Pega la clave de tu servidor" : `Pega tu clave de ${providerOf(props.id).title}`} aria-label={`Clave de ${providerOf(props.id).title}`} onPaste={(e) => { e.preventDefault(); void save(e.clipboardData?.getData("text/plain") ?? ""); }} onKeyDown={(e) => { if (e.key === "Enter") void save(e.currentTarget.value); }} />
           <a href={providerOf(props.id).keys} target="_blank" rel="noreferrer">Consigue una</a>
           <Show when={error()}><p class="help help--warn">{error()}</p></Show>
         </div>

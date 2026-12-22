@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show, untrack } from "solid-js";
 import { answersOf, bodyOf, dataFor, KIND, next, wantsToChange, freeName, roleFor, patch, pretty, says, type Condition, type Step, asRole } from "./model";
 import type { DataType } from "./schema";
 import { Shape, ShapeCode } from "./schema-editor";
@@ -70,7 +70,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
         <header class="bench__head">
           <Show when={step().kind === "agent"} fallback={<span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={step().icon || KIND[step().kind].icon} /></svg></span>}><Mark id={step().provider} /></Show>
           <label class="bench__title">
-            <input aria-label="Nombre del paso" title="Clic para cambiar el nombre" placeholder="¿Cómo lo llamas?" ref={(el) => { if (isDefaultName(el.value || "")) queueMicrotask(() => el.select()); else queueMicrotask(() => { if (isDefaultName(el.value)) { el.focus(); el.select(); } }); }} size={Math.max(6, step().name.length + 1)} value={step().name} readonly={step().kind === "start"} onChange={(e) => rename(e.currentTarget.value)} />
+            <input aria-label="Nombre del paso" title="Clic para cambiar el nombre" placeholder="¿Cómo lo llamas?" size={Math.max(6, step().name.length + 1)} value={step().name} readonly={step().kind === "start"} onChange={(e) => rename(e.currentTarget.value)} />
             <Show when={step().kind !== "start"}><svg class="icon bench__pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg></Show>
           </label>
           <Show when={clash() && step().kind !== "agent"}><small>Ya existe «{clash()}»</small></Show>
@@ -88,11 +88,9 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
           </Show>
           <Show when={step().kind === "agent"}>
             <section class="who" style={{ "--mark": provider().color }}>
-              <span class="who__name">{provider().title}</span>
               <Models provider={step().provider} model={step().model} onPick={(model) => set({ model })} />
-              <KeyPaste id={step().provider} />
             </section>
-            <section class="does" onFocusIn={() => setShaping(false)}>
+            <section class="does" onFocusIn={() => setShaping(false)} ref={(el) => setTimeout(() => { if (!untrack(() => step().prompt.trim())) el.querySelector<HTMLElement>(".editor__box")?.focus({ preventScroll: true }); }, 60)}>
               <h3>Qué hace</h3>
               <Show when={!step().prompt.trim()}>
                 <div class="roles"><span>Empezar como</span><For each={[["review", "Revisor"], ["summary", "Resumidor"], ["plan", "Planificador"]]}>{(r) => <button type="button" onClick={() => change((f) => asRole(f, props.id, r[0]!))}>{r[1]}</button>}</For></div>
@@ -118,7 +116,16 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
             <Show when={shaping() && preview(flow(), props.id, run().input).length > 0}>
               <section class="preview">
                 <h3>Contestaría, por ejemplo</h3>
-                <For each={preview(flow(), props.id, run().input)}>{(a) => <p><b>{a.label}</b><span>{a.value}</span></p>}</For>
+                <div class="mirror">
+                  <For each={preview(flow(), props.id, run().input)}>
+                    {(r) => (
+                      <p style={{ "--depth": String(r.depth) }}>
+                        <b>{r.label}</b>
+                        <Show when={r.options} fallback={<span title={r.value}>{r.value}</span>}>{(o) => <span class="mirror__tags"><For each={o()}>{(x) => <i data-on={x === r.value ? "" : undefined}>{x}</i>}</For></span>}</Show>
+                      </p>
+                    )}
+                  </For>
+                </div>
               </section>
             </Show>
             <Show when={step().provider === "claude"}>
@@ -210,6 +217,8 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
             </section>
           </Show>
         </div>
+        {/* what it takes to use it for real comes after what it does */}
+        <Show when={step().kind === "agent"}><footer class="bench__key"><KeyPaste id={step().provider} /></footer></Show>
       </aside>
     </Show>
   );

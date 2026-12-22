@@ -62,7 +62,7 @@ export function convert(id: string, to: ProviderId): void {
   const s = now().steps[id];
   if (!s || s.kind !== "agent" || s.provider === to) return;
   const p = providerOf(to);
-  const name = isDefaultName(s.name) ? freeName(now(), p.title) : s.name;
+  const name = isDefaultName(s.name) ? freeName(now(), `Agente ${p.title}`) : s.name;
   change((f) => patch(rename(f, id, name), id, { provider: to, model: p.models[0]!.id, ...(to === "claude" ? {} : { writes: "" }) }));
   setDragged(null);
   setPalette(null);
