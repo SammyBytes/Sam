@@ -1,16 +1,22 @@
 import type { AgentStep } from "./plan";
 
-/** Which logo an agent card shows. */
-export type Brand = "claude" | "openai" | "generic";
+/** Which provider an agent card shows: its logo and color. */
+export type Brand = "claude" | "opencode" | "openai" | "openrouter" | "groq" | "ollama" | "generic";
+
+// Provider blocks are named by whoever writes the file, so the name is matched loosely; "openrouter" goes before "openai".
+const PROVIDERS = ["openrouter", "openai", "groq", "ollama"] as const;
 
 /**
- * Picks a brand from what the plan says about an agent: the Claude runner or a
- * Claude model is Claude; an OpenAI provider or a GPT/o-series model is OpenAI.
+ * Who runs the agent: the runner when there is one, else the provider block. A
+ * provider with a name that says nothing is read from the model.
  */
 export function brandOf(step: Pick<AgentStep, "runner" | "provider" | "model">): Brand {
   const model = (step.model ?? "").toLowerCase();
   const provider = (step.provider ?? "").toLowerCase();
-  if (step.runner === "claude" || model.includes("claude")) return "claude";
-  if (provider.includes("openai") || /(^|\/)(gpt|chatgpt|o\d)/.test(model)) return "openai";
+  if (step.runner === "claude" || step.runner === "opencode") return step.runner;
+  const named = PROVIDERS.find((name) => provider.includes(name));
+  if (named) return named;
+  if (provider.includes("anthropic") || model.includes("claude")) return "claude";
+  if (/(^|\/)(gpt|chatgpt|o\d)/.test(model)) return "openai";
   return "generic";
 }
