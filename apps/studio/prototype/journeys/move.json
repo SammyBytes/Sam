@@ -1,0 +1,6 @@
+[["click",".starter:nth-child(1)"],["wait",1200],
+["eval","document.querySelector('.card[data-agent]').focus();1"],["wait",500],["shot","tools"],
+["click",".top__more .top__button"],["wait",300],["eval","[...document.querySelectorAll('.top__more li button')].find(b=>b.textContent.startsWith('Cambiar de proveedor')).click();1"],["wait",500],
+["click",".move .dest [title='OpenAI']"],["wait",500],["shot","ask"],["click",".move footer .top__run"],["wait",900],["shot","moved"],
+["click",".card[data-agent] .card__in"],["wait",900],["shot","panel"],["click",".who__move [title='Anthropic']"],["wait",700],["shot","one"],
+["eval","[...document.querySelectorAll('.card[data-agent]')].map(c=>c.textContent).join(' | ')"]]
