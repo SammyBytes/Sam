@@ -60,7 +60,9 @@ export function Shape(props: { fields: Field[]; onChange: (fields: Field[]) => v
       // an empty indented line steps back out
       if (!line.trim() && pad >= 2) { area.setSelectionRange(l.start, l.start + 2); document.execCommand("delete"); return; }
       type("\n" + " ".repeat(pad + (at === l.end ? inside : 0)));
-    } else if (e.key === "Tab") {
+    } else if (e.key === "Escape") { e.stopPropagation(); area.blur(); }
+    else if (e.key === "Tab") {
+      e.preventDefault();
       const ghost = !e.shiftKey && at === l.end ? completion(line) : "";
       if (ghost) { e.preventDefault(); type(ghost); return; }
       const above = area.value.slice(0, Math.max(0, l.start - 1)).split("\n").filter((x) => x.trim() && x.length - x.trimStart().length === pad).at(-1);

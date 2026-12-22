@@ -57,6 +57,7 @@ export function insertOn(from: string, out: string, to: string, screen: { x: num
 
 /** A kind of agent being dragged from the menu onto a step, to change who does it. */
 export const [dragged, setDragged] = createSignal<ProviderId | null>(null);
+export const [carried, setCarried] = createSignal({ x: 0, y: 0 });
 export function convert(id: string, to: ProviderId): void {
   const s = now().steps[id];
   if (!s || s.kind !== "agent" || s.provider === to) return;
@@ -72,7 +73,7 @@ export function convert(id: string, to: ProviderId): void {
 export function dragAgent(e: PointerEvent, to: ProviderId): void {
   if (e.button !== 0) return;
   const from = { x: e.clientX, y: e.clientY };
-  const move = (ev: PointerEvent) => { if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) > 6) { setDragged(to); document.body.style.cursor = "grabbing"; } };
+  const move = (ev: PointerEvent) => { if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) > 6) { setDragged(to); setCarried({ x: ev.clientX, y: ev.clientY }); document.body.style.cursor = "grabbing"; } };
   const up = (ev: PointerEvent) => {
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", up);

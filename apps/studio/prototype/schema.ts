@@ -46,7 +46,7 @@ export function readField(typed: string): Read {
   if (!kind) return { field: field(name, many ? "string" : guess(name), { list }) };
   const known = WORDS[plain(kind)] ?? WORDS[plain(kind).replace(/s$/, "")];
   if (known) return { field: field(name, known, { list }) };
-  if (!/[|,]/.test(kind)) return { problem: `¿«${kind}»? Los tipos son texto, número, sí/no u objeto. Para opciones, sepáralas con |` };
+  if (!/[|,]/.test(kind)) return { problem: `¿«${kind}»? Los tipos son texto, número, sí/no u objeto. Para opciones, sepáralas con comas` };
   const options = [...new Set(kind.split(/[|,]/).map((o) => o.trim().replace(/["\\]/g, "")).filter(Boolean))];
   return { field: field(name, "choice", { list, options }) };
 }

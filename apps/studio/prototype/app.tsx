@@ -9,9 +9,11 @@ import { usedProviders } from "./model";
 import { connections, Connections, hideConnections, showConnections } from "./connections";
 import { loadEnv, missingFor } from "./env";
 import { PaletteBox } from "./palette";
+import { Mark } from "./agent-parts";
+import { providerOf } from "./providers";
 import { animate, cameraNow, change, fit, flow, focusOn, follow, place, list, restore, look, now, open, redo, selected, setOpen, setSelected, undo, view } from "./state";
 import { askRun, run, startRun, stopRun } from "./run";
-import { addAfter, asking, begin, centre, drop, duplicate, palette, panning, panStart, say, select, setAsking, setPalette, setToast, toast, wire, world } from "./actions";
+import { carried, dragged, addAfter, asking, begin, centre, drop, duplicate, palette, panning, panStart, say, select, setAsking, setPalette, setToast, toast, wire, world } from "./actions";
 import { Card, Icon, Loop, Wires } from "./cards";
 import { AskRun, RunPanel } from "./run-panel";
 import { Inspector } from "./inspector";
@@ -230,7 +232,8 @@ function App() {
       </div>
       <TopBar />
       <Show when={empty() && !palette()}><Starters /></Show>
-      <Show when={palette()} keyed>{(spot) => <><div class="catch" onPointerDown={() => setPalette(null)} /><PaletteBox spot={spot} /></>}</Show>
+      <Show when={palette()} keyed>{(spot) => <><Show when={dragged()}>{(id) => <div class="carried" style={{ left: `${carried().x}px`, top: `${carried().y}px`, "--mark": providerOf(id()).color }}><Mark id={id()} />{providerOf(id()).title}<small>suéltalo sobre un agente</small></div>}</Show>
+      <div data-dragging={dragged() ? "" : undefined} class="catch" onPointerDown={() => setPalette(null)} /><PaletteBox spot={spot} /></>}</Show>
       <Show when={!run().on && open() && selected()} keyed>{(id) => <Inspector id={id} onClose={() => setOpen(false)} onRemove={() => drop(id)} />}</Show>
       <Show when={run().asking}><AskRun /></Show>
       <Show when={testing()}><RunPanel onAdd={(id, out) => { stopRun(); setSelected(id); setTimeout(() => addAfter(id, out), 60); }} onChange={askRun} /></Show>
