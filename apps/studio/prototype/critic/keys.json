@@ -1,0 +1,4 @@
+[["click",".first__add"],["wait",400],["type","otro"],["key","Enter"],["wait",900],["click",".editor__box"],
+["key","a"],["key"," "],["key","f"],["key"," "],["key","t"],["key"," "],["key","r"],["key","?"],["key","Backspace"],["key","Enter"],["key","ArrowLeft"],["key","ArrowUp"],["key","Delete"],["wait",500],
+["eval","JSON.stringify({text:document.querySelector('.editor__box').innerText, cards:document.querySelectorAll('[data-card]').length, palette:!!document.querySelector('.palette'), sheet:!!document.querySelector('.sheet')})"],
+["click",".panel__name"],["key","Backspace"],["key","x"],["eval","document.querySelectorAll('[data-card]').length"],["shot","keys"]]

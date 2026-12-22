@@ -1,0 +1,117 @@
+// A pretend run: it walks the drawing with your text, lights the way and keeps what each step read and answered.
+// Nothing is called: the answers are made up, shaped like the fields each step declares.
+
+import { createSignal } from "solid-js";
+import { conditionText, type Field, type Flow, next, outputs, pretty, type Step } from "./model";
+
+export type Entry = { key: number; id: string; name: string; kind: Step["kind"]; turn?: string; state: "running" | "done"; read?: string; answer: { label: string; value: string }[]; note?: string };
+export type Run = { on: boolean; asking: boolean; input: string; choices: Record<string, boolean | number>; entries: Entry[]; wires: string[]; live: string; cost: number; done: boolean; result: string; skipped: string[] };
+
+export const SAMPLE = "Añadir un botón «Exportar» a la página de informes. Debe descargar un CSV con las columnas visibles.";
+const idle = (): Run => ({ on: false, asking: false, input: SAMPLE, choices: {}, entries: [], wires: [], live: "", cost: 0, done: false, result: "", skipped: [] });
+let state = idle();
+const [signal, setSignal] = createSignal<Run>(state);
+export const run = signal;
+const put = (change: Partial<Run>) => { state = { ...state, ...change }; setSignal(state); };
+let generation = 0;
+export function stopRun(): void { generation++; state = { ...idle(), input: state.input, choices: state.choices }; setSignal(state); }
+export const askRun = () => put({ ...idle(), input: state.input, choices: state.choices, asking: true });
+
+function sample(f: Field, yes: boolean, input: string): unknown {
+  const about = input.length > 48 ? `${input.slice(0, 48).trim()}…` : input;
+  if (f.type === "boolean") return yes;
+  if (f.type === "number") return 8;
+  if (f.type === "array") return /problem|error|fallo/i.test(f.name) ? (yes ? [] : [`(ejemplo) Algo que falta en «${about}»`, "(ejemplo) Un caso sin cubrir"]) : ["(ejemplo) Primer paso", "(ejemplo) Segundo paso", "(ejemplo) Tercer paso"];
+  return `(ejemplo) ${f.name} sobre «${about}»`;
+}
+/** Unless told otherwise, a yes/no answers whatever leads to a branch with something in it. */
+export function defaultFor(flow: Flow, ref: string): boolean {
+  const decision = Object.values(flow.steps).find((s) => s.kind === "if" && s.cond.ref === ref);
+  return !decision || Boolean(next(flow, decision.id, "yes")) || !next(flow, decision.id, "no");
+}
+const show = (v: unknown): string => (Array.isArray(v) ? (v.length ? v.map((x) => `• ${x}`).join("\n") : "ninguno") : typeof v === "boolean" ? (v ? "sí" : "no") : String(v));
+
+export async function startRun(flow: Flow, input: string, choices: Record<string, boolean | number> = {}): Promise<void> {
+  const mine = ++generation;
+  const alive = () => mine === generation;
+  const values: Record<string, unknown> = { [`Entrada.${flow.steps.start!.fields[0]?.name ?? "texto"}`]: input };
+  const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+  let serial = 0;
+  let turn: string | undefined;
+  let last = input;
+  put({ ...idle(), on: true, input, choices });
+  // For a "repeat": the answer that stops it says no until the round the person chose.
+  const stopAt: Record<string, number> = {};
+  for (const loop of Object.values(flow.steps)) if (loop.kind === "repeat" && loop.cond.ref) stopAt[loop.cond.ref] = Number(choices[`${loop.name}.round`] ?? 2);
+  const yesNo = (ref: string, round: number) => (stopAt[ref] !== undefined ? round + 1 >= stopAt[ref]! : Boolean(choices[ref] ?? defaultFor(flow, ref)));
+  const log = (step: Step, extra: Partial<Entry> = {}): number => {
+    const key = ++serial;
+    put({ entries: [...state.entries, { key, id: step.id, name: step.name, kind: step.kind, turn, state: "running", answer: [], ...extra }] });
+    return key;
+  };
+  const settle = (key: number, extra: Partial<Entry>) => put({ entries: state.entries.map((e) => (e.key === key ? { ...e, state: "done", ...extra } : e)) });
+  const fill = (text: string) => text.replace(/\{([^{}]+\.[^{}]+)\}/g, (_, r: string) => (values[r] === undefined ? pretty(r) : show(values[r])));
+  const visit = async (step: Step, round: number): Promise<void> => {
+    if (!alive()) return;
+    const on = outputs(step.kind).find((o) => o.id === "next");
+    if (step.kind === "agent") {
+      const key = log(step, { read: fill(step.prompt) });
+      await wait(950);
+      if (!alive()) return;
+      const fields = step.fields.length ? step.fields : [{ id: "", name: "respuesta", type: "string" as const }];
+      const yes = fields.filter((f) => f.type === "boolean").every((f) => yesNo(`${step.name}.${f.name}`, round));
+      for (const f of fields) values[`${step.name}.${f.name}`] = sample(f, f.type === "boolean" ? yesNo(`${step.name}.${f.name}`, round) : yes, input);
+      const answer = fields.map((f) => ({ label: f.name, value: show(values[`${step.name}.${f.name}`]) }));
+      last = answer.map((a) => (a.value.includes("\n") ? `${a.label}:\n${a.value}` : `${a.label}: ${a.value}`)).join("\n");
+      put({ cost: state.cost + 0.04 });
+      settle(key, { answer });
+    } else if (step.kind === "check") {
+      const key = log(step, { read: step.command });
+      await wait(600);
+      const ok = yesNo(`${step.name}.ok`, round);
+      values[`${step.name}.ok`] = ok;
+      settle(key, { answer: [{ label: "resultado", value: ok ? "pasó" : "falló" }] });
+    } else if (step.kind === "if") {
+      const key = log(step, { read: conditionText(step) });
+      await wait(520);
+      const c = step.cond;
+      const v = values[c.ref];
+      const yes = c.op === "false" ? !v : c.op === "==" ? show(v) === c.value : c.op === "!=" ? show(v) !== c.value : c.op === ">" ? Number(v) > Number(c.value) : c.op === "<" ? Number(v) < Number(c.value) : Boolean(v);
+      const other = next(flow, step.id, yes ? "no" : "yes");
+      if (other) put({ skipped: [...state.skipped, other] });
+      settle(key, { answer: [{ label: "camino", value: yes ? "sí" : "no" }], note: `porque ${pretty(c.ref)} = ${show(v)}` });
+      return follow(step.id, yes ? "yes" : "no", round);
+    } else if (step.kind === "each" || step.kind === "repeat") {
+      const items = step.kind === "each" ? ((values[step.list] as string[] | undefined) ?? []) : Array.from({ length: step.rounds }, (_, i) => `vuelta ${i + 1}`);
+      const key = log(step);
+      let turns = 0;
+      for (const [i, item] of items.entries()) {
+        if (!alive()) return;
+        values[`${step.name}.${step.item}`] = item;
+        settle(key, { state: "running", note: `${i + 1} de ${items.length}` });
+        turn = `${step.kind === "repeat" ? "Vuelta" : "Elemento"} ${i + 1}`;
+        await follow(step.id, "body", i);
+        turn = undefined;
+        turns++;
+        if (step.kind === "repeat" && values[step.cond.ref] === true) break;
+      }
+      const stopped = step.kind === "repeat" && values[step.cond.ref] === true;
+      if (alive()) settle(key, { note: undefined, answer: [{ label: step.kind === "each" ? "elementos" : "vueltas", value: step.kind === "each" ? String(turns) : `${turns}${stopped ? ", salió bien" : ", llegó al máximo"}` }] });
+    } else if (step.kind === "end") {
+      const value = values[step.result];
+      last = value === undefined ? last : `${step.result.split(".")[1]}: ${show(value)}`;
+      settle(log(step), { answer: [{ label: "entrega", value: last }] });
+      put({ result: last });
+    }
+    if (on) await follow(step.id, "next", round);
+  };
+  const follow = async (from: string, out: string, round: number): Promise<void> => {
+    const to = next(flow, from, out);
+    if (!to || !alive()) return;
+    put({ live: `${from}:${out}`, wires: [...state.wires, `${from}:${out}`] });
+    await wait(400);
+    if (alive()) await visit(flow.steps[to]!, round);
+  };
+  await follow("start", "next", 0);
+  if (alive()) put({ done: true, live: "", result: state.result || last });
+}
