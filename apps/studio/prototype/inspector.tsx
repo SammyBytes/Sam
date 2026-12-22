@@ -1,5 +1,5 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { answersOf, bodyOf, dataFor, field, KIND, patch, pretty, rect, renameItem, says, SHEET, type Condition, type FieldType, type Step } from "./model";
+import { answersOf, bodyOf, dataFor, field, KIND, patch, pretty, rect, renameItem, says, sheetWidth, type Condition, type FieldType, type Step } from "./model";
 import { Editor } from "./editor";
 import { change, flow, now, place, setHint, view } from "./state";
 import { run, setInput } from "./run";
@@ -113,9 +113,10 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
   const spot = () => {
     const c = view();
     const box = rect(flow(), props.id, place);
-    const left = Math.max(12, Math.min(window.innerWidth - SHEET.w - 12, (box.x + box.w / 2) * c.z + c.x - SHEET.w / 2));
+    const w = sheetWidth(step().kind);
+    const left = Math.max(12, Math.min(window.innerWidth - w - 12, (box.x + box.w / 2) * c.z + c.x - w / 2));
     const top = Math.max(64, Math.min(window.innerHeight - 240, (box.y + box.h) * c.z + c.y + 14));
-    return { left: `${left}px`, top: `${top}px`, width: `${SHEET.w}px`, "max-height": `${window.innerHeight - top - 12}px` };
+    return { left: `${left}px`, top: `${top}px`, width: `${w}px`, "max-height": `${window.innerHeight - top - 12}px` };
   };
 
   return (
@@ -144,9 +145,14 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
             <section>
               <h3>Qué hace</h3>
               <Editor value={step().prompt} data={data()} onChange={(prompt) => set({ prompt }, "prompt")} />
+              <label class="switch">
+                <input type="checkbox" checked={step().writes !== ""} onChange={(e) => set({ writes: e.currentTarget.checked ? "**" : "" })} />
+                <span>Puede cambiar archivos{step().writes && step().writes !== "**" ? ` (solo ${step().writes})` : ""}</span>
+              </label>
+              <Show when={step().writes}><p class="help">Trabaja en una copia aparte: tu proyecto no se toca hasta que tú lo aceptes.</p></Show>
             </section>
-            <Fields title="Qué responde" help="Ponle nombre a lo que quieres que conteste, y úsalo después." />
-            <section>
+            <Fields title="Qué responde" help="Ponle nombre a cada cosa y úsala después." />
+            <section class="more">
               <button type="button" class="fold" aria-expanded={more() ? "true" : "false"} onClick={() => setMore(!more())}>
                 <span>Ajustes avanzados</span>
               </button>
@@ -224,7 +230,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
                 </span>
                 veces.
               </p>
-              <p class="help">Cada vuelta empieza sin recordar la anterior: avanza lo que los agentes cambien en tu proyecto. Al final entrega el último trabajo. Cada vuelta cuesta, por eso hay un máximo.</p>
+              <p class="help">De una vuelta a otra solo pasa lo que quede guardado en el proyecto. Cada vuelta cuesta, por eso hay un máximo.</p>
             </section>
           </Show>
           <Show when={step().kind === "end"}>

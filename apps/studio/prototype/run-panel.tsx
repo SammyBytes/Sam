@@ -73,7 +73,12 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
   const brief = (e: ReturnType<typeof run>["entries"][number]) => {
     if (e.state === "running") return e.kind === "if" ? "Decidiendo…" : "Trabajando…";
     if (e.kind === "if") return `Fue por «${e.answer[0]?.value}», ${e.note}`;
-    return e.answer.map((a) => (e.answer.length > 1 || a.value.length < 6 ? `${a.label}: ${a.value}` : a.value)).join(" · ").replace(/: • /g, ": ").replace(/\n• /g, ", ");
+    const approved = e.answer.find((a) => a.label === "aprobado");
+    if (approved) {
+      const n = e.answer.find((a) => a.value.startsWith("• "))?.value.split("\n").length;
+      return approved.value === "sí" ? "Aprobó" : `No aprobó${n ? `: ${n} problemas` : ""}`;
+    }
+    return e.answer.map((a) => a.value).join(" · ").replace(/^• /, "").replace(/\n• /g, ", ");
   };
   const [copied, setCopied] = createSignal(false);
   let line: HTMLDivElement | undefined;

@@ -22,7 +22,7 @@ export const askRun = () => put({ ...idle(), input: state.input, choices: state.
 const PROBLEMS = ["No dice qué pasa si no hay datos", "Falta el nombre del archivo"];
 const STEPS = ["Crear el botón", "Generar el archivo", "Probar la descarga"];
 /** A made-up answer that reads like the job the step was given. */
-function sample(f: Field, yes: boolean, context: { input: string; read: string; round: number; loop: boolean }): unknown {
+function sample(f: Field, yes: boolean, context: { input: string; read: string; round: number; loop: boolean; writes: boolean }): unknown {
   const name = f.name.toLowerCase();
   if (f.type === "boolean") return yes;
   if (f.type === "number") return 8;
@@ -31,7 +31,11 @@ function sample(f: Field, yes: boolean, context: { input: string; read: string; 
   if (/corrig|arregl/i.test(context.read)) return "Corregido: ahora avisa cuando no hay datos y el archivo lleva la fecha en el nombre.";
   if (/resum/i.test(name) || /resum/i.test(context.read)) return "Se hicieron las tres tareas: el botón, el archivo y la prueba de descarga.";
   const item = /haz esto:\s*(.+)/i.exec(context.read)?.[1];
-  if (context.loop && !item) return context.round === 0 ? `Primera versión de: ${ask}.` : `Versión ${context.round + 1}: añade lo que faltaba (archivo con fecha y aviso si no hay datos).`;
+  if (context.loop && !item) {
+    // only an agent told to read what was left in the project can claim it fixed it
+    if (context.round === 0) return `Primera versión de: ${ask}.`;
+    return context.writes && /PENDIENTE/.test(context.read) ? `Versión ${context.round + 1}: leyó PENDIENTE.md y corrigió lo apuntado.` : `Versión ${context.round + 1} de: ${ask}. No vio lo que dijo el revisor.`;
+  }
   if (item) return `Listo: ${item.toLowerCase()}.`;
   return `He preparado un primer cambio para: ${ask}.`;
 }
@@ -71,7 +75,7 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
       if (!alive()) return;
       const fields = step.fields.length ? step.fields : [{ id: "", name: "respuesta", type: "string" as const }];
       const yes = fields.filter((f) => f.type === "boolean").every((f) => yesNo(`${step.name}.${f.name}`, round));
-      for (const f of fields) values[`${step.name}.${f.name}`] = sample(f, f.type === "boolean" ? yesNo(`${step.name}.${f.name}`, round) : yes, { input, read: fill(step.prompt), round, loop: turn?.startsWith("Vuelta") ?? false });
+      for (const f of fields) values[`${step.name}.${f.name}`] = sample(f, f.type === "boolean" ? yesNo(`${step.name}.${f.name}`, round) : yes, { input, read: fill(step.prompt), round, loop: turn?.startsWith("Vuelta") ?? false, writes: step.writes !== "" });
       const answer = fields.map((f) => ({ label: f.name, value: show(values[`${step.name}.${f.name}`]) }));
       last = answer.length === 1 ? answer[0]!.value : answer.map((a) => (a.value.includes("\n") ? `${a.label}:\n${a.value}` : `${a.label}: ${a.value}`)).join("\n");
       put({ cost: state.cost + 0.04 });

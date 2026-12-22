@@ -106,7 +106,7 @@ function Outputs(props: { id: string }) {
         <div class="out" style={{ top: `${exit(props.id, o.id).y - origin().y}px` }} data-free={free(o.id) ? "" : undefined} data-branch={step().kind === "if" ? o.id : undefined}>
           <button type="button" class="port port--out" aria-label={`Añadir o conectar después de ${step().name} ${o.label}`} onPointerDown={(e) => wireStart(e, { id: props.id, out: o.id })} onClick={(e) => e.stopPropagation()} />
           <Show when={o.label && !free(o.id)}><span class="out__label">{o.label}</span></Show>
-          <span class="out__stub"><button type="button" tabindex="-1" class="out__add" data-named={o.label ? "" : undefined} title={inside() ? "Añadir otro paso dentro" : undefined} aria-label={`Añadir después de ${step().name} ${o.label}`} onPointerDown={(e) => wireStart(e, { id: props.id, out: o.id })}>{o.label ? `+ ${o.label}` : "+"}</button></span>
+          <span class="out__stub"><button type="button" tabindex="-1" class="out__add" data-named={o.label ? "" : undefined} data-inside={inside() && !o.label ? "" : undefined} title={inside() ? "Añadir otro paso dentro" : undefined} aria-label={`Añadir después de ${step().name} ${o.label}`} onPointerDown={(e) => wireStart(e, { id: props.id, out: o.id })}>{o.label ? `+ ${o.label}` : inside() ? "+ dentro" : "+"}</button></span>
         </div>
       )}
     </For>
@@ -151,7 +151,7 @@ export function Card(props: { id: string }) {
           </header>
           <p class="card__summary" data-missing={todo() ? "" : undefined}><Show when={todo()} fallback={<Words text={summary(props.id)} />}>⚠ {todo()}</Show></p>
           <div class="card__pills">
-            <Show when={answered(props.id)} fallback={<><For each={pills().slice(0, 3)}>{(f) => <span class="pill">{f.name}</span>}</For><Show when={pills().length > 3}><span class="pill">+{pills().length - 3}</span></Show></>}>
+            <Show when={answered(props.id)} fallback={<><Show when={pills().length > 0}><span class="answers">{step().kind === "start" ? "trae" : "responde"}</span></Show><For each={pills().slice(0, 2)}>{(f) => <span class="pill">{f.name}</span>}</For><Show when={pills().length > 2}><span class="pill">+{pills().length - 2}</span></Show><Show when={step().writes}><span class="pill pill--writes" title={`Puede cambiar archivos: ${step().writes}`}>✎ archivos</span></Show></>}>
               <span class="badge" data-good={answered(props.id)!.good ? "" : undefined}>{answered(props.id)!.badge}</span>
             </Show>
           </div>
@@ -199,7 +199,7 @@ export function Loop(props: { id: string }) {
             <path d={`M ${box().w - 70} 0 C ${box().w - 70} 14, ${box().w - 82} 14, ${box().w - 96} 14 L 52 14 C 40 14, 36 10, 36 2`} />
             <path d="M 31 7 L 36 0 L 41 7" />
           </svg>
-          <span class="loop__again">vuelve a empezar</span>
+          <span class="loop__again">{step().kind === "each" ? `y con ${"la siguiente " + step().item}` : "vuelve a empezar"}</span>
         </Show>
         <Show when={empty()}>
           <button type="button" class="loop__slot" style={{ width: `${W}px`, height: `${H}px`, left: `${place(props.id).x - box().x}px`, top: `${place(props.id).y - box().y}px` }} onPointerDown={(e) => e.stopPropagation()} onClick={() => addAfter(now().steps[props.id]!.id, "body")}>+ Añadir lo que se repite</button>

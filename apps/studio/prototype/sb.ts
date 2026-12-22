@@ -26,10 +26,13 @@ export function toSb(flow: Flow): string {
   for (const a of agents.filter((s) => s.fields.length)) lines.push(`schema ${Pascal(a.name)}Answer {`, a.fields.map((f) => `  ${camel(f.name)}: ${f.type === "array" ? "string[]" : f.type}`).join(",\n"), "}", "");
   for (const a of agents) {
     const who = a.runner === "online" ? [`  provider: Online,`, `  model: "${a.model}",`] : [`  runner: ${a.runner},`, `  model: "${a.model}",`, `  workspace: ".",`];
-    lines.push(`agent ${Pascal(a.name)} {`, ...who, ...(a.runner === "claude" ? [`  max_budget_usd: ${a.budget},`] : []), `  timeout: 300`, "}", "");
+    const may = a.runner !== "claude" ? [] : a.writes ? [`  capabilities: [Worktree],`, `  permission_mode: "acceptEdits",`, `  permissions { allow_writes: true, allow_paths: "${a.writes}" },`] : [`  permission_mode: "plan",`];
+    lines.push(`agent ${Pascal(a.name)} {`, ...who, ...may, ...(a.runner === "claude" ? [`  max_budget_usd: ${a.budget},`] : []), `  timeout: 300`, "}", "");
   }
   if (agents.some((a) => a.runner === "online")) lines.unshift("provider Online {", `  protocol: "openai-compatible",`, `  base_url: env("ONLINE_URL"),`, `  api_key: env("ONLINE_API_KEY")`, "}", "");
   for (const c of checks) lines.push(`check ${Pascal(c.name)} {`, `  run: "${c.command.replace(/"/g, "'")}",`, '  cwd: ".",', '  timeout: 120s', "}", "");
+  // whoever writes does it in a throwaway copy of the repository
+  if (agents.some((a) => a.writes && a.runner === "claude")) lines.unshift("vcs Worktree {", "  provider: git,", "  mode: worktree", "}", "");
   lines.push(`flow ${Pascal(flow.name)}(${input}: string) {`);
 
   // Where the two sides of a decision meet again: what follows is written once, after the `if`.

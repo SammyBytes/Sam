@@ -71,6 +71,11 @@ function TopBar() {
       <Show when={!run().on && !empty() && todo().length > 0}>
         <button type="button" class="top__todo" onClick={() => { const p = todo()[0]!; select(p.id, true); say(p.text); }}>{todo().length === 1 ? "Falta 1 cosa" : `Faltan ${todo().length} cosas`}</button>
       </Show>
+      <Show when={!run().on && !empty()}>
+        <button type="button" class="top__button" title="Deshacer (Ctrl Z)" aria-label="Deshacer" onClick={() => { if (!undo()) say("Nada que deshacer."); }}><Icon d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6" /></button>
+        <button type="button" class="top__button" title="Rehacer (Ctrl Y)" aria-label="Rehacer" onClick={() => { redo(); }}><Icon d="M15 7l5 5-5 5M20 12H10a6 6 0 00-6 6" /></button>
+        <button type="button" class="top__button" title="Ver todo (F)" onClick={fit}>Ver todo</button>
+      </Show>
       <div class="top__more">
         <button type="button" class="top__button" aria-label="Más" aria-expanded={menu() ? "true" : "false"} onClick={() => setMenu(!menu())}>⋯</button>
         <Show when={menu()}>
