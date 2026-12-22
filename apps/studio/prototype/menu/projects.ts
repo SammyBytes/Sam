@@ -36,3 +36,16 @@ export const pinned = (all: readonly Project[]) => all.filter((p) => p.pinned);
 /** The latest ones that are not pinned. */
 export const recent = (all: readonly Project[], most = 8) => all.filter((p) => !p.pinned).sort((a, b) => a.minutesAgo - b.minutesAgo).slice(0, most);
 export const matching = (all: readonly Project[], text: string) => all.filter((p) => `${p.folder}/${p.name}`.toLowerCase().includes(text.trim().toLowerCase())).sort((a, b) => a.minutesAgo - b.minutesAgo);
+
+export type Profile = { name: string; saved: boolean };
+export type Provider = { name: string; hue: string; own?: boolean; profiles: Profile[] };
+
+/** Saves a key under a profile. The first key of a provider needs no name; a new name never takes the place of another. */
+export function addProfile(profiles: readonly Profile[], typed: string | undefined): Profile[] | null {
+  const name = typed?.trim() || "Personal";
+  if (profiles.some((p) => p.name.toLowerCase() === name.toLowerCase())) return null;
+  return [...profiles, { name, saved: true }];
+}
+
+/** Providers that have no key and sign in with one. */
+export const missing = (all: readonly Provider[]) => all.filter((p) => !p.own && !p.profiles.length).length;

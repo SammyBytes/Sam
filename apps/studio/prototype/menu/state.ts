@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { SAMPLE, freeName, type Project } from "./projects";
+import { SAMPLE, freeName, type Project, type Provider } from "./projects";
 
 export type Variant = "sidebar" | "rail" | "switcher";
 export type Page = "home" | "project" | "keys" | "settings" | "help";
@@ -14,6 +14,14 @@ export const [creating, setCreating] = createSignal(false);
 export const [searching, setSearching] = createSignal(false);
 export const [rowMenu, setRowMenu] = createSignal<{ id: string; x: number; y: number; back: HTMLElement } | null>(null);
 export const [toast, setToast] = createSignal<{ text: string; undo?: () => void } | null>(null);
+
+export const [providers, setProviders] = createSignal<Provider[]>([
+  { name: "OpenAI", hue: "ok", profiles: [{ name: "Personal", saved: true }, { name: "Work", saved: true }] },
+  { name: "Groq", hue: "object", profiles: [{ name: "Personal", saved: true }] },
+  { name: "OpenRouter", hue: "choice", profiles: [] },
+  { name: "Claude Code", hue: "decide", own: true, profiles: [] },
+  { name: "OpenCode", hue: "each", own: true, profiles: [] },
+]);
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 export function say(text: string, undo?: () => void): void {

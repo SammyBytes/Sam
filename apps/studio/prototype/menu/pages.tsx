@@ -1,8 +1,8 @@
 import { For, Show, createSignal } from "solid-js";
 import { projectNameProblem } from "../../src/domain/project";
 import { Icon, Row, Tile } from "./parts";
-import { ago, freeName, matching } from "./projects";
-import { create, current, openProject, projects, say, setCreating, takenIn } from "./state";
+import { addProfile, ago, freeName, matching, type Profile } from "./projects";
+import { create, current, openProject, projects, providers, say, setCreating, setProviders, takenIn } from "./state";
 
 const EXAMPLES = [["Tour of every node", "Agents, checks, branches and loops. A dry run needs no keys."], ["A live run", "Two Groq models and Claude Code."], ["A release gate", "A longer pipeline of agents and checks."]];
 
@@ -47,17 +47,7 @@ export function ProjectPage() {
   );
 }
 
-type Profile = { name: string; saved: boolean };
-const PROVIDERS: { name: string; hue: string; own?: boolean; profiles: Profile[] }[] = [
-  { name: "OpenAI", hue: "ok", profiles: [{ name: "Personal", saved: true }, { name: "Work", saved: true }] },
-  { name: "Groq", hue: "object", profiles: [{ name: "Personal", saved: true }] },
-  { name: "OpenRouter", hue: "choice", profiles: [] },
-  { name: "Claude Code", hue: "decide", own: true, profiles: [] },
-  { name: "OpenCode", hue: "each", own: true, profiles: [] },
-];
-
 export function Keys() {
-  const [providers, setProviders] = createSignal(PROVIDERS);
   const [main, setMain] = createSignal<Record<string, string>>({ OpenAI: "Personal", Groq: "Personal" });
   // what is being asked: a key to add (`OpenAI`), one to replace (`OpenAI/Work`) or to remove (`-OpenAI/Work`)
   const [asking, setAsking] = createSignal<string | null>(null);
@@ -67,15 +57,20 @@ export function Keys() {
     setAsking(null);
     say(`Removed the ${provider} key “${profile}”.`);
   };
-  const save = (e: SubmitEvent, provider: string) => {
+  // `replacing` names the profile whose key changes; otherwise a new one is added
+  const save = (e: SubmitEvent, provider: string, replacing: boolean) => {
     e.preventDefault();
-    const typed = (e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>("input[name=profile]")?.value.trim();
-    if (typed !== undefined) setProviders((all) => all.map((p) => (p.name === provider ? { ...p, profiles: [...p.profiles.filter((x) => x.name !== typed), { name: typed || "Personal", saved: true }] } : p)));
+    if (!replacing) {
+      const typed = (e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>("input[name=profile]")?.value;
+      const next = addProfile(providers().find((p) => p.name === provider)!.profiles, typed);
+      if (!next) return say(`“${typed!.trim()}” already exists. Use “Replace key” on it.`);
+      setProviders((all) => all.map((p) => (p.name === provider ? { ...p, profiles: next } : p)));
+    }
     setAsking(null);
-    say("This prototype stores no key.");
+    say("Saved. This prototype keeps no real key.");
   };
-  const form = (provider: string, named: boolean) => (
-    <form class="add" onSubmit={(e) => save(e, provider)}>
+  const form = (provider: string, named: boolean, replacing = false) => (
+    <form class="add" onSubmit={(e) => save(e, provider, replacing)}>
       <Show when={named}><input name="profile" placeholder="Profile name" aria-label="Profile name" required /></Show>
       <input type="password" placeholder={`${provider} API key`} aria-label={`${provider} API key`} autocomplete="off" required ref={(el) => setTimeout(() => !named && el.focus(), 0)} />
       <button type="submit" class="button button--primary">Save</button>
@@ -103,9 +98,9 @@ export function Keys() {
                       <button type="button" class="link profile__first" aria-label={`Replace the ${p().name} key ${profile.name}`} onClick={() => setAsking(`${p().name}/${profile.name}`)}>Replace key</button>
                       <button type="button" class="link" aria-label={`Remove the ${p().name} key ${profile.name}`} onClick={() => setAsking(`-${p().name}/${profile.name}`)}>Remove</button>
                     </div>
-                    <Show when={asking() === `${p().name}/${profile.name}`}>{form(p().name, false)}</Show>
+                    <Show when={asking() === `${p().name}/${profile.name}`}>{form(p().name, false, true)}</Show>
                     <Show when={asking() === `-${p().name}/${profile.name}`}>
-                      <div class="add"><span>Remove this key from your keychain? Agents using it will stop working.</span><button type="button" class="button button--danger" onClick={() => remove(p().name, profile.name)}>Remove key</button><button type="button" class="button" onClick={() => setAsking(null)}>Keep it</button></div>
+                      <div class="add"><span>Remove the {p().name} key “{profile.name}” from your keychain? Agents using it will stop working.</span><button type="button" class="button button--danger" onClick={() => remove(p().name, profile.name)}>Remove key</button><button type="button" class="button" onClick={() => setAsking(null)}>Keep it</button></div>
                     </Show>
                   </>
                 )}
