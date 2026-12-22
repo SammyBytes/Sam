@@ -1,6 +1,6 @@
 // The shape of a blind case. Plain types, no dependencies, so the replay test runs
 // anywhere `bun test` does. `cases.ts` (zod) validates freshly generated cases against it.
-type Brand = "claude" | "openai" | "generic";
+type Brand = "claude" | "opencode" | "openai" | "openrouter" | "groq" | "ollama" | "generic";
 
 export type LayoutCheck =
   | { kind: "node"; id: string; col: number; row: number }

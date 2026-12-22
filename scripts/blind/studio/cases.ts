@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Case as CaseType } from "./types";
 
-const Brand = z.enum(["claude", "openai", "generic"]);
+const Brand = z.enum(["claude", "opencode", "openai", "openrouter", "groq", "ollama", "generic"]);
 
 const Check = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("node"), id: z.string(), col: z.number(), row: z.number() }),
