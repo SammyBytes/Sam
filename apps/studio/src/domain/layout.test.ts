@@ -39,6 +39,8 @@ describe("layoutPlan", () => {
       agent("after"),
     ]));
     expect(edges(g)).toEqual(expect.arrayContaining(["if>after", "t>after"]));
+    // The straight line leaves from the false output, since that side has nothing of its own.
+    expect(g.edges.find((e) => e.id === "if->after")?.out).toBe("else");
   });
 
   test("an empty branch does not duplicate its edge", () => {

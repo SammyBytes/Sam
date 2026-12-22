@@ -50,10 +50,12 @@ export function createTies(session: FlowSession, flow: () => string | null) {
     moved: (id: string, spot: { x: number; y: number }) => { const name = flow(); if (name) session.arrange.moveDraft(name, id, spot); },
     remove: (id: string) => { const name = flow(); if (name) session.arrange.removeDraft(name, id.startsWith(DRAFT) ? id.slice(DRAFT.length) : id); },
     /** The ends of two cards were joined: `from` leads to `to`. One of them is a new step. */
-    connect(from: string, to: string): void {
+    connect(from: string, to: string, out?: "then" | "else"): void {
       const draft = drafts().find((d) => `${DRAFT}${d.id}` === (from.startsWith(DRAFT) ? from : to));
       if (!draft) return;
       void session.editing.ensureAst();
+      // From a decision's true or false output there is nothing to ask.
+      if (out) return void connect(draft, { into: `${from}#${out}` });
       if (to.startsWith(DRAFT)) {
         // A card leads to the new step: it goes after that card, or inside it when the card is a decision, loop or for-each.
         const result = session.result()?.outcome;

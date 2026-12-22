@@ -57,7 +57,12 @@ export function NodeCard(props: NodeProps<CardData>) {
         <HoverPreview step={step()!} />
       </Show>
       <Card title={props.data.title} detail={props.data.detail} selected={props.selected} status={view().status} note={view().note} mark={<Mark data={props.data} />} />
-      <Handle type="source" position={down() ? Position.Bottom : Position.Right} />
+      <Show when={props.data.kind === "branch" && !props.data.draft} fallback={<Handle type="source" position={down() ? Position.Bottom : Position.Right} />}>
+        <Handle type="source" id="then" class="node-card__out" position={down() ? Position.Bottom : Position.Right} />
+        <Handle type="source" id="else" class="node-card__out" position={down() ? Position.Bottom : Position.Right} />
+        <span class="node-card__out-label" data-out="then" data-down={down() ? "" : undefined}>true</span>
+        <span class="node-card__out-label" data-out="else" data-down={down() ? "" : undefined}>false</span>
+      </Show>
       <Show when={props.data.draft}>
         <button type="button" class="node-card__remove nodrag" aria-label={`Remove ${props.data.title} from the canvas`} onClick={(event) => { event.stopPropagation(); add?.removeDraft(props.id); }}><Icon name="x" size="sm" /></button>
       </Show>

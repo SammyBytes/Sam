@@ -24,6 +24,7 @@ All notable changes to Sam are documented in this file. The format follows
   their provider's logo), a chooser when a file has several public flows,
   and a problems panel from `sam check`. The webview still has no shell access;
   two new Rust commands (`open_flow`, `load_flow`) call the bundled `sam`.
+- Sam Studio: connections are smooth curves, and a decision has its `true` and `false` outputs; drag from one to a new step to put it on that side.
 - Sam Studio: hover a step to open, duplicate or delete it, or open its menu (also with right click). Duplicate, copy and paste are new, with keyboard shortcuts.
 - Sam Studio: editing a flow no longer redraws the whole canvas: the view stays where it is and only what changed updates, with new cards fading in.
 - Sam Studio: removing a step also fixes the `return` that used its result (it gives back the earlier result instead, or goes), and the question says which.

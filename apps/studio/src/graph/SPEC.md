@@ -61,3 +61,5 @@ Draws a laid-out flow with Solid Flow, read only.
 - The canvas is built once per flow and then updated in place (`sync.ts`): unchanged cards, the camera and the selection stay; only a card standing on new ground animates in (none with reduced motion).
 
 - While editing, a step card shows a toolbar on hover or focus (open, duplicate, delete, more); right click opens the same menu (several picked cards: the wrap menu).
+
+- Lines between cards are smooth curves. A decision card has two outputs labelled `true` and `false`; lines leave from the matching one, and dragging from one to a new step puts it on that side (no question asked). The return lines of loops stay square.
