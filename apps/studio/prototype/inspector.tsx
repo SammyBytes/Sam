@@ -92,7 +92,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
               <Models provider={step().provider} model={step().model} onPick={(model) => set({ model })} />
               <div class="who__move"><span>Pasar a</span><Destinations not={step().provider} onPick={(to) => requestMove([props.id], to)} /></div>
             </section>
-            <section class="does" onFocusIn={() => setShaping(false)} ref={(el) => setTimeout(() => { if (!untrack(() => step().prompt.trim())) el.querySelector<HTMLElement>(".editor__box")?.focus({ preventScroll: true }); }, 60)}>
+            <section class="does" onClick={() => setShaping(false)} ref={(el) => setTimeout(() => { if (!untrack(() => step().prompt.trim())) el.querySelector<HTMLElement>(".editor__box")?.focus({ preventScroll: true }); }, 60)}>
               <h3>Qué hace</h3>
               <Show when={!step().prompt.trim()}>
                 <div class="roles"><span>Empezar como</span><For each={[["review", "Revisor"], ["summary", "Resumidor"], ["plan", "Planificador"]]}>{(r) => <button type="button" onClick={() => change((f) => asRole(f, props.id, r[0]!))}>{r[1]}</button>}</For></div>

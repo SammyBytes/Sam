@@ -1,111 +1,106 @@
-// What a step answers, written as text: names, types in colour, and indenting to put fields inside others.
+// What a step answers, built from buttons: every kind of field is in sight, and adding one is picking its kind.
 
-import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
-import { Pascal, readField, schemaBlocks, type Field } from "./schema";
-import { canHold, example, fromText, toText, typeWord, WORDS_SHOWN } from "./schema-text";
+import { createSignal, For, Show, untrack } from "solid-js";
+import { cleanName, field, Pascal, schemaBlocks, TYPES, type Field, type FieldType } from "./schema";
 
-const plain = (text: string) => text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-const tone = (kind: string): string => {
-  const k = plain(kind.trim());
-  if (k.startsWith("lista de num") || k.startsWith("num")) return "number";
-  if (k === "si/no" || k === "lista de si/no") return "boolean";
-  if (k === "texto" || k === "lista") return "string";
-  if (k.startsWith("lista de obj") || k === "objeto") return "object";
-  return /[,|]/.test(k) ? "choice" : "unknown";
+/** How each kind looks, what it is good for and the name it starts with. */
+const KINDS: Record<FieldType, { icon: string; eg: string; name: string }> = {
+  string: { icon: "Aa", eg: "un resumen", name: "respuesta" },
+  number: { icon: "123", eg: "horas", name: "cantidad" },
+  boolean: { icon: "✓✗", eg: "¿aprobado?", name: "aprobado" },
+  choice: { icon: "◉○", eg: "alta, baja", name: "prioridad" },
+  object: { icon: "{ }", eg: "con partes", name: "detalle" },
 };
-/** The rest of the type word being written, offered in grey. */
-const completion = (line: string): string => {
-  const m = /^[^:]*:\s*(\S.*)$/.exec(line);
-  if (!m || /[,|]/.test(m[1]!)) return "";
-  const typed = plain(m[1]!);
-  const word = WORDS_SHOWN.find((w) => plain(w).startsWith(typed) && plain(w) !== typed);
-  return word ? word.slice(m[1]!.length) : "";
+const free = (fields: Field[], name: string, but = ""): string => {
+  const used = new Set(fields.filter((f) => f.id !== but).map((f) => f.name));
+  for (let n = 1; ; n++) { const tried = n === 1 ? name : `${name} ${n}`; if (!used.has(tried)) return tried; }
 };
 
-export function Shape(props: { fields: Field[]; onChange: (fields: Field[]) => void; onRenames: (pairs: [string, string][]) => void; onFocus: () => void }) {
-  let area!: HTMLTextAreaElement;
-  const [text, setText] = createSignal(untrack(() => toText(props.fields)));
-  const [caret, setCaret] = createSignal(-1);
-  let before: Field[] = [];
-  const read = createMemo(() => fromText(text(), untrack(() => props.fields)));
-  // changed from outside (undo, a ready-made role): the text follows, unless it already says the same
-  createEffect(() => toText(props.fields), (outside) => {
-    if (outside !== toText(fromText(untrack(text), untrack(() => props.fields)).fields)) setText(outside);
-  });
-  const lineAt = (at: number) => { const start = area.value.lastIndexOf("\n", at - 1) + 1; const end = area.value.indexOf("\n", at); return { start, end: end < 0 ? area.value.length : end, index: area.value.slice(0, start).split("\n").length - 1 }; };
-  const where = () => { const at = caret(); if (at < 0 || !area) return { index: -1, ghost: "" }; const l = lineAt(at); return { index: l.index, ghost: at === l.end ? completion(text().slice(l.start, l.end)) : "" }; };
-  const apply = () => {
-    setText(area.value);
-    setCaret(area.selectionStart);
-    props.onChange(fromText(area.value, untrack(() => props.fields)).fields);
-  };
-  /** Text typed by the editor itself keeps the browser's own undo. */
-  const type = (value: string) => { area.focus(); document.execCommand("insertText", false, value); };
-  const names = (fields: Field[], into = new Map<string, string>()): Map<string, string> => { for (const f of fields) { into.set(f.id, f.name); names(f.fields, into); } return into; };
-  const done = () => {
-    setCaret(-1);
-    const now = names(props.fields);
-    const pairs = [...names(before)].flatMap(([id, old]): [string, string][] => (now.has(id) && now.get(id) !== old ? [[old, now.get(id)!]] : []));
-    before = props.fields;
-    if (pairs.length) props.onRenames(pairs);
-  };
-  const key = (e: KeyboardEvent) => {
-    const at = area.selectionStart;
-    const l = lineAt(at);
-    const line = area.value.slice(l.start, l.end);
-    const pad = line.length - line.trimStart().length;
-    if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey) {
-      e.preventDefault();
-      const inside = /:\s*(objeto|lista de objetos?)\s*$/i.test(line) ? 2 : 0;
-      // an empty indented line steps back out
-      if (!line.trim() && pad >= 2) { area.setSelectionRange(l.start, l.start + 2); document.execCommand("delete"); return; }
-      type("\n" + " ".repeat(pad + (at === l.end ? inside : 0)));
-    } else if (e.key === "Escape") { e.stopPropagation(); area.blur(); }
-    else if (e.key === "Tab") {
-      e.preventDefault();
-      const ghost = !e.shiftKey && at === l.end ? completion(line) : "";
-      if (ghost) { e.preventDefault(); type(ghost); return; }
-      const above = area.value.slice(0, Math.max(0, l.start - 1)).split("\n").filter((x) => x.trim() && x.length - x.trimStart().length === pad).at(-1);
-      // indenting is only offered under a line that can hold fields: a type is never overwritten
-      if (!e.shiftKey && above !== undefined && canHold(above.trim())) { e.preventDefault(); area.setSelectionRange(l.start, l.start); type("  "); area.setSelectionRange(at + 2, at + 2); apply(); }
-      else if (e.shiftKey && pad >= 2) { e.preventDefault(); area.setSelectionRange(l.start, l.start + 2); document.execCommand("delete"); area.setSelectionRange(Math.max(l.start, at - 2), Math.max(l.start, at - 2)); apply(); }
-    }
-  };
-  const lines = createMemo(() => text().split("\n"));
-  /** A line with no type says which one it will get, in grey. */
-  const guessed = (i: number) => {
-    const line = lines()[i] ?? "";
-    const depth = (x: string) => x.length - x.trimStart().length;
-    if (!line.trim() || line.includes(":") || where().index === i || depth(lines()[i + 1] ?? "") > depth(line)) return "";
-    const read = readField(line.trim());
-    return read && "field" in read ? `  ${typeWord(read.field)}` : "";
-  };
-  const problemOn = (i: number) => read().problems.find((p) => p.line === i);
+type Props = {
+  fields: Field[];
+  onChange: (fields: Field[]) => void;
+  /** Renaming goes through the owner too, so what reads the field follows it. */
+  onRenames?: (pairs: [string, string][]) => void;
+  onFocus?: () => void;
+  nested?: boolean;
+};
+
+/** The kinds as buttons: to add one, or to change the one a field has. */
+function Kinds(props: { on?: FieldType; small?: boolean; onPick: (type: FieldType) => void }) {
   return (
-    <div class="code">
-      <div class="code__box">
-        <pre class="code__paint" aria-hidden="true">
-          <For each={lines().map((_, i) => i)}>
-            {(i) => {
-              const line = () => lines()[i] ?? "";
-              const colon = () => line().indexOf(":");
-              return (
-                <div class="code__line" data-bad={problemOn(i) && where().index !== i ? "" : undefined} style={{ "--depth": String(Math.floor((line().length - line().trimStart().length) / 2)) }}>
-                  <span class="code__name">{colon() < 0 ? line() : line().slice(0, colon())}</span>
-                  <Show when={colon() >= 0}><span class="code__colon">:</span><span class="code__type" data-type={tone(line().slice(colon() + 1))}>{line().slice(colon() + 1)}</span></Show>
-                  <Show when={where().index === i && where().ghost}><span class="code__ghost">{where().ghost}</span></Show>
-                  <span class="code__ghost">{guessed(i)}</span>
-                  {"\u200b"}
-                </div>
-              );
-            }}
-          </For>
-        </pre>
-        <textarea ref={(el) => (area = el)} class="code__input" aria-label="Qué responde" spellcheck={false} wrap="off" rows={Math.max(3, lines().length)} value={text()} placeholder={"aprobado: sí/no\nprioridad: alta, media, baja"} onInput={apply} onKeyDown={key} onKeyUp={() => setCaret(area.selectionStart)} onClick={() => setCaret(area.selectionStart)} onFocus={() => { before = untrack(() => props.fields); setCaret(area.selectionStart); props.onFocus(); }} onBlur={done} />
+    <div class="kinds" data-small={props.small ? "" : undefined} role="group" aria-label="Tipo de campo">
+      <For each={TYPES}>
+        {(t) => (
+          <button type="button" data-add={t.id} data-type={t.id} aria-pressed={props.on === undefined ? undefined : props.on === t.id ? "true" : "false"} title={`${t.label}: por ejemplo, ${KINDS[t.id].eg}`} onClick={() => props.onPick(t.id)}>
+            <i>{KINDS[t.id].icon}</i><b>{t.label}</b>
+            <Show when={!props.small}><small>{KINDS[t.id].eg}</small></Show>
+          </button>
+        )}
+      </For>
+    </div>
+  );
+}
+
+function Row(props: { id: string; owner: Props; fresh: boolean }) {
+  const f = () => props.owner.fields.find((x) => x.id === props.id) ?? untrack(() => field("", "string"));
+  const set = (part: Partial<Field>) => props.owner.onChange(props.owner.fields.map((x) => (x.id === props.id ? { ...x, ...part } : x)));
+  const [picking, setPicking] = createSignal(false);
+  let option: HTMLInputElement | undefined;
+  const rename = (el: HTMLInputElement) => {
+    const old = f().name;
+    const clean = cleanName(el.value);
+    const name = clean ? free(props.owner.fields, clean, props.id) : old;
+    el.value = name;
+    if (name === old) return;
+    set({ name });
+    props.owner.onRenames?.([[old, name]]);
+  };
+  const addOption = (el: HTMLInputElement) => {
+    const more = el.value.split(",").map((o) => o.trim().replace(/["\\]/g, "")).filter((o) => o && !f().options.includes(o));
+    if (more.length) set({ options: [...f().options, ...new Set(more)] });
+    el.value = "";
+  };
+  return (
+    <div class="fieldrow">
+      <div class="fieldrow__top">
+        <button type="button" class="fieldrow__kind" data-type={f().type} aria-expanded={picking() ? "true" : "false"} title="Cambiar el tipo" onClick={() => setPicking(!picking())}><i>{KINDS[f().type].icon}</i>{TYPES.find((t) => t.id === f().type)!.label}</button>
+        <input class="fieldrow__name" aria-label={`Nombre del campo ${f().name}`} value={f().name} ref={(el) => { if (untrack(() => props.fresh)) queueMicrotask(() => { el.focus({ preventScroll: true }); el.select(); el.scrollIntoView({ block: "nearest" }); }); }} onChange={(e) => rename(e.currentTarget)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); rename(e.currentTarget); if (option) option.focus(); else e.currentTarget.blur(); } }} />
+        <button type="button" class="fieldrow__many" aria-pressed={f().list ? "true" : "false"} title="Contesta varios, como una lista" onClick={() => set({ list: !f().list })}>lista</button>
+        <button type="button" class="fieldrow__remove" title="Quitar" aria-label={`Quitar ${f().name}`} onClick={() => props.owner.onChange(props.owner.fields.filter((x) => x.id !== props.id))}>×</button>
       </div>
-      <For each={read().problems.filter((p) => p.line !== where().index).slice(0, 3)}>{(p) => <p class="help help--warn">Línea {p.line + 1}: {p.text}</p>}</For>
-      <p class="code__hint">Un campo por línea · <b>:</b> su tipo, o opciones con comas · sangría para meterlo dentro (Tab)</p>
-      <Show when={!text().trim()}><button type="button" class="link" onClick={() => { const fields = example(); props.onChange(fields); setText(toText(fields)); }}>Escribir un ejemplo</button></Show>
+      <Show when={picking()}>
+        <Kinds small on={f().type} onPick={(type) => { set({ type }); setPicking(false); }} />
+      </Show>
+      <Show when={f().type === "choice"}>
+        <div class="fieldrow__inside fieldrow__options">
+          <For each={f().options}>{(o) => <button type="button" title="Quitar opción" onClick={() => set({ options: f().options.filter((x) => x !== o) })}>{o}<span>×</span></button>}</For>
+          <input ref={(el) => (option = el)} placeholder={f().options.length ? "otra opción ↵" : "escribe una opción y Enter"} aria-label={`Nueva opción de ${f().name}`} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addOption(e.currentTarget); } }} onChange={(e) => addOption(e.currentTarget)} />
+        </div>
+      </Show>
+      <Show when={f().type === "object"}>
+        <div class="fieldrow__inside">
+          <Shape nested fields={f().fields} onChange={(fields) => set({ fields })} />
+        </div>
+      </Show>
+    </div>
+  );
+}
+
+const example = (): Field[] => [field("aprobado", "boolean"), field("prioridad", "choice", { options: ["alta", "media", "baja"] }), field("hallazgos", "object", { list: true, fields: [field("titulo", "string"), field("horas", "number")] })];
+
+export function Shape(props: Props) {
+  const [fresh, setFresh] = createSignal("");
+  const add = (type: FieldType) => {
+    const made = field(free(props.fields, KINDS[type].name), type);
+    setFresh(made.id);
+    props.onChange([...props.fields, made]);
+  };
+  return (
+    <div class="fields" onClick={() => props.onFocus?.()}>
+      <For each={props.fields.map((f) => f.id)}>{(id) => <Row id={id} owner={props} fresh={untrack(fresh) === id} />}</For>
+      <p class="fields__add">{props.nested ? (props.fields.length ? "Añadir dentro" : "¿Qué lleva dentro? Pulsa un tipo") : props.fields.length ? "Añadir otro campo" : "Pulsa el tipo de lo que quieres que conteste"}</p>
+      <Kinds small={props.nested} onPick={add} />
+      <Show when={!props.nested && props.fields.length === 0}><button type="button" class="link" onClick={() => props.onChange(example())}>o empieza con un ejemplo</button></Show>
     </div>
   );
 }

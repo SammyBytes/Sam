@@ -598,24 +598,6 @@ kbd { font-family: var(--font-code); font-size: 11px; padding: 2px 6px; border-r
 .models button[aria-checked="true"] { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-base); }
 .bench .models input { width: 160px; padding: 3px 8px; font-size: 12px; }
 .paste__ok { width: 100%; margin: 0; font-size: 12.5px; color: var(--status-success, #4cc38a); }
-/* the answer as text: a painted copy under a clear text box, letter on letter */
-.code__box { position: relative; border-radius: 10px; border: 1px solid var(--surface-active); background: var(--surface-base); overflow-x: auto; }
-.code__box:focus-within { border-color: var(--accent-from); }
-.code__paint, .bench textarea.code__input { font-family: var(--font-code); font-size: 13px; line-height: 22px; letter-spacing: 0; padding: 8px 12px; margin: 0; white-space: pre; tab-size: 2; }
-.code__paint { pointer-events: none; min-height: 66px; }
-.bench textarea.code__input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; resize: none; overflow: hidden; border: 0; border-radius: 0; background: transparent; color: transparent; caret-color: var(--text-primary); box-shadow: none; outline: none; }
-.code__input::placeholder { color: var(--text-tertiary); }
-.code__box:has(.code__input:placeholder-shown) .code__paint { visibility: hidden; }
-.code__line { height: 22px; background-image: repeating-linear-gradient(90deg, var(--surface-active) 0 1px, transparent 1px 2ch); background-size: calc(var(--depth) * 2ch) 100%; background-repeat: no-repeat; }
-.code__line[data-bad] { text-decoration: underline wavy var(--status-warn); }
-.code__name { color: var(--text-primary); }
-.code__colon, .code__ghost { color: var(--text-tertiary); }
-.code__type { color: var(--text-secondary); }
-.code__type[data-type="string"] { color: #8fb8ff; }
-.code__type[data-type="number"] { color: #e8c170; }
-.code__type[data-type="boolean"] { color: #4cc38a; }
-.code__type[data-type="choice"] { color: #c59bf5; }
-.code__hint { margin: 6px 0 0; font-size: 11.5px; color: var(--text-tertiary); }
 /* while the answer is being written: wide, with an example beside it */
 .bench.bench--side[data-shaping] { width: min(720px, calc(100vw - 24px)); }
 .bench--side[data-shaping] .bench__body { display: grid; grid-template-columns: 1fr 260px; align-content: start; }
@@ -707,3 +689,35 @@ body:has(.carried) .card[data-agent]:hover > .card__in { outline: 2px solid var(
 .move__lost small { color: var(--text-tertiary); }
 .sheet.move footer { display: flex; justify-content: flex-end; gap: 8px; }
 .sheet.move footer button:disabled { opacity: 0.4; }
+/* the answer, built from buttons */
+.fields { display: grid; gap: 6px; }
+.fieldrow { display: grid; gap: 5px; }
+.fieldrow__top { display: flex; align-items: center; gap: 6px; }
+.fieldrow__kind, .kinds button { --tone: #8fb8ff; }
+.fieldrow__kind[data-type="number"], .kinds button[data-type="number"] { --tone: #e8c170; }
+.fieldrow__kind[data-type="boolean"], .kinds button[data-type="boolean"] { --tone: #4cc38a; }
+.fieldrow__kind[data-type="choice"], .kinds button[data-type="choice"] { --tone: #c59bf5; }
+.fieldrow__kind[data-type="object"], .kinds button[data-type="object"] { --tone: #f2908a; }
+.fieldrow__kind { display: flex; align-items: center; gap: 6px; width: 98px; flex: none; padding: 4px 8px; border-radius: 8px; font-size: 12px; background: color-mix(in srgb, var(--tone) 13%, transparent); border: 1px solid transparent; }
+.fieldrow__kind:hover, .fieldrow__kind[aria-expanded="true"] { border-color: var(--tone); }
+.fieldrow i, .kinds i { font-style: normal; font-family: var(--font-code); font-size: 11px; color: var(--tone); }
+.bench .fieldrow__name { flex: 1; min-width: 0; padding: 4px 9px; font-size: 13px; }
+.fieldrow__many { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--surface-active); font-size: 11.5px; color: var(--text-tertiary); }
+.fieldrow__many[aria-pressed="true"] { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-base); }
+.fieldrow__remove { width: 22px; border-radius: 6px; color: var(--text-tertiary); }
+.fieldrow__remove:hover { color: var(--status-warn); background: var(--surface-overlay); }
+.fieldrow__inside { margin-left: 14px; padding-left: 10px; border-left: 1px solid var(--surface-active); }
+.fieldrow__options { display: flex; flex-wrap: wrap; gap: 4px; }
+.fieldrow__options button { display: flex; gap: 6px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--surface-active); font-size: 12px; }
+.fieldrow__options button span { color: var(--text-tertiary); }
+.bench .fieldrow__options input { flex: 1; min-width: 170px; padding: 3px 9px; font-size: 12px; }
+.fields__add { margin: 4px 0 0; font-size: 11.5px; color: var(--text-tertiary); }
+.kinds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.kinds button { display: grid; justify-items: center; gap: 1px; padding: 6px 2px; border-radius: 9px; border: 1px solid var(--surface-active); }
+.kinds button:hover, .kinds button[aria-pressed="true"] { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, transparent); }
+.kinds b { font-size: 12px; font-weight: 600; }
+.kinds small { font-size: 10px; color: var(--text-tertiary); white-space: nowrap; }
+.kinds[data-small] { display: flex; flex-wrap: wrap; }
+.kinds[data-small] button { display: flex; gap: 5px; padding: 3px 8px; }
+.kinds[data-small] b { font-size: 11.5px; font-weight: 400; }
+.answers-to > .fields > .kinds { position: sticky; bottom: 0; z-index: 1; padding: 6px 0; background: var(--surface-raised); }
