@@ -1,14 +1,14 @@
 // The one store of the prototype: the flow, what is selected, undo, and where each card is drawn right now.
 
 import { createMemo, createSignal } from "solid-js";
-import { emptyFlow, type Flow, rect, SIDE } from "./model";
+import { emptyFlow, upgrade, type Flow, rect, SIDE } from "./model";
 
 const KEY = "sam-proto-flow";
 const saved = (): Flow => {
   try {
     const raw = localStorage.getItem(KEY);
     const flow = raw ? (JSON.parse(raw) as Flow) : null;
-    return flow?.steps?.start ? flow : emptyFlow();
+    return flow?.steps?.start ? upgrade(flow) : emptyFlow();
   } catch {
     return emptyFlow();
   }

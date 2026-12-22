@@ -1,6 +1,7 @@
 import { createEffect, createSignal, For, Show, untrack } from "solid-js";
 import { defaultFor, run, startRun, stopRun } from "./run";
 import { KIND, next, type Flow } from "./model";
+import { isYesNo } from "./schema";
 import { flow, now, selected, setSelected } from "./state";
 
 /** The yes-or-no answers a rehearsal has to make up, and which one it starts with. */
@@ -8,7 +9,7 @@ const questions = () => {
   const stoppers = new Set(Object.values(flow().steps).filter((s) => s.kind === "repeat").map((s) => s.cond.ref));
   return Object.values(flow().steps).flatMap((s): { ref: string; text: string; options: [boolean | number, string][]; start: boolean | number }[] => {
     if (s.kind === "repeat") return [{ ref: `${s.name}.round`, text: `¿En qué vuelta sale bien?`, options: [...Array.from({ length: Math.min(s.rounds, 6) }, (_, i): [number, string] => [i + 1, String(i + 1)]), [99, "Nunca"]], start: Math.min(2, s.rounds) }];
-    const refs = s.kind === "check" ? [`${s.name}.ok`] : s.kind === "agent" ? s.fields.filter((f) => f.type === "boolean").map((f) => `${s.name}.${f.name}`) : [];
+    const refs = s.kind === "check" ? [`${s.name}.ok`] : s.kind === "agent" ? s.fields.filter(isYesNo).map((f) => `${s.name}.${f.name}`) : [];
     return refs.filter((ref) => !stoppers.has(ref)).map((ref) => ({ ref, text: `¿${s.name} responde «${ref.slice(s.name.length + 1)}»?`, options: [[true, "Sí"], [false, "No"]], start: defaultFor(flow(), ref) }));
   });
 };

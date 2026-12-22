@@ -1,18 +1,15 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { answersOf, bodyOf, dataFor, field, KIND, next, wantsToChange, freeName, roleFor, patch, pretty, says, type Condition, type FieldType, type Step } from "./model";
+import { answersOf, bodyOf, dataFor, KIND, next, wantsToChange, freeName, roleFor, patch, pretty, says, type Condition, type Step, asRole } from "./model";
+import type { DataType } from "./schema";
+import { Shape, ShapeCode } from "./schema-editor";
+import { isDefaultName, PROVIDERS, providerOf, type ProviderId } from "./providers";
+import { missingFor } from "./env";
+import { showConnections } from "./connections";
 import { Editor } from "./editor";
 import { change, flow, now, setHint } from "./state";
 import { run, preview, setInput } from "./run";
 
-const TYPES: { id: FieldType; label: string }[] = [{ id: "string", label: "texto" }, { id: "number", label: "número" }, { id: "boolean", label: "sí o no" }, { id: "array", label: "lista" }];
-const MODELS: Record<Step["runner"], [string, string][]> = {
-  claude: [["haiku", "Rápido y barato"], ["sonnet", "Equilibrado"], ["opus", "El más capaz"]],
-  opencode: [["default", "El que tengas configurado"]],
-  online: [["gpt-5", "El más capaz"], ["gpt-5-mini", "Rápido y barato"]],
-};
-const RUNNERS = { claude: "Claude en tu equipo", opencode: "OpenCode en tu equipo", online: "Un servicio en línea" } as const;
-
-const opsFor = (type: FieldType | undefined): [Condition["op"], string][] =>
+const opsFor = (type: DataType | undefined): [Condition["op"], string][] =>
   type === "boolean" ? [["true", "es sí"], ["false", "es no"]]
   : type === "number" ? [["==", "es"], ["!=", "no es"], [">", "mayor que"], ["<", "menor que"]]
   : [["==", "es"], ["!=", "no es"]];
@@ -21,10 +18,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
   const step = createMemo(() => flow().steps[props.id]!);
   const data = createMemo(() => dataFor(flow(), props.id));
   const set = (fields: Partial<Step>, tag = "") => change((f) => patch(f, props.id, fields), tag && `${props.id}-${tag}`);
-  const [draft, setDraft] = createSignal("");
-  const [type, setType] = createSignal<FieldType>("string");
   const [more, setMore] = createSignal(false);
-  const [adding, setAdding] = createSignal(false);
   const [clash, setClash] = createSignal("");
 
   /** Renaming a step keeps everything that reads it pointing at it. */
@@ -38,23 +32,10 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
     const ref = (r: string) => (r.startsWith(`${old}.`) ? `${clean}.${r.slice(old.length + 1)}` : r);
     change((f) => ({ ...f, steps: Object.fromEntries(Object.entries(f.steps).map(([id, s]) => [id, { ...s, name: id === props.id ? clean : s.name, prompt: move(s.prompt), list: ref(s.list), result: ref(s.result), cond: { ...s.cond, ref: ref(s.cond.ref) } }])) }), `${props.id}-name`);
   };
-  const addField = () => {
-    const name = draft().trim().replace(/\s+/g, " ").replace(/[.{}:]/g, "");
-    if (!name) return;
-    if (now().steps[props.id]!.fields.some((f) => f.name === name)) return setClash(name);
-    set({ fields: [...now().steps[props.id]!.fields, field(name, type())] });
-    setDraft("");
-    setType("string");
-    setAdding(false);
-  };
   /** Renaming an answer field keeps everything that reads it pointing at it. */
-  const renameField = (id: string, typed: string) => {
+  const renameField = (id: string, clean: string) => {
     const mine = now().steps[props.id]!;
     const old = mine.fields.find((f) => f.id === id)!.name;
-    const clean = typed.trim().replace(/\s+/g, " ").replace(/[.{}:]/g, "");
-    if (clean !== old && mine.fields.some((f) => f.name === clean)) return setClash(clean);
-    setClash("");
-    if (!clean || clean === old) return;
     const from = `${mine.name}.${old}`, to = `${mine.name}.${clean}`;
     const ref = (r: string) => (r === from ? to : r);
     change((f) => ({ ...f, steps: Object.fromEntries(Object.entries(f.steps).map(([key, s]) => [key, { ...s, fields: key === props.id ? s.fields.map((x) => (x.id === id ? { ...x, name: clean } : x)) : s.fields, prompt: s.prompt.replaceAll(`{${from}}`, `{${to}}`), list: ref(s.list), result: ref(s.result), cond: { ...s.cond, ref: ref(s.cond.ref) } }])) }));
@@ -64,10 +45,11 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
   const choices = () =>
     data().flatMap((d) => (d.type === "boolean" ? [{ value: `${d.ref}|true`, label: says(d.ref) }, { value: `${d.ref}|false`, label: says(d.ref, false) }] : [{ value: `${d.ref}|==`, label: `${pretty(d.ref)}…` }]));
   const chosen = () => { const c = step().cond; return `${c.ref}|${c.op === "true" || c.op === "false" ? c.op : "=="}`; };
+  const options = () => data().find((d) => d.ref === step().cond.ref)?.options ?? [];
   const nameAfter = (out: string) => { const to = next(flow(), props.id, out); return to ? flow().steps[to]!.name : "termina aquí"; };
   const cond = (part: Partial<Condition>) => set({ cond: { ...now().steps[props.id]!.cond, ...part } }, "cond");
 
-  const Chips = (p: { pick: (ref: string) => void; only?: FieldType; chosen?: string }) => {
+  const Chips = (p: { pick: (ref: string) => void; only?: DataType; chosen?: string }) => {
     const shown = () => data().filter((d) => !p.only || d.type === p.only);
     return (
       <div class="chips">
@@ -81,39 +63,15 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
       </div>
     );
   };
-  const Fields = (p: { title: string; help: string }) => (
-    <section>
-      <h3>{p.title}</h3>
-      <p class="help">{p.help}</p>
-      <For each={step().fields.map((f) => f.id)}>
-        {(id) => {
-          const f = () => step().fields.find((x) => x.id === id)!;
-          return (
-            <Show when={step().fields.some((x) => x.id === id)}>
-              <div class="field">
-                <input class="field__name" aria-label={`Nombre del campo ${f().name}`} value={f().name} onChange={(e) => renameField(id, e.currentTarget.value)} />
-                <select aria-label={`Tipo de ${f().name}`} value={f().type} onChange={(e) => { const t = e.currentTarget.value as FieldType; set({ fields: now().steps[props.id]!.fields.map((x) => (x.id === id ? { ...x, type: t } : x)) }); }}>
-                  <For each={TYPES}>{(t) => <option value={t.id} selected={f().type === t.id}>{t.label}</option>}</For>
-                </select>
-                <button type="button" aria-label={`Quitar ${f().name}`} onClick={() => set({ fields: now().steps[props.id]!.fields.filter((x) => x.id !== id) })}>×</button>
-              </div>
-            </Show>
-          );
-        }}
-      </For>
-      <Show when={!adding()}><button type="button" class="link" onClick={() => setAdding(true)}>+ Añadir respuesta</button></Show>
-      <Show when={adding()}>
-      <div class="field field--new">
-        <input placeholder="aprobado, resumen… y Enter" aria-label="Nombre de la respuesta" ref={(el) => queueMicrotask(() => el.focus())} value={draft()} onInput={(e) => { setDraft(e.currentTarget.value); setClash(""); }} onBlur={(e) => { if (!(e.relatedTarget as HTMLElement | null)?.closest(".field--new")) addField(); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addField(); } }} />
-        <select aria-label="Tipo del nuevo campo" value={type()} onChange={(e) => setType(e.currentTarget.value as FieldType)}>
-          <For each={TYPES}>{(t) => <option value={t.id} selected={type() === t.id}>{t.label}</option>}</For>
-        </select>
-        <button type="button" aria-label="Añadir" onClick={addField}>+</button>
-      </div>
-      </Show>
-      <Show when={clash()}><p class="help help--warn">«{clash()}» ya se usa: elige otro nombre.</p></Show>
-    </section>
-  );
+  const provider = () => providerOf(step().provider);
+  const modelVar = () => provider().env.find((v) => v.name.endsWith("_MODEL"))?.name;
+  const choose = (id: ProviderId) => {
+    const p = providerOf(id);
+    const name = isDefaultName(now().steps[props.id]!.name) ? freeName(now(), p.title) : now().steps[props.id]!.name;
+    rename(name);
+    // only Claude can be given permission to change files
+    set({ provider: id, model: p.models[0]!, ...(id === "claude" ? {} : { writes: "" }) });
+  };
 
   return (
     <Show when={flow().steps[props.id]}>
@@ -121,7 +79,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
         <header class="bench__head">
           <span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={step().icon || KIND[step().kind].icon} /></svg></span>
           <label class="bench__title">
-            <input aria-label="Nombre del paso" title="Clic para cambiar el nombre" placeholder="¿Cómo lo llamas?" ref={(el) => { if (/^Agente( \d+)?$/.test(el.value || "")) queueMicrotask(() => el.select()); else queueMicrotask(() => { if (/^Agente( \d+)?$/.test(el.value)) { el.focus(); el.select(); } }); }} size={Math.max(6, step().name.length + 1)} value={step().name} readonly={step().kind === "start"} onChange={(e) => rename(e.currentTarget.value)} />
+            <input aria-label="Nombre del paso" title="Clic para cambiar el nombre" placeholder="¿Cómo lo llamas?" ref={(el) => { if (isDefaultName(el.value || "")) queueMicrotask(() => el.select()); else queueMicrotask(() => { if (isDefaultName(el.value)) { el.focus(); el.select(); } }); }} size={Math.max(6, step().name.length + 1)} value={step().name} readonly={step().kind === "start"} onChange={(e) => rename(e.currentTarget.value)} />
             <Show when={step().kind !== "start"}><svg class="icon bench__pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg></Show>
           </label>
           <Show when={clash() && step().kind !== "agent"}><small>Ya existe «{clash()}»</small></Show>
@@ -138,11 +96,25 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
             </section>
           </Show>
           <Show when={step().kind === "agent"}>
+            <section class="who">
+              <select class="who__provider" aria-label="Quién lo hace" onChange={(e) => choose(e.currentTarget.value as ProviderId)}>
+                <For each={PROVIDERS}>{(p) => <option value={p.id} selected={step().provider === p.id}>{p.title}</option>}</For>
+              </select>
+              <input class="who__model mono" aria-label="Modelo" list="models" value={step().model === "env" ? "" : step().model} placeholder={step().model === "env" ? `lo que diga ${modelVar()}` : "modelo"} onChange={(e) => set({ model: e.currentTarget.value.trim().replace(/["\\]/g, "") || (modelVar() ? "env" : provider().models[0]!) })} />
+              <datalist id="models"><For each={provider().models}>{(m) => <option value={m} />}</For></datalist>
+              <Show when={missingFor(step().provider).length > 0}>
+                <p class="who__missing">Falta {missingFor(step().provider).join(" y ")}<button type="button" onClick={() => showConnections(step().provider)}>Configurar</button></p>
+              </Show>
+            </section>
             <section>
               <h3>Qué hace</h3>
-              <div onFocusOut={(e) => { if (e.currentTarget.contains(e.relatedTarget as Node | null)) return; const s = now().steps[props.id]; const role = s && /^Agente( \d+)?$/.test(s.name) ? roleFor(s.prompt) : undefined; if (role) rename(freeName(now(), role)); }}>
+              <Show when={!step().prompt.trim()}>
+                <div class="roles"><span>Empezar como</span><For each={[["review", "Revisor"], ["summary", "Resumidor"], ["plan", "Planificador"]]}>{(r) => <button type="button" onClick={() => change((f) => asRole(f, props.id, r[0]!))}>{r[1]}</button>}</For></div>
+              </Show>
+              <div onFocusOut={(e) => { if (e.currentTarget.contains(e.relatedTarget as Node | null)) return; const s = now().steps[props.id]; const role = s && isDefaultName(s.name) ? roleFor(s.prompt) : undefined; if (role) rename(freeName(now(), role)); }}>
               <Editor value={step().prompt} data={data()} onChange={(prompt) => set({ prompt }, "prompt")} />
               </div>
+              <Show when={step().provider === "claude"} fallback={<p class="help">Solo responde: para cambiar archivos, elige Claude.</p>}>
               <div class="may" data-warn={wantsToChange(step()) ? "" : undefined}>
                 <div class="seg" role="group" aria-label="Qué puede hacer con tu proyecto">
                   <button type="button" aria-pressed={step().writes ? "false" : "true"} onClick={() => set({ writes: "" })}>Solo propone</button>
@@ -150,32 +122,29 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
                 </div>
                 <p>{step().writes ? "Trabaja en una copia: tu proyecto no se toca hasta que tú lo aceptes." : wantsToChange(step()) ? "Si quieres que haga el cambio, elige «Cambia archivos»." : "Lee y responde. No toca tu proyecto."}</p>
               </div>
+              </Show>
             </section>
-            <Fields title="Qué responde" help="Pide cosas concretas para usarlas en pasos siguientes." />
+            <section>
+              <h3>Qué responde</h3>
+              <Shape fields={step().fields} onChange={(fields) => set({ fields })} onRename={renameField} />
+              <ShapeCode name={step().name} fields={step().fields} />
+            </section>
             <Show when={preview(flow(), props.id, run().input).length > 0}>
               <section class="preview">
                 <h3>En el ensayo respondería</h3>
                 <For each={preview(flow(), props.id, run().input)}>{(a) => <p><b>{a.label}</b><span>{a.value}</span></p>}</For>
               </section>
             </Show>
-            <section class="more">
-              <button type="button" class="fold" aria-expanded={more() ? "true" : "false"} onClick={() => setMore(!more())}>
-                <span>Ajustes avanzados</span>
-              </button>
-              <Show when={more()}>
-                <label>Quién lo hace
-                  <select onChange={(e) => { const runner = e.currentTarget.value as Step["runner"]; set({ runner, model: MODELS[runner][runner === "claude" ? 1 : 0]![0] }); }}>
-                    <For each={Object.entries(RUNNERS)}>{([id, label]) => <option value={id} selected={step().runner === id}>{label}</option>}</For>
-                  </select>
-                </label>
-                <label>Cómo de listo
-                  <select onChange={(e) => set({ model: e.currentTarget.value })}>
-                    <For each={MODELS[step().runner]}>{(m) => <option value={m[0]} selected={step().model === m[0]}>{m[1]}</option>}</For>
-                  </select>
-                </label>
-                <label>Gasto máximo cada vez (USD)<input type="number" min="0.05" step="0.05" value={step().budget} onInput={(e) => set({ budget: Number(e.currentTarget.value) || 0.05 }, "budget")} /></label>
-              </Show>
-            </section>
+            <Show when={step().provider === "claude"}>
+              <section class="more">
+                <button type="button" class="fold" aria-expanded={more() ? "true" : "false"} onClick={() => setMore(!more())}>
+                  <span>Ajustes avanzados</span>
+                </button>
+                <Show when={more()}>
+                  <label>Gasto máximo cada vez (USD)<input type="number" min="0.05" step="0.05" value={step().budget} onInput={(e) => set({ budget: Number(e.currentTarget.value) || 0.05 }, "budget")} /></label>
+                </Show>
+              </section>
+            </Show>
           </Show>
           <Show when={step().kind === "check"}>
             <section>
@@ -197,7 +166,11 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
                     <select aria-label="Comparación" onChange={(e) => cond({ op: e.currentTarget.value as Condition["op"] })}>
                       <For each={opsFor(data().find((d) => d.ref === step().cond.ref)?.type)}>{(o) => <option value={o[0]} selected={step().cond.op === o[0]}>{o[1]}</option>}</For>
                     </select>
-                    <input aria-label="Valor" placeholder="escribe el valor" value={step().cond.value} onInput={(e) => cond({ value: e.currentTarget.value })} />
+                    <Show when={options().length > 0} fallback={<input aria-label="Valor" placeholder="escribe el valor" value={step().cond.value} onInput={(e) => cond({ value: e.currentTarget.value })} />}>
+                      <select aria-label="Valor" onChange={(e) => cond({ value: e.currentTarget.value })}>
+                        <For each={options()}>{(o) => <option value={o} selected={step().cond.value === o}>{o}</option>}</For>
+                      </select>
+                    </Show>
                   </Show>
                 </div>
                 <Show when={step().cond.ref && ["true", "false"].includes(step().cond.op)}>

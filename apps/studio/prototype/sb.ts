@@ -1,12 +1,14 @@
 // The `.sb` the drawing stands for (a preview: what the real editor would write).
 
 import { after, isJudge, memoryOf, NOTES, dataFor, type Flow, next, outputs, type Step } from "./model";
+import { camel, Pascal, schemaBlocks } from "./schema";
+import { providerOf } from "./providers";
 
-const ascii = (text: string) => text.normalize("NFD").replace(/[^A-Za-z0-9 _]/g, "");
-const Pascal = (name: string) => ascii(name).split(/[ _]+/).filter(Boolean).map((w) => w[0]!.toUpperCase() + w.slice(1)).join("") || "Step";
-const camel = (name: string) => { const p = Pascal(name); return p[0]!.toLowerCase() + p.slice(1); };
 
 export function toSb(flow: Flow): string {
+  // an agent still called like its provider would clash with the `provider` block of the same name
+  const blocks = new Set(Object.values(flow.steps).filter((s) => s.kind === "agent").map((s) => providerOf(s.provider).block).filter(Boolean));
+  const agentName = (name: string) => (blocks.has(Pascal(name)) ? `${Pascal(name)}Agent` : Pascal(name));
   const steps = Object.values(flow.steps);
   const input = camel(flow.steps.start!.fields[0]?.name ?? "input");
   // a repetition with memory gives its steps the instructions, and the permission, that carry the notes over
@@ -28,16 +30,23 @@ export function toSb(flow: Flow): string {
   };
   const text = (prompt: string) => "`" + prompt.replace(/[`\\]/g, "").replace(/\{([^{}]+\.[^{}]+)\}/g, (_, r: string) => "${" + ref(r) + "}") + "`";
   const lines: string[] = [];
-  for (const a of agents.filter((s) => s.fields.length)) lines.push(`schema ${Pascal(a.name)}Answer {`, a.fields.map((f) => `  ${camel(f.name)}: ${f.type === "array" ? "string[]" : f.type}`).join(",\n"), "}", "");
+  for (const a of agents.filter((s) => s.fields.length)) lines.push(...schemaBlocks(`${Pascal(a.name)}Answer`, a.fields));
   for (const a of agents) {
-    const who = a.runner === "online" ? [`  provider: Online,`, `  model: "${a.model}",`] : [`  runner: ${a.runner},`, `  model: "${a.model}",`, `  workspace: ".",`];
-    const may = a.runner !== "claude" ? [] : a.writes ? [`  capabilities: [Worktree],`, `  permission_mode: "acceptEdits",`, `  permissions { allow_writes: true, allow_paths: "${a.writes}" },`] : [`  permission_mode: "plan",`];
-    lines.push(`agent ${Pascal(a.name)} {`, ...who, ...may, ...(a.runner === "claude" ? [`  max_budget_usd: ${a.budget},`] : []), `  timeout: 300`, "}", "");
+    const p = providerOf(a.provider);
+    const model = a.model === "env" ? `env("${p.env.find((v) => v.name.endsWith("_MODEL"))!.name}")` : JSON.stringify(a.model);
+    const who = p.local ? [`  runner: ${p.id},`, `  model: ${model},`, `  workspace: ".",`] : [`  provider: ${p.block},`, `  model: ${model},`];
+    const may = a.provider !== "claude" ? [] : a.writes ? [`  capabilities: [Worktree],`, `  permission_mode: "acceptEdits",`, `  permissions { allow_writes: true, allow_paths: "${a.writes}" },`] : [`  permission_mode: "plan",`];
+    lines.push(`agent ${agentName(a.name)} {`, ...who, ...may, ...(a.provider === "claude" ? [`  max_budget_usd: ${a.budget},`] : []), `  timeout: 300`, "}", "");
   }
-  if (agents.some((a) => a.runner === "online")) lines.unshift("provider Online {", `  protocol: "openai-compatible",`, `  base_url: env("ONLINE_URL"),`, `  api_key: env("ONLINE_API_KEY")`, "}", "");
+  const online = [...new Set(agents.map((a) => a.provider))].map(providerOf).filter((p) => !p.local);
+  lines.unshift(...online.flatMap((p) => [
+    `provider ${p.block} {`,
+    ['  protocol: "openai-compatible"', ...(p.url ? [`  base_url: "${p.url}"`] : []), ...p.env.filter((v) => /_(BASE_URL|API_KEY)$/.test(v.name)).map((v) => `  ${v.name.endsWith("_URL") ? "base_url" : "api_key"}: env("${v.name}")`), ...(p.strict ? ["  strict_schema: true"] : [])].join(",\n"),
+    "}", "",
+  ]));
   for (const c of checks) lines.push(`check ${Pascal(c.name)} {`, `  run: "${c.command.replace(/"/g, "'")}",`, '  cwd: ".",', '  timeout: 120s', "}", "");
   // whoever writes does it in a throwaway copy of the repository
-  if (agents.some((a) => a.writes && a.runner === "claude")) lines.unshift("vcs Worktree {", "  provider: git,", "  mode: worktree", "}", "");
+  if (agents.some((a) => a.writes && a.provider === "claude")) lines.unshift("vcs Worktree {", "  provider: git,", "  mode: worktree", "}", "");
   lines.push(`flow ${Pascal(flow.name)}(${input}: string) {`);
 
   // Where the two sides of a decision meet again: what follows is written once, after the `if`.
@@ -59,7 +68,7 @@ export function toSb(flow: Flow): string {
       s = agents.find((a) => a.id === s.id)!;
       const data = dataFor(flow, s.id);
       const feed = s.prompt ? text(s.prompt) : data.length ? ref(data.at(-1)!.ref) : input;
-      lines.push(`${pad}let ${camel(s.name)} = ${s.fields.length ? `use ${Pascal(s.name)}<${Pascal(s.name)}Answer>` : `use unsafe ${Pascal(s.name)}`}(${feed})`);
+      lines.push(`${pad}let ${camel(s.name)} = ${s.fields.length ? `use ${agentName(s.name)}<${Pascal(s.name)}Answer>` : `use unsafe ${agentName(s.name)}`}(${feed})`);
     } else if (s.kind === "check") lines.push(`${pad}let ${camel(s.name)} = check ${Pascal(s.name)}`);
     else if (s.kind === "end") lines.push(`${pad}return ${s.result ? ref(s.result) : input}`);
     else if (s.kind === "if") {

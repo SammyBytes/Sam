@@ -2,7 +2,8 @@
 // Nothing is called: the answers are made up, shaped like the fields each step declares.
 
 import { createSignal } from "solid-js";
-import { bodyOf, conditionText, isJudge, memoryOf, type Field, type Flow, next, outputs, pretty, says, type Step } from "./model";
+import { bodyOf, conditionText, isJudge, memoryOf, type Flow, next, outputs, pretty, says, type Step } from "./model";
+import { field, isYesNo, type Field } from "./schema";
 
 export type Entry = { key: number; id: string; name: string; kind: Step["kind"]; turn?: string; state: "running" | "done"; read?: string; answer: { label: string; value: string }[]; note?: string };
 export type Run = { on: boolean; asking: boolean; input: string; choices: Record<string, boolean | number>; entries: Entry[]; wires: string[]; live: string; cost: number; done: boolean; result: string; skipped: string[] };
@@ -24,9 +25,14 @@ const STEPS = ["Crear el botón", "Generar el archivo", "Probar la descarga"];
 /** A made-up answer that reads like the job the step was given. */
 function sample(f: Field, yes: boolean, context: { input: string; read: string; round: number; loop: boolean; writes: boolean; changes: boolean }): unknown {
   const name = f.name.toLowerCase();
+  if (f.list) {
+    if (f.type === "string") return /problem|error|fallo/.test(f.name.toLowerCase()) ? (yes ? [] : PROBLEMS) : STEPS;
+    return [sample({ ...f, list: false }, yes, context)];
+  }
   if (f.type === "boolean") return yes;
+  if (f.type === "choice") return f.options[0] ?? "una opción";
+  if (f.type === "object") return Object.fromEntries(f.fields.map((x) => [x.name, x.type === "string" && !x.list ? `ejemplo de ${x.name}` : sample(x, yes, context)]));
   if (f.type === "number") return 8;
-  if (f.type === "array") return /problem|error|fallo/.test(name) ? (yes ? [] : PROBLEMS) : STEPS;
   const ask = context.input.split(/(?<=[.!?])\s/)[0]!.replace(/[.!?]$/, "");
   if (/corrig|arregl/i.test(context.read)) return context.changes ? "Corregido: ahora avisa cuando no hay datos y el archivo lleva la fecha en el nombre." : "Propone avisar cuando no hay datos y poner la fecha en el nombre del archivo. No cambió ningún archivo.";
   if (/resum/i.test(name) || /resum/i.test(context.read)) return "Se hicieron las tres tareas: el botón, el archivo y la prueba de descarga.";
@@ -44,7 +50,8 @@ export function defaultFor(flow: Flow, ref: string): boolean {
   const decision = Object.values(flow.steps).find((s) => s.kind === "if" && s.cond.ref === ref);
   return !decision || Boolean(next(flow, decision.id, "yes")) || !next(flow, decision.id, "no");
 }
-const show = (v: unknown): string => (Array.isArray(v) ? (v.length ? v.map((x) => `• ${x}`).join("\n") : "ninguno") : typeof v === "boolean" ? (v ? "sí" : "no") : String(v));
+const flat = (v: unknown): string => (v && typeof v === "object" ? Object.entries(v).map(([k, x]) => `${k}: ${show(x)}`).join(", ") : String(v));
+const show = (v: unknown): string => (Array.isArray(v) ? (v.length ? v.map((x) => `• ${flat(x)}`).join("\n") : "ninguno") : typeof v === "boolean" ? (v ? "sí" : "no") : flat(v));
 
 export async function startRun(flow: Flow, input: string, choices: Record<string, boolean | number> = {}): Promise<void> {
   const mine = ++generation;
@@ -73,9 +80,9 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
       const key = log(step, { read: fill(step.prompt) });
       await wait(950);
       if (!alive()) return;
-      const fields = step.fields.length ? step.fields : [{ id: "", name: "respuesta", type: "string" as const }];
-      const yes = fields.filter((f) => f.type === "boolean").every((f) => yesNo(`${step.name}.${f.name}`, round));
-      for (const f of fields) values[`${step.name}.${f.name}`] = sample(f, f.type === "boolean" ? yesNo(`${step.name}.${f.name}`, round) : yes, { input, read: fill(step.prompt), round, loop: turn?.startsWith("Vuelta") ?? false, writes: memoryOf(flow, step.id) === "reads", changes: step.writes !== "" });
+      const fields = step.fields.length ? step.fields : [field("respuesta", "string")];
+      const yes = fields.filter(isYesNo).every((f) => yesNo(`${step.name}.${f.name}`, round));
+      for (const f of fields) values[`${step.name}.${f.name}`] = sample(f, isYesNo(f) ? yesNo(`${step.name}.${f.name}`, round) : yes, { input, read: fill(step.prompt), round, loop: turn?.startsWith("Vuelta") ?? false, writes: memoryOf(flow, step.id) === "reads", changes: step.writes !== "" });
       const answer = fields.map((f) => ({ label: f.name, value: show(values[`${step.name}.${f.name}`]) }));
       if (!isJudge(step)) last = answer.length === 1 ? answer[0]!.value : answer.map((a) => (a.value.includes("\n") ? `${a.label}:\n${a.value}` : `${a.label}: ${a.value}`)).join("\n");
       put({ cost: state.cost + 0.04 });
@@ -146,7 +153,7 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
 export function preview(flow: Flow, id: string, input: string): { label: string; value: string }[] {
   const step = flow.steps[id];
   if (!step || step.kind !== "agent" || !step.prompt.trim()) return [];
-  const fields = step.fields.length > 0 ? step.fields : [{ id: "", name: "respuesta", type: "string" as const }];
+  const fields = step.fields.length > 0 ? step.fields : [field("respuesta", "string")];
   const read = step.prompt.replace(/\{[^{}]+\}/g, "");
   return fields.map((f) => ({ label: f.name, value: show(sample(f, false, { input, read, round: 0, loop: false, writes: false, changes: step.writes !== "" })) }));
 }

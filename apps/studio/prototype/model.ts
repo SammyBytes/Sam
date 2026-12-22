@@ -1,12 +1,13 @@
 // The flow of the prototype: cards with a place, and lines from one output of a card to another card.
 
+import { copyField, dataType, field, isYesNo, type DataType, type Field } from "./schema";
+import { isDefaultName, PROVIDERS, providerOf, type ProviderId } from "./providers";
+export { field, type Field };
 export type Kind = "start" | "agent" | "check" | "if" | "each" | "repeat" | "end";
-export type FieldType = "string" | "number" | "boolean" | "array";
-export type Field = { id: string; name: string; type: FieldType };
 export type Condition = { ref: string; op: "true" | "false" | "==" | "!=" | ">" | "<"; value: string };
 export type Step = {
   id: string; kind: Kind; name: string; x: number; y: number;
-  prompt: string; runner: "claude" | "opencode" | "online"; model: string; budget: number;
+  prompt: string; provider: ProviderId; model: string; budget: number;
   fields: Field[]; command: string; icon: string; writes: string; memory: boolean; cond: Condition; list: string; item: string; rounds: number; result: string;
 };
 export type Link = { from: string; out: string; to: string };
@@ -55,8 +56,6 @@ export function makeRoom(flow: Flow): Flow {
 let serial = 0;
 export const uid = () => `n${Date.now().toString(36)}${(serial++).toString(36)}`;
 
-export const field = (name: string, type: FieldType): Field => ({ id: uid(), name, type });
-
 export const KIND: Record<Kind, { label: string; hint: string; icon: string }> = {
   start: { label: "Entrada", hint: "Lo que recibe el flujo", icon: "M8 5.5v13l10.5-6.5z" },
   agent: { label: "Agente", hint: "Una IA que hace una tarea", icon: "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" },
@@ -81,10 +80,10 @@ export const outY = (kind: Kind, out: string): number => {
 
 export type Preset = { key: string; kind: Kind; title: string; hint: string; icon?: string; fill?: Partial<Step> };
 export const presets = (): Preset[] => [
-  { key: "review", kind: "agent", title: "Revisor", hint: "Aprueba o señala problemas", icon: "M11 4a7 7 0 105 12l4 4M8 11l2.2 2.2L14.5 9", fill: { name: "Revisor", prompt: "Di si esto está listo: {Entrada.texto}", fields: [field("aprobado", "boolean"), field("problemas", "array")] } },
+  { key: "review", kind: "agent", title: "Revisor", hint: "Aprueba o señala problemas", icon: "M11 4a7 7 0 105 12l4 4M8 11l2.2 2.2L14.5 9", fill: { name: "Revisor", prompt: "Di si esto está listo: {Entrada.texto}", fields: [field("aprobado", "boolean"), field("problemas", "string", { list: true })] } },
   { key: "summary", kind: "agent", title: "Resumidor", hint: "Resume en pocas líneas", icon: "M4 7h16M4 12h11M4 17h7", fill: { name: "Resumidor", prompt: "Resume en tres líneas: {Entrada.texto}", fields: [field("resumen", "string")] } },
-  { key: "plan", kind: "agent", title: "Planificador", hint: "Parte una tarea en una lista", icon: "M10 6h10M10 12h10M10 18h10M4 5l1.5 1.5L8 4M4 11l1.5 1.5L8 10M4 17l1.5 1.5L8 16", fill: { name: "Planificador", prompt: "Divide en pasos pequeños esta tarea: {Entrada.texto}", fields: [field("tareas", "array")] } },
-  { key: "agent", kind: "agent", title: "Otro agente", hint: "Tú le dices qué hacer" },
+  { key: "plan", kind: "agent", title: "Planificador", hint: "Parte una tarea en una lista", icon: "M10 6h10M10 12h10M10 18h10M4 5l1.5 1.5L8 4M4 11l1.5 1.5L8 10M4 17l1.5 1.5L8 16", fill: { name: "Planificador", prompt: "Divide en pasos pequeños esta tarea: {Entrada.texto}", fields: [field("tareas", "string", { list: true })] } },
+  ...PROVIDERS.map((p): Preset => ({ key: `ai-${p.id}`, kind: "agent", title: p.title, hint: p.hint, icon: p.icon, fill: { name: p.title, provider: p.id, model: p.models[0]! } })),
   ...(["if", "each", "repeat", "end", "check"] as const).map((kind) => ({ key: kind, kind, title: KIND[kind].label, hint: KIND[kind].hint })),
 ];
 
@@ -96,13 +95,13 @@ export function freeName(flow: Flow, base: string): string {
 }
 
 export function makeStep(flow: Flow, preset: Preset, x: number, y: number): Step {
-  const base = preset.fill?.name ?? (preset.kind === "agent" ? "Agente" : KIND[preset.kind].label);
+  const base = preset.fill?.name ?? KIND[preset.kind].label;
   const name = freeName(flow, base);
   return {
-    id: uid(), kind: preset.kind, x, y, prompt: "", runner: "claude", model: "sonnet", budget: 0.25, fields: [],
+    id: uid(), kind: preset.kind, x, y, prompt: "", provider: "claude", model: "sonnet", budget: 0.25, fields: [],
     command: preset.kind === "check" ? "bun test" : "", icon: preset.icon ?? "", writes: "", memory: preset.kind === "repeat", cond: { ref: "", op: "true", value: "" }, list: "", item: "elemento", rounds: 3, result: "",
     ...preset.fill,
-    ...(preset.fill?.fields ? { fields: preset.fill.fields.map((f) => field(f.name, f.type)) } : {}),
+    ...(preset.fill?.fields ? { fields: preset.fill.fields.map(copyField) } : {}),
     name,
   };
 }
@@ -210,16 +209,16 @@ export function tidy(flow: Flow): Flow {
 /** The cards whose answers a card can read: everything that leads to it. */
 export const sources = (flow: Flow, id: string): Step[] => Object.values(flow.steps).filter((s) => s.id !== id && s.kind !== "end" && after(flow, s.id).has(id));
 
-export type Datum = { ref: string; step: Step; field: string; type: FieldType };
+export type Datum = { ref: string; step: Step; field: string; type: DataType; options: string[] };
 export function dataFor(flow: Flow, id: string): Datum[] {
   return sources(flow, id).flatMap((step) => {
-    const own: { name: string; type: FieldType }[] =
+    const own: { name: string; type: DataType; options?: string[] }[] =
       step.kind === "check" ? [{ name: "ok", type: "boolean" }]
       : step.kind === "each" ? [bodyOf(flow, step.id).includes(id) ? { name: step.item, type: "string" } : { name: "resultados", type: "array" }]
       : step.kind === "repeat" ? (bodyOf(flow, step.id).includes(id) ? [] : [{ name: "resultado", type: "string" }])
       : step.kind === "agent" && step.fields.length === 0 ? [{ name: "respuesta", type: "string" }]
-      : step.fields;
-    return own.map((f) => ({ ref: `${step.name}.${f.name}`, step, field: f.name, type: f.type }));
+      : step.fields.map((f) => ({ name: f.name, type: dataType(f), options: f.options }));
+    return own.map((f) => ({ ref: `${step.name}.${f.name}`, step, field: f.name, type: f.type, options: f.options ?? [] }));
   });
 }
 
@@ -252,7 +251,7 @@ export function prefill(flow: Flow, id: string): Flow {
   const near = dataFor(flow, id).sort((a, b) => after(flow, a.step.id).size - after(flow, b.step.id).size);
   if (step.kind === "if" && !step.cond.ref) {
     const best = near.find((d) => d.type === "boolean") ?? near[0];
-    return best ? patch(flow, id, { cond: { ref: best.ref, op: best.type === "boolean" ? "true" : "==", value: "" } }) : flow;
+    return best ? patch(flow, id, { cond: { ref: best.ref, op: best.type === "boolean" ? "true" : "==", value: best.options[0] ?? "" } }) : flow;
   }
   // a ready agent added after another one works on what that one answered, not on the flow's input
   const before = flow.links.find((l) => l.to === id && l.out !== "body")?.from;
@@ -269,7 +268,7 @@ export function prefill(flow: Flow, id: string): Flow {
   // a new step inside a "repeat" with a yes/no answer is what usually says when to stop
   for (const loop of Object.values(flow.steps)) {
     if (loop.kind !== "repeat" || loop.cond.ref || !bodyOf(flow, loop.id).includes(id)) continue;
-    const answer = step.kind === "check" ? "ok" : step.fields.find((f) => f.type === "boolean")?.name;
+    const answer = step.kind === "check" ? "ok" : step.fields.find(isYesNo)?.name;
     if (answer) return patch(flow, loop.id, { cond: { ref: `${step.name}.${answer}`, op: "true", value: "" } });
   }
   if (step.kind === "end" && !step.result) return near[0] ? patch(flow, id, { result: near[0].ref }) : flow;
@@ -290,6 +289,7 @@ export function problems(flow: Flow): { id: string; text: string; short: string 
     if (s.id !== "start" && !reached.has(s.id)) need("No está conectado");
     else if (lost) need(`Usa ${pretty(lost)}, que ya no está`);
     else if (s.kind === "agent" && !s.prompt.trim()) need("Di qué tiene que hacer");
+    else if (s.kind === "agent" && s.fields.some((f) => f.type === "object" && !f.fields.length)) need(`Di qué lleva ${s.fields.find((f) => f.type === "object" && !f.fields.length)!.name}`);
     else if (s.kind === "check" && !s.command.trim()) need("Falta el comando");
     else if (s.kind === "if" && !s.cond.ref) need("Elige el dato a mirar");
     else if (s.kind === "if" && !["true", "false"].includes(s.cond.op) && !s.cond.value.trim()) need("Falta el valor");
@@ -312,10 +312,10 @@ export function bodyOf(flow: Flow, id: string): string[] {
 
 /** The yes/no answers a step gives, which can end a repetition. */
 export const answersOf = (s: Step): { ref: string }[] =>
-  s.kind === "check" ? [{ ref: `${s.name}.ok` }] : s.kind === "agent" ? s.fields.filter((f) => f.type === "boolean").map((f) => ({ ref: `${s.name}.${f.name}` })) : [];
+  s.kind === "check" ? [{ ref: `${s.name}.ok` }] : s.kind === "agent" ? s.fields.filter(isYesNo).map((f) => ({ ref: `${s.name}.${f.name}` })) : [];
 
 /** A step that answers yes or no judges the work; it is not the work. */
-export const isJudge = (s: Step): boolean => s.fields.some((f) => f.type === "boolean");
+export const isJudge = (s: Step): boolean => s.fields.some(isYesNo);
 
 export function renameItem(flow: Flow, id: string, item: string): Flow {
   const loop = flow.steps[id]!;
@@ -331,16 +331,16 @@ export function insert(flow: Flow, key: string, at: { x: number; y: number }, fr
   const preset = presets().find((p) => p.key === key)!;
   const step = { ...makeStep(flow, preset, snap(at.x), snap(at.y)), ...extra };
   let out = prefill(add(flow, step, from), step.id);
-  const inside = (name: string, prompt: string, where: From, preset = "agent", more: Partial<Step> = {}) => {
+  const inside = (name: string, prompt: string, where: From, preset = "ai-claude", more: Partial<Step> = {}) => {
     const spot = placeAfter(out, where.id, where.out);
-    const made = insert(out, preset, spot, where, { ...(preset === "agent" ? { name: freeName(out, name), prompt } : {}), ...more });
+    const made = insert(out, preset, spot, where, { ...(preset === "ai-claude" ? { name: freeName(out, name), prompt } : {}), ...more });
     out = made.flow;
     return made.id;
   };
-  if (step.kind === "each") inside("Ejecutor", `Haz esto: {${step.name}.${out.steps[step.id]!.item}}`, { id: step.id, out: "body" }, "agent", { writes: "**" });
+  if (step.kind === "each") inside("Ejecutor", `Haz esto: {${step.name}.${out.steps[step.id]!.item}}`, { id: step.id, out: "body" }, "ai-claude", { writes: "**" });
   if (step.kind === "repeat") {
     const source = from && flow.steps[from.id]!.kind === "agent" ? dataFor(out, step.id).find((d) => d.step.id === from.id && d.type !== "boolean")?.ref : undefined;
-    const author = inside("Autor", `Haz lo que se pide: {${source ?? "Entrada.texto"}}`, { id: step.id, out: "body" }, "agent", { writes: "**" });
+    const author = inside("Autor", `Haz lo que se pide: {${source ?? "Entrada.texto"}}`, { id: step.id, out: "body" }, "ai-claude", { writes: "**" });
     inside("Revisor", "", { id: author, out: "next" }, "review");
   }
   return { flow: makeRoom(out), id: step.id };
@@ -364,7 +364,7 @@ export function starter(key: string): Flow {
     const review = put("review", start);
     const decide = put("if", { id: review, out: "next" });
     put("end", { id: decide, out: "yes" }, { result: "Entrada.texto" });
-    put("agent", { id: decide, out: "no" }, { name: "Corrector", writes: "**", prompt: "Corrige estos problemas: {Revisor.problemas}" });
+    put("ai-claude", { id: decide, out: "no" }, { name: "Corrector", writes: "**", prompt: "Corrige estos problemas: {Revisor.problemas}" });
   } else if (key === "plan") {
     const plan = put("plan", start);
     const each = put("each", { id: plan, out: "next" });
@@ -388,3 +388,25 @@ export const wantsToChange = (s: Step): boolean => s.kind === "agent" && !s.writ
 /** A name for a plain agent, from the first thing it is asked to do. */
 const ROLES: Record<string, string> = { corrige: "Corrector", arregla: "Corrector", resume: "Resumidor", revisa: "Revisor", escribe: "Redactor", traduce: "Traductor", investiga: "Investigador", busca: "Investigador", implementa: "Programador", programa: "Programador", prueba: "Probador", explica: "Explicador" };
 export const roleFor = (prompt: string): string | undefined => ROLES[prompt.trim().split(/[^\p{L}]+/u)[0]!.toLowerCase()];
+
+/** A flow saved by an earlier version of the prototype, brought up to date. */
+export function upgrade(flow: Flow): Flow {
+  const fix = (f: Omit<Field, "type"> & { type: string }): Field => ({ ...f, type: (f.type === "array" ? "string" : f.type) as Field["type"], list: f.list ?? f.type === "array", options: f.options ?? [], fields: (f.fields ?? []).map(fix) });
+  const steps = Object.entries(flow.steps).map(([key, s]) => {
+    const old = (s as Step & { runner?: string }).runner;
+    const provider = s.provider ?? (old === "online" ? "openai" : ((old as ProviderId) ?? "claude"));
+    return [key, { ...s, provider, fields: (s.fields as unknown as (Omit<Field, "type"> & { type: string })[]).map(fix) }];
+  });
+  return { ...flow, steps: Object.fromEntries(steps) };
+}
+
+/** Turns a new agent into one of the ready-made roles, keeping who does it. */
+export function asRole(flow: Flow, id: string, key: string): Flow {
+  const preset = presets().find((p) => p.key === key)!;
+  const step = flow.steps[id]!;
+  const name = isDefaultName(step.name) ? freeName(flow, preset.fill!.name!) : step.name;
+  return prefill(patch(flow, id, { name, icon: preset.icon ?? "", prompt: preset.fill!.prompt!, fields: preset.fill!.fields!.map(copyField) }), id);
+}
+
+/** The providers the flow needs, in order of first use. */
+export const usedProviders = (flow: Flow): ProviderId[] => [...new Set(Object.values(flow.steps).filter((s) => s.kind === "agent").map((s) => providerOf(s.provider).id))];

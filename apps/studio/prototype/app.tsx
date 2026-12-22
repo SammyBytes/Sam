@@ -5,6 +5,9 @@ import "./style.css";
 import { render } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { emptyFlow, isLoop, KIND, presets, problems, STARTERS, tidy, W } from "./model";
+import { usedProviders } from "./model";
+import { connections, Connections, hideConnections, showConnections } from "./connections";
+import { loadEnv, missingFor } from "./env";
 import { animate, cameraNow, change, fit, flow, focusOn, follow, place, list, restore, look, now, open, redo, selected, setOpen, setSelected, undo, view } from "./state";
 import { askRun, run, startRun, stopRun } from "./run";
 import { addAfter, asking, begin, centre, choose, drop, duplicate, type Palette, palette, panning, panStart, say, select, setAsking, setPalette, setToast, toast, wire, world } from "./actions";
@@ -26,11 +29,13 @@ function play(): void {
   void startRun(now(), run().input, run().choices);
 }
 
+const ROLES = ["review", "summary", "plan"];
 function PaletteBox(props: { spot: Palette }) {
   const [query, setQuery] = createSignal("");
   const [active, setActive] = createSignal(0);
   const all = presets();
-  const found = createMemo(() => { const q = query().trim().toLowerCase(); return all.filter((p) => (q ? `${p.title} ${p.hint}`.toLowerCase().includes(q) : p.kind !== "check")); });
+  const found = createMemo(() => { const q = query().trim().toLowerCase(); // the ready-made roles are offered inside the agent, or here when asked for by name
+    return all.filter((p) => (q ? `${p.title} ${p.hint}`.toLowerCase().includes(q) : p.kind !== "check" && !ROLES.includes(p.key))); });
   const key = (e: KeyboardEvent) => {
     e.stopPropagation();
     if (e.key === "Escape") setPalette(null);
@@ -45,13 +50,15 @@ function PaletteBox(props: { spot: Palette }) {
       <ul>
         <For each={found()}>
           {(p) => (
-            <li>
-              <Show when={found().indexOf(p) === 0 || (p.kind === "agent") !== (found()[found().indexOf(p) - 1]?.kind === "agent")}><p class="palette__group">{p.kind === "agent" ? "Quién hace algo" : "Cómo sigue"}</p></Show>
+            <>
+            <Show when={found().indexOf(p) === 0 || (p.kind === "agent") !== (found()[found().indexOf(p) - 1]?.kind === "agent")}><li class="palette__wide"><p class="palette__group">{p.kind === "agent" ? "Agentes" : "Cómo sigue"}</p></li></Show>
+            <li class={p.key.startsWith("ai-") ? "palette__ai" : "palette__wide"}>
               <button type="button" tabindex="-1" data-kind={p.kind} data-active={found()[active()]?.key === p.key ? "" : undefined} onPointerEnter={() => setActive(found().findIndex((x) => x.key === p.key))} onClick={() => choose(p.key, props.spot)}>
                 <span class="card__icon"><Icon d={p.icon ?? KIND[p.kind].icon} /></span>
                 <span><b>{p.title}</b><small>{p.hint}</small></span>
               </button>
             </li>
+            </>
           )}
         </For>
         <Show when={found().length === 0}><li class="palette__none">Nada con ese nombre.</li></Show>
@@ -63,6 +70,7 @@ function PaletteBox(props: { spot: Palette }) {
 function TopBar() {
   const todo = createMemo(() => problems(flow()));
   const empty = () => list().length < 2;
+  const lacking = () => usedProviders(flow()).flatMap(missingFor).length;
   /** The beginning of the flow is out of sight to the left. */
   const offLeft = () => (place("start").x + W) * view().z + view().x < 40;
   return (
@@ -80,6 +88,7 @@ function TopBar() {
       </Show>
       <Show when={!empty() && offLeft()}><button type="button" class="offstage" onClick={() => focusOn("start")}>← Entrada</button></Show>
       <Show when={!empty()}><button type="button" class="top__button" title="Ver todo (F)" onClick={fit}>Ver todo</button></Show>
+      <button type="button" class="top__button" data-missing={lacking() > 0 ? "" : undefined} onClick={() => showConnections()}>{lacking() > 0 ? `Conexiones · falta${lacking() > 1 ? "n" : ""} ${lacking()}` : "Conexiones"}</button>
       <div class="top__more">
         <button type="button" class="top__button" aria-label="Más" aria-expanded={menu() ? "true" : "false"} onClick={() => setMenu(!menu())}>⋯</button>
         <Show when={menu()}>
@@ -193,7 +202,8 @@ window.addEventListener("keydown", (e) => {
   const typing = (e.target as HTMLElement).closest("input, textarea, select, [contenteditable]");
   if (e.defaultPrevented) return;
   if (e.key === "Escape") {
-    if (sheet()) setSheet(null);
+    if (connections()) hideConnections();
+    else if (sheet()) setSheet(null);
     else if (asking()) setAsking(null);
     else if (palette()) setPalette(null);
     else if (typing) (typing as HTMLElement).blur();
@@ -262,6 +272,7 @@ function App() {
       <Show when={run().asking}><AskRun /></Show>
       <Show when={testing()}><RunPanel onAdd={(id, out) => { stopRun(); setSelected(id); setTimeout(() => addAfter(id, out), 60); }} onChange={askRun} /></Show>
       <Show when={toast()} keyed>{(t) => <div class="toast" data-side={open() || testing() ? "" : undefined} role="status">{t.text}<Show when={t.undo}><button type="button" onClick={() => { undo(); setToast(null); }}>Deshacer</button></Show></div>}</Show>
+      <Show when={connections()}><Connections used={usedProviders(flow())} /></Show>
       <Sheet />
       <Hints />
     </main>
@@ -269,3 +280,5 @@ function App() {
 }
 
 render(() => <App />, document.getElementById("root")!);
+
+void loadEnv();

@@ -2,6 +2,7 @@
 
 import { createMemo, For, Show } from "solid-js";
 import { after, bodyOf, conditionText, H, isLoop, KIND, memoryOf, outputs, outY, pretty, problems, rect, says, W } from "./model";
+import { isDefaultName, providerOf } from "./providers";
 import { flow, hint, list, now, place, selected, setSelected } from "./state";
 import { run } from "./run";
 import { addAfter, cardStart, drop, duplicate, insertOn, wire, wireStart } from "./actions";
@@ -124,8 +125,10 @@ function Tools(props: { id: string; copy?: boolean }) {
 
 export function Card(props: { id: string }) {
   const step = createMemo(() => flow().steps[props.id]!);
-  const pills = () => (step().kind === "check" ? [{ name: "ok", type: "boolean" }] : step().fields);
+  const pills = () => (step().kind === "check" ? [{ name: "ok" }] : step().fields);
   const todo = () => (!run().on ? missing().get(props.id) : undefined);
+  /** How many answer names fit on the card. */
+  const shown = () => (memoryOf(flow(), props.id) === "reads" ? 0 : (pills()[0]?.name.length ?? 0) + (pills()[1]?.name.length ?? 0) > 15 ? 1 : 2);
   return (
     <Show when={flow().steps[props.id]}>
       <div
@@ -150,10 +153,11 @@ export function Card(props: { id: string }) {
           <header class="card__head">
             <span class="card__icon"><Icon d={step().icon || KIND[step().kind].icon} /></span>
             <span class="card__name">{step().name}</span>
+            <Show when={step().kind === "agent" && !isDefaultName(step().name)}><span class="card__who">{providerOf(step().provider).title}</span></Show>
           </header>
           <p class="card__summary" data-missing={todo() ? "" : undefined}><Show when={todo()} fallback={<Words text={summary(props.id)} />}>⚠ {todo()}</Show></p>
           <div class="card__pills">
-            <Show when={answered(props.id)} fallback={<><Show when={pills().length > 0}><span class="answers">{step().kind === "start" ? "trae" : "responde"}</span></Show><For each={pills().slice(0, memoryOf(flow(), props.id) === "reads" ? 0 : 2)}>{(f) => <span class="pill">{f.name}</span>}</For><Show when={pills().length > 2}><span class="pill">+{pills().length - 2}</span></Show><Show when={memoryOf(flow(), props.id) === "reads"}><span class="pill pill--memory">lee las notas</span></Show><Show when={step().writes}><span class="pill pill--writes" title={`Puede cambiar archivos: ${step().writes}`}>✎ cambia archivos</span></Show></>}>
+            <Show when={answered(props.id)} fallback={<><Show when={pills().length > 0}><span class="answers">{step().kind === "start" ? "trae" : "responde"}</span></Show><For each={pills().slice(0, shown())}>{(f) => <span class="pill">{f.name}</span>}</For><Show when={pills().length > shown()}><span class="pill">+{pills().length - shown()}</span></Show><Show when={memoryOf(flow(), props.id) === "reads"}><span class="pill pill--memory">lee las notas</span></Show><Show when={step().writes}><span class="pill pill--writes" title={`Puede cambiar archivos: ${step().writes}`}>✎ cambia archivos</span></Show></>}>
               <span class="badge" data-good={answered(props.id)!.good ? "" : undefined}>{answered(props.id)!.badge}</span>
             </Show>
           </div>
