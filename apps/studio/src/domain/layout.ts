@@ -14,7 +14,10 @@ export type GraphNode = {
   col: number;
   row: number;
 };
-export type GraphEdge = { id: string; source: string; target: string; label?: string };
+/** A decision has two outputs: the one for true (`then`) and the one for false (`else`). */
+export type Out = "then" | "else";
+/** `out` says which output of a decision a plain line leaves from, when that side has no steps of its own. */
+export type GraphEdge = { id: string; source: string; target: string; label?: string; out?: Out };
 /**
  * A `loop` or `for` and everything inside its body, to be drawn as one frame.
  * `members` are the body's cards (nested bodies included); the loop card itself is `id`.
@@ -31,13 +34,13 @@ export type GraphGroup = {
 };
 export type Graph = { nodes: GraphNode[]; edges: GraphEdge[]; groups: GraphGroup[] };
 
-type Link = { id: string; label?: string };
+type Link = { id: string; label?: string; out?: Out };
 /** Whether a card id is a slot (an empty place for a step) and not a step. */
 export const isSlot = (id: string): boolean => id.includes("#");
 
 /** The graphs being built with slot cards for empty branches and bodies. */
 const withSlots = new WeakSet<Graph>();
-type Placed = { col: number; ends: string[]; rows: number };
+type Placed = { col: number; ends: Link[]; rows: number };
 
 /** Lays a plan out on a grid: a start card, then steps left to right, branches as stacked lanes. */
 export function layoutPlan(plan: Plan, options: { slots?: boolean } = {}): Graph {
@@ -48,9 +51,9 @@ export function layoutPlan(plan: Plan, options: { slots?: boolean } = {}): Graph
 }
 
 function link(graph: Graph, from: Link[], target: string): void {
-  for (const { id, label } of from) {
+  for (const { id, label, out } of from) {
     const edgeId = `${id}->${target}`;
-    if (!graph.edges.some((e) => e.id === edgeId)) graph.edges.push({ id: edgeId, source: id, target, label });
+    if (!graph.edges.some((e) => e.id === edgeId)) graph.edges.push({ id: edgeId, source: id, target, label, ...(out ? { out } : {}) });
   }
 }
 
@@ -60,11 +63,11 @@ function sequence(steps: Step[], col: number, row: number, from: Link[], graph: 
   let next = col;
   for (const step of steps) {
     const placed = placeStep(step, next, row, incoming, graph);
-    incoming = placed.ends.map((id) => ({ id }));
+    incoming = placed.ends;
     next = placed.col;
     rows = Math.max(rows, placed.rows);
   }
-  return { col: next, ends: incoming.map((l) => l.id), rows };
+  return { col: next, ends: incoming.map(({ id, out }) => ({ id, out })), rows };
 }
 
 function describe(step: Step): Pick<GraphNode, "title" | "detail"> {
@@ -84,7 +87,7 @@ function lane(owner: Step, key: "then" | "else" | "body", steps: Step[], col: nu
   const id = `${owner.id}#${key}`;
   graph.nodes.push({ id, kind: "slot", title: "Add a step", detail: key === "then" ? "when true" : key === "else" ? "otherwise" : owner.kind === "for" ? "for each item" : "each round", col, row });
   link(graph, [{ id: owner.id, label }], id);
-  return { col: col + 1, ends: [owner.id], rows: 1 };
+  return { col: col + 1, ends: [{ id: owner.id, ...(key === "body" ? {} : { out: key }) }], rows: 1 };
 }
 
 function placeStep(step: Step, col: number, row: number, from: Link[], graph: Graph): Placed {
@@ -96,13 +99,14 @@ function placeStep(step: Step, col: number, row: number, from: Link[], graph: Gr
   switch (step.kind) {
     case "agent":
     case "check":
-      return { col: col + 1, ends: [step.id], rows: 1 };
+      return { col: col + 1, ends: [{ id: step.id }], rows: 1 };
     case "branch": {
       const yes = lane(step, "then", step.then, col + 1, row, graph);
       const no = lane(step, "else", step.else, col + 1, row + Math.max(yes.rows, 1), graph);
       return {
         col: Math.max(col + 1, yes.col, no.col),
-        ends: [...(step.then.length ? yes.ends : [step.id]), ...(step.else.length ? no.ends : [step.id])],
+        // A side with no steps goes straight on, from that side's output.
+        ends: [...(step.then.length ? yes.ends : [{ id: step.id, out: "then" as const }]), ...(step.else.length ? no.ends : [{ id: step.id, out: "else" as const }])],
         rows: Math.max(yes.rows, 1) + no.rows,
       };
     }
@@ -111,10 +115,10 @@ function placeStep(step: Step, col: number, row: number, from: Link[], graph: Gr
       const label = step.kind === "for" ? "each" : "repeat";
       const first = { node: graph.nodes.length, group: graph.groups.length };
       const body = lane(step, "body", step.body, col + 1, row, graph, label);
-      addGroup(step, first, step.body.length ? body.ends : [], graph);
+      addGroup(step, first, step.body.length ? body.ends.map((end) => end.id) : [], graph);
       return {
         col: Math.max(col + 1, body.col),
-        ends: step.body.length ? [step.id, ...body.ends] : [step.id],
+        ends: step.body.length ? [{ id: step.id }, ...body.ends] : [{ id: step.id }],
         rows: Math.max(1, body.rows),
       };
     }

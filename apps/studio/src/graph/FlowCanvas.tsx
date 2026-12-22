@@ -54,7 +54,7 @@ type CanvasProps = {
   /** A draft was dragged somewhere. */
   onDraftMoved?: (id: string, spot: Spot) => void;
   /** An end of one card was dragged onto an end of another: `from` leads to `to` (ids of cards or `draft:<id>`). */
-  onConnect?: (from: string, to: string) => void;
+  onConnect?: (from: string, to: string, out?: "then" | "else") => void;
   /** Delete or Backspace with cards selected (ids of cards or `draft:<id>`). The canvas itself removes nothing. */
   onRemove?: (ids: string[]) => void;
   /** Changes each time the cards are to go back to their grid cells. */
@@ -161,7 +161,12 @@ export function FlowCanvas(props: CanvasProps) {
         class: "graph-return",
       })),
     );
-    return [...props.graph.edges.map((edge) => ({ ...edge, type: "add" as const, markerEnd: arrow })), ...returns];
+    // A line out of a decision leaves from its true or false output, which is labelled on the card, not on the line.
+    const straight = props.graph.edges.map(({ out, ...edge }) => {
+      const from = out ?? (edge.label === "then" || edge.label === "else" ? edge.label : undefined);
+      return { ...edge, ...(from ? { sourceHandle: from, label: undefined } : {}), type: "add" as const, markerEnd: arrow };
+    });
+    return [...straight, ...returns];
   };
   const [edges, setEdges] = createEdgeStore<typeof edgeTypes>(lines());
   // A change to the flow (a step added, removed, moved) updates the canvas where it differs; it is never rebuilt.
@@ -189,8 +194,9 @@ export function FlowCanvas(props: CanvasProps) {
       class={props.arranging?.() ? "flow--editing" : undefined}
       nodesConnectable={props.arranging?.() ?? false}
       // Only a new step can be connected to a card (either way round): the flow's own cards are connected by what the file says.
-      isValidConnection={(c) => c.source !== c.target && (c.source.startsWith(DRAFT) !== c.target.startsWith(DRAFT)) && !c.sourceHandle && !c.targetHandle}
-      onConnect={(c) => props.onConnect?.(c.source, c.target)}
+      // A decision's true and false outputs lead to a new step only.
+      isValidConnection={(c) => c.source !== c.target && (c.source.startsWith(DRAFT) !== c.target.startsWith(DRAFT)) && (!c.sourceHandle || ((c.sourceHandle === "then" || c.sourceHandle === "else") && c.target.startsWith(DRAFT))) && !c.targetHandle}
+      onConnect={(c) => props.onConnect?.(c.source, c.target, c.sourceHandle === "then" || c.sourceHandle === "else" ? c.sourceHandle : undefined)}
       deleteKey={["Delete", "Backspace"]}
       // What is on the canvas is what the file says: never let the library take a card off by itself.
       onBeforeDelete={async ({ nodes: gone }) => {

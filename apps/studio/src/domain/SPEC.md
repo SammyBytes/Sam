@@ -198,3 +198,5 @@ Where the person put the cards, kept in `<file>.sb.layout.json` next to the flow
 - `rewrite/remove.planRemoval`: several steps in one change; a step inside a removed one goes with it. A `return` that gave back a removed result is pointed at the closest earlier agent result that stays (only for `x`, `x.value`, `x.ok`); otherwise the `return` is removed.
 
 - `rewrite/duplicate`: `copyStep` / `pasteStep`. The copy gets fresh variable names; pasting is refused where a name the step reads does not exist.
+
+- A plain edge that leaves a decision because that side is empty says which output it is (`GraphEdge.out`).

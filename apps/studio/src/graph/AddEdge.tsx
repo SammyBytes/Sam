@@ -1,18 +1,17 @@
 import { useContext } from "solid-js";
-import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, Position, type EdgeProps } from "@dschz/solid-flow";
+import { BaseEdge, EdgeLabelRenderer, getBezierPath, type EdgeProps } from "@dschz/solid-flow";
 import { isSlot } from "../domain/layout";
 import { Icon } from "../ui";
 import { AddContext } from "./add-context";
 import "./add-edge.css";
 
-/** How far from the card the "+" sits, so it stays clear of the arrow's own label ("yes", "no"). */
-const GAP = 32;
-
-/** The usual arrow between two cards, plus a "+" next to the card it leads to while the flow is being edited. */
+/** The usual arrow between two cards, a smooth curve, plus a "+" on its middle while the flow is being edited. */
 export function AddEdge(props: EdgeProps) {
   const add = useContext(AddContext);
-  const path = () => getSmoothStepPath({ sourceX: props.sourceX, sourceY: props.sourceY, targetX: props.targetX, targetY: props.targetY, sourcePosition: props.sourcePosition, targetPosition: props.targetPosition });
-  const plus = () => (props.targetPosition === Position.Left ? { x: props.targetX - GAP, y: props.targetY } : { x: props.targetX, y: props.targetY - GAP });
+  const path = () => getBezierPath({ sourceX: props.sourceX, sourceY: props.sourceY, targetX: props.targetX, targetY: props.targetY, sourcePosition: props.sourcePosition, targetPosition: props.targetPosition });
+  // The middle of the curve, so the "+" is on the line whatever way it bends; on a labelled line, nearer the card it
+  // leads to, so the label stays readable.
+  const plus = () => (props.label ? { x: (path()[1] + props.targetX) / 2, y: (path()[2] + props.targetY) / 2 } : { x: path()[1], y: path()[2] });
   return (
     <>
       <BaseEdge path={path()[0]} labelX={path()[1]} labelY={path()[2]} label={typeof props.label === "string" ? props.label : undefined} markerEnd={props.markerEnd} />
