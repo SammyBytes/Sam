@@ -18,7 +18,7 @@ try {
   if (process.argv.includes("--shots-only")) {
     cpSync(workspace, "/tmp/sam-critic-shots", { recursive: true });
   } else {
-    const run = Bun.spawnSync(["bun", "run", "packages/cli/src/cli.ts", "run", join(HERE, "critic.sb"), "--no-stdin", "--", note], { cwd: ROOT, env: { ...process.env, CRITIC_WORKSPACE: workspace } });
+    const run = Bun.spawnSync(["bun", "run", "packages/cli/src/cli.ts", "run", join(HERE, "critic.sb"), "--no-stdin", "--", note], { cwd: ROOT, env: { ...process.env, CRITIC_WORKSPACE: workspace, SAM_CRITIC_MODEL: process.env.SAM_CRITIC_MODEL ?? "sonnet" } });
     console.log(run.stdout.toString().trim());
     if (run.exitCode !== 0) console.error(run.stderr.toString().trim().slice(-2000));
   }

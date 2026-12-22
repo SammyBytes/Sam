@@ -9,8 +9,8 @@ bun prototype/serve.ts   # http://localhost:1430
 ```
 
 - `model.ts` the flow and its rules · `sb.ts` the `.sb` it stands for (a preview) · `run.ts` the rehearsal
-- `app.tsx`, `inspector.tsx`, `editor.tsx`, `run-panel.tsx`, `style.css` the interface
+- `app.tsx`, `cards.tsx`, `inspector.tsx`, `editor.tsx`, `run-panel.tsx`, `actions.ts`, `state.ts`, `style.css` the interface
 - `critic/` a strict design critic written in Sam. `bun apps/studio/prototype/critic/review.ts "note"` (from the
   repository root, with the server running and `chromium` installed) takes screenshots of `journey.json` and asks
-  one Claude call to tear them apart. **It costs money** (capped by `max_budget_usd` in `critic.sb`).
+  one Claude call to tear them apart (set `SAM_CRITIC_MODEL` to use a model other than `sonnet`). **It costs money** (capped by `max_budget_usd` in `critic.sb`).
   `drive.ts keys.json <out>` types with real key presses, which the journey's inserted text does not exercise.

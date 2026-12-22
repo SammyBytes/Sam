@@ -8,10 +8,10 @@
 ["click",".bench__close"],["wait",300],["key","Escape"],["key","f"],["wait",800],["shot","07-whole-flow"],
 ["click",".top__run"],["wait",1500],["shot","08-rehearsing"],["wait",4500],["shot","09-done"],
 ["click",".log__flip"],["wait",5000],["shot","10-other-path"],
-["click",".top .top__run"],["wait",700],["click",".top__more .top__button"],["click","js:[...document.querySelectorAll('.top__more li button')].at(-1)"],["wait",900],
+["click",".top .top__run"],["wait",700],["click",".top__more .top__button"],["click",".top__more li:last-child button"],["wait",900],
 ["click",".starter:nth-child(2)"],["wait",1200],["shot","11-starter-for-each"],
 ["click",".loop__head"],["wait",900],["shot","12-loop-settings"],
-["click",".bench__close"],["wait",700],["click",".top__more .top__button"],["click","js:[...document.querySelectorAll('.top__more li button')].at(-1)"],["wait",900],
+["click",".bench__close"],["wait",700],["click",".top__more .top__button"],["click",".top__more li:last-child button"],["wait",900],
 ["click",".starter:nth-child(3)"],["wait",1200],["shot","13-starter-repeat"],
 ["click",".top__run"],["wait",8000],["shot","14-repeat-done"],
 ["click",".bench__foot .top__button"],["wait",600],["shot","15-change-data"]]

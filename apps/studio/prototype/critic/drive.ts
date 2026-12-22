@@ -6,13 +6,15 @@ let ws: WebSocket|undefined;
 for (let i=0;i<60;i++){ try{ const t:any=await (await fetch(`http://localhost:${port}/json`)).json(); const page=t.find((x:any)=>x.type==="page"); if(page){ws=new WebSocket(page.webSocketDebuggerUrl);break;} }catch{} await Bun.sleep(150); }
 await new Promise(r=>ws!.addEventListener("open",r));
 let id=0; const pending=new Map<number,(v:any)=>void>(); const errors:string[]=[];
-ws!.addEventListener("message",e=>{const m=JSON.parse(String(e.data)); if(m.method==="Runtime.exceptionThrown") errors.push((m.params.exceptionDetails.exception?.description??m.params.exceptionDetails.text).split("\n")[0]); if(m.method==="Runtime.consoleAPICalled"&&["error","warning"].includes(m.params.type)) errors.push(String(m.params.args[0]?.description??m.params.args[0]?.value).split("\n")[0]); pending.get(m.id)?.(m.result);});
+ws!.addEventListener("message",e=>{const m=JSON.parse(String(e.data)); if(m.method==="Runtime.exceptionThrown") errors.push((m.params.exceptionDetails.exception?.description??m.params.exceptionDetails.text).split("\n")[0]); if(m.method==="Runtime.consoleAPICalled"&&["error","warning"].includes(m.params.type)) errors.push(String(m.params.args[0]?.description??m.params.args[0]?.value).split("\n")[0]); const done=pending.get(m.id); if(typeof done==="function"){pending.delete(m.id); done(m.result);}});
 const send=(method:string,params:any={})=>new Promise<any>(r=>{const i=++id;pending.set(i,r);ws!.send(JSON.stringify({id:i,method,params}));});
 const run=async(expression:string)=>(await send("Runtime.evaluate",{expression,awaitPromise:true,returnByValue:true})).result.value;
 await send("Runtime.enable"); await send("Page.enable");
 await send("Emulation.setDeviceMetricsOverride",{width:+W,height:+H,deviceScaleFactor:1,mobile:false});
 await send("Page.navigate",{url:"http://localhost:1430"}); await Bun.sleep(1800);
-const at=async(sel:string)=>JSON.parse(await run(`(()=>{const e=${sel.startsWith("js:")?sel.slice(3):`document.querySelector(${JSON.stringify(sel)})`}; if(!e) return "null"; const r=e.getBoundingClientRect(); return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()`));
+// the selector travels as an argument, never as part of the code that runs
+const root=(await send("Runtime.evaluate",{expression:"document"})).result.objectId;
+const at=async(sel:string)=>JSON.parse((await send("Runtime.callFunctionOn",{objectId:root,returnByValue:true,arguments:[{value:sel}],functionDeclaration:'function(s){const e=this.querySelector(s); if(!e) return "null"; const r=e.getBoundingClientRect(); return JSON.stringify([r.x+r.width/2,r.y+r.height/2])}'})).result.value);
 const mouse=(type:string,x:number,y:number,buttons=0)=>send("Input.dispatchMouseEvent",{type,x,y,button:type==="mouseMoved"&&!buttons?"none":"left",buttons,clickCount:1});
 const CODES:Record<string,number>={Enter:13,Escape:27,Tab:9,Delete:46,Backspace:8,ArrowRight:39,ArrowLeft:37,ArrowDown:40,ArrowUp:38};
 let n=0;
