@@ -3,17 +3,19 @@ import { defaultFor, run, startRun, stopRun } from "./run";
 import { KIND, next, type Flow } from "./model";
 import { flow, now, selected, setSelected } from "./state";
 
-/** Before rehearsing: with what, and what each yes/no is going to say. */
+/** The yes-or-no answers a rehearsal has to make up, and which one it starts with. */
+const questions = () => {
+  const stoppers = new Set(Object.values(flow().steps).filter((s) => s.kind === "repeat").map((s) => s.cond.ref));
+  return Object.values(flow().steps).flatMap((s): { ref: string; text: string; options: [boolean | number, string][]; start: boolean | number }[] => {
+    if (s.kind === "repeat") return [{ ref: `${s.name}.round`, text: `¿En qué vuelta sale bien?`, options: [...Array.from({ length: Math.min(s.rounds, 6) }, (_, i): [number, string] => [i + 1, String(i + 1)]), [99, "Nunca"]], start: Math.min(2, s.rounds) }];
+    const refs = s.kind === "check" ? [`${s.name}.ok`] : s.kind === "agent" ? s.fields.filter((f) => f.type === "boolean").map((f) => `${s.name}.${f.name}`) : [];
+    return refs.filter((ref) => !stoppers.has(ref)).map((ref) => ({ ref, text: `¿${s.name} responde «${ref.slice(s.name.length + 1)}»?`, options: [[true, "Sí"], [false, "No"]], start: defaultFor(flow(), ref) }));
+  });
+};
+
 export function AskRun() {
   let box: HTMLTextAreaElement | undefined;
   const [choices, setChoices] = createSignal<Record<string, boolean | number>>(untrack(() => run().choices));
-  const stoppers = () => new Set(Object.values(flow().steps).filter((s) => s.kind === "repeat").map((s) => s.cond.ref));
-  const questions = () =>
-    Object.values(flow().steps).flatMap((s): { ref: string; text: string; options: [boolean | number, string][]; start: boolean | number }[] => {
-      if (s.kind === "repeat") return [{ ref: `${s.name}.round`, text: `¿En qué vuelta sale bien?`, options: [...Array.from({ length: Math.min(s.rounds, 6) }, (_, i): [number, string] => [i + 1, String(i + 1)]), [99, "Nunca"]], start: Math.min(2, s.rounds) }];
-      const refs = s.kind === "check" ? [`${s.name}.ok`] : s.kind === "agent" ? s.fields.filter((f) => f.type === "boolean").map((f) => `${s.name}.${f.name}`) : [];
-      return refs.filter((ref) => !stoppers().has(ref)).map((ref) => ({ ref, text: `¿${s.name} responde «${ref.slice(s.name.length + 1)}»?`, options: [[true, "Sí"], [false, "No"]], start: defaultFor(flow(), ref) }));
-    });
   const go = () => void startRun(now(), box?.value.trim() || run().input, choices());
   return (
     <div class="scrim" onClick={stopRun}>
@@ -64,6 +66,13 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
     if (loop) {
       return loop.answer[0]?.value ?? "";
     }
+    const judge = run().entries.filter((e) => approval(e)).at(-1);
+    const last = run().entries.filter((e) => e.kind === "agent" || e.kind === "check").at(-1);
+    if (judge) {
+      const yes = !["no", "falló"].includes(approval(judge)!.value);
+      const then = last && last !== judge && last.key > judge.key ? `, siguió ${last.name}` : "";
+      return `${judge.name} ${yes ? "aprobó" : "no aprobó"}${then}`;
+    }
     const steps = run().entries.length;
     return `Terminó en ${steps} ${steps === 1 ? "paso" : "pasos"}`;
   };
@@ -100,6 +109,19 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
           <small>Ensayo con respuestas inventadas</small>
         </div>
       </header>
+      <div class="played">
+        <button type="button" class="played__text" title="Cambiar el texto de prueba" onClick={props.onChange}>«{run().input}»</button>
+        <For each={questions()}>
+          {(q) => (
+            <div class="ask__choice">
+              <span>{q.text}</span>
+              <div class="seg">
+                <For each={q.options}>{(o) => <button type="button" aria-pressed={(run().choices[q.ref] ?? q.start) === o[0] ? "true" : "false"} onClick={() => void startRun(now(), run().input, { ...run().choices, [q.ref]: o[0] })}>{o[1]}</button>}</For>
+              </div>
+            </div>
+          )}
+        </For>
+      </div>
       <div class="bench__body log">
         <div class="log__line" ref={(el) => (line = el)}>
           <For each={run().entries.filter((e) => e.kind !== "repeat").map((e) => e.key)}>
@@ -134,9 +156,8 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
         </Show>
       </div>
       <footer class="bench__foot">
-        <button type="button" class="top__button" onClick={stopRun}>Seguir editando</button>
         <button type="button" class="top__button" onClick={props.onChange}>Cambiar datos</button>
-        <button type="button" class="top__run" disabled={!run().done} onClick={() => void startRun(now(), run().input, run().choices)}>Ensayar otra vez</button>
+        <button type="button" class="top__run" onClick={stopRun}>Seguir editando</button>
       </footer>
     </aside>
   );

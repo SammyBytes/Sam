@@ -7,7 +7,7 @@ export type Condition = { ref: string; op: "true" | "false" | "==" | "!=" | ">" 
 export type Step = {
   id: string; kind: Kind; name: string; x: number; y: number;
   prompt: string; runner: "claude" | "opencode" | "online"; model: string; budget: number;
-  fields: Field[]; command: string; writes: string; memory: boolean; cond: Condition; list: string; item: string; rounds: number; result: string;
+  fields: Field[]; command: string; icon: string; writes: string; memory: boolean; cond: Condition; list: string; item: string; rounds: number; result: string;
 };
 export type Link = { from: string; out: string; to: string };
 export type Flow = { name: string; steps: Record<string, Step>; links: Link[] };
@@ -100,7 +100,7 @@ export function makeStep(flow: Flow, preset: Preset, x: number, y: number): Step
   const name = freeName(flow, base);
   return {
     id: uid(), kind: preset.kind, x, y, prompt: "", runner: "claude", model: "sonnet", budget: 0.25, fields: [],
-    command: preset.kind === "check" ? "bun test" : "", writes: "", memory: preset.kind === "repeat", cond: { ref: "", op: "true", value: "" }, list: "", item: "elemento", rounds: 3, result: "",
+    command: preset.kind === "check" ? "bun test" : "", icon: preset.icon ?? "", writes: "", memory: preset.kind === "repeat", cond: { ref: "", op: "true", value: "" }, list: "", item: "elemento", rounds: 3, result: "",
     ...preset.fill,
     ...(preset.fill?.fields ? { fields: preset.fill.fields.map((f) => field(f.name, f.type)) } : {}),
     name,
@@ -383,4 +383,8 @@ export function memoryOf(flow: Flow, id: string): "writes" | "reads" | null {
 }
 
 /** An instruction that asks for changes, given to someone who may not make them. */
-export const wantsToChange = (s: Step): boolean => s.kind === "agent" && !s.writes && !isJudge(s) && /\b(corrig\w*|corrige|arregla\w*|implementa\w*|cambia\w*|crea\w*|a[ñn]ade|escribe|guarda\w*|haz)\b/i.test(s.prompt);
+export const wantsToChange = (s: Step): boolean => s.kind === "agent" && !s.writes && !isJudge(s) && /\b(corrige|corregir|arregla\w*|implementa\w*|modifica\w*|refactoriza\w*)\b/i.test(s.prompt);
+
+/** A name for a plain agent, from the first thing it is asked to do. */
+const ROLES: Record<string, string> = { corrige: "Corrector", arregla: "Corrector", resume: "Resumidor", revisa: "Revisor", escribe: "Redactor", traduce: "Traductor", investiga: "Investigador", busca: "Investigador", implementa: "Programador", programa: "Programador", prueba: "Probador", explica: "Explicador" };
+export const roleFor = (prompt: string): string | undefined => ROLES[prompt.trim().split(/[^\p{L}]+/u)[0]!.toLowerCase()];

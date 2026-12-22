@@ -448,3 +448,11 @@ kbd { font-family: var(--font-code); font-size: 11px; padding: 2px 6px; border-r
 .log__verdict[data-tone="warn"] { color: var(--status-warn); }
 .log__turn { position: sticky; top: 0; z-index: 2; background: var(--surface-raised, #101218); padding: 4px 0; margin: 4px 0 0; }
 .bench--run .log__final { flex: none; max-height: 36%; overflow: auto; }
+
+.offstage { position: fixed; left: 12px; top: 60px; z-index: 4; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--surface-active); background: var(--surface-raised, #101218); }
+.played { display: grid; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--surface-overlay); }
+.played__text { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text-secondary); text-align: left; }
+.played .ask__choice { font-size: 13px; margin: 0; }
+.bench.bench--side[data-kind="if"], .bench.bench--side[data-kind="each"] { bottom: auto; }
+.loop__again { padding: 0 16px; }
+.card__pills .pill { padding: 0 6px; }

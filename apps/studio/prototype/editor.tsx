@@ -30,7 +30,7 @@ export function Editor(props: { value: string; data: Datum[]; onChange: (text: s
   const [active, setActive] = createSignal(0);
   const [spot, setSpot] = createSignal({ left: 8, top: 40 });
   const found = createMemo(() => { const q = (ask() ?? "").toLowerCase(); const rank = (d: Datum) => (d.field.toLowerCase().startsWith(q) ? 0 : d.step.name.toLowerCase().startsWith(q) ? 1 : 2);
-    return props.data.filter((d) => pretty(d.ref).toLowerCase().includes(q)).sort((a, b) => rank(a) - rank(b)); });
+    return props.data.filter((d) => pretty(d.ref).toLowerCase().split(/\s+/).some((word) => word.startsWith(q)) || pretty(d.ref).toLowerCase().startsWith(q)).sort((a, b) => rank(a) - rank(b)); });
 
   // The box keeps its own content while typing; it is only redrawn when the value changes from outside.
   createEffect(() => props.value, (value) => {

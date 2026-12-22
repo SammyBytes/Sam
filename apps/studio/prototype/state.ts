@@ -190,7 +190,9 @@ export function restore(): void {
 }
 /** Keeps the running step in sight. */
 export function follow(id: string): void {
-  if (current.steps[id]) settle(id, true);
+  if (!current.steps[id]) return;
+  const b = reach(Object.keys(current.steps));
+  settle(id, true, Math.max(0.75, Math.min(1, (window.innerWidth - SIDE - 32) / (b.right - b.left))));
 }
 /** Moves the camera only when the card is not already in sight. */
 export function focusOn(id: string, side = open()): void {

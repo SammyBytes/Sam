@@ -4,8 +4,8 @@ import "../src/tokens/tokens.css";
 import "./style.css";
 import { render } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
-import { emptyFlow, isLoop, KIND, presets, problems, STARTERS, tidy } from "./model";
-import { animate, cameraNow, change, fit, flow, follow, list, restore, look, now, open, redo, selected, setOpen, setSelected, undo, view } from "./state";
+import { emptyFlow, isLoop, KIND, presets, problems, STARTERS, tidy, W } from "./model";
+import { animate, cameraNow, change, fit, flow, focusOn, follow, place, list, restore, look, now, open, redo, selected, setOpen, setSelected, undo, view } from "./state";
 import { askRun, run, startRun, stopRun } from "./run";
 import { addAfter, asking, begin, centre, choose, drop, duplicate, type Palette, palette, panning, panStart, say, select, setAsking, setPalette, setToast, toast, wire, world } from "./actions";
 import { Card, Icon, Loop, Wires } from "./cards";
@@ -63,6 +63,8 @@ function PaletteBox(props: { spot: Palette }) {
 function TopBar() {
   const todo = createMemo(() => problems(flow()));
   const empty = () => list().length < 2;
+  /** The beginning of the flow is out of sight to the left. */
+  const offLeft = () => (place("start").x + W) * view().z + view().x < 40;
   return (
     <header class="top" data-side={open() || testing() ? "" : undefined}>
       <span class="top__brand">Sam Studio</span>
@@ -76,6 +78,7 @@ function TopBar() {
         <button type="button" class="top__button" title="Rehacer (Ctrl Y)" aria-label="Rehacer" onClick={() => { redo(); }}><Icon d="M15 7l5 5-5 5M20 12H10a6 6 0 00-6 6" /></button>
         <button type="button" class="top__button" title="Ver todo (F)" onClick={fit}>Ver todo</button>
       </Show>
+      <Show when={!empty() && offLeft()}><button type="button" class="offstage" onClick={() => focusOn("start")}>← Entrada</button></Show>
       <div class="top__more">
         <button type="button" class="top__button" aria-label="Más" aria-expanded={menu() ? "true" : "false"} onClick={() => setMenu(!menu())}>⋯</button>
         <Show when={menu()}>

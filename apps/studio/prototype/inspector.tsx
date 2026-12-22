@@ -1,5 +1,5 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { answersOf, bodyOf, dataFor, field, KIND, next, wantsToChange, patch, pretty, says, type Condition, type FieldType, type Step } from "./model";
+import { answersOf, bodyOf, dataFor, field, KIND, next, wantsToChange, freeName, roleFor, patch, pretty, says, type Condition, type FieldType, type Step } from "./model";
 import { Editor } from "./editor";
 import { change, flow, now, setHint } from "./state";
 import { run, preview, setInput } from "./run";
@@ -140,13 +140,15 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
           <Show when={step().kind === "agent"}>
             <section>
               <h3>Qué hace</h3>
+              <div onFocusOut={(e) => { if (e.currentTarget.contains(e.relatedTarget as Node | null)) return; const s = now().steps[props.id]; const role = s && /^Agente( \d+)?$/.test(s.name) ? roleFor(s.prompt) : undefined; if (role) rename(freeName(now(), role)); }}>
               <Editor value={step().prompt} data={data()} onChange={(prompt) => set({ prompt }, "prompt")} />
+              </div>
               <div class="may" data-warn={wantsToChange(step()) ? "" : undefined}>
                 <div class="seg" role="group" aria-label="Qué puede hacer con tu proyecto">
                   <button type="button" aria-pressed={step().writes ? "false" : "true"} onClick={() => set({ writes: "" })}>Solo propone</button>
                   <button type="button" aria-pressed={step().writes ? "true" : "false"} onClick={() => set({ writes: "**" })}>Cambia archivos</button>
                 </div>
-                <p>{step().writes ? "Trabaja en una copia: tu proyecto no se toca hasta que tú lo aceptes." : wantsToChange(step()) ? "Le pides cambios: así solo los contará." : "Lee y responde. No toca tu proyecto."}</p>
+                <p>{step().writes ? "Trabaja en una copia: tu proyecto no se toca hasta que tú lo aceptes." : wantsToChange(step()) ? "Si quieres que haga el cambio, elige «Cambia archivos»." : "Lee y responde. No toca tu proyecto."}</p>
               </div>
             </section>
             <Fields title="Qué responde" help="Pide cosas concretas para usarlas en pasos siguientes." />
