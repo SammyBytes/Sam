@@ -78,8 +78,8 @@ export function Shape(props: Props) {
     } else {
       const siblings = l.path.length > 1 ? line(l.path.at(-2)!)!.field.fields : props.fields;
       const above = siblings[siblings.findIndex((f) => f.id === moved.id) - 1];
-      if (!above) return false;
-      props.onChange(at(without, [...l.path.slice(0, -1), above.id], (list, i) => list.map((f, k) => (k === i ? { ...f, type: "object", fields: [...(f.type === "object" ? f.fields : []), moved] } : f))));
+      if (above?.type !== "object") return false;
+      props.onChange(at(without, [...l.path.slice(0, -1), above.id], (list, i) => list.map((f, k) => (k === i ? { ...f, fields: [...f.fields, moved] } : f))));
     }
     focusOn(moved.id);
     return true;
@@ -119,7 +119,7 @@ export function Shape(props: Props) {
     const el = e.currentTarget as HTMLInputElement;
     if (e.key === "Enter") { e.preventDefault(); if (add(el.value)) { setDraft(""); el.value = ""; } else if (!el.value && into().length) setInto(into().slice(0, -1)); }
     else if (e.key === "Tab" && e.shiftKey && into().length) { e.preventDefault(); setInto(into().slice(0, -1)); }
-    else if (e.key === "Tab" && !e.shiftKey && !el.value) { const last = (target()?.fields ?? props.fields).at(-1); if (last) { e.preventDefault(); if (last.type !== "object") set([...into(), last.id], { type: "object" }); setInto([...into(), last.id]); } }
+    else if (e.key === "Tab" && !e.shiftKey && !el.value) { const last = (target()?.fields ?? props.fields).at(-1); if (last?.type === "object") { e.preventDefault(); setInto([...into(), last.id]); } }
     else if (e.key === "Backspace" && !el.value && into().length) { e.preventDefault(); setInto(into().slice(0, -1)); }
   };
 
@@ -158,7 +158,7 @@ export function Shape(props: Props) {
         <input class="outline__new" ref={(el) => (next = el)} aria-label="Nuevo campo" spellcheck={false} placeholder={target() ? `campo de ${target()!.name}` : "+ nombre, o nombre: a | b | c"} onFocus={() => setOn("")} onInput={(e) => { setDraft(e.currentTarget.value); setProblem(""); }} onKeyDown={newKey} onPaste={paste} />
         <Show when={reading()}>{(r) => <Show when={"field" in r() ? (r() as { field: Field }).field : undefined}>{(f) => <span class="outline__type" data-type={f().type}>{word(f())} ↵</span>}</Show>}</Show>
       </div>
-      <Show when={problem()} fallback={<p class="outline__hint">Enter siguiente · Tab mete dentro · Shift Tab saca</p>}><p class="help help--warn">{problem()}</p></Show>
+      <Show when={problem()} fallback={<p class="outline__hint">Enter siguiente · Tab entra en un objeto · Shift Tab sale</p>}><p class="help help--warn">{problem()}</p></Show>
     </div>
   );
 }
