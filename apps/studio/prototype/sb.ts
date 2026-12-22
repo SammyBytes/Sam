@@ -1,6 +1,6 @@
 // The `.sb` the drawing stands for (a preview: what the real editor would write).
 
-import { after, dataFor, type Flow, next, outputs, type Step } from "./model";
+import { after, isJudge, dataFor, type Flow, next, outputs, type Step } from "./model";
 
 const ascii = (text: string) => text.normalize("NFD").replace(/[^A-Za-z0-9 _]/g, "");
 const Pascal = (name: string) => ascii(name).split(/[ _]+/).filter(Boolean).map((w) => w[0]!.toUpperCase() + w.slice(1)).join("") || "Step";
@@ -16,7 +16,8 @@ export function toSb(flow: Flow): string {
     const s = steps.find((x) => x.name === step);
     if (!s) return "true";
     if (s.kind === "start") return input;
-    if (s.kind === "each") return camel(s.item);
+    if (s.kind === "each") return field === s.item ? camel(s.item) : camel(s.name);
+    if (s.kind === "repeat") return `${camel(s.name)}.value`;
     if (s.kind === "check") return `${camel(s.name)}.ok`;
     return s.fields.length ? `${camel(s.name)}.value.${camel(field)}` : `${camel(s.name)}.value`;
   };
@@ -36,6 +37,12 @@ export function toSb(flow: Flow): string {
     const reach = (out: string) => { const to = next(flow, s.id, out); return to ? [to, ...after(flow, to)] : []; };
     const no = new Set(reach("no"));
     return reach("yes").find((id) => no.has(id));
+  };
+  // what a loop hands on: the answer of the last agent in its line
+  const made = (loop: Step, otherwise: string): string => {
+    let found = otherwise;
+    for (let id = next(flow, loop.id, "body"); id; id = next(flow, id, "next")) if (flow.steps[id]!.kind === "agent" && (found === otherwise || !isJudge(flow.steps[id]!))) found = `${camel(flow.steps[id]!.name)}.value`;
+    return found;
   };
   const walk = (id: string | undefined, pad: string, stop?: string) => {
     if (!id || id === stop) return;
@@ -59,19 +66,30 @@ export function toSb(flow: Flow): string {
       lines.push(`${pad}}`);
       return walk(join, pad, stop);
     } else if (s.kind === "each") {
-      lines.push(`${pad}for ${camel(s.item)} in ${s.list ? ref(s.list) : "[]"} {`);
+      lines.push(`${pad}let ${camel(s.name)} = for ${camel(s.item)} in ${s.list ? ref(s.list) : "[]"} {`);
       walk(next(flow, id, "body"), pad + "  ", stop);
-      lines.push(`${pad}}`);
+      lines.push(`${pad}  yield ${made(s, camel(s.item))}`, `${pad}}`);
     } else if (s.kind === "repeat") {
       lines.push(`${pad}let ${camel(s.name)} = loop with { max_rounds: ${s.rounds} } {`);
       walk(next(flow, id, "body"), pad + "  ", stop);
       const until = s.cond.ref ? ref(s.cond.ref) : "true";
-      lines.push(`${pad}  if (${until}) {`, `${pad}    stop "done", ${input}`, `${pad}  }`, `${pad}}`);
+      lines.push(`${pad}  if (${until}) {`, `${pad}    stop "done", ${made(s, input)}`, `${pad}  }`, `${pad}}`);
     }
     const on = outputs(s.kind).find((o) => o.id === "next");
     if (on) walk(next(flow, id, "next"), pad, stop);
   };
   walk(next(flow, "start", "next"), "  ");
+  // without a "Resultado" step the flow hands back the last thing made in its main line
+  if (!steps.some((s) => s.kind === "end")) {
+    let last = input;
+    for (let id = next(flow, "start", "next"); id; id = next(flow, id, "next")) {
+      const s = flow.steps[id]!;
+      if (s.kind === "agent") last = `${camel(s.name)}.value`;
+      else if (s.kind === "each") last = camel(s.name);
+      else if (s.kind === "repeat") last = `${camel(s.name)}.value`;
+    }
+    lines.push(`  return ${last}`);
+  }
   lines.push("}", "");
   return lines.join("\n");
 }

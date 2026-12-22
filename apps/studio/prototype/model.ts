@@ -166,7 +166,8 @@ export function dataFor(flow: Flow, id: string): Datum[] {
   return sources(flow, id).flatMap((step) => {
     const own: { name: string; type: FieldType }[] =
       step.kind === "check" ? [{ name: "ok", type: "boolean" }]
-      : step.kind === "each" ? [{ name: step.item, type: "string" }]
+      : step.kind === "each" ? [bodyOf(flow, step.id).includes(id) ? { name: step.item, type: "string" } : { name: "resultados", type: "array" }]
+      : step.kind === "repeat" ? (bodyOf(flow, step.id).includes(id) ? [] : [{ name: "resultado", type: "string" }])
       : step.kind === "agent" && step.fields.length === 0 ? [{ name: "respuesta", type: "string" }]
       : step.fields;
     return own.map((f) => ({ ref: `${step.name}.${f.name}`, step, field: f.name, type: f.type }));
@@ -174,7 +175,10 @@ export function dataFor(flow: Flow, id: string): Datum[] {
 }
 
 /** `Revisor.aprobado` as the person reads it. */
-export const pretty = (ref: string): string => ref.replace(".", " › ");
+export const pretty = (ref: string): string => {
+  const [step = "", field = ""] = ref.split(".");
+  return /^Para cada/.test(step) && field !== "resultados" ? field : `${step} › ${field}`;
+};
 export function conditionText(s: Step): string {
   if (!s.cond.ref) return "¿Qué dato miramos?";
   const op = { true: "es sí", false: "es no", "==": "es", "!=": "no es", ">": "es mayor que", "<": "es menor que" }[s.cond.op];
@@ -188,6 +192,12 @@ export function prefill(flow: Flow, id: string): Flow {
   if (step.kind === "if" && !step.cond.ref) {
     const best = near.find((d) => d.type === "boolean") ?? near[0];
     return best ? patch(flow, id, { cond: { ref: best.ref, op: best.type === "boolean" ? "true" : "==", value: "" } }) : flow;
+  }
+  // a ready agent added after another one works on what that one answered, not on the flow's input
+  const before = flow.links.find((l) => l.to === id && l.out !== "body")?.from;
+  if (step.kind === "agent" && step.prompt.includes("{Entrada.texto}") && before && flow.steps[before]!.kind === "agent") {
+    const answer = near.find((d) => d.step.id === before && d.type !== "boolean");
+    if (answer) return prefill(patch(flow, id, { prompt: step.prompt.replace("{Entrada.texto}", `{${answer.ref}}`) }), id);
   }
   if (step.kind === "each" && !step.list) { const best = near.find((d) => d.type === "array"); return best ? patch(flow, id, { list: best.ref }) : flow; }
   // a new step inside a "repeat" with a yes/no answer is what usually says when to stop
@@ -237,3 +247,6 @@ export function bodyOf(flow: Flow, id: string): string[] {
 /** The yes/no answers a step gives, which can end a repetition. */
 export const answersOf = (s: Step): { ref: string }[] =>
   s.kind === "check" ? [{ ref: `${s.name}.ok` }] : s.kind === "agent" ? s.fields.filter((f) => f.type === "boolean").map((f) => ({ ref: `${s.name}.${f.name}` })) : [];
+
+/** A step that answers yes or no judges the work; it is not the work. */
+export const isJudge = (s: Step): boolean => s.fields.some((f) => f.type === "boolean");

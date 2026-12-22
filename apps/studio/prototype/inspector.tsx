@@ -190,6 +190,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
             </section>
             <section>
               <h3>Para antes cuando…</h3>
+              <p class="help">Cada vuelta empieza sin recordar la anterior: lo que avanza es lo que los agentes cambian en tu proyecto. Al terminar entrega el último trabajo.</p>
               <Show when={stoppers().length > 0} fallback={<p class="empty">Pon dentro un agente que responda sí o no (por ejemplo «aprobado»).</p>}>
                 <select aria-label="Cuándo parar" onChange={(e) => cond({ ref: e.currentTarget.value, op: "true" })}>
                   <Show when={!step().cond.ref}><option value="" selected>elige una respuesta</option></Show>

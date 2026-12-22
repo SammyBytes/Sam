@@ -472,7 +472,7 @@ function wheel(e: WheelEvent): void {
 }
 
 function App() {
-  createEffect(() => (run().on && !run().asking ? run().done : null), (done) => { if (done !== null) setTimeout(() => frameSteps(Object.keys(now().steps), true), 0); });
+  createEffect(() => (run().on && !run().asking ? run().done : null), (done) => { if (done !== null) setTimeout(() => frameSteps(Object.keys(now().steps), true, 0.66), 0); });
   const empty = () => list().length < 2;
   animate();
   return (

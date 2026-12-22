@@ -2,7 +2,7 @@
 // Nothing is called: the answers are made up, shaped like the fields each step declares.
 
 import { createSignal } from "solid-js";
-import { conditionText, type Field, type Flow, next, outputs, pretty, type Step } from "./model";
+import { bodyOf, conditionText, isJudge, type Field, type Flow, next, outputs, pretty, type Step } from "./model";
 
 export type Entry = { key: number; id: string; name: string; kind: Step["kind"]; turn?: string; state: "running" | "done"; read?: string; answer: { label: string; value: string }[]; note?: string };
 export type Run = { on: boolean; asking: boolean; input: string; choices: Record<string, boolean | number>; entries: Entry[]; wires: string[]; live: string; cost: number; done: boolean; result: string; skipped: string[] };
@@ -62,7 +62,7 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
       const yes = fields.filter((f) => f.type === "boolean").every((f) => yesNo(`${step.name}.${f.name}`, round));
       for (const f of fields) values[`${step.name}.${f.name}`] = sample(f, f.type === "boolean" ? yesNo(`${step.name}.${f.name}`, round) : yes, input);
       const answer = fields.map((f) => ({ label: f.name, value: show(values[`${step.name}.${f.name}`]) }));
-      last = answer.map((a) => (a.value.includes("\n") ? `${a.label}:\n${a.value}` : `${a.label}: ${a.value}`)).join("\n");
+      last = answer.length === 1 ? answer[0]!.value : answer.map((a) => (a.value.includes("\n") ? `${a.label}:\n${a.value}` : `${a.label}: ${a.value}`)).join("\n");
       put({ cost: state.cost + 0.04 });
       settle(key, { answer });
     } else if (step.kind === "check") {
@@ -85,6 +85,11 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
       const items = step.kind === "each" ? ((values[step.list] as string[] | undefined) ?? []) : Array.from({ length: step.rounds }, (_, i) => `vuelta ${i + 1}`);
       const key = log(step);
       let turns = 0;
+      const produced: string[] = [];
+      let latest = "";
+      const agents = bodyOf(flow, step.id).map((id) => flow.steps[id]!).filter((s) => s.kind === "agent");
+      const makers = agents.filter((s) => !isJudge(s));
+      const inside = new Set((makers.length ? makers : agents).map((s) => s.name));
       for (const [i, item] of items.entries()) {
         if (!alive()) return;
         values[`${step.name}.${step.item}`] = item;
@@ -93,13 +98,19 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
         await follow(step.id, "body", i);
         turn = undefined;
         turns++;
+        const work = state.entries.filter((e) => inside.has(e.name)).at(-1);
+        latest = work ? (work.answer.length === 1 ? work.answer[0]!.value : work.answer.map((a) => `${a.label}: ${a.value}`).join("\n")) : "";
+        if (latest) produced.push(latest);
         if (step.kind === "repeat" && values[step.cond.ref] === true) break;
       }
       const stopped = step.kind === "repeat" && values[step.cond.ref] === true;
+      values[`${step.name}.resultados`] = produced;
+      values[`${step.name}.resultado`] = latest;
+      if (produced.length) last = step.kind === "each" ? show(produced) : latest;
       if (alive()) settle(key, { note: undefined, answer: [{ label: step.kind === "each" ? "elementos" : "vueltas", value: step.kind === "each" ? String(turns) : `${turns}${stopped ? ", salió bien" : ", llegó al máximo"}` }] });
     } else if (step.kind === "end") {
       const value = values[step.result];
-      last = value === undefined ? last : `${step.result.split(".")[1]}: ${show(value)}`;
+      last = value === undefined ? last : show(value);
       settle(log(step), { answer: [{ label: "entrega", value: last }] });
       put({ result: last });
     }

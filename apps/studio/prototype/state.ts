@@ -137,8 +137,8 @@ export function fit(): void {
   const left = Math.min(...all.map((s) => s.x)), right = Math.max(...all.map((s) => s.x)) + W;
   const top = Math.min(...all.map((s) => s.y)), bottom = Math.max(...all.map((s) => s.y)) + H;
   const { w, h } = room();
-  const z = Math.max(0.45, Math.min(1, (w - 160) / (right - left + 100), (h - 240) / (bottom - top)));
-  glide({ z, x: (w - (right - left) * z) / 2 - left * z, y: (h - (bottom - top) * z) / 2 - top * z });
+  const z = Math.max(0.45, Math.min(1, (w - 160) / (right - left + 220), (h - 240) / (bottom - top)));
+  glide({ z, x: (w - (right - left + 140) * z) / 2 - left * z, y: (h - (bottom - top) * z) / 2 - top * z });
 }
 /** Frames the work on a card together with everything that leads to it, zooming out before cutting anything off. */
 export function focusOn(id: string, panel = open()): void {
@@ -161,13 +161,13 @@ const zoomFor = (ids: string[], w: number, h: number) => {
   const height = Math.max(...some.map((s) => s.y)) - Math.min(...some.map((s) => s.y)) + H + 60;
   return Math.min(1, (w - 80) / width, (h - 200) / height);
 };
-export function frameSteps(ids: string[], panel = open()): void {
+export function frameSteps(ids: string[], panel = open(), floor = 0.9): void {
   const some = ids.map((id) => current.steps[id]!).filter(Boolean);
   if (!some.length) return;
   const w = window.innerWidth - (panel ? PANEL : 0), h = window.innerHeight;
   const left = Math.min(...some.map((s) => s.x)), right = Math.max(...some.map((s) => s.x)) + W + 190;
   const top = Math.min(...some.map((s) => s.y)) - 30, bottom = Math.max(...some.map((s) => s.y)) + H + 30;
-  const z = Math.max(0.9, Math.min(1, (w - 80) / (right - left), (h - 200) / (bottom - top)));
+  const z = Math.max(floor, Math.min(1, (w - 80) / (right - left), (h - 200) / (bottom - top)));
   // if even so it does not fit, the newest end wins
   const x = (right - left) * z <= w - 80 ? (w - (right - left) * z) / 2 - left * z : w - 40 - right * z;
   glide({ z, x, y: (h - (bottom - top) * z) / 2 - top * z });
