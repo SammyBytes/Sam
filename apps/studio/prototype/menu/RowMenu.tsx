@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { pin, forget, projects, say, setRowMenu } from "./state";
 
 /** Pin, show or forget a project. Arrows move, Escape and choosing go back to where it was opened from. */
@@ -11,9 +12,9 @@ export function RowMenu(props: { id: string; x: number; y: number; back: HTMLEle
   };
   return (
     <ul class="popup" role="menu" style={{ left: `${props.x}px`, top: `${props.y}px` }} onKeyDown={keys}>
-      <li role="none"><button type="button" role="menuitem" ref={(el) => setTimeout(() => el.focus(), 0)} onClick={() => { pin(props.id); close(); }}>{projects().find((p) => p.id === props.id)?.pinned ? "Unpin" : "Pin to top"}</button></li>
-      <li role="none"><button type="button" role="menuitem" onClick={() => { say(`This prototype cannot open ${props.id} in your file manager.`); close(); }}>Show in folder</button></li>
-      <li role="none"><button type="button" role="menuitem" onClick={() => forget(props.id)}>Remove from list</button></li>
+      <li role="none"><button type="button" role="menuitem" ref={(el) => setTimeout(() => el.focus(), 0)} onClick={() => { pin(props.id); close(); }}>{projects().find((p) => p.id === props.id)?.pinned ? t("unpin") : t("pin")}</button></li>
+      <li role="none"><button type="button" role="menuitem" onClick={() => { say(t("cannot-show", { path: props.id })); close(); }}>{t("show-folder")}</button></li>
+      <li role="none"><button type="button" role="menuitem" onClick={() => forget(props.id)}>{t("remove-list")}</button></li>
     </ul>
   );
 }

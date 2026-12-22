@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { createSignal } from "solid-js";
 import { SAMPLE, freeName, type Project, type Provider } from "./projects";
 
@@ -57,7 +58,7 @@ export function create(wanted: string, folder: string): void {
   setCreating(false);
   setCurrent(id);
   go("project");
-  say(name === wanted ? `Created ${folder}/${name}` : `“${wanted}” already exists, so it was created as “${name}”`);
+  say(name === wanted ? t("created", { path: `${folder}/${name}` }) : t("created-as", { wanted, name }));
 }
 
 /** Stands in for the system folder picker. */
@@ -65,7 +66,7 @@ export function openFolder(): void {
   const found = { id: "~/Downloads/imported-flow", name: "imported-flow", folder: "~/Downloads", hue: "check", minutesAgo: 0, pinned: false, running: false, agents: 2 };
   setProjects((all) => [found, ...all.filter((p) => p.id !== found.id)]);
   openProject(found.id);
-  say("This prototype has no folder picker: it opened a made-up folder.");
+  say(t("opened-made-up"));
 }
 
 export function pin(id: string): void {
@@ -78,5 +79,5 @@ export function forget(id: string): void {
   const gone = before.find((p) => p.id === id)!;
   setProjects(before.filter((p) => p.id !== id));
   setRowMenu(null);
-  say(`Removed ${gone.name} from the list. Its files were not touched.`, () => setProjects(before));
+  say(t("removed", { name: gone.name }), () => setProjects(before));
 }

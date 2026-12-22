@@ -1,6 +1,10 @@
+import { t } from "./i18n";
 import { For, Show } from "solid-js";
 import { ago, initials, matching, type Project } from "./projects";
 import { current, openProject, projects, setRowMenu } from "./state";
+
+/** How long ago, in words. */
+export const when = (minutes: number): string => { const a = ago(minutes); return t(`ago-${a.unit}`, { count: a.count }); };
 
 export const PATHS = {
   plus: "M12 5v14M5 12h14", folder: "M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z",
@@ -35,13 +39,13 @@ export function Row(props: { project: Project; compact?: boolean }) {
   };
   return (
     <div class="row" data-current={current() === props.project.id ? "" : undefined} onContextMenu={menu}>
-      <button type="button" class="row__open" title={`${props.project.folder}/${props.project.name}${props.project.running ? " · running" : ""}`} aria-label={`Open ${props.project.name}${props.project.running ? ", running" : ""}`} onClick={() => openProject(props.project.id)}>
+      <button type="button" class="row__open" title={props.project.running ? t("running-title", { path: `${props.project.folder}/${props.project.name}` }) : `${props.project.folder}/${props.project.name}`} aria-label={t(props.project.running ? "open-running" : "open-project", { name: props.project.name })} onClick={() => openProject(props.project.id)}>
         <Tile project={props.project} />
         <Show when={!props.compact}>
-          <span class="row__text"><b>{props.project.name}</b><small>{props.project.running ? "Running…" : `${props.project.folder} · ${ago(props.project.minutesAgo)}`}</small></span>
+          <span class="row__text"><b>{props.project.name}</b><small>{props.project.running ? t("running") : `${props.project.folder} · ${when(props.project.minutesAgo)}`}</small></span>
         </Show>
       </button>
-      <Show when={!props.compact}><button type="button" class="row__more" aria-label={`Options for ${props.project.name}`} onClick={menu}><Icon name="more" /></button></Show>
+      <Show when={!props.compact}><button type="button" class="row__more" aria-label={t("options", { name: props.project.name })} onClick={menu}><Icon name="more" /></button></Show>
     </div>
   );
 }
@@ -60,7 +64,7 @@ export function Group(props: { title: string; items: Project[]; compact?: boolea
 export function Results(props: { text: string; most?: number }) {
   const found = () => matching(projects(), props.text).slice(0, props.most ?? 50);
   return (
-    <Show when={found().length} fallback={<p class="none">No project matches “{props.text}”.</p>}>
+    <Show when={found().length} fallback={<p class="none">{t("no-match", { text: props.text })}</p>}>
       <For each={found()}>{(p) => <Row project={p} />}</For>
     </Show>
   );

@@ -24,12 +24,20 @@ export function initials(name: string): string {
   return (second ? first[0]! + second[0]! : first.slice(0, 2)).toUpperCase();
 }
 
-export function ago(minutes: number): string {
-  if (minutes < 2) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  if (minutes < 1440) return `${Math.floor(minutes / 60)} h ago`;
-  if (minutes < 43200) return `${Math.floor(minutes / 1440)} d ago`;
-  return `${Math.floor(minutes / 43200)} mo ago`;
+export function ago(minutes: number): { unit: "now" | "minutes" | "hours" | "days" | "months"; count: number } {
+  if (minutes < 2) return { unit: "now", count: 0 };
+  if (minutes < 60) return { unit: "minutes", count: minutes };
+  if (minutes < 1440) return { unit: "hours", count: Math.floor(minutes / 60) };
+  if (minutes < 43200) return { unit: "days", count: Math.floor(minutes / 1440) };
+  return { unit: "months", count: Math.floor(minutes / 43200) };
+}
+
+/** The id of the message that says why a name cannot be a project's; `null` when it can. The name becomes a folder. */
+export function nameProblem(name: string): string | null {
+  if (!name) return "name-empty";
+  if (name.length > 64) return "name-long";
+  if (name.startsWith(".")) return "name-dot";
+  return /^[A-Za-z0-9._-]+$/.test(name) ? null : "name-chars";
 }
 
 export const pinned = (all: readonly Project[]) => all.filter((p) => p.pinned);

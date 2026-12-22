@@ -1,16 +1,16 @@
+import { LANGUAGES, language, setLanguage, t } from "./i18n";
 import { For, Show, createSignal } from "solid-js";
-import { projectNameProblem } from "../../src/domain/project";
-import { Icon, Tile } from "./parts";
-import { addProfile, ago, freeName, matching, type Profile } from "./projects";
+import { Icon, Tile, when } from "./parts";
+import { addProfile, freeName, matching, nameProblem, type Profile } from "./projects";
 import { create, current, openFolder, openProject, projects, providers, say, setCreating, setProviders, takenIn } from "./state";
 
-const EXAMPLES = [["Tour of every node", "Agents, checks, branches and loops. A dry run needs no keys."], ["A live run", "Two Groq models and Claude Code."], ["A release gate", "A longer pipeline of agents and checks."]];
+const EXAMPLES = ["example-tour", "example-live", "example-gate"];
 
 function Start() {
   return (
     <>
-      <button type="button" class="button button--primary" onClick={() => setCreating(true)}><Icon name="plus" />New project</button>
-      <button type="button" class="button" onClick={openFolder}><Icon name="folder" />Open folder…</button>
+      <button type="button" class="button button--primary" onClick={() => setCreating(true)}><Icon name="plus" />{t("new-project")}</button>
+      <button type="button" class="button" onClick={openFolder}><Icon name="folder" />{t("open-folder")}</button>
     </>
   );
 }
@@ -18,13 +18,13 @@ function Start() {
 function Examples(props: { first?: boolean }) {
   return (
     <>
-      <h2>Start from an example</h2>
+      <h2>{t("examples")}</h2>
       <div class="cards">
         <For each={EXAMPLES}>
-          {([title, note], i) => (
-            <button type="button" class="pcard" onClick={() => say(`This prototype does not open “${title}”.`)}>
-              <Show when={props.first && i() === 0}><em class="starthere">Start here</em></Show>
-              <b>{title}</b><small>{note}</small>
+          {(id, i) => (
+            <button type="button" class="pcard" onClick={() => say(t("no-example", { name: t(id) }))}>
+              <Show when={props.first && i() === 0}><em class="starthere">{t("start-here")}</em></Show>
+              <b>{t(id)}</b><small>{t(`${id}-note`)}</small>
             </button>
           )}
         </For>
@@ -43,8 +43,8 @@ export function Home() {
         fallback={
           <>
             <div class="welcome">
-              <h1>Create your first project</h1>
-              <p>A project is a folder with your flow of AI agents inside.</p>
+              <h1>{t("first-title")}</h1>
+              <p>{t("first-lead")}</p>
               <div><Start /></div>
             </div>
             <Examples first />
@@ -52,19 +52,19 @@ export function Home() {
         }
       >
         <header class="page__head">
-          <h1>Your projects</h1>
-          <label class="search"><Icon name="search" /><input placeholder="Search by name or folder" aria-label="Search projects" value={text()} onInput={(e) => setText(e.currentTarget.value)} /></label>
+          <h1>{t("your-projects")}</h1>
+          <label class="search"><Icon name="search" /><input placeholder={t("search-by")} aria-label={t("search-projects")} value={text()} onInput={(e) => setText(e.currentTarget.value)} /></label>
           <Start />
         </header>
-        <Show when={found().length} fallback={<p class="none">No project matches “{text()}”.</p>}>
+        <Show when={found().length} fallback={<p class="none">{t("no-match", { text: text() })}</p>}>
           <div class="cards">
             <For each={found()}>
               {(p) => (
                 <button type="button" class="pcard" onClick={() => openProject(p.id)}>
                   <Tile project={p} />
                   <b>{p.name}</b>
-                  <small>{p.folder} · {p.agents} {p.agents === 1 ? "agent" : "agents"}</small>
-                  <small>{p.running ? "Running…" : `Opened ${ago(p.minutesAgo)}`}</small>
+                  <small>{p.folder} · {t("agents", { count: p.agents })}</small>
+                  <small>{p.running ? t("running") : t("opened", { when: when(p.minutesAgo) })}</small>
                 </button>
               )}
             </For>
@@ -80,7 +80,7 @@ export function Home() {
 export function ProjectPage() {
   return (
     <Show when={current()} keyed>
-      {(id) => <iframe class="editor-frame" title="Flow editor" src={`editor.html?project=${encodeURIComponent(id)}`} />}
+      {(id) => <iframe class="editor-frame" title={t("flow-editor")} src={`editor.html?project=${encodeURIComponent(id)}`} />}
     </Show>
   );
 }
@@ -93,7 +93,7 @@ export function Keys() {
   const remove = (provider: string, profile: string) => {
     setProviders((all) => all.map((p) => (p.name === provider ? { ...p, profiles: p.profiles.filter((x) => x.name !== profile) } : p)));
     setAsking(null);
-    say(`Removed the ${provider} key “${profile}”.`);
+    say(t("key-removed", { provider, profile }));
   };
   // `replacing` names the profile whose key changes; otherwise a new one is added
   const save = (e: SubmitEvent, provider: string, replacing: boolean) => {
@@ -101,28 +101,28 @@ export function Keys() {
     if (!replacing) {
       const typed = (e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>("input[name=profile]")?.value;
       const next = addProfile(providers().find((p) => p.name === provider)!.profiles, typed);
-      if (!next) return say(`“${typed!.trim()}” already exists. Use “Replace key” on it.`);
+      if (!next) return say(t("key-exists", { name: typed!.trim() }));
       setProviders((all) => all.map((p) => (p.name === provider ? { ...p, profiles: next } : p)));
     }
     setAsking(null);
-    say("Saved. This prototype keeps no real key.");
+    say(t("key-saved"));
   };
   const form = (provider: string, named: boolean, replacing = false) => (
     <form class="add" onSubmit={(e) => save(e, provider, replacing)}>
-      <Show when={named}><input name="profile" placeholder="Profile name" aria-label="Profile name" required /></Show>
-      <input type="password" placeholder={`${provider} API key`} aria-label={`${provider} API key`} autocomplete="off" required ref={(el) => setTimeout(() => !named && el.focus(), 0)} />
-      <button type="submit" class="button button--primary">Save</button>
-      <button type="button" class="button" onClick={() => setAsking(null)}>Cancel</button>
+      <Show when={named}><input name="profile" placeholder={t("profile-name")} aria-label={t("profile-name")} required /></Show>
+      <input type="password" placeholder={t("provider-key", { provider })} aria-label={t("provider-key", { provider })} autocomplete="off" required ref={(el) => setTimeout(() => !named && el.focus(), 0)} />
+      <button type="submit" class="button button--primary">{t("save")}</button>
+      <button type="button" class="button" onClick={() => setAsking(null)}>{t("cancel")}</button>
     </form>
   );
   return (
     <div class="page page--narrow">
-      <header class="page__head"><h1>API keys</h1></header>
-      <p class="lead">One key per provider is enough; add profiles if you need more. Keys are kept in your system keychain, never in your project files.</p>
+      <header class="page__head"><h1>{t("keys")}</h1></header>
+      <p class="lead">{t("keys-lead")}</p>
       <For each={providers()} keyed={false}>
         {(p) => (
           <section class="provider" style={{ "--tile": `var(--hue-${p().hue})` }}>
-            <h2><i />{p().name}<small>{p().own ? "Uses its own sign-in" : p().profiles.length ? "Ready" : "Missing"}</small></h2>
+            <h2><i />{p().name}<small>{t(p().own ? "own-sign-in" : p().profiles.length ? "ready" : "missing")}</small></h2>
             <Show when={!p().own}>
               <For each={p().profiles}>
                 {(profile) => (
@@ -132,18 +132,18 @@ export function Keys() {
                         <Show when={p().profiles.length > 1}><input type="radio" name={p().name} checked={defaultOf(p().name, p().profiles) === profile.name} onChange={() => setMain({ ...main(), [p().name]: profile.name })} /></Show>
                         <b>{profile.name}</b><code>••••••••••••</code>
                       </label>
-                      <Show when={p().profiles.length > 1 && defaultOf(p().name, p().profiles) === profile.name}><em>Default</em></Show>
-                      <button type="button" class="link profile__first" aria-label={`Replace the ${p().name} key ${profile.name}`} onClick={() => setAsking(`${p().name}/${profile.name}`)}>Replace key</button>
-                      <button type="button" class="link" aria-label={`Remove the ${p().name} key ${profile.name}`} onClick={() => setAsking(`-${p().name}/${profile.name}`)}>Remove</button>
+                      <Show when={p().profiles.length > 1 && defaultOf(p().name, p().profiles) === profile.name}><em>{t("default")}</em></Show>
+                      <button type="button" class="link profile__first" aria-label={t("replace-label", { provider: p().name, profile: profile.name })} onClick={() => setAsking(`${p().name}/${profile.name}`)}>{t("replace")}</button>
+                      <button type="button" class="link" aria-label={t("remove-label", { provider: p().name, profile: profile.name })} onClick={() => setAsking(`-${p().name}/${profile.name}`)}>{t("remove")}</button>
                     </div>
                     <Show when={asking() === `${p().name}/${profile.name}`}>{form(p().name, false, true)}</Show>
                     <Show when={asking() === `-${p().name}/${profile.name}`}>
-                      <div class="add"><span>Remove the {p().name} key “{profile.name}” from your keychain? Agents using it will stop working.</span><button type="button" class="button button--danger" onClick={() => remove(p().name, profile.name)}>Remove key</button><button type="button" class="button" onClick={() => setAsking(null)}>Keep it</button></div>
+                      <div class="add"><span>{t("remove-ask", { provider: p().name, profile: profile.name })}</span><button type="button" class="button button--danger" onClick={() => remove(p().name, profile.name)}>{t("remove-key")}</button><button type="button" class="button" onClick={() => setAsking(null)}>{t("keep")}</button></div>
                     </Show>
                   </>
                 )}
               </For>
-              <Show when={asking() === p().name} fallback={<button type="button" class="link" onClick={() => setAsking(p().name)}>{p().profiles.length ? "Add another profile" : "Add key"}</button>}>
+              <Show when={asking() === p().name} fallback={<button type="button" class="link" onClick={() => setAsking(p().name)}>{t(p().profiles.length ? "add-profile" : "add-key")}</button>}>
                 {form(p().name, p().profiles.length > 0)}
               </Show>
             </Show>
@@ -157,23 +157,38 @@ export function Keys() {
 export function NewProject() {
   const [name, setName] = createSignal("");
   const [folder, setFolder] = createSignal("~/Projects");
-  const problem = () => (name() ? projectNameProblem(name().trim()) : null);
+  const problem = () => (name() ? nameProblem(name().trim()) : null);
   const final = () => freeName(name().trim(), takenIn(folder()));
   const [places, setPlaces] = createSignal(["~/Projects", "~/Work"]);
-  const choose = () => { const picked = "~/Documents"; setPlaces((all) => (all.includes(picked) ? all : [...all, picked])); setFolder(picked); say("This prototype has no folder picker: it chose ~/Documents."); };
+  const choose = () => { const picked = "~/Documents"; setPlaces((all) => (all.includes(picked) ? all : [...all, picked])); setFolder(picked); say(t("chose-folder")); };
   return (
     <div class="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) setCreating(false); }}>
-      <form class="dialog" role="dialog" aria-label="New project" onSubmit={(e) => { e.preventDefault(); const n = name().trim(); if (!projectNameProblem(n)) create(n, folder()); }}>
-        <h2>New project</h2>
-        <label>Name<input ref={(el) => setTimeout(() => el.focus())} placeholder="release-notes" value={name()} onInput={(e) => setName(e.currentTarget.value)} /></label>
-        <div class="where">Location
-          <span><For each={places()}>{(f) => <button type="button" class="button" aria-pressed={folder() === f ? "true" : "false"} onClick={() => setFolder(f)}>{f}</button>}</For><button type="button" class="button" onClick={choose}>Choose folder…</button></span>
+      <form class="dialog" role="dialog" aria-label={t("new-project")} onSubmit={(e) => { e.preventDefault(); const n = name().trim(); if (!nameProblem(n)) create(n, folder()); }}>
+        <h2>{t("new-project")}</h2>
+        <label>{t("name")}<input ref={(el) => setTimeout(() => el.focus())} placeholder="release-notes" value={name()} onInput={(e) => setName(e.currentTarget.value)} /></label>
+        <div class="where">{t("location")}
+          <span><For each={places()}>{(f) => <button type="button" class="button" aria-pressed={folder() === f ? "true" : "false"} onClick={() => setFolder(f)}>{f}</button>}</For><button type="button" class="button" onClick={choose}>{t("choose-folder")}</button></span>
         </div>
         <p class="hint" data-warn={problem() || (name() && final() !== name().trim()) ? "" : undefined}>
-          {problem() ?? (!name() ? "A project is a folder with your flow inside." : final() !== name().trim() ? `“${name().trim()}” already exists. It will be created as “${final()}”.` : `Creates ${folder()}/${final()}`)}
+          {problem() ? t(problem()!) : !name() ? t("project-is") : final() !== name().trim() ? t("will-rename", { wanted: name().trim(), name: final() }) : t("creates", { path: `${folder()}/${final()}` })}
         </p>
-        <footer><button type="button" class="button" onClick={() => setCreating(false)}>Cancel</button><button type="submit" class="button button--primary" disabled={!name().trim() || !!problem()}>Create</button></footer>
+        <footer><button type="button" class="button" onClick={() => setCreating(false)}>{t("cancel")}</button><button type="submit" class="button button--primary" disabled={!name().trim() || !!problem()}>{t("create")}</button></footer>
       </form>
+    </div>
+  );
+}
+
+export function Settings() {
+  return (
+    <div class="page page--narrow">
+      <header class="page__head"><h1>{t("settings")}</h1></header>
+      <section class="provider">
+        <h2>{t("language")}</h2>
+        <div class="choice" role="group" aria-label={t("language")}>
+          <For each={LANGUAGES}>{([id, label]) => <button type="button" class="button" lang={id} aria-pressed={language() === id ? "true" : "false"} onClick={() => setLanguage(id)}>{label}</button>}</For>
+        </div>
+        <p class="lead">{t("language-note")}</p>
+      </section>
     </div>
   );
 }
