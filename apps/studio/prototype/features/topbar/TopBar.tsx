@@ -1,4 +1,4 @@
-import { Show, createMemo } from "solid-js";
+import { Show } from "solid-js";
 import { select } from "../../actions/navigate";
 import { W, tidy } from "../../core/geometry";
 import { emptyFlow } from "../../core/presets";
@@ -9,7 +9,7 @@ import { fit, focusOn, view } from "../../state/camera";
 import { missingFor } from "../../state/env";
 import { place } from "../../state/motion";
 import { run, startRun, stopRun } from "../../state/rehearsal";
-import { change, flow, list, now, redo, setOpen, setSelected, undo } from "../../state/store";
+import { change, flow, issues, list, now, redo, setOpen, setSelected, undo } from "../../state/store";
 import { menu, say, setMenu, setSheet } from "../../state/ui";
 import { Icon } from "../../ui/Icon";
 
@@ -25,7 +25,6 @@ export function play(): void {
 }
 
 export function TopBar() {
-  const todo = createMemo(() => problems(flow()));
   const empty = () => list().length < 2;
   const lacking = () => usedProviders(flow()).flatMap(missingFor).length;
   /** The beginning of the flow is out of sight to the left. */
@@ -35,8 +34,8 @@ export function TopBar() {
       <span class="top__brand">Sam Studio</span>
       <input class="top__name" aria-label="Nombre del flujo" value={flow().name} onInput={(e) => { const name = e.currentTarget.value; change((f) => ({ ...f, name }), "name"); }} />
       <span class="top__space" />
-      <Show when={!run().on && !empty() && todo().length > 0}>
-        <button type="button" class="top__todo" onClick={() => { const p = todo()[0]!; select(p.id, true); say(p.text); }}>{todo().length === 1 ? "Falta 1 cosa" : `Faltan ${todo().length} cosas`}</button>
+      <Show when={!run().on && !empty() && issues().length > 0}>
+        <button type="button" class="top__todo" onClick={() => { const p = issues()[0]!; select(p.id, true); say(p.text); }}>{issues().length === 1 ? "Falta 1 cosa" : `Faltan ${issues().length} cosas`}</button>
       </Show>
       <Show when={!run().on && !empty()}>
         <button type="button" class="top__button" title="Deshacer (Ctrl Z)" aria-label="Deshacer" onClick={() => { if (!undo()) say("Nada que deshacer."); }}><Icon d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6" /></button>
@@ -58,7 +57,7 @@ export function TopBar() {
           </ul>
         </Show>
       </div>
-      <Show when={!testing()} fallback={<button type="button" class="top__run" onClick={stopRun}>Seguir editando</button>}><button type="button" class="top__run" data-quiet={todo().length > 0 || lacking() > 0 ? "" : undefined} disabled={empty()} onClick={play}><Icon d="M8 5.5v13l10.5-6.5z" />Ensayar</button></Show>
+      <Show when={!testing()} fallback={<button type="button" class="top__run" onClick={stopRun}>Seguir editando</button>}><button type="button" class="top__run" data-quiet={issues().length > 0 || lacking() > 0 ? "" : undefined} disabled={empty()} onClick={play}><Icon d="M8 5.5v13l10.5-6.5z" />Ensayar</button></Show>
     </header>
   );
 }

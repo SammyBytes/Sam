@@ -1,4 +1,5 @@
 import { createMemo, createSignal } from "solid-js";
+import { problems } from "../core/rules";
 import { upgrade } from "../core/compose";
 import { emptyFlow } from "../core/presets";
 import { type Flow } from "../core/types";
@@ -66,11 +67,23 @@ export const [open, setOpen] = createSignal(false);
 /** A card lit up because one of its fields is under the pointer in the panel. */
 export const [hint, setHint] = createSignal<string | null>(null);
 
+let saving: ReturnType<typeof setTimeout> | undefined;
+const write = () => { clearTimeout(saving); saving = undefined; localStorage.setItem(KEY, JSON.stringify(current)); };
+/** Saved once the changes pause: a drag changes the flow on every movement of the pointer. */
+function persist(): void {
+  clearTimeout(saving);
+  saving = setTimeout(write, 250);
+}
+window.addEventListener("pagehide", () => { if (saving !== undefined) write(); });
+
 function put(flow: Flow): void {
   current = flow;
   setFlow(flow);
-  localStorage.setItem(KEY, JSON.stringify(flow));
+  persist();
   animate();
 }
 
 export const list = createMemo(() => Object.keys(flow().steps));
+
+/** What is still missing in the flow; shared by the top bar and the cards. */
+export const issues = createMemo(() => problems(flow()));

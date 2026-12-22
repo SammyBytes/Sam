@@ -1,5 +1,6 @@
 // Entry point of the prototype: fonts, design tokens, styles and the app.
 
+import { animateLeaving } from "./ui/leave";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "../src/tokens/tokens.css";
@@ -19,6 +20,9 @@ import { render } from "@solidjs/web";
 import { App } from "./app";
 import { loadEnv } from "./state/env";
 
-render(() => <App />, document.getElementById("root")!);
+const root = document.getElementById("root")!;
+animateLeaving(root);
+
+render(() => <App />, root);
 
 void loadEnv();

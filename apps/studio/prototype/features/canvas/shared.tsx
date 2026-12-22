@@ -2,10 +2,9 @@ import { For, createMemo } from "solid-js";
 import { conditionText, pretty, says } from "../../core/data";
 import { H, W, isLoop, outY, rect } from "../../core/geometry";
 import { after } from "../../core/graph";
-import { problems } from "../../core/rules";
 import { place } from "../../state/motion";
 import { run } from "../../state/rehearsal";
-import { flow, selected } from "../../state/store";
+import { flow, issues, selected } from "../../state/store";
 
 export const boxOf = (id: string) => (flow().steps[id] ? rect(flow(), id, place) : { x: 0, y: 0, w: 0, h: 0 });
 
@@ -29,7 +28,7 @@ export const feeding = createMemo(() => {
   return new Set(id && flow().steps[id] ? Object.keys(flow().steps).filter((other) => other !== id && after(flow(), other).has(id)) : []);
 });
 
-export const missing = createMemo(() => new Map(problems(flow()).map((p) => [p.id, p.short])));
+export const missing = createMemo(() => new Map(issues().map((p) => [p.id, p.short])));
 
 /** After a rehearsal, what it never reached fades. */
 export const skipped = (id: string) => run().done && id !== "start" && !run().entries.some((e) => e.id === id);

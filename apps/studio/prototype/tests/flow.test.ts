@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { insert, starter, STARTERS } from "../core/compose";
 import { remove } from "../core/edit";
 import { dataFor } from "../core/data";
-import { canConnect, next, rename } from "../core/graph";
+import { after, canConnect, next, rename } from "../core/graph";
 import { emptyFlow } from "../core/presets";
 import { memoryOf, problems } from "../core/rules";
 import type { Flow } from "../core/types";
@@ -57,5 +57,15 @@ describe("building a flow", () => {
     const online = { ...flow, steps: { ...flow.steps, [reviewer]: { ...flow.steps[reviewer]!, provider: "openai" as const } } };
     expect(memoryOf(online, reviewer)).toBeNull();
     expect(memoryOf(online, named(flow, "Autor").id)).toBeNull();
+  });
+});
+
+describe("what a step reaches", () => {
+  test("follows the lines, and changes when they do", () => {
+    const one = add(emptyFlow(), "review");
+    const two = add(one.flow, "summary", one.id);
+    expect([...after(two.flow, "start")].sort()).toEqual([one.id, two.id].sort());
+    expect([...after(remove(two.flow, one.id), "start")]).toEqual([two.id]);
+    expect([...after(two.flow, two.id)]).toEqual([]);
   });
 });

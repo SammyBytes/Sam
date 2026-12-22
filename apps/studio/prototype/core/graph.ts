@@ -1,4 +1,4 @@
-import { type Flow, type Kind, type Step } from "./types";
+import { type Flow, type Kind, type Link, type Step } from "./types";
 
 let serial = 0;
 
@@ -20,10 +20,20 @@ export function freeName(flow: Flow, base: string): string {
 
 export const next = (flow: Flow, from: string, out: string): string | undefined => flow.links.find((l) => l.from === from && l.out === out)?.to;
 
-/** Every card that can be reached from `id` (not counting itself). */
-export function after(flow: Flow, id: string, seen = new Set<string>()): Set<string> {
-  for (const link of flow.links) if (link.from === id && !seen.has(link.to)) { seen.add(link.to); after(flow, link.to, seen); }
-  return seen;
+/** What each step reaches depends only on the lines, and moving cards keeps the same array of lines: worked out once. */
+const reach = new WeakMap<Link[], Map<string, Set<string>>>();
+/** Every card that can be reached from `id` (not counting itself). The set is shared: do not change it. */
+export function after(flow: Flow, id: string): ReadonlySet<string> {
+  let known = reach.get(flow.links);
+  if (!known) reach.set(flow.links, (known = new Map()));
+  let found = known.get(id);
+  if (!found) {
+    found = new Set<string>();
+    const queue = [id];
+    for (let at = queue.pop(); at !== undefined; at = queue.pop()) for (const link of flow.links) if (link.from === at && !found.has(link.to)) { found.add(link.to); queue.push(link.to); }
+    known.set(id, found);
+  }
+  return found;
 }
 
 /** A line is allowed when it does not make a circle: going round is what "Repetir" is for, and it has a maximum. */

@@ -1,0 +1,6 @@
+[["click",".starter:nth-child(1)"],["wait",1200],["click",".card[data-agent] .card__in"],["wait",900],
+["click",".bench__close"],["eval","document.querySelectorAll('.leaving').length"],["shot","closing"],["wait",500],["eval","document.querySelectorAll('.leaving').length + ' left, benches ' + document.querySelectorAll('.bench').length"],
+["click",".card[data-agent] .card__in"],["wait",700],["click",".bench__remove"],["wait",40],["eval","'ghosts ' + document.querySelectorAll('.leaving').length + ', cards ' + document.querySelectorAll('[data-card]').length"],["shot","removing"],["wait",600],
+["eval","'ghosts ' + document.querySelectorAll('.leaving').length + ', cards ' + document.querySelectorAll('[data-card]').length"],
+["key","z"],["wait",300],["key","a"],["wait",500],["key","Escape"],["wait",500],["eval","'palettes ' + document.querySelectorAll('.palette').length"],
+["click",".top__more .top__button"],["wait",200],["eval","[...document.querySelectorAll('.top__more li button')][0].click();1"],["wait",500],["key","Escape"],["wait",500],["eval","'scrims ' + document.querySelectorAll('.scrim').length"],["shot","after"]]
