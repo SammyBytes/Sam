@@ -24,6 +24,7 @@ All notable changes to Sam are documented in this file. The format follows
   their provider's logo), a chooser when a file has several public flows,
   and a problems panel from `sam check`. The webview still has no shell access;
   two new Rust commands (`open_flow`, `load_flow`) call the bundled `sam`.
+- Sam Studio: the left menu lists your pinned and recent projects (remembered on this computer only); new project and open flow moved to a "+" at the top.
 - Sam Studio: agent cards show the logo and color of their provider (Anthropic, OpenCode, OpenAI, OpenRouter, Groq, Ollama).
 - Sam Studio: connections are smooth curves, and a decision has its `true` and `false` outputs; drag from one to a new step to put it on that side.
 - Sam Studio: hover a step to open, duplicate or delete it, or open its menu (also with right click). Duplicate, copy and paste are new, with keyboard shortcuts.

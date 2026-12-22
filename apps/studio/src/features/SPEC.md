@@ -29,9 +29,10 @@ everything else through props.
 - `flow/EmptyState` — open a flow, reopen the last one, or try a bundled example.
 - `preferences/PreferencesPanel` — the app's preferences (today: what happens on start).
 
-- `sidebar/Sidebar` — the left menu (Ctrl/Cmd+B collapses it to icons): Home (back to the
-  start screen), New project, Open flow, reopen the last flow, and the examples. Disabled
-  while a run is in progress.
+- `sidebar/Sidebar` — the left menu (Ctrl/Cmd+B collapses it to icons): "+" (new project
+  or open a flow), Home, pinned and recent projects (a project is a folder; each row opens
+  it, and its menu pins it or takes it off the list without touching files), and the
+  examples. Opening is disabled while a run is in progress. Its words are in `i18n/`.
 - `project/NewProjectDialog` — asks for a project name, then where to put it.
 
 - `palette/CommandPalette` — Ctrl/Cmd+K: type to find a command or a card; arrows choose, Enter runs,

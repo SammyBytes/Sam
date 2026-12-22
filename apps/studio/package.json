@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@dschz/solid-flow": "npm:@jsr/dschz__solid-flow@1.0.1",
+    "@fluent/bundle": "0.19.1",
     "@fontsource-variable/geist": "5.3.1",
     "@fontsource-variable/geist-mono": "5.3.1",
     "@solidjs/web": "2.0.6",
