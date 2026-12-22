@@ -119,7 +119,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
     <Show when={flow().steps[props.id]}>
       <aside class="bench bench--side" aria-label={`Paso ${step().name}`} data-kind={step().kind}>
         <header class="bench__head">
-          <span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={KIND[step().kind].icon} /></svg></span>
+          <span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={step().icon || KIND[step().kind].icon} /></svg></span>
           <label class="bench__title">
             <input aria-label="Nombre del paso" title="Clic para cambiar el nombre" placeholder="¿Cómo lo llamas?" ref={(el) => { if (/^Agente( \d+)?$/.test(el.value || "")) queueMicrotask(() => el.select()); else queueMicrotask(() => { if (/^Agente( \d+)?$/.test(el.value)) { el.focus(); el.select(); } }); }} size={Math.max(6, step().name.length + 1)} value={step().name} readonly={step().kind === "start"} onChange={(e) => rename(e.currentTarget.value)} />
             <Show when={step().kind !== "start"}><svg class="icon bench__pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg></Show>
@@ -218,7 +218,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
                   <For each={data().filter((d) => d.type === "array")}>{(d) => <option value={d.ref} selected={step().list === d.ref}>{pretty(d.ref)}</option>}</For>
                 </select>
               </p>
-              <p class="help">Lo que hay dentro de la caja se hace una vez por cada una.</p>
+              <p class="help">{data().some((d) => d.type === "array") ? "Lo que hay dentro de la caja se hace una vez por cada una." : "Todavía no hay ninguna lista. Pon antes un paso que responda una, por ejemplo un Planificador."}</p>
             </section>
           </Show>
           <Show when={step().kind === "repeat"}>

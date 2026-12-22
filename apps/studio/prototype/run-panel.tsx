@@ -135,7 +135,7 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
                     <Show when={remembered(key)}><p class="log__memory"><b>Recuerda</b>{remembered(key)}</p></Show>
                   </Show>
                   <div class="log__row" data-kind={entry().kind} data-on={on() ? "" : undefined} data-inside={entry().turn ? "" : undefined} onClick={() => setSelected(entry().id)}>
-                    <span class="log__head"><span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={KIND[entry().kind].icon} /></svg></span><b>{entry().name}</b><span class="log__verdict" data-tone={tone(entry())}>{verdict(entry())}</span></span>
+                    <span class="log__head"><span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={flow().steps[entry().id]?.icon || KIND[entry().kind].icon} /></svg></span><b>{entry().name}</b><span class="log__verdict" data-tone={tone(entry())}>{verdict(entry())}</span></span>
                     <Show when={told(entry())}><span class="log__told">{told(entry())}</span></Show>
                     <Show when={entry().kind === "if" && run().done}><button type="button" class="log__flip" onClick={() => flip(entry().id)}>Ver el otro camino</button></Show>
                   </div>
@@ -157,7 +157,6 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
       </div>
       <footer class="bench__foot">
         <button type="button" class="top__button" onClick={props.onChange}>Cambiar datos</button>
-        <button type="button" class="top__run" onClick={stopRun}>Seguir editando</button>
       </footer>
     </aside>
   );

@@ -456,3 +456,10 @@ kbd { font-family: var(--font-code); font-size: 11px; padding: 2px 6px; border-r
 .bench.bench--side[data-kind="if"], .bench.bench--side[data-kind="each"] { bottom: auto; }
 .loop__again { padding: 0 16px; }
 .card__pills .pill { padding: 0 6px; }
+
+.top[data-side] { right: 0; }
+.bench.bench--side { top: 60px; }
+.toast[data-side] { left: calc((100% - 408px) / 2); }
+.loop__back path { stroke-dasharray: none; opacity: 0.75; }
+.loop[data-state="running"] .loop__back path { stroke-dasharray: 8 8; opacity: 1; }
+.bench--run .log__final { max-height: 28%; }

@@ -84,7 +84,7 @@ export function Editor(props: { value: string; data: Datum[]; onChange: (text: s
   };
   return (
     <div class="editor">
-      <div ref={(el) => (box = el)} class="editor__box" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Qué hace" data-placeholder="Escríbelo como se lo pedirías a una persona. @ para usar datos." onInput={typed} onKeyDown={key} onKeyUp={remember} onMouseUp={remember} onBlur={remember} />
+      <div ref={(el) => (box = el)} class="editor__box" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Qué hace" data-placeholder="Escríbelo como se lo pedirías a una persona. @ para usar datos." onPaste={(e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData?.getData("text/plain") ?? ""); }} onInput={typed} onKeyDown={key} onKeyUp={remember} onMouseUp={remember} onBlur={remember} />
       <Show when={ask() !== null && found().length > 0}>
         <ul class="editor__menu" role="listbox" style={{ left: `${spot().left}px`, top: `${spot().top}px` }}>
           <For each={found()}>{(d) => <li><button type="button" tabindex="-1" data-active={found()[active()]?.ref === d.ref ? "" : undefined} onPointerEnter={() => setHint(d.step.id)} onPointerLeave={() => setHint(null)} onPointerDown={(e) => { e.preventDefault(); insert(d.ref); setHint(null); }}>{pretty(d.ref)}</button></li>}</For>

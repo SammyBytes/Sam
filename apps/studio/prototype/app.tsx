@@ -66,7 +66,7 @@ function TopBar() {
   /** The beginning of the flow is out of sight to the left. */
   const offLeft = () => (place("start").x + W) * view().z + view().x < 40;
   return (
-    <header class="top" data-side={open() || testing() ? "" : undefined}>
+    <header class="top">
       <span class="top__brand">Sam Studio</span>
       <input class="top__name" aria-label="Nombre del flujo" value={flow().name} onInput={(e) => { const name = e.currentTarget.value; change((f) => ({ ...f, name }), "name"); }} />
       <span class="top__space" />
@@ -76,9 +76,10 @@ function TopBar() {
       <Show when={!run().on && !empty()}>
         <button type="button" class="top__button" title="Deshacer (Ctrl Z)" aria-label="Deshacer" onClick={() => { if (!undo()) say("Nada que deshacer."); }}><Icon d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6" /></button>
         <button type="button" class="top__button" title="Rehacer (Ctrl Y)" aria-label="Rehacer" onClick={() => { redo(); }}><Icon d="M15 7l5 5-5 5M20 12H10a6 6 0 00-6 6" /></button>
-        <button type="button" class="top__button" title="Ver todo (F)" onClick={fit}>Ver todo</button>
+        
       </Show>
       <Show when={!empty() && offLeft()}><button type="button" class="offstage" onClick={() => focusOn("start")}>← Entrada</button></Show>
+      <Show when={!empty()}><button type="button" class="top__button" title="Ver todo (F)" onClick={fit}>Ver todo</button></Show>
       <div class="top__more">
         <button type="button" class="top__button" aria-label="Más" aria-expanded={menu() ? "true" : "false"} onClick={() => setMenu(!menu())}>⋯</button>
         <Show when={menu()}>
@@ -90,7 +91,7 @@ function TopBar() {
           </ul>
         </Show>
       </div>
-      <Show when={!run().on}><button type="button" class="top__run" disabled={empty()} onClick={play}><Icon d="M8 5.5v13l10.5-6.5z" />Ensayar</button></Show>
+      <Show when={!testing()} fallback={<button type="button" class="top__run" onClick={stopRun}>Seguir editando</button>}><button type="button" class="top__run" disabled={empty()} onClick={play}><Icon d="M8 5.5v13l10.5-6.5z" />Ensayar</button></Show>
     </header>
   );
 }
