@@ -1,6 +1,6 @@
 import { For, Show, createSignal } from "solid-js";
 import { projectNameProblem } from "../../src/domain/project";
-import { Icon, Row, Tile } from "./parts";
+import { Icon, Tile } from "./parts";
 import { addProfile, ago, freeName, matching, type Profile } from "./projects";
 import { create, current, openFolder, openProject, projects, providers, say, setCreating, setProviders, takenIn } from "./state";
 
@@ -76,12 +76,12 @@ export function Home() {
   );
 }
 
+/** The flow editor of the project, with its own page so its layout and shortcuts stay its own. */
 export function ProjectPage() {
-  const open = () => projects().find((p) => p.id === current());
   return (
-    <div class="page page--canvas">
-      <Show when={open()}>{(p) => <><div class="list"><Row project={p()} /></div><p>The flow canvas of <b>{p().name}</b> goes here.</p></>}</Show>
-    </div>
+    <Show when={current()} keyed>
+      {(id) => <iframe class="editor-frame" title="Flow editor" src={`editor.html?project=${encodeURIComponent(id)}`} />}
+    </Show>
   );
 }
 

@@ -5,15 +5,19 @@ import { emptyFlow } from "../core/presets";
 import { type Flow } from "../core/types";
 import { animate } from "./motion";
 
-const KEY = "sam-proto-flow";
+// opened from a project of the menu prototype: each project keeps its own flow
+const project = new URLSearchParams(location.search).get("project");
+const KEY = project ? `sam-proto-flow:${project}` : "sam-proto-flow";
+
+const fresh = (): Flow => (project ? { ...emptyFlow(), name: project.split("/").pop()! } : emptyFlow());
 
 const saved = (): Flow => {
   try {
     const raw = localStorage.getItem(KEY);
     const flow = raw ? (JSON.parse(raw) as Flow) : null;
-    return flow?.steps?.start ? upgrade(flow) : emptyFlow();
+    return flow?.steps?.start ? upgrade(flow) : fresh();
   } catch {
-    return emptyFlow();
+    return fresh();
   }
 };
 

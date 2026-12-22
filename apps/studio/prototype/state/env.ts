@@ -9,15 +9,19 @@ export const envState = found;
 
 const names = () => PROVIDERS.flatMap((p) => p.env.map((v) => v.name));
 
+// Without the key server (a packaged build) the address answers with a page, not with JSON.
+const served = (res: Response) => res.ok && (res.headers.get("content-type") ?? "").includes("application/json");
+
 export async function loadEnv(): Promise<void> {
-  const res = await fetch(`/api/env?names=${names().join(",")}`);
-  if (res.ok) setFound(await res.json());
+  const res = await fetch(`/api/env?names=${names().join(",")}`).catch(() => null);
+  if (res && served(res)) setFound(await res.json());
 }
 
 /** Saves one variable to the `.env` file; returns what went wrong, if anything did. */
 export async function saveEnv(name: string, value: string): Promise<string> {
-  const res = await fetch("/api/env", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, value }) });
-  if (!res.ok) return await res.text();
+  const res = await fetch("/api/env", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, value }) }).catch(() => null);
+  if (res && !res.ok) return await res.text();
+  if (!res || !served(res)) return "Esta versión de prueba no guarda claves.";
   await loadEnv();
   return "";
 }

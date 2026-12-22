@@ -10,3 +10,5 @@ Decided by the owner: the sidebar has no large New project button (a quiet + in 
 the system keychain, with optional profiles.
 
 `/menu?empty` is the first run, with no projects yet.
+
+Opening a project shows the flow editor (approved separately, in Spanish); judge only the menu.
