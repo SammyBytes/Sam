@@ -3,8 +3,7 @@ import { answersOf, bodyOf, dataFor, KIND, next, wantsToChange, freeName, roleFo
 import type { DataType } from "./schema";
 import { Shape, ShapeCode } from "./schema-editor";
 import { isDefaultName, PROVIDERS, providerOf, type ProviderId } from "./providers";
-import { missingFor } from "./env";
-import { showConnections } from "./connections";
+import { KeyPaste, Mark, ModelPicker } from "./agent-parts";
 import { Editor } from "./editor";
 import { change, flow, now, setHint } from "./state";
 import { run, preview, setInput } from "./run";
@@ -64,20 +63,21 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
     );
   };
   const provider = () => providerOf(step().provider);
-  const modelVar = () => provider().env.find((v) => v.name.endsWith("_MODEL"))?.name;
+  const [changing, setChanging] = createSignal(false);
   const choose = (id: ProviderId) => {
     const p = providerOf(id);
     const name = isDefaultName(now().steps[props.id]!.name) ? freeName(now(), p.title) : now().steps[props.id]!.name;
     rename(name);
     // only Claude can be given permission to change files
-    set({ provider: id, model: p.models[0]!, ...(id === "claude" ? {} : { writes: "" }) });
+    set({ provider: id, model: p.models[0]!.id, ...(id === "claude" ? {} : { writes: "" }) });
+    setChanging(false);
   };
 
   return (
     <Show when={flow().steps[props.id]}>
       <aside class="bench bench--side" aria-label={`Paso ${step().name}`} data-kind={step().kind}>
         <header class="bench__head">
-          <span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={step().icon || KIND[step().kind].icon} /></svg></span>
+          <Show when={step().kind === "agent"} fallback={<span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={step().icon || KIND[step().kind].icon} /></svg></span>}><Mark id={step().provider} /></Show>
           <label class="bench__title">
             <input aria-label="Nombre del paso" title="Clic para cambiar el nombre" placeholder="¿Cómo lo llamas?" ref={(el) => { if (isDefaultName(el.value || "")) queueMicrotask(() => el.select()); else queueMicrotask(() => { if (isDefaultName(el.value)) { el.focus(); el.select(); } }); }} size={Math.max(6, step().name.length + 1)} value={step().name} readonly={step().kind === "start"} onChange={(e) => rename(e.currentTarget.value)} />
             <Show when={step().kind !== "start"}><svg class="icon bench__pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg></Show>
@@ -97,14 +97,16 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
           </Show>
           <Show when={step().kind === "agent"}>
             <section class="who">
-              <select class="who__provider" aria-label="Quién lo hace" onChange={(e) => choose(e.currentTarget.value as ProviderId)}>
-                <For each={PROVIDERS}>{(p) => <option value={p.id} selected={step().provider === p.id}>{p.title}</option>}</For>
-              </select>
-              <input class="who__model mono" aria-label="Modelo" list="models" value={step().model === "env" ? "" : step().model} placeholder={step().model === "env" ? `lo que diga ${modelVar()}` : "modelo"} onChange={(e) => set({ model: e.currentTarget.value.trim().replace(/["\\]/g, "") || (modelVar() ? "env" : provider().models[0]!) })} />
-              <datalist id="models"><For each={provider().models}>{(m) => <option value={m} />}</For></datalist>
-              <Show when={missingFor(step().provider).length > 0}>
-                <p class="who__missing">Falta {missingFor(step().provider).join(" y ")}<button type="button" onClick={() => showConnections(step().provider)}>Configurar</button></p>
+              <span class="who__name">Agente {provider().title}</span>
+              <ModelPicker provider={step().provider} model={step().model} onPick={(model) => set({ model })} />
+              <button type="button" class="link who__change" aria-expanded={changing() ? "true" : "false"} onClick={() => setChanging(!changing())}>Cambiar por…</button>
+              <Show when={changing()}>
+                <div class="who__others">
+                  <For each={PROVIDERS.filter((p) => p.id !== step().provider)}>{(p) => <button type="button" onClick={() => choose(p.id)}><Mark id={p.id} />{p.title}</button>}</For>
+                  <p class="help">Se conservan las instrucciones y lo que responde.{step().writes ? " Perderá el permiso de cambiar archivos." : ""}</p>
+                </div>
               </Show>
+              <KeyPaste id={step().provider} />
             </section>
             <section>
               <h3>Qué hace</h3>
@@ -114,7 +116,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
               <div onFocusOut={(e) => { if (e.currentTarget.contains(e.relatedTarget as Node | null)) return; const s = now().steps[props.id]; const role = s && isDefaultName(s.name) ? roleFor(s.prompt) : undefined; if (role) rename(freeName(now(), role)); }}>
               <Editor value={step().prompt} data={data()} onChange={(prompt) => set({ prompt }, "prompt")} />
               </div>
-              <Show when={step().provider === "claude"} fallback={<p class="help">Solo responde: para cambiar archivos, elige Claude.</p>}>
+              <Show when={step().provider === "claude"} fallback={<p class="help">Solo responde: para cambiar archivos, usa un agente Anthropic.</p>}>
               <div class="may" data-warn={wantsToChange(step()) ? "" : undefined}>
                 <div class="seg" role="group" aria-label="Qué puede hacer con tu proyecto">
                   <button type="button" aria-pressed={step().writes ? "false" : "true"} onClick={() => set({ writes: "" })}>Solo propone</button>
@@ -158,18 +160,17 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
               <h3>Sigue por «sí» cuando</h3>
               <Show when={data().length > 0} fallback={<p class="empty">Conecta esta decisión después de otro paso para mirar lo que responde.</p>}>
                 <div class="sentence">
-                  <select aria-label="Cuándo sigue por sí" onChange={(e) => { const [ref = "", op = "=="] = e.currentTarget.value.split("|"); cond({ ref, op: op as Condition["op"], value: "" }); }}>
-                    <Show when={!step().cond.ref}><option value="" selected>elige</option></Show>
-                    <For each={choices()}>{(c) => <option value={c.value} selected={c.value === chosen()}>{c.label}</option>}</For>
-                  </select>
+                  <div class="choose" role="radiogroup" aria-label="Cuándo sigue por sí">
+                    <For each={choices()}>{(c) => <button type="button" role="radio" aria-checked={c.value === chosen() ? "true" : "false"} onClick={() => { const [ref = "", op = "=="] = c.value.split("|"); cond({ ref, op: op as Condition["op"], value: data().find((d) => d.ref === ref)?.options[0] ?? "" }); }}>{c.label}</button>}</For>
+                  </div>
                   <Show when={step().cond.ref && !["true", "false"].includes(step().cond.op)}>
-                    <select aria-label="Comparación" onChange={(e) => cond({ op: e.currentTarget.value as Condition["op"] })}>
-                      <For each={opsFor(data().find((d) => d.ref === step().cond.ref)?.type)}>{(o) => <option value={o[0]} selected={step().cond.op === o[0]}>{o[1]}</option>}</For>
-                    </select>
+                    <div class="choose" role="radiogroup" aria-label="Comparación">
+                      <For each={opsFor(data().find((d) => d.ref === step().cond.ref)?.type)}>{(o) => <button type="button" role="radio" aria-checked={step().cond.op === o[0] ? "true" : "false"} onClick={() => cond({ op: o[0] })}>{o[1]}</button>}</For>
+                    </div>
                     <Show when={options().length > 0} fallback={<input aria-label="Valor" placeholder="escribe el valor" value={step().cond.value} onInput={(e) => cond({ value: e.currentTarget.value })} />}>
-                      <select aria-label="Valor" onChange={(e) => cond({ value: e.currentTarget.value })}>
-                        <For each={options()}>{(o) => <option value={o} selected={step().cond.value === o}>{o}</option>}</For>
-                      </select>
+                      <div class="choose" role="radiogroup" aria-label="Valor">
+                        <For each={options()}>{(o) => <button type="button" role="radio" aria-checked={step().cond.value === o ? "true" : "false"} onClick={() => cond({ value: o })}>{o}</button>}</For>
+                      </div>
                     </Show>
                   </Show>
                 </div>
@@ -186,10 +187,9 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
             <section class="say">
               <p class="say__line">
                 Con cada una de
-                <select aria-label="De qué lista" onChange={(e) => set({ list: e.currentTarget.value })}>
-                  <Show when={!step().list}><option value="" selected>elige una lista</option></Show>
-                  <For each={data().filter((d) => d.type === "array")}>{(d) => <option value={d.ref} selected={step().list === d.ref}>{pretty(d.ref)}</option>}</For>
-                </select>
+                <span class="choose" role="radiogroup" aria-label="De qué lista">
+                  <For each={data().filter((d) => d.type === "array")}>{(d) => <button type="button" role="radio" aria-checked={step().list === d.ref ? "true" : "false"} onClick={() => set({ list: d.ref })}>{pretty(d.ref)}</button>}</For>
+                </span>
               </p>
               <p class="help">{data().some((d) => d.type === "array") ? "Lo que hay dentro de la caja se hace una vez por cada una." : "Todavía no hay ninguna lista. Pon antes un paso que responda una, por ejemplo un Planificador."}</p>
             </section>
@@ -199,10 +199,9 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
               <p class="say__line">
                 Repite hasta que
                 <Show when={stoppers().length > 0} fallback={<em>(pon dentro un agente que responda sí o no)</em>}>
-                  <select aria-label="Cuándo parar" onChange={(e) => cond({ ref: e.currentTarget.value, op: "true" })}>
-                    <Show when={!step().cond.ref}><option value="" selected>elige</option></Show>
-                    <For each={stoppers()}>{(a) => <option value={a.ref} selected={step().cond.ref === a.ref}>{says(a.ref)}</option>}</For>
-                  </select>
+                  <span class="choose" role="radiogroup" aria-label="Cuándo parar">
+                    <For each={stoppers()}>{(a) => <button type="button" role="radio" aria-checked={step().cond.ref === a.ref ? "true" : "false"} onClick={() => cond({ ref: a.ref, op: "true" })}>{says(a.ref)}</button>}</For>
+                  </span>
                   ,
                 </Show>
                 como máximo

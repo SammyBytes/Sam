@@ -43,7 +43,7 @@ function sample(f: Field, yes: boolean, context: { input: string; read: string; 
     return context.writes ? `Versión ${context.round + 1}: corrigió lo que apuntó el revisor.` : `Versión ${context.round + 1} de: ${ask}. No vio lo que dijo el revisor.`;
   }
   if (item) return context.changes ? `Listo: ${item.toLowerCase()}.` : `Propone cómo ${item.toLowerCase()}. No cambió ningún archivo.`;
-  return `He preparado un primer cambio para: ${ask}.`;
+  return context.changes ? `He preparado un primer cambio para: ${ask}.` : `Respuesta de ejemplo sobre: ${ask}.`;
 }
 /** Unless told otherwise, a yes/no answers whatever leads to a branch with something in it. */
 export function defaultFor(flow: Flow, ref: string): boolean {

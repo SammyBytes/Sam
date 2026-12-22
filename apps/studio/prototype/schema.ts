@@ -19,35 +19,40 @@ export const cleanName = (name: string): string => name.trim().replace(/\s+/g, "
 
 const plain = (text: string) => text.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const WORDS: Record<string, FieldType> = { texto: "string", string: "string", numero: "number", number: "number", "si/no": "boolean", "si o no": "boolean", booleano: "boolean", boolean: "boolean", opciones: "choice", objeto: "object" };
-/** With only a name, the type it most likely has. */
-function guess(name: string): Pick<Field, "type" | "list"> {
+/** With only a name, the type it surely has; anything doubtful is text. */
+function guess(name: string): FieldType {
   const n = plain(name);
-  if (/^(es|esta|hay|aprobad|valid|listo|ok)/.test(n)) return { type: "boolean", list: false };
-  if (/^(puntuacion|nota|total|cantidad|numero|horas|precio|edad)/.test(n)) return { type: "number", list: false };
-  return { type: "string", list: n.length > 3 && n.endsWith("s") && !n.endsWith("is") };
+  if (/^(aprobad[oa]|aprueba|listo|lista_para|valido|valida|ok)$/.test(n) || /^(es|hay|esta)[_ ]/.test(n)) return "boolean";
+  if (/^(puntuacion|nota|total|cantidad|numero|horas|precio|edad)$/.test(n)) return "number";
+  return "string";
 }
 
+/** What a written line would make: the field, or why not yet. */
+export type Read = { field: Field } | { problem: string } | null;
 /**
  * Reads one field written by hand: `aprobado`, `nota: número`, `pasos: texto[]`, `prioridad: alta | baja`,
- * `hallazgos: lista de objeto`. Returns nothing when there is no name yet.
+ * `hallazgos: lista de objetos`. A single word after the colon that is not a type is a typo, not an option.
  */
-export function parseField(typed: string): Field | null {
+export function readField(typed: string): Read {
   const [head = "", ...rest] = typed.split(":");
   let name = head.trim();
   let list = /\[\]$/.test(name);
   name = cleanName(name.replace(/\[\]$/, ""));
   if (!name) return null;
   let kind = rest.join(":").trim();
-  if (!kind) { const g = guess(name); return field(name, g.type, { list: list || g.list }); }
   if (/\[\]$/.test(kind)) { list = true; kind = kind.replace(/\[\]$/, "").trim(); }
   const many = /^lista( de)?\b/i.exec(kind);
   if (many) { list = true; kind = kind.slice(many[0].length).trim(); }
-  const word = plain(kind).replace(/s$/, "");
-  const known = WORDS[plain(kind)] ?? WORDS[word];
-  if (known) return field(name, known, { list });
-  if (!kind) return field(name, "string", { list });
+  if (!kind) return { field: field(name, many ? "string" : guess(name), { list }) };
+  const known = WORDS[plain(kind)] ?? WORDS[plain(kind).replace(/s$/, "")];
+  if (known) return { field: field(name, known, { list }) };
+  if (!/[|,]/.test(kind)) return { problem: `¿«${kind}»? Los tipos son texto, número, sí/no u objeto. Para opciones, sepáralas con |` };
   const options = [...new Set(kind.split(/[|,]/).map((o) => o.trim().replace(/["\\]/g, "")).filter(Boolean))];
-  return field(name, "choice", { list, options });
+  return { field: field(name, "choice", { list, options }) };
+}
+export function parseField(typed: string): Field | null {
+  const read = readField(typed);
+  return read && "field" in read ? read.field : null;
 }
 
 /** A field's type in words: "Lista de opciones: alta, baja". */

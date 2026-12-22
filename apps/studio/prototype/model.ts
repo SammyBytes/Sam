@@ -83,7 +83,7 @@ export const presets = (): Preset[] => [
   { key: "review", kind: "agent", title: "Revisor", hint: "Aprueba o señala problemas", icon: "M11 4a7 7 0 105 12l4 4M8 11l2.2 2.2L14.5 9", fill: { name: "Revisor", prompt: "Di si esto está listo: {Entrada.texto}", fields: [field("aprobado", "boolean"), field("problemas", "string", { list: true })] } },
   { key: "summary", kind: "agent", title: "Resumidor", hint: "Resume en pocas líneas", icon: "M4 7h16M4 12h11M4 17h7", fill: { name: "Resumidor", prompt: "Resume en tres líneas: {Entrada.texto}", fields: [field("resumen", "string")] } },
   { key: "plan", kind: "agent", title: "Planificador", hint: "Parte una tarea en una lista", icon: "M10 6h10M10 12h10M10 18h10M4 5l1.5 1.5L8 4M4 11l1.5 1.5L8 10M4 17l1.5 1.5L8 16", fill: { name: "Planificador", prompt: "Divide en pasos pequeños esta tarea: {Entrada.texto}", fields: [field("tareas", "string", { list: true })] } },
-  ...PROVIDERS.map((p): Preset => ({ key: `ai-${p.id}`, kind: "agent", title: p.title, hint: p.hint, icon: p.icon, fill: { name: p.title, provider: p.id, model: p.models[0]! } })),
+  ...PROVIDERS.map((p): Preset => ({ key: `ai-${p.id}`, kind: "agent", title: `Agente ${p.title}`, hint: p.hint, fill: { name: p.title, provider: p.id, model: p.models[0]!.id } })),
   ...(["if", "each", "repeat", "end", "check"] as const).map((kind) => ({ key: kind, kind, title: KIND[kind].label, hint: KIND[kind].hint })),
 ];
 

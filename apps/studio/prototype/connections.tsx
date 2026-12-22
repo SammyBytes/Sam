@@ -1,6 +1,7 @@
 // "Conexiones": what each provider needs, what is already defined, and a place to write what is not.
 
 import { createSignal, For, onSettled, Show } from "solid-js";
+import { Mark } from "./agent-parts";
 import { envState, loadEnv, saveEnv } from "./env";
 import { PROVIDERS, providerOf, type ProviderId, type Var } from "./providers";
 
@@ -9,7 +10,7 @@ export const connections = open;
 export const showConnections = (only?: ProviderId) => setOpen({ only });
 export const hideConnections = () => setOpen(null);
 
-function Row(props: { item: Var }) {
+function Row(props: { item: Var; title: string; keys?: string }) {
   const [value, setValue] = createSignal("");
   const [error, setError] = createSignal("");
   const where = () => envState().set[props.item.name];
@@ -19,18 +20,18 @@ function Row(props: { item: Var }) {
     setError(problem);
     if (!problem) setValue("");
   };
+  const ask = () => (props.item.secret ? `pega tu clave de ${props.title}` : props.item.usual ?? "");
   return (
     <div class="var">
       <div class="var__name">
-        <code>{props.item.name}</code>
-        <span class="var__state" data-state={where() ? "ok" : props.item.optional ? "optional" : "missing"}>{where() === "file" ? "guardada en .env" : where() === "env" ? "en tu entorno" : props.item.optional ? "opcional" : "falta"}</span>
+        <span>{props.item.label}</span>
+        <span class="var__state" data-state={where() ? "ok" : props.item.optional ? "optional" : "missing"}>{where() ? "✓ guardada" : props.item.optional ? "opcional" : "falta"}</span>
       </div>
-      <small>{props.item.label}</small>
       <div class="var__write">
-        <input type={props.item.secret ? "password" : "text"} autocomplete="off" spellcheck={false} aria-label={props.item.name} placeholder={where() ? "escribe para cambiarla" : props.item.usual ?? "pega el valor"} value={value()} onInput={(e) => { setValue(e.currentTarget.value); setError(""); }} onKeyDown={(e) => { if (e.key === "Enter") void save(value()); }} />
-        <Show when={!value() && !where() && props.item.usual} fallback={<button type="button" disabled={!value().trim()} onClick={() => void save(value())}>Guardar</button>}>
-          <button type="button" onClick={() => void save(props.item.usual!)}>Usar el habitual</button>
-        </Show>
+        <input type={props.item.secret ? "password" : "text"} autocomplete="off" spellcheck={false} aria-label={props.item.label} placeholder={where() ? "pega otra para cambiarla" : ask()} value={value()} onInput={(e) => { setValue(e.currentTarget.value); setError(""); }} onPaste={(e) => { e.preventDefault(); void save(e.clipboardData?.getData("text/plain") ?? ""); }} onKeyDown={(e) => { if (e.key === "Enter") void save(value()); }} />
+        <Show when={value()}><button type="button" onClick={() => void save(value())}>Guardar</button></Show>
+        <Show when={!value() && !where() && props.item.usual}><button type="button" onClick={() => void save(props.item.usual!)}>Usar {props.item.usual}</button></Show>
+        <Show when={!value() && !where() && props.item.secret}><a href={props.keys} target="_blank" rel="noreferrer">Consigue una</a></Show>
       </div>
       <Show when={error()}><p class="help help--warn">{error()}</p></Show>
     </div>
@@ -49,18 +50,17 @@ export function Connections(props: { used: ProviderId[] }) {
     <div class="scrim" onClick={hideConnections}>
       <div class="sheet connections" role="dialog" aria-label="Conexiones" onClick={(e) => e.stopPropagation()}>
         <h2>Conexiones</h2>
-        <p class="help">Sam lee estas variables al ejecutar. Lo que guardes aquí va a <code>{envState().file || ".env"}</code>, en tu equipo; la página nunca vuelve a ver los valores.</p>
         <For each={shown().map((p) => p.id)}>
           {(id) => (
             <section>
-              <h3>{providerOf(id).title}</h3>
-              <Show when={providerOf(id).env.length > 0} fallback={<p class="help">No necesita nada: usa la configuración de OpenCode.</p>}>
-                <Show when={id === "claude"}><p class="help">No necesita nada si ya usas Claude Code con tu sesión. Con una clave, se cobra por uso.</p></Show>
-                <For each={providerOf(id).env}>{(item) => <Row item={item} />}</For>
-              </Show>
+              <h3><Mark id={id} />{providerOf(id).title}</h3>
+              <Show when={id === "claude"}><p class="help">Ya funciona con tu sesión de Claude Code. Solo pega una clave si quieres pagar por uso.</p></Show>
+              <Show when={providerOf(id).env.length === 0}><p class="help">No necesita nada{id === "ollama" ? ": ten Ollama encendido" : ""}.</p></Show>
+              <For each={providerOf(id).env}>{(item) => <Row item={item} title={providerOf(id).title} keys={providerOf(id).keys} />}</For>
             </section>
           )}
         </For>
+        <details class="help"><summary>Dónde se guardan</summary>En <code>{envState().file || ".env"}</code>, solo en tu equipo, con los nombres {shown().flatMap((p) => p.env.map((v) => v.name)).join(", ") || "que hagan falta"}. La pantalla no vuelve a ver los valores.</details>
         <footer>
           <Show when={!all()}><button type="button" class="top__button" onClick={() => setAll(true)}>Ver todos los proveedores</button></Show>
           <button type="button" class="top__run" onClick={hideConnections}>Listo</button>

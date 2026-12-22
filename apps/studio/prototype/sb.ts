@@ -33,7 +33,7 @@ export function toSb(flow: Flow): string {
   for (const a of agents.filter((s) => s.fields.length)) lines.push(...schemaBlocks(`${Pascal(a.name)}Answer`, a.fields));
   for (const a of agents) {
     const p = providerOf(a.provider);
-    const model = a.model === "env" ? `env("${p.env.find((v) => v.name.endsWith("_MODEL"))!.name}")` : JSON.stringify(a.model);
+    const model = JSON.stringify(a.model);
     const who = p.local ? [`  runner: ${p.id},`, `  model: ${model},`, `  workspace: ".",`] : [`  provider: ${p.block},`, `  model: ${model},`];
     const may = a.provider !== "claude" ? [] : a.writes ? [`  capabilities: [Worktree],`, `  permission_mode: "acceptEdits",`, `  permissions { allow_writes: true, allow_paths: "${a.writes}" },`] : [`  permission_mode: "plan",`];
     lines.push(`agent ${agentName(a.name)} {`, ...who, ...may, ...(a.provider === "claude" ? [`  max_budget_usd: ${a.budget},`] : []), `  timeout: 300`, "}", "");

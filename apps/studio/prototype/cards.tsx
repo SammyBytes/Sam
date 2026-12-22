@@ -2,7 +2,8 @@
 
 import { createMemo, For, Show } from "solid-js";
 import { after, bodyOf, conditionText, H, isLoop, KIND, memoryOf, outputs, outY, pretty, problems, rect, says, W } from "./model";
-import { isDefaultName, providerOf } from "./providers";
+import { providerOf } from "./providers";
+import { Mark } from "./agent-parts";
 import { flow, hint, list, now, place, selected, setSelected } from "./state";
 import { run } from "./run";
 import { addAfter, cardStart, drop, duplicate, insertOn, wire, wireStart } from "./actions";
@@ -135,6 +136,7 @@ export function Card(props: { id: string }) {
         class="card"
         data-card={props.id}
         data-kind={step().kind}
+        data-agent={step().kind === "agent" ? "" : undefined}
         data-in-loop={Object.values(flow().steps).some((s) => isLoop(s.kind) && bodyOf(flow(), s.id).includes(props.id)) ? "" : undefined}
         data-first={Object.values(flow().steps).some((s) => isLoop(s.kind) && bodyOf(flow(), s.id)[0] === props.id) ? "" : undefined}
         data-selected={selected() === props.id ? "" : undefined}
@@ -142,7 +144,7 @@ export function Card(props: { id: string }) {
         data-target={wire()?.over === props.id ? "" : undefined}
         data-state={answered(props.id)?.state}
         data-skipped={skipped(props.id) ? "" : undefined}
-        style={{ transform: `translate(${place(props.id).x}px, ${place(props.id).y}px)`, width: `${W}px`, height: `${H}px` }}
+        style={{ transform: `translate(${place(props.id).x}px, ${place(props.id).y}px)`, width: `${W}px`, height: `${H}px`, "--mark": step().kind === "agent" ? providerOf(step().provider).color : undefined }}
         onPointerDown={(e) => cardStart(e, props.id)}
         tabindex="0"
         role="button"
@@ -151,9 +153,9 @@ export function Card(props: { id: string }) {
       >
         <div class="card__in">
           <header class="card__head">
-            <span class="card__icon"><Icon d={step().icon || KIND[step().kind].icon} /></span>
+            <Show when={step().kind === "agent"} fallback={<span class="card__icon"><Icon d={step().icon || KIND[step().kind].icon} /></span>}><Mark id={step().provider} /></Show>
             <span class="card__name">{step().name}</span>
-            <Show when={step().kind === "agent" && !isDefaultName(step().name)}><span class="card__who">{providerOf(step().provider).title}</span></Show>
+            <Show when={step().kind === "agent"}><span class="card__who" title={`${providerOf(step().provider).title} · ${step().model}`}>{step().model.split("/").at(-1)}</span></Show>
           </header>
           <p class="card__summary" data-missing={todo() ? "" : undefined}><Show when={todo()} fallback={<Words text={summary(props.id)} />}>⚠ {todo()}</Show></p>
           <div class="card__pills">

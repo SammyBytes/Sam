@@ -8,6 +8,8 @@ import { emptyFlow, isLoop, KIND, presets, problems, STARTERS, tidy, W } from ".
 import { usedProviders } from "./model";
 import { connections, Connections, hideConnections, showConnections } from "./connections";
 import { loadEnv, missingFor } from "./env";
+import { AGENT_GROUPS, Mark, Ready } from "./agent-parts";
+import { PROVIDERS, type ProviderId } from "./providers";
 import { animate, cameraNow, change, fit, flow, focusOn, follow, place, list, restore, look, now, open, redo, selected, setOpen, setSelected, undo, view } from "./state";
 import { askRun, run, startRun, stopRun } from "./run";
 import { addAfter, asking, begin, centre, choose, drop, duplicate, type Palette, palette, panning, panStart, say, select, setAsking, setPalette, setToast, toast, wire, world } from "./actions";
@@ -35,14 +37,19 @@ function PaletteBox(props: { spot: Palette }) {
   const [active, setActive] = createSignal(0);
   const all = presets();
   const found = createMemo(() => { const q = query().trim().toLowerCase(); // the ready-made roles are offered inside the agent, or here when asked for by name
-    return all.filter((p) => (q ? `${p.title} ${p.hint}`.toLowerCase().includes(q) : p.kind !== "check" && !ROLES.includes(p.key))); });
+    const byModel = PROVIDERS.filter((v) => q && v.models.some((m) => m.id.includes(q))).map((v) => `ai-${v.id}`);
+    return all.filter((p) => (byModel.includes(p.key)) || (q ? `${p.title} ${p.hint}`.toLowerCase().includes(q) : p.kind !== "check" && !ROLES.includes(p.key))); });
+  const agentOf = (k: string) => (k.startsWith("ai-") ? (k.slice(3) as ProviderId) : undefined);
+  const group = (p: { key: string; kind: string }) => { const id = agentOf(p.key); return id ? AGENT_GROUPS.find((g) => g.ids.includes(id))! : p.kind === "agent" ? { title: "Agentes listos", note: "" } : { title: "Cómo sigue", note: "" }; };
+  /** The heading above the first of each group. */
+  const head = (p: { key: string; kind: string }) => { const i = found().findIndex((x) => x.key === p.key); const before = found()[i - 1]; return !before || group(before) .title !== group(p).title ? group(p) : undefined; };
   const key = (e: KeyboardEvent) => {
     e.stopPropagation();
     if (e.key === "Escape") setPalette(null);
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const n = found().length || 1; setActive((active() + (e.key === "ArrowDown" ? 1 : n - 1)) % n); }
     else if (e.key === "Enter") { e.preventDefault(); const p = found()[active()]; if (p) choose(p.key, props.spot); }
   };
-  const left = Math.max(12, Math.min(props.spot.screen.x, window.innerWidth - 332));
+  const left = Math.max(12, Math.min(props.spot.screen.x, window.innerWidth - 432));
   const top = Math.max(64, Math.min(props.spot.screen.y - 40, window.innerHeight - 590));
   return (
     <div class="palette" role="dialog" aria-label="Añadir un paso" style={{ left: `${left}px`, top: `${top}px` }} onPointerDown={(e) => e.stopPropagation()}>
@@ -51,11 +58,12 @@ function PaletteBox(props: { spot: Palette }) {
         <For each={found()}>
           {(p) => (
             <>
-            <Show when={found().indexOf(p) === 0 || (p.kind === "agent") !== (found()[found().indexOf(p) - 1]?.kind === "agent")}><li class="palette__wide"><p class="palette__group">{p.kind === "agent" ? "Agentes" : "Cómo sigue"}</p></li></Show>
+            <Show when={head(p)}>{(h) => <li class="palette__wide"><p class="palette__group">{h().title}<small>{h().note}</small></p></li>}</Show>
             <li class={p.key.startsWith("ai-") ? "palette__ai" : "palette__wide"}>
               <button type="button" tabindex="-1" data-kind={p.kind} data-active={found()[active()]?.key === p.key ? "" : undefined} onPointerEnter={() => setActive(found().findIndex((x) => x.key === p.key))} onClick={() => choose(p.key, props.spot)}>
-                <span class="card__icon"><Icon d={p.icon ?? KIND[p.kind].icon} /></span>
+                <Show when={agentOf(p.key)} fallback={<span class="card__icon"><Icon d={p.icon ?? KIND[p.kind].icon} /></span>}>{(id) => <Mark id={id()} />}</Show>
                 <span><b>{p.title}</b><small>{p.hint}</small></span>
+                <Show when={agentOf(p.key)}>{(id) => <Ready id={id()} />}</Show>
               </button>
             </li>
             </>
@@ -88,7 +96,7 @@ function TopBar() {
       </Show>
       <Show when={!empty() && offLeft()}><button type="button" class="offstage" onClick={() => focusOn("start")}>← Entrada</button></Show>
       <Show when={!empty()}><button type="button" class="top__button" title="Ver todo (F)" onClick={fit}>Ver todo</button></Show>
-      <button type="button" class="top__button" data-missing={lacking() > 0 ? "" : undefined} onClick={() => showConnections()}>{lacking() > 0 ? `Conexiones · falta${lacking() > 1 ? "n" : ""} ${lacking()}` : "Conexiones"}</button>
+      <button type="button" class="top__button" data-connections="" data-missing={lacking() > 0 ? "" : undefined} onClick={() => showConnections()}>{lacking() > 0 ? `Conexiones · falta${lacking() > 1 ? "n" : ""} ${lacking()}` : "Conexiones"}</button>
       <div class="top__more">
         <button type="button" class="top__button" aria-label="Más" aria-expanded={menu() ? "true" : "false"} onClick={() => setMenu(!menu())}>⋯</button>
         <Show when={menu()}>
@@ -100,7 +108,7 @@ function TopBar() {
           </ul>
         </Show>
       </div>
-      <Show when={!testing()} fallback={<button type="button" class="top__run" onClick={stopRun}>Seguir editando</button>}><button type="button" class="top__run" disabled={empty()} onClick={play}><Icon d="M8 5.5v13l10.5-6.5z" />Ensayar</button></Show>
+      <Show when={!testing()} fallback={<button type="button" class="top__run" onClick={stopRun}>Seguir editando</button>}><button type="button" class="top__run" data-quiet={todo().length > 0 || lacking() > 0 ? "" : undefined} disabled={empty()} onClick={play}><Icon d="M8 5.5v13l10.5-6.5z" />Ensayar</button></Show>
     </header>
   );
 }
