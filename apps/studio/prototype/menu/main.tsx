@@ -42,6 +42,7 @@ function App() {
       <Show when={toast()} keyed>{(t) => <div class="toast" role="status">{t.text}<Show when={t.undo}><button type="button" class="link" onClick={() => { t.undo!(); setToast(null); }}>Undo</button></Show></div>}</Show>
       <div class="compare" role="group" aria-label="Menu variant">
         <For each={VARIANTS}>{([id, label]) => <button type="button" aria-pressed={variant() === id ? "true" : "false"} onClick={() => { setVariant(id); setCollapsed(false); setSearching(false); location.hash = id; }}>{label}</button>}</For>
+        <button type="button" aria-pressed={location.search.includes("empty") ? "true" : "false"} onClick={() => (location.search = location.search.includes("empty") ? "" : "empty")}>First run</button>
       </div>
     </main>
   );
