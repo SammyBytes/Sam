@@ -46,14 +46,18 @@ each item `{ code, severity, message, line, column }`.
 
 ### `brandOf(agent)`
 
-Takes `{ runner?, provider?, model? }` and returns `"claude"`, `"openai"` or
+Takes `{ runner?, provider?, model? }` and returns who serves the model:
+`"claude"`, `"opencode"`, `"openai"`, `"openrouter"`, `"groq"`, `"ollama"` or
 `"generic"`. `provider` and `model` are compared case-insensitively; `runner` is
-not, because runner names are lowercase identifiers in the language:
+not, because runner names are lowercase identifiers in the language. The first
+rule that applies wins:
 
-- `claude` when `runner` is exactly `claude` (so `CLAUDE` is not), or the model
-  contains `claude`.
-- Otherwise `openai` when the provider contains `openai`, or the model (or the
-  part after a `/`) starts with `gpt`, `chatgpt`, or `o` followed by a digit.
+- `claude` or `opencode` when `runner` is exactly that (so `CLAUDE` is not).
+- `openrouter`, `openai`, `groq` or `ollama` when the provider contains that
+  name, tried in that order (provider blocks are named by whoever writes the file).
+- `claude` when the provider contains `anthropic`, or the model contains `claude`.
+- `openai` when the model (or the part after a `/`) starts with `gpt`, `chatgpt`,
+  or `o` followed by a digit.
 - Otherwise `generic`.
 
 ### `layoutPlan(plan)`

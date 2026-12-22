@@ -5,7 +5,7 @@ import type { Direction } from "../domain/direction";
 import type { NodeKind } from "../domain/layout";
 import { nodeRun } from "../domain/run";
 import { Card, Icon, type IconName } from "../ui";
-import { CLAUDE_MARK, OPENAI_MARK } from "./brands";
+import { BRAND_MARKS } from "./brands";
 import { HoverPreview } from "./HoverPreview";
 import { AddContext, isStepCard, SHORTCUTS } from "./add-context";
 import { RunContext } from "./run-context";
@@ -22,10 +22,8 @@ const KIND_ICON: Record<NodeKind, IconName> = {
   slot: "plus",
 };
 
-const BRAND_MARK: Partial<Record<Brand, string>> = { claude: CLAUDE_MARK, openai: OPENAI_MARK };
-
 function Mark(props: { data: CardData }) {
-  const path = () => (props.data.brand ? BRAND_MARK[props.data.brand] : undefined);
+  const path = () => (props.data.brand ? BRAND_MARKS[props.data.brand] : undefined);
   return path() ? (
     <svg viewBox="0 0 24 24" fill="currentColor" role="img" aria-label={props.data.brand}>
       <path d={path()} />
@@ -44,7 +42,7 @@ export function NodeCard(props: NodeProps<CardData>) {
   const step = () => run?.().steps[props.id];
   const [hovered, setHovered] = createSignal(false);
   return (
-    <div class="node-card" data-kind={props.data.kind} data-draft={props.data.draft ? "" : undefined} data-fresh={props.data.fresh ? "" : undefined} data-tour={props.data.kind === "agent" ? "agent-card" : undefined} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
+    <div class="node-card" data-kind={props.data.kind} data-brand={props.data.brand} data-draft={props.data.draft ? "" : undefined} data-fresh={props.data.fresh ? "" : undefined} data-tour={props.data.kind === "agent" ? "agent-card" : undefined} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
       <Handle type="target" position={down() ? Position.Top : Position.Left} />
       <Show when={add?.enabled() && !props.data.draft && isStepCard(props.id)}>
         <div class="node-card__tools nodrag" role="toolbar" aria-label={`Actions for ${props.data.title}`} onClick={(event) => event.stopPropagation()}>

@@ -104,7 +104,8 @@
       "provider": "openai",
       "model": "claude-3"
     },
-    "expect": "claude"
+    "expect": "openai",
+    "note": "Updated with the spec: cards now identify who serves the model (runner or provider) before the model name."
   },
   {
     "name": "provider openai",
@@ -136,7 +137,8 @@
     "input": {
       "provider": "anthropic"
     },
-    "expect": "generic"
+    "expect": "claude",
+    "note": "Updated with the spec: cards now identify who serves the model (runner or provider) before the model name."
   },
   {
     "name": "model gpt-4o",
@@ -258,7 +260,8 @@
       "provider": "anthropic",
       "model": "gpt-4"
     },
-    "expect": "openai"
+    "expect": "claude",
+    "note": "Updated with the spec: cards now identify who serves the model (runner or provider) before the model name."
   },
   {
     "name": "runner only other",
@@ -276,7 +279,8 @@
       "provider": "ollama",
       "model": "mistral"
     },
-    "expect": "generic"
+    "expect": "ollama",
+    "note": "Updated with the spec: cards now identify who serves the model (runner or provider) before the model name."
   },
   {
     "name": "empty plan ok",

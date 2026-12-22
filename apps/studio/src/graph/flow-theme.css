@@ -69,3 +69,14 @@
 .node-card__out-label[data-down] { top: calc(100% + var(--space-2)); transform: translateX(-50%); }
 .node-card__out-label[data-down][data-out="then"] { left: 25%; margin-left: calc(var(--space-3) * -1); }
 .node-card__out-label[data-down][data-out="else"] { left: 75%; margin-left: var(--space-3); }
+
+/* Each provider has its color: on the logo and as a wash from the top, so agents are told apart at a glance. */
+.node-card[data-brand] { --brand: var(--text-primary); }
+.node-card[data-brand="claude"] { --brand: var(--brand-claude); }
+.node-card[data-brand="opencode"] { --brand: var(--brand-opencode); }
+.node-card[data-brand="openai"] { --brand: var(--brand-openai); }
+.node-card[data-brand="openrouter"] { --brand: var(--brand-openrouter); }
+.node-card[data-brand="groq"] { --brand: var(--brand-groq); }
+.node-card[data-brand="ollama"] { --brand: var(--brand-ollama); }
+.node-card[data-brand] .s-card { background-image: linear-gradient(color-mix(in srgb, var(--brand) 14%, transparent), transparent 60%); }
+.node-card[data-brand] .s-card__mark { color: var(--brand); }

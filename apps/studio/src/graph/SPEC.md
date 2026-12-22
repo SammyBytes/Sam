@@ -10,7 +10,7 @@ Draws a laid-out flow with Solid Flow, read only.
   so a new `graph` or `direction` must remount it: `FlowScreen` keys it on both,
   and `createFlowSession` returns a new object per load.
 - `NodeCard` — the one node component. Agents show their provider's logo
-  (Claude, OpenAI) or a generic icon; other kinds show an icon from `KIND_ICON`.
+  and color (Anthropic, OpenCode, OpenAI, OpenRouter, Groq, Ollama) or a generic icon; other kinds show an icon from `KIND_ICON`.
   A new node kind is one entry there.
 - `brands.ts` — SVG path data for the provider logos, with their licenses.
 - `LoopFrame` and `frames.ts` — a dashed frame around each loop card and its body
