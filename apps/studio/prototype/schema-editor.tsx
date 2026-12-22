@@ -1,164 +1,109 @@
-// What a step answers, as an outline: one line per field, typed as it is written, nested by indenting.
+// What a step answers, written as text: names, types in colour, and indenting to put fields inside others.
 
-import { createSignal, For, Show } from "solid-js";
-import { cleanName, field, Pascal, readField, schemaBlocks, type Field, type FieldType } from "./schema";
+import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
+import { Pascal, readField, schemaBlocks, type Field } from "./schema";
+import { canHold, example, fromText, toText, typeWord, WORDS_SHOWN } from "./schema-text";
 
-type Props = {
-  fields: Field[];
-  onChange: (fields: Field[]) => void;
-  /** Renaming goes through the owner, which keeps what reads the field pointing at it. */
-  onRename?: (id: string, name: string) => void;
+const plain = (text: string) => text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const tone = (kind: string): string => {
+  const k = plain(kind.trim());
+  if (k.startsWith("lista de num") || k.startsWith("num")) return "number";
+  if (k === "si/no" || k === "lista de si/no") return "boolean";
+  if (k === "texto" || k === "lista") return "string";
+  if (k.startsWith("lista de obj") || k === "objeto") return "object";
+  return /[,|]/.test(k) ? "choice" : "unknown";
 };
-type Line = { field: Field; depth: number; path: string[] };
-
-const TYPE_KEYS: [FieldType, string][] = [["string", "texto"], ["number", "número"], ["boolean", "sí/no"], ["choice", "opciones"], ["object", "objeto"]];
-const EXAMPLES: [string, () => Field[]][] = [
-  ["Aprobado o no", () => [field("aprobado", "boolean"), field("motivo", "string")]],
-  ["Lista de hallazgos", () => [field("hallazgos", "object", { list: true, fields: [field("titulo", "string"), field("gravedad", "choice", { options: ["alta", "media", "baja"] })] })]],
-  ["Prioridad", () => [field("prioridad", "choice", { options: ["alta", "media", "baja"] })]],
-];
-const word = (f: Field) => {
-  const one = f.type === "choice" ? f.options.join(" · ") || "opciones" : TYPE_KEYS.find((t) => t[0] === f.type)![1];
-  return f.list ? `lista de ${f.type === "object" ? "objetos" : one}` : one;
-};
-const flatten = (fields: Field[], depth = 0, path: string[] = []): Line[] => fields.flatMap((f) => [{ field: f, depth, path: [...path, f.id] }, ...(f.type === "object" ? flatten(f.fields, depth + 1, [...path, f.id]) : [])]);
-/** Applies a change to the list that holds the field at `path`. */
-const at = (fields: Field[], path: string[], change: (list: Field[], i: number) => Field[]): Field[] => {
-  const [head, ...rest] = path;
-  const i = fields.findIndex((f) => f.id === head);
-  if (i < 0) return fields;
-  return rest.length ? fields.map((f, k) => (k === i ? { ...f, fields: at(f.fields, rest, change) } : f)) : change(fields, i);
+/** The rest of the type word being written, offered in grey. */
+const completion = (line: string): string => {
+  const m = /^[^:]*:\s*(\S.*)$/.exec(line);
+  if (!m || /[,|]/.test(m[1]!)) return "";
+  const typed = plain(m[1]!);
+  const word = WORDS_SHOWN.find((w) => plain(w).startsWith(typed) && plain(w) !== typed);
+  return word ? word.slice(m[1]!.length) : "";
 };
 
-export function Shape(props: Props) {
-  const [on, setOn] = createSignal("");
-  const [draft, setDraft] = createSignal("");
-  /** Where the next new field goes: the id of an object, or nothing for the top. */
-  const [into, setInto] = createSignal<string[]>([]);
-  const [problem, setProblem] = createSignal("");
-  let next: HTMLInputElement | undefined;
-  let root: HTMLDivElement | undefined;
-  const lines = () => flatten(props.fields);
-  const line = (id: string) => lines().find((l) => l.field.id === id);
-  const focusOn = (id: string) => queueMicrotask(() => root?.querySelector<HTMLInputElement>(`[data-field="${id}"]`)?.focus());
-  const set = (path: string[], part: Partial<Field>) => props.onChange(at(props.fields, path, (list, i) => list.map((f, k) => (k === i ? { ...f, ...part } : f))));
-  const retype = (l: Line, type: FieldType) => {
-    set(l.path, { type });
-    if (type === "object") { setInto(l.path); queueMicrotask(() => next?.focus()); }
-    else if (type === "choice" && !l.field.options.length) queueMicrotask(() => root?.querySelector<HTMLInputElement>(".outline__options input")?.focus());
+export function Shape(props: { fields: Field[]; onChange: (fields: Field[]) => void; onRenames: (pairs: [string, string][]) => void; onFocus: () => void }) {
+  let area!: HTMLTextAreaElement;
+  const [text, setText] = createSignal(untrack(() => toText(props.fields)));
+  const [caret, setCaret] = createSignal(-1);
+  let before: Field[] = [];
+  const read = createMemo(() => fromText(text(), untrack(() => props.fields)));
+  // changed from outside (undo, a ready-made role): the text follows, unless it already says the same
+  createEffect(() => toText(props.fields), (outside) => {
+    if (outside !== toText(fromText(untrack(text), untrack(() => props.fields)).fields)) setText(outside);
+  });
+  const lineAt = (at: number) => { const start = area.value.lastIndexOf("\n", at - 1) + 1; const end = area.value.indexOf("\n", at); return { start, end: end < 0 ? area.value.length : end, index: area.value.slice(0, start).split("\n").length - 1 }; };
+  const where = () => { const at = caret(); if (at < 0 || !area) return { index: -1, ghost: "" }; const l = lineAt(at); return { index: l.index, ghost: at === l.end ? completion(text().slice(l.start, l.end)) : "" }; };
+  const apply = () => {
+    setText(area.value);
+    setCaret(area.selectionStart);
+    props.onChange(fromText(area.value, untrack(() => props.fields)).fields);
   };
-  const remove = (l: Line) => {
-    const rows = lines();
-    const before = rows[rows.findIndex((r) => r.field.id === l.field.id) - 1];
-    props.onChange(at(props.fields, l.path, (list, i) => list.filter((_, k) => k !== i)));
-    setInto([]);
-    if (before) focusOn(before.field.id); else queueMicrotask(() => next?.focus());
+  /** Text typed by the editor itself keeps the browser's own undo. */
+  const type = (value: string) => { area.focus(); document.execCommand("insertText", false, value); };
+  const names = (fields: Field[], into = new Map<string, string>()): Map<string, string> => { for (const f of fields) { into.set(f.id, f.name); names(f.fields, into); } return into; };
+  const done = () => {
+    setCaret(-1);
+    const now = names(props.fields);
+    const pairs = [...names(before)].flatMap(([id, old]): [string, string][] => (now.has(id) && now.get(id) !== old ? [[old, now.get(id)!]] : []));
+    before = props.fields;
+    if (pairs.length) props.onRenames(pairs);
   };
-  /** A line typed with its type (`nota: número`) rewrites the field; a bare name renames it. */
-  const commit = (l: Line, typed: string, el: HTMLInputElement) => {
-    const read = typed.includes(":") ? readField(typed) : null;
-    if (read && "problem" in read) { setProblem(read.problem); return; }
-    const name = read ? read.field.name : cleanName(typed);
-    if (!name) { el.value = l.field.name; return; }
-    const siblings = l.path.length > 1 ? line(l.path.at(-2)!)!.field.fields : props.fields;
-    if (siblings.some((f) => f.id !== l.field.id && f.name === name)) { setProblem(`«${name}» ya está.`); el.value = l.field.name; return; }
-    setProblem("");
-    el.value = name;
-    if (read) set(l.path, { name, type: read.field.type, list: read.field.list, options: read.field.options });
-    else if (name !== l.field.name) { if (l.path.length === 1 && props.onRename) props.onRename(l.field.id, name); else set(l.path, { name }); }
-  };
-  const move = (l: Line, step: number) => { props.onChange(at(props.fields, l.path, (list, i) => { const j = i + step; if (j < 0 || j >= list.length) return list; const out = [...list]; [out[i], out[j]] = [out[j]!, out[i]!]; return out; })); focusOn(l.field.id); };
-  /** Tab puts a field inside the one above it, which becomes an object; Shift+Tab takes it out. */
-  const nest = (l: Line, out: boolean): boolean => {
-    const moved = l.field;
-    const without = at(props.fields, l.path, (list, i) => list.filter((_, k) => k !== i));
-    if (out) {
-      if (l.path.length < 2) return false;
-      props.onChange(at(without, l.path.slice(0, -1), (list, i) => [...list.slice(0, i + 1), moved, ...list.slice(i + 1)]));
-    } else {
-      const siblings = l.path.length > 1 ? line(l.path.at(-2)!)!.field.fields : props.fields;
-      const above = siblings[siblings.findIndex((f) => f.id === moved.id) - 1];
-      if (above?.type !== "object") return false;
-      props.onChange(at(without, [...l.path.slice(0, -1), above.id], (list, i) => list.map((f, k) => (k === i ? { ...f, fields: [...f.fields, moved] } : f))));
+  const key = (e: KeyboardEvent) => {
+    const at = area.selectionStart;
+    const l = lineAt(at);
+    const line = area.value.slice(l.start, l.end);
+    const pad = line.length - line.trimStart().length;
+    if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey) {
+      e.preventDefault();
+      const inside = /:\s*(objeto|lista de objetos?)\s*$/i.test(line) ? 2 : 0;
+      // an empty indented line steps back out
+      if (!line.trim() && pad >= 2) { area.setSelectionRange(l.start, l.start + 2); document.execCommand("delete"); return; }
+      type("\n" + " ".repeat(pad + (at === l.end ? inside : 0)));
+    } else if (e.key === "Tab") {
+      const ghost = !e.shiftKey && at === l.end ? completion(line) : "";
+      if (ghost) { e.preventDefault(); type(ghost); return; }
+      const above = area.value.slice(0, Math.max(0, l.start - 1)).split("\n").filter((x) => x.trim() && x.length - x.trimStart().length === pad).at(-1);
+      // indenting is only offered under a line that can hold fields: a type is never overwritten
+      if (!e.shiftKey && above !== undefined && canHold(above.trim())) { e.preventDefault(); area.setSelectionRange(l.start, l.start); type("  "); area.setSelectionRange(at + 2, at + 2); apply(); }
+      else if (e.shiftKey && pad >= 2) { e.preventDefault(); area.setSelectionRange(l.start, l.start + 2); document.execCommand("delete"); area.setSelectionRange(Math.max(l.start, at - 2), Math.max(l.start, at - 2)); apply(); }
     }
-    focusOn(moved.id);
-    return true;
   };
-  const rowKey = (e: KeyboardEvent, l: Line) => {
-    const el = e.currentTarget as HTMLInputElement;
-    if (e.key === "Enter") { e.preventDefault(); commit(l, el.value, el); setInto(l.field.type === "object" ? l.path : l.path.slice(0, -1)); next?.focus(); }
-    else if (e.key === "Tab") { if (nest(l, e.shiftKey)) e.preventDefault(); }
-    else if (e.key === "Backspace" && !el.value) { e.preventDefault(); remove(l); }
-    else if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); move(l, e.key === "ArrowUp" ? -1 : 1); }
+  const lines = createMemo(() => text().split("\n"));
+  /** A line with no type says which one it will get, in grey. */
+  const guessed = (i: number) => {
+    const line = lines()[i] ?? "";
+    const depth = (x: string) => x.length - x.trimStart().length;
+    if (!line.trim() || line.includes(":") || where().index === i || depth(lines()[i + 1] ?? "") > depth(line)) return "";
+    const read = readField(line.trim());
+    return read && "field" in read ? `  ${typeWord(read.field)}` : "";
   };
-
-  const target = () => (into().length ? line(into().at(-1)!)?.field : undefined);
-  const reading = () => readField(draft());
-  const add = (typed: string): boolean => {
-    const read = readField(typed);
-    if (!read) return false;
-    if ("problem" in read) { setProblem(read.problem); return false; }
-    const holder = target();
-    const siblings = holder ? holder.fields : props.fields;
-    if (siblings.some((f) => f.name === read.field.name)) { setProblem(`«${read.field.name}» ya está.`); return false; }
-    setProblem("");
-    if (holder) props.onChange(at(props.fields, into(), (list, i) => list.map((f, k) => (k === i ? { ...f, fields: [...f.fields, read.field] } : f))));
-    else props.onChange([...props.fields, read.field]);
-    // what was just made an object is filled next
-    if (read.field.type === "object") setInto([...into(), read.field.id]);
-    return true;
-  };
-  const paste = (e: ClipboardEvent) => {
-    const rows = (e.clipboardData?.getData("text/plain") ?? "").split("\n").map((r) => r.trim()).filter(Boolean);
-    if (rows.length < 2) return;
-    e.preventDefault();
-    const made = rows.map(readField).flatMap((r) => (r && "field" in r ? [r.field] : []));
-    props.onChange([...props.fields, ...made.filter((f) => !props.fields.some((x) => x.name === f.name))]);
-  };
-  const newKey = (e: KeyboardEvent) => {
-    const el = e.currentTarget as HTMLInputElement;
-    if (e.key === "Enter") { e.preventDefault(); if (add(el.value)) { setDraft(""); el.value = ""; } else if (!el.value && into().length) setInto(into().slice(0, -1)); }
-    else if (e.key === "Tab" && e.shiftKey && into().length) { e.preventDefault(); setInto(into().slice(0, -1)); }
-    else if (e.key === "Tab" && !e.shiftKey && !el.value) { const last = (target()?.fields ?? props.fields).at(-1); if (last?.type === "object") { e.preventDefault(); setInto([...into(), last.id]); } }
-    else if (e.key === "Backspace" && !el.value && into().length) { e.preventDefault(); setInto(into().slice(0, -1)); }
-  };
-
+  const problemOn = (i: number) => read().problems.find((p) => p.line === i);
   return (
-    <div class="outline" ref={(el) => (root = el)} onFocusOut={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOn(""); }}>
-      <Show when={props.fields.length === 0}>
-        <div class="roles"><span>Un ejemplo</span><For each={EXAMPLES}>{(x) => <button type="button" onClick={() => props.onChange(x[1]())}>{x[0]}</button>}</For></div>
-      </Show>
-      <For each={lines().map((l) => l.field.id)}>
-        {(id) => {
-          const l = () => line(id);
-          return (
-            <Show when={l()}>
-              <div class="outline__line" data-on={on() === id ? "" : undefined} style={{ "--depth": String(l()!.depth) }}>
-                <input data-field={id} aria-label={`Campo ${l()!.field.name}`} spellcheck={false} value={l()!.field.name} onFocus={() => { setOn(id); setProblem(""); }} onChange={(e) => commit(l()!, e.currentTarget.value, e.currentTarget)} onKeyDown={(e) => rowKey(e, l()!)} />
-                <button type="button" class="outline__type" data-type={l()!.field.type} tabindex="-1" onClick={() => { setOn(id); focusOn(id); }}>{word(l()!.field)}</button>
-              </div>
-              <Show when={on() === id}>
-                <div class="outline__keys" style={{ "--depth": String(l()!.depth) }} onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("input")) e.preventDefault(); }}>
-                  <For each={TYPE_KEYS}>{(t) => <button type="button" tabindex="-1" aria-pressed={l()!.field.type === t[0] ? "true" : "false"} onClick={() => retype(l()!, t[0])}>{t[1]}</button>}</For>
-                  <button type="button" tabindex="-1" class="outline__many" aria-pressed={l()!.field.list ? "true" : "false"} onClick={() => set(l()!.path, { list: !l()!.field.list })}>lista</button>
-                  <button type="button" tabindex="-1" class="outline__remove" title="Quitar (borra el nombre y Retroceso)" onClick={() => remove(l()!)}>quitar</button>
-                  <Show when={l()!.field.type === "choice"}>
-                    <span class="outline__options">
-                      <For each={l()!.field.options}>{(o) => <button type="button" tabindex="-1" onClick={() => set(l()!.path, { options: l()!.field.options.filter((x) => x !== o) })}>{o} ×</button>}</For>
-                      <input placeholder="alta, media, baja y Enter" aria-label="Nuevas opciones" onKeyDown={(e) => { if (e.key !== "Enter") return; e.preventDefault(); const more = e.currentTarget.value.split(/[|,]/).map((o) => o.trim().replace(/["\\]/g, "")).filter((o) => o && !l()!.field.options.includes(o)); e.currentTarget.value = ""; if (more.length) set(l()!.path, { options: [...l()!.field.options, ...more] }); }} />
-                    </span>
-                  </Show>
+    <div class="code">
+      <div class="code__box">
+        <pre class="code__paint" aria-hidden="true">
+          <For each={lines().map((_, i) => i)}>
+            {(i) => {
+              const line = () => lines()[i] ?? "";
+              const colon = () => line().indexOf(":");
+              return (
+                <div class="code__line" data-bad={problemOn(i) && where().index !== i ? "" : undefined} style={{ "--depth": String(Math.floor((line().length - line().trimStart().length) / 2)) }}>
+                  <span class="code__name">{colon() < 0 ? line() : line().slice(0, colon())}</span>
+                  <Show when={colon() >= 0}><span class="code__colon">:</span><span class="code__type" data-type={tone(line().slice(colon() + 1))}>{line().slice(colon() + 1)}</span></Show>
+                  <Show when={where().index === i && where().ghost}><span class="code__ghost">{where().ghost}</span></Show>
+                  <span class="code__ghost">{guessed(i)}</span>
+                  {"\u200b"}
                 </div>
-              </Show>
-            </Show>
-          );
-        }}
-      </For>
-      <div class="outline__line outline__line--new" style={{ "--depth": String(into().length) }}>
-        <input class="outline__new" ref={(el) => (next = el)} aria-label="Nuevo campo" spellcheck={false} placeholder={target() ? `campo de ${target()!.name}` : "+ nombre, o nombre: a | b | c"} onFocus={() => setOn("")} onInput={(e) => { setDraft(e.currentTarget.value); setProblem(""); }} onKeyDown={newKey} onPaste={paste} />
-        <Show when={reading()}>{(r) => <Show when={"field" in r() ? (r() as { field: Field }).field : undefined}>{(f) => <span class="outline__type" data-type={f().type}>{word(f())} ↵</span>}</Show>}</Show>
+              );
+            }}
+          </For>
+        </pre>
+        <textarea ref={(el) => (area = el)} class="code__input" aria-label="Qué responde" spellcheck={false} wrap="off" rows={Math.max(3, lines().length)} value={text()} placeholder={"aprobado: sí/no\nprioridad: alta, media, baja"} onInput={apply} onKeyDown={key} onKeyUp={() => setCaret(area.selectionStart)} onClick={() => setCaret(area.selectionStart)} onFocus={() => { before = untrack(() => props.fields); setCaret(area.selectionStart); props.onFocus(); }} onBlur={done} />
       </div>
-      <Show when={problem()} fallback={<p class="outline__hint">Enter siguiente · Tab entra en un objeto · Shift Tab sale</p>}><p class="help help--warn">{problem()}</p></Show>
+      <For each={read().problems.filter((p) => p.line !== where().index).slice(0, 3)}>{(p) => <p class="help help--warn">Línea {p.line + 1}: {p.text}</p>}</For>
+      <p class="code__hint">Un campo por línea · <b>:</b> su tipo, o opciones con comas · sangría para meterlo dentro (Tab)</p>
+      <Show when={!text().trim()}><button type="button" class="link" onClick={() => { const fields = example(); props.onChange(fields); setText(toText(fields)); }}>Escribir un ejemplo</button></Show>
     </div>
   );
 }

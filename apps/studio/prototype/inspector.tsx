@@ -2,8 +2,9 @@ import { createMemo, createSignal, For, Show } from "solid-js";
 import { answersOf, bodyOf, dataFor, KIND, next, wantsToChange, freeName, roleFor, patch, pretty, says, type Condition, type Step, asRole } from "./model";
 import type { DataType } from "./schema";
 import { Shape, ShapeCode } from "./schema-editor";
-import { isDefaultName, PROVIDERS, providerOf, type ProviderId } from "./providers";
-import { KeyPaste, Mark, ModelPicker } from "./agent-parts";
+import { rename as renameStep } from "./model";
+import { isDefaultName, providerOf } from "./providers";
+import { KeyPaste, Mark, Models } from "./agent-parts";
 import { Editor } from "./editor";
 import { change, flow, now, setHint } from "./state";
 import { run, preview, setInput } from "./run";
@@ -22,22 +23,19 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
 
   /** Renaming a step keeps everything that reads it pointing at it. */
   const rename = (name: string) => {
-    const old = now().steps[props.id]!.name;
     const clean = name.replace(/[.{}:]/g, "");
     if (!clean.trim()) return;
     if (Object.values(now().steps).some((s) => s.id !== props.id && s.name === clean)) return setClash(clean);
     setClash("");
-    const move = (text: string) => text.replaceAll(`{${old}.`, `{${clean}.`);
-    const ref = (r: string) => (r.startsWith(`${old}.`) ? `${clean}.${r.slice(old.length + 1)}` : r);
-    change((f) => ({ ...f, steps: Object.fromEntries(Object.entries(f.steps).map(([id, s]) => [id, { ...s, name: id === props.id ? clean : s.name, prompt: move(s.prompt), list: ref(s.list), result: ref(s.result), cond: { ...s.cond, ref: ref(s.cond.ref) } }])) }), `${props.id}-name`);
+    change((f) => renameStep(f, props.id, clean), `${props.id}-name`);
   };
-  /** Renaming an answer field keeps everything that reads it pointing at it. */
-  const renameField = (id: string, clean: string) => {
-    const mine = now().steps[props.id]!;
-    const old = mine.fields.find((f) => f.id === id)!.name;
-    const from = `${mine.name}.${old}`, to = `${mine.name}.${clean}`;
-    const ref = (r: string) => (r === from ? to : r);
-    change((f) => ({ ...f, steps: Object.fromEntries(Object.entries(f.steps).map(([key, s]) => [key, { ...s, fields: key === props.id ? s.fields.map((x) => (x.id === id ? { ...x, name: clean } : x)) : s.fields, prompt: s.prompt.replaceAll(`{${from}}`, `{${to}}`), list: ref(s.list), result: ref(s.result), cond: { ...s.cond, ref: ref(s.cond.ref) } }])) }));
+  /** Answers renamed in the text keep everything that reads them pointing at them. */
+  const renamed = (pairs: [string, string][]) => {
+    const who = now().steps[props.id]!.name;
+    const moves = new Map(pairs.map(([a, b]) => [`${who}.${a}`, `${who}.${b}`]));
+    const ref = (r: string) => moves.get(r) ?? r;
+    const text = (t: string) => t.replace(/\{([^{}]+\.[^{}]+)\}/g, (_, r: string) => `{${ref(r)}}`);
+    change((f) => ({ ...f, steps: Object.fromEntries(Object.entries(f.steps).map(([key, s]) => [key, { ...s, prompt: text(s.prompt), list: ref(s.list), result: ref(s.result), cond: { ...s.cond, ref: ref(s.cond.ref) } }])) }), `${props.id}-fields`);
   };
   const stoppers = createMemo(() => (step().kind === "repeat" ? bodyOf(flow(), props.id).flatMap((id) => answersOf(flow().steps[id]!)) : []));
   /** A yes/no is one choice ("Revisor aprueba"); anything else is compared with a value. */
@@ -63,19 +61,12 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
     );
   };
   const provider = () => providerOf(step().provider);
-  const [changing, setChanging] = createSignal(false);
-  const choose = (id: ProviderId) => {
-    const p = providerOf(id);
-    const name = isDefaultName(now().steps[props.id]!.name) ? freeName(now(), p.title) : now().steps[props.id]!.name;
-    rename(name);
-    // only Claude can be given permission to change files
-    set({ provider: id, model: p.models[0]!.id, ...(id === "claude" ? {} : { writes: "" }) });
-    setChanging(false);
-  };
+  /** Writing the answer gets the room it needs. */
+  const [shaping, setShaping] = createSignal(false);
 
   return (
     <Show when={flow().steps[props.id]}>
-      <aside class="bench bench--side" aria-label={`Paso ${step().name}`} data-kind={step().kind}>
+      <aside class="bench bench--side" aria-label={`Paso ${step().name}`} data-kind={step().kind} data-shaping={shaping() && step().kind === "agent" ? "" : undefined}>
         <header class="bench__head">
           <Show when={step().kind === "agent"} fallback={<span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={step().icon || KIND[step().kind].icon} /></svg></span>}><Mark id={step().provider} /></Show>
           <label class="bench__title">
@@ -96,19 +87,12 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
             </section>
           </Show>
           <Show when={step().kind === "agent"}>
-            <section class="who">
-              <span class="who__name">Agente {provider().title}</span>
-              <ModelPicker provider={step().provider} model={step().model} onPick={(model) => set({ model })} />
-              <button type="button" class="link who__change" aria-expanded={changing() ? "true" : "false"} onClick={() => setChanging(!changing())}>Cambiar por…</button>
-              <Show when={changing()}>
-                <div class="who__others">
-                  <For each={PROVIDERS.filter((p) => p.id !== step().provider)}>{(p) => <button type="button" onClick={() => choose(p.id)}><Mark id={p.id} />{p.title}</button>}</For>
-                  <p class="help">Se conservan las instrucciones y lo que responde.{step().writes ? " Perderá el permiso de cambiar archivos." : ""}</p>
-                </div>
-              </Show>
+            <section class="who" style={{ "--mark": provider().color }}>
+              <span class="who__name">{provider().title}</span>
+              <Models provider={step().provider} model={step().model} onPick={(model) => set({ model })} />
               <KeyPaste id={step().provider} />
             </section>
-            <section>
+            <section class="does" onFocusIn={() => setShaping(false)}>
               <h3>Qué hace</h3>
               <Show when={!step().prompt.trim()}>
                 <div class="roles"><span>Empezar como</span><For each={[["review", "Revisor"], ["summary", "Resumidor"], ["plan", "Planificador"]]}>{(r) => <button type="button" onClick={() => change((f) => asRole(f, props.id, r[0]!))}>{r[1]}</button>}</For></div>
@@ -126,14 +110,14 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
               </div>
               </Show>
             </section>
-            <section>
+            <section class="answers-to">
               <h3>Qué responde</h3>
-              <Shape fields={step().fields} onChange={(fields) => set({ fields })} onRename={renameField} />
+              <Shape fields={step().fields} onChange={(fields) => set({ fields }, "fields")} onRenames={renamed} onFocus={() => setShaping(true)} />
               <ShapeCode name={step().name} fields={step().fields} />
             </section>
-            <Show when={preview(flow(), props.id, run().input).length > 0}>
+            <Show when={shaping() && preview(flow(), props.id, run().input).length > 0}>
               <section class="preview">
-                <h3>En el ensayo respondería</h3>
+                <h3>Contestaría, por ejemplo</h3>
                 <For each={preview(flow(), props.id, run().input)}>{(a) => <p><b>{a.label}</b><span>{a.value}</span></p>}</For>
               </section>
             </Show>

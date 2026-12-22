@@ -565,3 +565,65 @@ kbd { font-family: var(--font-code); font-size: 11px; padding: 2px 6px; border-r
 .connections details { cursor: pointer; }
 .connections footer { gap: 8px; }
 .top__run[data-quiet] { background: var(--surface-overlay); color: var(--text-primary); box-shadow: none; }
+
+/* a provider's drawing and colour, and the band its nodes wear */
+.mark svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.card[data-agent] > .card__in { border-top-width: 1px; background: linear-gradient(color-mix(in srgb, var(--mark) 20%, transparent) 0 46px, transparent 46px), var(--surface-raised); padding-top: 8px; gap: 5px; }
+.card__names { display: grid; min-width: 0; }
+.card[data-agent] .card__who { background: none; padding: 0; max-width: none; font-family: inherit; font-size: 11.5px; line-height: 14px; }
+.card[data-agent] .card__head { align-items: center; }
+.card[data-agent] .card__summary { -webkit-line-clamp: 1; line-clamp: 1; }
+.card[data-agent] > .card__tools { top: 8px; right: 6px; }
+/* the add menu */
+.palette { width: 460px; display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; }
+.tile { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 2px 8px; border-radius: 9px; border: 1px solid transparent; }
+.tile[data-active] { background: color-mix(in srgb, var(--mark, var(--accent-from)) 13%, transparent); border-color: color-mix(in srgb, var(--mark, var(--accent-from)) 40%, transparent); }
+.tile__name { display: flex; align-items: center; gap: 8px; flex: 1; text-align: left; font-size: 13.5px; }
+.tile__name small { font-size: 11px; color: var(--text-tertiary); white-space: nowrap; }
+.tile__models { display: flex; gap: 4px; }
+.tile__models button { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--surface-active); font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.tile__models button:hover, .tile__models button[data-on] { border-color: var(--mark); color: var(--text-primary); }
+.tile--role { text-align: left; font-size: 13.5px; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 8px; }
+.steps button { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--surface-overlay); font-size: 12.5px; }
+.steps button[data-active] { background: var(--surface-overlay); border-color: var(--kind); }
+.palette__tip { margin: 4px 10px 0; font-size: 11.5px; color: var(--text-tertiary); }
+.tile { touch-action: none; user-select: none; }
+/* who does it */
+.bench--side .bench__body > section.who { flex-wrap: wrap; background: color-mix(in srgb, var(--mark) 10%, transparent); padding-block: 9px; }
+.who__name { font-weight: 700; color: var(--mark); }
+.models { display: flex; flex-wrap: wrap; gap: 4px; }
+.models button { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--surface-active); font-size: 12px; }
+.models button[aria-checked="true"] { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-base); }
+.bench .models input { width: 160px; padding: 3px 8px; font-size: 12px; }
+.paste__ok { width: 100%; margin: 0; font-size: 12.5px; color: var(--status-success, #4cc38a); }
+/* the answer as text: a painted copy under a clear text box, letter on letter */
+.code__box { position: relative; border-radius: 10px; border: 1px solid var(--surface-active); background: var(--surface-base); overflow-x: auto; }
+.code__box:focus-within { border-color: var(--accent-from); }
+.code__paint, .bench textarea.code__input { font-family: var(--font-code); font-size: 13px; line-height: 22px; letter-spacing: 0; padding: 8px 12px; margin: 0; white-space: pre; tab-size: 2; }
+.code__paint { pointer-events: none; min-height: 66px; }
+.bench textarea.code__input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; resize: none; overflow: hidden; border: 0; border-radius: 0; background: transparent; color: transparent; caret-color: var(--text-primary); box-shadow: none; outline: none; }
+.code__input::placeholder { color: var(--text-tertiary); }
+.code__box:has(.code__input:placeholder-shown) .code__paint { visibility: hidden; }
+.code__line { height: 22px; background-image: repeating-linear-gradient(90deg, var(--surface-active) 0 1px, transparent 1px 2ch); background-size: calc(var(--depth) * 2ch) 100%; background-repeat: no-repeat; }
+.code__line[data-bad] { text-decoration: underline wavy var(--status-warn); }
+.code__name { color: var(--text-primary); }
+.code__colon, .code__ghost { color: var(--text-tertiary); }
+.code__type { color: var(--text-secondary); }
+.code__type[data-type="string"] { color: #8fb8ff; }
+.code__type[data-type="number"] { color: #e8c170; }
+.code__type[data-type="boolean"] { color: #4cc38a; }
+.code__type[data-type="choice"] { color: #c59bf5; }
+.code__hint { margin: 6px 0 0; font-size: 11.5px; color: var(--text-tertiary); }
+/* while the answer is being written: wide, with an example beside it */
+.bench.bench--side[data-shaping] { width: min(720px, calc(100vw - 24px)); }
+.bench--side[data-shaping] .bench__body { display: grid; grid-template-columns: 1fr 260px; align-content: start; }
+.bench--side[data-shaping] .bench__body > section { grid-column: 1 / -1; }
+.bench--side[data-shaping] .bench__body > section.answers-to { grid-column: 1; }
+.bench--side[data-shaping] .bench__body > section.preview { grid-column: 2; border-top: 1px solid var(--surface-overlay); border-left: 1px solid var(--surface-overlay); align-content: start; }
+.bench--side[data-shaping] .preview p { display: grid; gap: 2px; }
+.bench--side[data-shaping] .does .editor__box { min-height: 0; max-height: 46px; overflow: hidden; }
+.bench--side[data-shaping] .does :is(.editor__add, .may, .help, .warn, .roles) { display: none; }
+.connections footer { justify-content: space-between; }
+.sheet.connections footer { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 12px; }
+.sheet.connections footer .top__run { margin-left: auto; }

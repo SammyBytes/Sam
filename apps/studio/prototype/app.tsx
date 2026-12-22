@@ -4,15 +4,14 @@ import "../src/tokens/tokens.css";
 import "./style.css";
 import { render } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
-import { emptyFlow, isLoop, KIND, presets, problems, STARTERS, tidy, W } from "./model";
+import { emptyFlow, isLoop, problems, STARTERS, tidy, W } from "./model";
 import { usedProviders } from "./model";
 import { connections, Connections, hideConnections, showConnections } from "./connections";
 import { loadEnv, missingFor } from "./env";
-import { AGENT_GROUPS, Mark, Ready } from "./agent-parts";
-import { PROVIDERS, type ProviderId } from "./providers";
+import { PaletteBox } from "./palette";
 import { animate, cameraNow, change, fit, flow, focusOn, follow, place, list, restore, look, now, open, redo, selected, setOpen, setSelected, undo, view } from "./state";
 import { askRun, run, startRun, stopRun } from "./run";
-import { addAfter, asking, begin, centre, choose, drop, duplicate, type Palette, palette, panning, panStart, say, select, setAsking, setPalette, setToast, toast, wire, world } from "./actions";
+import { addAfter, asking, begin, centre, drop, duplicate, palette, panning, panStart, say, select, setAsking, setPalette, setToast, toast, wire, world } from "./actions";
 import { Card, Icon, Loop, Wires } from "./cards";
 import { AskRun, RunPanel } from "./run-panel";
 import { Inspector } from "./inspector";
@@ -29,50 +28,6 @@ function play(): void {
   setOpen(false);
   setSelected(null);
   void startRun(now(), run().input, run().choices);
-}
-
-const ROLES = ["review", "summary", "plan"];
-function PaletteBox(props: { spot: Palette }) {
-  const [query, setQuery] = createSignal("");
-  const [active, setActive] = createSignal(0);
-  const all = presets();
-  const found = createMemo(() => { const q = query().trim().toLowerCase(); // the ready-made roles are offered inside the agent, or here when asked for by name
-    const byModel = PROVIDERS.filter((v) => q && v.models.some((m) => m.id.includes(q))).map((v) => `ai-${v.id}`);
-    return all.filter((p) => (byModel.includes(p.key)) || (q ? `${p.title} ${p.hint}`.toLowerCase().includes(q) : p.kind !== "check" && !ROLES.includes(p.key))); });
-  const agentOf = (k: string) => (k.startsWith("ai-") ? (k.slice(3) as ProviderId) : undefined);
-  const group = (p: { key: string; kind: string }) => { const id = agentOf(p.key); return id ? AGENT_GROUPS.find((g) => g.ids.includes(id))! : p.kind === "agent" ? { title: "Agentes listos", note: "" } : { title: "Cómo sigue", note: "" }; };
-  /** The heading above the first of each group. */
-  const head = (p: { key: string; kind: string }) => { const i = found().findIndex((x) => x.key === p.key); const before = found()[i - 1]; return !before || group(before) .title !== group(p).title ? group(p) : undefined; };
-  const key = (e: KeyboardEvent) => {
-    e.stopPropagation();
-    if (e.key === "Escape") setPalette(null);
-    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const n = found().length || 1; setActive((active() + (e.key === "ArrowDown" ? 1 : n - 1)) % n); }
-    else if (e.key === "Enter") { e.preventDefault(); const p = found()[active()]; if (p) choose(p.key, props.spot); }
-  };
-  const left = Math.max(12, Math.min(props.spot.screen.x, window.innerWidth - 432));
-  const top = Math.max(64, Math.min(props.spot.screen.y - 40, window.innerHeight - 590));
-  return (
-    <div class="palette" role="dialog" aria-label="Añadir un paso" style={{ left: `${left}px`, top: `${top}px` }} onPointerDown={(e) => e.stopPropagation()}>
-      <input class="palette__search" placeholder="¿Qué pasa después?" ref={(el) => queueMicrotask(() => el.focus())} onInput={(e) => { setQuery(e.currentTarget.value); setActive(0); }} onKeyDown={key} />
-      <ul>
-        <For each={found()}>
-          {(p) => (
-            <>
-            <Show when={head(p)}>{(h) => <li class="palette__wide"><p class="palette__group">{h().title}<small>{h().note}</small></p></li>}</Show>
-            <li class={p.key.startsWith("ai-") ? "palette__ai" : "palette__wide"}>
-              <button type="button" tabindex="-1" data-kind={p.kind} data-active={found()[active()]?.key === p.key ? "" : undefined} onPointerEnter={() => setActive(found().findIndex((x) => x.key === p.key))} onClick={() => choose(p.key, props.spot)}>
-                <Show when={agentOf(p.key)} fallback={<span class="card__icon"><Icon d={p.icon ?? KIND[p.kind].icon} /></span>}>{(id) => <Mark id={id()} />}</Show>
-                <span><b>{p.title}</b><small>{p.hint}</small></span>
-                <Show when={agentOf(p.key)}>{(id) => <Ready id={id()} />}</Show>
-              </button>
-            </li>
-            </>
-          )}
-        </For>
-        <Show when={found().length === 0}><li class="palette__none">Nada con ese nombre.</li></Show>
-      </ul>
-    </div>
-  );
 }
 
 function TopBar() {

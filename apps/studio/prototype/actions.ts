@@ -1,7 +1,10 @@
 // What the person can do on the canvas, shared by the cards, the keyboard and the panels.
 
 import { createSignal } from "solid-js";
-import { canConnect, connect, field, freeName, H, insert, isLoop, next, outputs, patch, placeAfter, prefill, remove, rect, starter, uid, add, bodyOf, W, GAP_X } from "./model";
+import { canConnect, connect, freeName, H, insert, isLoop, next, outputs, patch, placeAfter, prefill, remove, rect, starter, uid, add, bodyOf, W, GAP_X } from "./model";
+import { rename, type Step } from "./model";
+import { copyField } from "./schema";
+import { isDefaultName, providerOf, type ProviderId } from "./providers";
 import { animate, cameraNow, change, drag, fit, focusOn, look, makeSpace, now, open, setOpen, setSelected } from "./state";
 import { run } from "./run";
 
@@ -52,9 +55,40 @@ export function insertOn(from: string, out: string, to: string, screen: { x: num
   setPalette({ from: { id: from, out }, at: { x: Math.max(a.x + a.w + GAP_X, b.x), y: b.y }, screen });
 }
 
-export function choose(key: string, spot: Palette): void {
+/** A kind of agent being dragged from the menu onto a step, to change who does it. */
+export const [dragged, setDragged] = createSignal<ProviderId | null>(null);
+export function convert(id: string, to: ProviderId): void {
+  const s = now().steps[id];
+  if (!s || s.kind !== "agent" || s.provider === to) return;
+  const p = providerOf(to);
+  const name = isDefaultName(s.name) ? freeName(now(), p.title) : s.name;
+  change((f) => patch(rename(f, id, name), id, { provider: to, model: p.models[0]!.id, ...(to === "claude" ? {} : { writes: "" }) }));
+  setDragged(null);
+  setPalette(null);
+  say(`Ahora lo hace ${p.title}.${s.writes && to !== "claude" ? " Ya no cambia archivos." : ""}`, true);
+}
+
+/** Picks a kind of agent up with the pointer; dropped on a step, that step changes hands. */
+export function dragAgent(e: PointerEvent, to: ProviderId): void {
+  if (e.button !== 0) return;
+  const from = { x: e.clientX, y: e.clientY };
+  const move = (ev: PointerEvent) => { if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) > 6) { setDragged(to); document.body.style.cursor = "grabbing"; } };
+  const up = (ev: PointerEvent) => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    document.body.style.cursor = "";
+    if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) <= 6) return;
+    const card = document.elementsFromPoint(ev.clientX, ev.clientY).map((el) => el.closest<HTMLElement>(".card[data-agent]")).find(Boolean);
+    if (card) convert(card.dataset.card!, to);
+    else setDragged(null);
+  };
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+}
+
+export function choose(key: string, spot: Palette, extra: Partial<Step> = {}): void {
   let made = "";
-  change((f) => { const result = insert(f, key, spot.at, spot.from); made = result.id; return result.flow; });
+  change((f) => { const result = insert(f, key, spot.at, spot.from, extra); made = result.id; return result.flow; });
   setPalette(null);
   setSelected(made);
   setOpen(true);
@@ -67,7 +101,7 @@ export function duplicate(id: string): void {
   const s = now().steps[id];
   if (!s || s.kind === "start" || isLoop(s.kind)) return;
   const name = freeName(now(), `${s.name} copia`);
-  const copy = { ...s, id: uid(), name, x: s.x + 32, y: s.y + H + 32, fields: s.fields.map((f) => field(f.name, f.type)) };
+  const copy = { ...s, id: uid(), name, x: s.x + 32, y: s.y + H + 32, fields: s.fields.map(copyField) };
   change((f) => add(f, copy));
   setSelected(copy.id);
   say("Duplicado. Arrastra desde un punto para conectarlo.", true);

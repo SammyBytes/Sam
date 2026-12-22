@@ -14,7 +14,7 @@ try {
   console.log(shots.stdout.toString().trim());
   for (const dir of readdirSync(workspace)) if (dir.startsWith("profile")) rmSync(join(workspace, dir), { recursive: true, force: true });
   mkdirSync(join(workspace, "source"));
-  for (const file of ["app.tsx", "cards.tsx", "actions.ts", "inspector.tsx", "editor.tsx", "model.ts", "providers.ts", "schema.ts", "schema-editor.tsx", "agent-parts.tsx", "connections.tsx", "env.ts", "sb.ts", "run.ts", "run-panel.tsx", "state.ts", "style.css"]) cpSync(join(HERE, "..", file), join(workspace, "source", file));
+  for (const file of ["app.tsx", "cards.tsx", "actions.ts", "inspector.tsx", "editor.tsx", "model.ts", "providers.ts", "schema.ts", "schema-editor.tsx", "schema-text.ts", "palette.tsx", "agent-parts.tsx", "connections.tsx", "env.ts", "sb.ts", "run.ts", "run-panel.tsx", "state.ts", "style.css"]) cpSync(join(HERE, "..", file), join(workspace, "source", file));
   if (process.argv.includes("--shots-only")) {
     cpSync(workspace, "/tmp/sam-critic-shots", { recursive: true });
   } else {
