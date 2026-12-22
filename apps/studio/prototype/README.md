@@ -19,5 +19,8 @@ repository root, with the server running and `chromium` installed) takes screens
 one Claude call to tear them apart (set `SAM_CRITIC_MODEL` to use a model other than `sonnet`). **It costs money**
 (capped by `max_budget_usd` in `critic.sb`).
 
+`menu/` compares three ways to lay out the app menu (<http://localhost:1430/menu>). `review.ts "note" --menu` has it
+reviewed by `critic/panel.sb`: four reviewers in parallel and a judge, five paid Claude calls (at most 2.15 USD).
+
 Provider logos come from [Lobe Icons](https://github.com/lobehub/lobe-icons) (MIT, see `core/logos.ts`); each one is
 the trademark of its owner.
