@@ -1,0 +1,26 @@
+// The panel of an agent: who it is, what it does and what it answers.
+
+import { Show } from "solid-js";
+import { useStep } from "../shared";
+import { AdvancedSection } from "./AdvancedSection";
+import { AnswerSection } from "./AnswerSection";
+import { PreviewSection } from "./PreviewSection";
+import { TaskSection } from "./TaskSection";
+import { WhoSection } from "./WhoSection";
+
+export function AgentPanel(props: { id: string; rename: (name: string) => void; shaping: boolean; onShaping: (on: boolean) => void }) {
+  const { step } = useStep(() => props.id);
+  return (
+    <>
+      <WhoSection id={props.id} />
+      <TaskSection id={props.id} rename={props.rename} onClick={() => props.onShaping(false)} />
+      <AnswerSection id={props.id} onFocus={() => props.onShaping(true)} />
+      <Show when={props.shaping}>
+        <PreviewSection id={props.id} />
+      </Show>
+      <Show when={step().provider === "claude"}>
+        <AdvancedSection id={props.id} />
+      </Show>
+    </>
+  );
+}

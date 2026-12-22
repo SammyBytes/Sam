@@ -1,7 +1,7 @@
 // bun drive.ts <script.json> <outPrefix> [width height]: real mouse and keys against the prototype.
 const [file, out, W = "1440", H = "860"] = process.argv.slice(2);
 const port = 9400 + Math.floor(Math.random() * 500);
-const proc = Bun.spawn(["chromium","--headless=new","--no-sandbox","--disable-gpu",`--remote-debugging-port=${port}`,`--window-size=${W},${H}`,`--user-data-dir=${process.env.PROFILE_DIR ?? "/tmp/sam-proto"}-${port}`,"about:blank"],{stdout:"ignore",stderr:"ignore"});
+const proc = Bun.spawn(["chromium","--headless=new","--no-sandbox","--disable-gpu",`--remote-debugging-port=${port}`,`--window-size=${W},${H}`,...(process.env.REDUCED ? ["--force-prefers-reduced-motion"] : []),`--user-data-dir=${process.env.PROFILE_DIR ?? "/tmp/sam-proto"}-${port}`,"about:blank"],{stdout:"ignore",stderr:"ignore"});
 let ws: WebSocket|undefined;
 for (let i=0;i<60;i++){ try{ const t:any=await (await fetch(`http://localhost:${port}/json`)).json(); const page=t.find((x:any)=>x.type==="page"); if(page){ws=new WebSocket(page.webSocketDebuggerUrl);break;} }catch{} await Bun.sleep(150); }
 await new Promise(r=>ws!.addEventListener("open",r));

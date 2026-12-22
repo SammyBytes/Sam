@@ -1,0 +1,62 @@
+import { For, Show, createMemo } from "solid-js";
+import { cardStart } from "../../actions/pointer";
+import { H, W, isLoop } from "../../core/geometry";
+import { bodyOf } from "../../core/graph";
+import { KIND } from "../../core/presets";
+import { providerOf } from "../../core/providers";
+import { memoryOf } from "../../core/rules";
+import { Outputs, Tools } from "./Outputs";
+import { Words, answered, missing, skipped, summary } from "./shared";
+import { place } from "../../state/motion";
+import { run } from "../../state/rehearsal";
+import { flow, hint, selected, setSelected } from "../../state/store";
+import { wire } from "../../state/ui";
+import { Icon } from "../../ui/Icon";
+import { Mark } from "../../ui/Mark";
+
+export function Card(props: { id: string }) {
+  const step = createMemo(() => flow().steps[props.id]!);
+  const pills = () => (step().kind === "check" ? [{ name: "ok" }] : step().fields);
+  const todo = () => (!run().on ? missing().get(props.id) : undefined);
+  /** How many answer names fit on the card. */
+  const shown = () => (memoryOf(flow(), props.id) === "reads" ? 0 : (pills()[0]?.name.length ?? 0) + (pills()[1]?.name.length ?? 0) > 15 ? 1 : 2);
+  return (
+    <Show when={flow().steps[props.id]}>
+      <div
+        class="card"
+        data-card={props.id}
+        data-kind={step().kind}
+        data-agent={step().kind === "agent" ? "" : undefined}
+        data-in-loop={Object.values(flow().steps).some((s) => isLoop(s.kind) && bodyOf(flow(), s.id).includes(props.id)) ? "" : undefined}
+        data-first={Object.values(flow().steps).some((s) => isLoop(s.kind) && bodyOf(flow(), s.id)[0] === props.id) ? "" : undefined}
+        data-selected={selected() === props.id ? "" : undefined}
+        data-hinted={hint() === props.id ? "" : undefined}
+        data-target={wire()?.over === props.id ? "" : undefined}
+        data-state={answered(props.id)?.state}
+        data-skipped={skipped(props.id) ? "" : undefined}
+        style={{ transform: `translate(${place(props.id).x}px, ${place(props.id).y}px)`, width: `${W}px`, height: `${H}px`, "--mark": step().kind === "agent" ? providerOf(step().provider).color : undefined }}
+        onPointerDown={(e) => cardStart(e, props.id)}
+        tabindex="0"
+        role="button"
+        aria-label={`${KIND[step().kind].label}: ${step().name}`}
+        onFocus={() => setSelected(props.id)}
+      >
+        <div class="card__in">
+          <header class="card__head">
+            <Show when={step().kind === "agent"} fallback={<span class="card__icon"><Icon d={step().icon || KIND[step().kind].icon} /></span>}><Mark id={step().provider} /></Show>
+            <span class="card__names"><span class="card__name">{step().name}</span><Show when={step().kind === "agent"}><span class="card__who">{step().name.includes(providerOf(step().provider).title) ? "" : `${providerOf(step().provider).title} · `}{providerOf(step().provider).models.find((m) => m.id === step().model)?.short ?? step().model}</span></Show></span>
+          </header>
+          <p class="card__summary" data-missing={todo() ? "" : undefined}><Show when={todo()} fallback={<Words text={summary(props.id)} />}>⚠ {todo()}</Show></p>
+          <div class="card__pills">
+            <Show when={answered(props.id)} fallback={<><Show when={pills().length > 0}><span class="answers">{step().kind === "start" ? "trae" : "responde"}</span></Show><For each={pills().slice(0, shown())}>{(f) => <span class="pill">{f.name}</span>}</For><Show when={pills().length > shown()}><span class="pill">+{pills().length - shown()}</span></Show><Show when={memoryOf(flow(), props.id) === "reads"}><span class="pill pill--memory">lee las notas</span></Show><Show when={step().writes}><span class="pill pill--writes" title={`Puede cambiar archivos: ${step().writes}`}>✎ cambia archivos</span></Show></>}>
+              <span class="badge" data-good={answered(props.id)!.good ? "" : undefined}>{answered(props.id)!.badge}</span>
+            </Show>
+          </div>
+        </div>
+        <Show when={step().kind !== "start"}><span class="port port--in" /></Show>
+        <Outputs id={props.id} />
+        <Show when={step().kind !== "start"}><Tools id={props.id} copy /></Show>
+      </div>
+    </Show>
+  );
+}
