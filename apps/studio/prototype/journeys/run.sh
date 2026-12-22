@@ -8,5 +8,5 @@ for name in tour keys dnd other move; do
   profile="$(mktemp -d)"
   echo "== $name"
   REDUCED=1 PROFILE_DIR="$profile/p" timeout 250 bun "$here/../critic/drive.ts" "$here/$name.json" "$out/$name" 1280 800 | tail -1
-  rm -rf "$profile"*
+  rm -rf "$profile"* 2>/dev/null || true # Chromium may still be letting go of it
 done

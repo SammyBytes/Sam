@@ -1,0 +1,32 @@
+/* the shape of an answer */
+.shape { display: grid; gap: 8px; }
+.shape__code { margin: 0; padding: 10px; border-radius: 10px; background: var(--surface-base); font-family: var(--font-code); font-size: 12px; overflow: auto; }
+/* the answer, built from buttons */
+.fields { display: grid; gap: 6px; }
+.fieldrow { display: grid; gap: 5px; }
+.fieldrow__top { display: flex; align-items: center; gap: 6px; }
+.fieldrow__kind, .kinds button { --tone: #8fb8ff; }
+.fieldrow__kind[data-type="number"], .kinds button[data-type="number"] { --tone: #e8c170; }
+.fieldrow__kind[data-type="boolean"], .kinds button[data-type="boolean"] { --tone: #4cc38a; }
+.fieldrow__kind[data-type="choice"], .kinds button[data-type="choice"] { --tone: #c59bf5; }
+.fieldrow__kind[data-type="object"], .kinds button[data-type="object"] { --tone: #f2908a; }
+.fieldrow__kind { display: flex; align-items: center; gap: 6px; width: 98px; flex: none; padding: 4px 8px; border-radius: 8px; font-size: 12px; background: color-mix(in srgb, var(--tone) 13%, transparent); border: 1px solid transparent; }
+.fieldrow__kind:hover, .fieldrow__kind[aria-expanded="true"] { border-color: var(--tone); }
+.fieldrow i, .kinds i { font-style: normal; font-family: var(--font-code); font-size: 11px; color: var(--tone); }
+.fieldrow__many { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--surface-active); font-size: 11.5px; color: var(--text-tertiary); }
+.fieldrow__many[aria-pressed="true"] { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-base); }
+.fieldrow__remove { width: 22px; border-radius: 6px; color: var(--text-tertiary); }
+.fieldrow__remove:hover { color: var(--status-warn); background: var(--surface-overlay); }
+.fieldrow__inside { margin-left: 14px; padding-left: 10px; border-left: 1px solid var(--surface-active); }
+.fieldrow__options { display: flex; flex-wrap: wrap; gap: 4px; }
+.fieldrow__options button { display: flex; gap: 6px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--surface-active); font-size: 12px; }
+.fieldrow__options button span { color: var(--text-tertiary); }
+.fields__add { margin: 4px 0 0; font-size: 11.5px; color: var(--text-tertiary); }
+.kinds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.kinds button { display: grid; justify-items: center; gap: 1px; padding: 6px 2px; border-radius: 9px; border: 1px solid var(--surface-active); }
+.kinds button:hover, .kinds button[aria-pressed="true"] { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, transparent); }
+.kinds b { font-size: 12px; font-weight: 600; }
+.kinds small { font-size: 10px; color: var(--text-tertiary); white-space: nowrap; }
+.kinds[data-small] { display: flex; flex-wrap: wrap; }
+.kinds[data-small] button { display: flex; gap: 5px; padding: 3px 8px; }
+.kinds[data-small] b { font-size: 11.5px; font-weight: 400; }
