@@ -62,22 +62,28 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
     if (!run().done) return "Ensayando…";
     const loop = run().entries.find((e) => e.kind === "repeat");
     if (loop) {
-      const turns = parseInt(loop.answer[0]?.value ?? "0", 10);
-      const max = flow().steps[loop.id]?.rounds ?? turns;
-      return loop.answer[0]?.value.includes("salió bien") ? `Salió bien en la vuelta ${turns} de ${max}` : `No salió bien en ${max} vueltas`;
+      return loop.answer[0]?.value ?? "";
     }
     const steps = run().entries.length;
     return `Terminó en ${steps} ${steps === 1 ? "paso" : "pasos"}`;
   };
-  const brief = (e: ReturnType<typeof run>["entries"][number]) => {
+  const told = (e: ReturnType<typeof run>["entries"][number]) => {
     if (e.state === "running") return e.kind === "if" ? "Decidiendo…" : "Trabajando…";
-    if (e.kind === "if") return `Fue por «${e.answer[0]?.value}», ${e.note}`;
+    if (e.kind === "if") return `Fue por «${e.answer[0]?.value}», ${e.note}.`;
+    if (e.kind === "repeat" || e.kind === "each") return e.answer[0] ? (e.kind === "each" ? `Hizo los ${e.answer[0].value}.` : `${e.answer[0].value}.`) : "";
     const approved = e.answer.find((a) => a.label === "aprobado");
     if (approved) {
-      const n = e.answer.find((a) => a.value.startsWith("• "))?.value.split("\n").length;
-      return approved.value === "sí" ? "Aprobó" : `No aprobó${n ? `: ${n} problemas` : ""}`;
+      const problems = e.answer.find((a) => a.value.startsWith("• "));
+      return approved.value === "sí" ? "Aprobó." : `No aprobó:\n${problems?.value ?? ""}`;
     }
-    return e.answer.map((a) => a.value).join(" · ").replace(/^• /, "").replace(/\n• /g, ", ");
+    return e.answer.map((a) => a.value).join("\n");
+  };
+  /** The notes a repetition carries into this pass. */
+  const remembered = (key: number) => {
+    const mine = run().entries.find((e) => e.key === key);
+    const earlier = run().entries.filter((e) => e.key < key && e.turn && e.turn !== mine?.turn && e.answer.some((a) => a.value.startsWith("• "))).at(-1);
+    const loop = Object.values(flow().steps).find((s) => s.kind === "repeat" && s.memory);
+    return loop && mine?.turn && earlier ? earlier.answer.find((a) => a.value.startsWith("• "))!.value : "";
   };
   const [copied, setCopied] = createSignal(false);
   let line: HTMLDivElement | undefined;
@@ -98,26 +104,19 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
               const on = () => selected() === entry().id;
               return (
                 <Show when={run().entries.some((e) => e.key === key)}>
-                  <Show when={entry().turn && run().entries.find((e) => e.key === key - 1)?.turn !== entry().turn}><p class="log__turn">{entry().turn}</p></Show>
-                  <div class="log__row" data-kind={entry().kind} data-on={on() ? "" : undefined} data-inside={entry().turn ? "" : undefined}>
-                    <button type="button" class="log__head" aria-expanded={on() ? "true" : "false"} onClick={() => setSelected(on() ? null : entry().id)}>
-                      <span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={KIND[entry().kind].icon} /></svg></span>
-                      <b>{entry().name}</b>
-                      <span class="log__brief">{brief(entry())}</span>
-                    </button>
+                  <Show when={entry().turn && run().entries.find((e) => e.key === key - 1)?.turn !== entry().turn}>
+                    <p class="log__turn">{entry().turn}</p>
+                    <Show when={remembered(key)}><p class="log__memory"><b>Recuerda</b>{remembered(key)}</p></Show>
+                  </Show>
+                  <div class="log__row" data-kind={entry().kind} data-on={on() ? "" : undefined} data-inside={entry().turn ? "" : undefined} onClick={() => setSelected(entry().id)}>
+                    <span class="log__head"><span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={KIND[entry().kind].icon} /></svg></span><b>{entry().name}</b></span>
+                    <span class="log__told">{told(entry())}</span>
                     <Show when={entry().kind === "if" && run().done}><button type="button" class="log__flip" onClick={() => flip(entry().id)}>Ver el otro camino</button></Show>
-                    <Show when={on()}>
-                      <div class="log__detail">
-                        <Show when={entry().read && entry().kind !== "if"}><span class="log__read">Leyó: {entry().read}</span></Show>
-                        <For each={entry().answer}>{(a) => <span class="log__answer"><em>{a.label}</em>{a.value}</span>}</For>
-                      </div>
-                    </Show>
                   </div>
                 </Show>
               );
             }}
           </For>
-        </div>
         <Show when={run().done}>
           <div class="log__final">
             <small>{end() ? `Por «${end()!.word}» el flujo termina aquí y entrega` : "El flujo entrega"}</small>
@@ -128,6 +127,7 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
             </div>
           </div>
         </Show>
+        </div>
       </div>
       <footer class="bench__foot">
         <button type="button" class="top__button" onClick={stopRun}>Seguir editando</button>

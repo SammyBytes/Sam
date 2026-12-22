@@ -106,7 +106,7 @@ function Outputs(props: { id: string }) {
         <div class="out" style={{ top: `${exit(props.id, o.id).y - origin().y}px` }} data-free={free(o.id) ? "" : undefined} data-branch={step().kind === "if" ? o.id : undefined}>
           <button type="button" class="port port--out" aria-label={`Añadir o conectar después de ${step().name} ${o.label}`} onPointerDown={(e) => wireStart(e, { id: props.id, out: o.id })} onClick={(e) => e.stopPropagation()} />
           <Show when={o.label && !free(o.id)}><span class="out__label">{o.label}</span></Show>
-          <span class="out__stub"><button type="button" tabindex="-1" class="out__add" data-named={o.label ? "" : undefined} data-inside={inside() && !o.label ? "" : undefined} title={inside() ? "Añadir otro paso dentro" : undefined} aria-label={`Añadir después de ${step().name} ${o.label}`} onPointerDown={(e) => wireStart(e, { id: props.id, out: o.id })}>{o.label ? `+ ${o.label}` : inside() ? "+ dentro" : "+"}</button></span>
+          <span class="out__stub"><button type="button" tabindex="-1" class="out__add" data-named={o.label ? "" : undefined} data-inside={inside() && !o.label ? "" : undefined} title={inside() ? "Añadir otro paso dentro" : undefined} aria-label={`Añadir después de ${step().name} ${o.label}`} onPointerDown={(e) => wireStart(e, { id: props.id, out: o.id })}>{o.label ? (step().kind === "if" ? <><b>{o.id === "yes" ? "Si sí" : "Si no"}: termina aquí</b><small>+ añadir un paso</small></> : `+ ${o.label}`) : inside() ? "+ dentro" : "+"}</button></span>
         </div>
       )}
     </For>

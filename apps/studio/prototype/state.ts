@@ -151,27 +151,43 @@ export function frameAll(side = open(), focus?: string): void {
   glide({ z, x, y });
 }
 export const fit = () => frameAll();
-/** Slides the canvas, never zooming it, so the card and the one before it are clear of the side slot. */
+/**
+ * Makes room for the side slot: the whole flow if it can stay readable beside it, otherwise the card with the ones
+ * before and after. The view from before is kept to go back to when the slot closes.
+ */
+let before: Camera | null = null;
+/** What hangs to the right of a card: the two ways out of a decision are wider than a plain "+". */
+const tail = (id: string): number => (current.steps[id]!.kind === "if" ? 170 : 60);
+const reach = (ids: string[]) => {
+  const b = bounds(ids);
+  return { ...b, right: Math.max(b.right, ...ids.map((id) => rect(current, id).x + rect(current, id).w + tail(id))) };
+};
 export function makeSpace(id: string): void {
   if (!current.steps[id]) return;
-  const before = current.links.find((l) => l.to === id)?.from;
-  const r = rect(current, id);
-  const from = before ? rect(current, before) : r;
+  before ??= { ...camera };
   const { w, h } = room(true);
-  const z = camera.z;
-  let { x, y } = camera;
-  if (r.x * z + x + (r.w + 90) * z > w - 16) x = w - 16 - (r.x + r.w + 90) * z;
-  if (from.x * z + x < 16) x = Math.min(16 - from.x * z, w - 24 - (r.x + r.w) * z);
-  if (r.y * z + y < 72) y = 72 - r.y * z;
-  if ((r.y + r.h) * z + y > h - 24) y = h - 24 - (r.y + r.h) * z;
-  if (x !== camera.x || y !== camera.y) glide({ x, y, z });
+  const near = [id, ...current.links.flatMap((l) => (l.from === id ? [l.to] : l.to === id ? [l.from] : []))];
+  const zoomFor = (b: ReturnType<typeof reach>) => Math.min(1, (w - 32) / (b.right - b.left), (h - 140) / (b.bottom - b.top));
+  let b = reach(Object.keys(current.steps));
+  if (zoomFor(b) < 0.66) b = reach(near);
+  const z = Math.max(0.66, zoomFor(b));
+  const r = rect(current, id);
+  let x = (w - (b.right - b.left) * z) / 2 - b.left * z;
+  // the chosen card is never the one left outside
+  x = Math.min(x, w - 16 - (r.x + r.w + tail(id)) * z);
+  x = Math.max(x, 16 - r.x * z);
+  glide({ z, x, y: (h - (b.bottom - b.top) * z) / 2 - b.top * z + 16 });
+}
+export function restore(): void {
+  if (before) glide(before);
+  before = null;
 }
 /** Keeps the running step in the middle of the free room, at a size that can be read. */
 export function follow(id: string): void {
   if (!current.steps[id]) return;
   const { w, h } = room(true);
-  const b = bounds(Object.keys(current.steps));
-  const z = Math.max(0.86, Math.min(1, (w - 64) / (b.right - b.left)));
+  const b = reach(Object.keys(current.steps));
+  const z = Math.max(0.68, Math.min(1, (w - 48) / (b.right - b.left)));
   const r = rect(current, id);
   const fits = (b.right - b.left) * z <= w - 48;
   const x = fits ? (w - (b.right - b.left) * z) / 2 - b.left * z : Math.min(32 - b.left * z, Math.max(w - 32 - b.right * z, w * 0.62 - (r.x + r.w / 2) * z));

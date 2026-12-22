@@ -5,7 +5,7 @@ import "./style.css";
 import { render } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { emptyFlow, isLoop, KIND, presets, problems, STARTERS, tidy } from "./model";
-import { animate, cameraNow, change, fit, flow, follow, list, look, now, open, redo, selected, setOpen, setSelected, undo, view } from "./state";
+import { animate, cameraNow, change, fit, flow, follow, list, restore, look, now, open, redo, selected, setOpen, setSelected, undo, view } from "./state";
 import { askRun, run, startRun, stopRun } from "./run";
 import { addAfter, asking, begin, centre, choose, drop, duplicate, type Palette, palette, panning, panStart, say, select, setAsking, setPalette, setToast, toast, wire, world } from "./actions";
 import { Card, Icon, Loop, Wires } from "./cards";
@@ -229,6 +229,7 @@ function wheel(e: WheelEvent): void {
 function App() {
   // the whole path in view when a rehearsal starts and when it ends
   createEffect(() => (testing() ? (run().entries.at(-1)?.id ?? "start") : null), (id) => { if (id) setTimeout(() => follow(id), 0); });
+  createEffect(() => open() || testing(), (side, was) => { if (!side && was) setTimeout(restore, 0); });
   const empty = () => list().length < 2;
   const cards = createMemo(() => list().filter((id) => !isLoop(flow().steps[id]!.kind)));
   const loops = createMemo(() => list().filter((id) => isLoop(flow().steps[id]!.kind)));

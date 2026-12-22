@@ -1,5 +1,5 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { answersOf, bodyOf, dataFor, field, KIND, patch, pretty, says, type Condition, type FieldType, type Step } from "./model";
+import { answersOf, bodyOf, dataFor, field, KIND, next, wantsToChange, patch, pretty, says, type Condition, type FieldType, type Step } from "./model";
 import { Editor } from "./editor";
 import { change, flow, now, setHint } from "./state";
 import { run, setInput } from "./run";
@@ -64,6 +64,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
   const choices = () =>
     data().flatMap((d) => (d.type === "boolean" ? [{ value: `${d.ref}|true`, label: says(d.ref) }, { value: `${d.ref}|false`, label: says(d.ref, false) }] : [{ value: `${d.ref}|==`, label: `${pretty(d.ref)}…` }]));
   const chosen = () => { const c = step().cond; return `${c.ref}|${c.op === "true" || c.op === "false" ? c.op : "=="}`; };
+  const nameAfter = (out: string) => { const to = next(flow(), props.id, out); return to ? flow().steps[to]!.name : "termina aquí"; };
   const cond = (part: Partial<Condition>) => set({ cond: { ...now().steps[props.id]!.cond, ...part } }, "cond");
 
   const Chips = (p: { pick: (ref: string) => void; only?: FieldType; chosen?: string }) => {
@@ -110,9 +111,6 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
         <button type="button" aria-label="Añadir" onClick={addField}>+</button>
       </div>
       </Show>
-      <Show when={step().fields.length > 0 && step().kind === "agent"}>
-        <div class="preview"><small>Contestará algo así</small><For each={step().fields.map((f) => f.id)}>{(id) => { const f = () => step().fields.find((x) => x.id === id); return <Show when={f()}><p><b>{f()!.name}</b>{f()!.type === "boolean" ? "sí / no" : f()!.type === "number" ? "8" : f()!.type === "array" ? "• una cosa • otra" : "un texto"}</p></Show>; }}</For></div>
-      </Show>
       <Show when={clash()}><p class="help help--warn">«{clash()}» ya se usa: elige otro nombre.</p></Show>
     </section>
   );
@@ -147,6 +145,10 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
                 <input type="checkbox" checked={step().writes !== ""} onChange={(e) => set({ writes: e.currentTarget.checked ? "**" : "" })} />
                 <span>Puede cambiar archivos{step().writes && step().writes !== "**" ? ` (solo ${step().writes})` : ""}</span>
               </label>
+              <Show when={wantsToChange(step())}>
+                <p class="warn">Le pides que haga cambios, pero no puede tocar archivos: solo los propondrá.<button type="button" onClick={() => set({ writes: "**" })}>Permitir</button></p>
+              </Show>
+              <Show when={/^Agente( \d+)?$/.test(step().name)}><p class="help">Ponle un nombre arriba (Corrector, Investigador…): así lo reconocerás en los demás pasos.</p></Show>
               <Show when={step().writes}><p class="help">Trabaja en una copia aparte: tu proyecto no se toca hasta que tú lo aceptes.</p></Show>
             </section>
             <Fields title="Qué responde" help="Pide cosas concretas para usarlas en pasos siguientes." />
@@ -192,7 +194,12 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
                     <input aria-label="Valor" placeholder="escribe el valor" value={step().cond.value} onInput={(e) => cond({ value: e.currentTarget.value })} />
                   </Show>
                 </div>
-                <p class="help">Si no se cumple, sigue por «no».</p>
+                <Show when={step().cond.ref && ["true", "false"].includes(step().cond.op)}>
+                  <ul class="example">
+                    <li><b>{says(step().cond.ref, step().cond.op === "true")}</b><span>→ {nameAfter("yes")}</span></li>
+                    <li><b>{says(step().cond.ref, step().cond.op !== "true")}</b><span>→ {nameAfter("no")}</span></li>
+                  </ul>
+                </Show>
               </Show>
             </section>
           </Show>
@@ -205,7 +212,8 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
                   <For each={data().filter((d) => d.type === "array")}>{(d) => <option value={d.ref} selected={step().list === d.ref}>{pretty(d.ref)}</option>}</For>
                 </select>
               </p>
-              <p class="help">Lo que hay dentro de la caja se hace una vez por cada una.</p>
+              <p class="help">Lo que hay dentro de la caja se hace una vez por cada una. Por ejemplo:</p>
+              <ul class="example"><li><b>1</b><span>Crear el botón</span></li><li><b>2</b><span>Generar el archivo</span></li><li><b>3</b><span>Probar la descarga</span></li></ul>
             </section>
           </Show>
           <Show when={step().kind === "repeat"}>

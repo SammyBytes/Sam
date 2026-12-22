@@ -95,7 +95,7 @@ export function toSb(flow: Flow): string {
     let last = input;
     for (let id = next(flow, "start", "next"); id; id = next(flow, id, "next")) {
       const s = flow.steps[id]!;
-      if (s.kind === "agent") last = `${camel(s.name)}.value`;
+      if (s.kind === "agent" && !isJudge(s)) last = `${camel(s.name)}.value`;
       else if (s.kind === "each") last = camel(s.name);
       else if (s.kind === "repeat") last = `${camel(s.name)}.value`;
     }

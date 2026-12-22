@@ -16,7 +16,7 @@ export const W = 232;
 export const H = 112;
 export const GAP_X = 72;
 /** A loop is a box around what it repeats: its title above, a margin left and room on the right for the inner "+". */
-export const LOOP = { head: 80, pad: 24, tail: 112 };
+export const LOOP = { head: 80, pad: 24, tail: 128 };
 /** The slot on the right where the step editor and the rehearsal live. */
 export const SIDE = 408;
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -337,7 +337,7 @@ export function insert(flow: Flow, key: string, at: { x: number; y: number }, fr
     out = made.flow;
     return made.id;
   };
-  if (step.kind === "each") inside("Ejecutor", `Haz esto: {${step.name}.${out.steps[step.id]!.item}}`, { id: step.id, out: "body" });
+  if (step.kind === "each") inside("Ejecutor", `Haz esto: {${step.name}.${out.steps[step.id]!.item}}`, { id: step.id, out: "body" }, "agent", { writes: "**" });
   if (step.kind === "repeat") {
     const source = from && flow.steps[from.id]!.kind === "agent" ? dataFor(out, step.id).find((d) => d.step.id === from.id && d.type !== "boolean")?.ref : undefined;
     const author = inside("Autor", `Haz lo que se pide: {${source ?? "Entrada.texto"}}`, { id: step.id, out: "body" }, "agent", { writes: "**" });
@@ -364,7 +364,7 @@ export function starter(key: string): Flow {
     const review = put("review", start);
     const decide = put("if", { id: review, out: "next" });
     put("end", { id: decide, out: "yes" }, { result: "Entrada.texto" });
-    put("agent", { id: decide, out: "no" }, { name: "Corrector", prompt: "Corrige estos problemas: {Revisor.problemas}" });
+    put("agent", { id: decide, out: "no" }, { name: "Corrector", writes: "**", prompt: "Corrige estos problemas: {Revisor.problemas}" });
   } else if (key === "plan") {
     const plan = put("plan", start);
     const each = put("each", { id: plan, out: "next" });
@@ -381,3 +381,6 @@ export function memoryOf(flow: Flow, id: string): "writes" | "reads" | null {
   if (!loop || flow.steps[id]!.kind !== "agent") return null;
   return isJudge(flow.steps[id]!) ? "writes" : "reads";
 }
+
+/** An instruction that asks for changes, given to someone who may not make them. */
+export const wantsToChange = (s: Step): boolean => s.kind === "agent" && !s.writes && !isJudge(s) && /\b(corrig\w*|corrige|arregla\w*|implementa\w*|cambia\w*|crea\w*|a[ñn]ade|escribe|guarda\w*|haz)\b/i.test(s.prompt);

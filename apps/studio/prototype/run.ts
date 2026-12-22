@@ -2,7 +2,7 @@
 // Nothing is called: the answers are made up, shaped like the fields each step declares.
 
 import { createSignal } from "solid-js";
-import { bodyOf, conditionText, isJudge, memoryOf, type Field, type Flow, next, outputs, pretty, type Step } from "./model";
+import { bodyOf, conditionText, isJudge, memoryOf, type Field, type Flow, next, outputs, pretty, says, type Step } from "./model";
 
 export type Entry = { key: number; id: string; name: string; kind: Step["kind"]; turn?: string; state: "running" | "done"; read?: string; answer: { label: string; value: string }[]; note?: string };
 export type Run = { on: boolean; asking: boolean; input: string; choices: Record<string, boolean | number>; entries: Entry[]; wires: string[]; live: string; cost: number; done: boolean; result: string; skipped: string[] };
@@ -22,13 +22,13 @@ export const askRun = () => put({ ...idle(), input: state.input, choices: state.
 const PROBLEMS = ["No dice qué pasa si no hay datos", "Falta el nombre del archivo"];
 const STEPS = ["Crear el botón", "Generar el archivo", "Probar la descarga"];
 /** A made-up answer that reads like the job the step was given. */
-function sample(f: Field, yes: boolean, context: { input: string; read: string; round: number; loop: boolean; writes: boolean }): unknown {
+function sample(f: Field, yes: boolean, context: { input: string; read: string; round: number; loop: boolean; writes: boolean; changes: boolean }): unknown {
   const name = f.name.toLowerCase();
   if (f.type === "boolean") return yes;
   if (f.type === "number") return 8;
   if (f.type === "array") return /problem|error|fallo/.test(name) ? (yes ? [] : PROBLEMS) : STEPS;
   const ask = context.input.split(/(?<=[.!?])\s/)[0]!.replace(/[.!?]$/, "");
-  if (/corrig|arregl/i.test(context.read)) return "Corregido: ahora avisa cuando no hay datos y el archivo lleva la fecha en el nombre.";
+  if (/corrig|arregl/i.test(context.read)) return context.changes ? "Corregido: ahora avisa cuando no hay datos y el archivo lleva la fecha en el nombre." : "Propone avisar cuando no hay datos y poner la fecha en el nombre del archivo. No cambió ningún archivo.";
   if (/resum/i.test(name) || /resum/i.test(context.read)) return "Se hicieron las tres tareas: el botón, el archivo y la prueba de descarga.";
   const item = /haz esto:\s*(.+)/i.exec(context.read)?.[1];
   if (context.loop && !item) {
@@ -36,7 +36,7 @@ function sample(f: Field, yes: boolean, context: { input: string; read: string; 
     if (context.round === 0) return `Primera versión de: ${ask}.`;
     return context.writes ? `Versión ${context.round + 1}: corrigió lo que apuntó el revisor.` : `Versión ${context.round + 1} de: ${ask}. No vio lo que dijo el revisor.`;
   }
-  if (item) return `Listo: ${item.toLowerCase()}.`;
+  if (item) return context.changes ? `Listo: ${item.toLowerCase()}.` : `Propone cómo ${item.toLowerCase()}. No cambió ningún archivo.`;
   return `He preparado un primer cambio para: ${ask}.`;
 }
 /** Unless told otherwise, a yes/no answers whatever leads to a branch with something in it. */
@@ -75,9 +75,9 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
       if (!alive()) return;
       const fields = step.fields.length ? step.fields : [{ id: "", name: "respuesta", type: "string" as const }];
       const yes = fields.filter((f) => f.type === "boolean").every((f) => yesNo(`${step.name}.${f.name}`, round));
-      for (const f of fields) values[`${step.name}.${f.name}`] = sample(f, f.type === "boolean" ? yesNo(`${step.name}.${f.name}`, round) : yes, { input, read: fill(step.prompt), round, loop: turn?.startsWith("Vuelta") ?? false, writes: memoryOf(flow, step.id) === "reads" });
+      for (const f of fields) values[`${step.name}.${f.name}`] = sample(f, f.type === "boolean" ? yesNo(`${step.name}.${f.name}`, round) : yes, { input, read: fill(step.prompt), round, loop: turn?.startsWith("Vuelta") ?? false, writes: memoryOf(flow, step.id) === "reads", changes: step.writes !== "" });
       const answer = fields.map((f) => ({ label: f.name, value: show(values[`${step.name}.${f.name}`]) }));
-      last = answer.length === 1 ? answer[0]!.value : answer.map((a) => (a.value.includes("\n") ? `${a.label}:\n${a.value}` : `${a.label}: ${a.value}`)).join("\n");
+      if (!isJudge(step)) last = answer.length === 1 ? answer[0]!.value : answer.map((a) => (a.value.includes("\n") ? `${a.label}:\n${a.value}` : `${a.label}: ${a.value}`)).join("\n");
       put({ cost: state.cost + 0.04 });
       settle(key, { answer });
     } else if (step.kind === "check") {
@@ -94,7 +94,7 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
       const natural = c.op === "false" ? !v : c.op === "==" ? show(v) === c.value : c.op === "!=" ? show(v) !== c.value : c.op === ">" ? Number(v) > Number(c.value) : c.op === "<" ? Number(v) < Number(c.value) : Boolean(v);
       // "Ver el otro camino" turns this decision over, whatever it compares
       const yes = choices[`flip:${step.id}`] ? !natural : natural;
-      settle(key, { answer: [{ label: "camino", value: yes ? "sí" : "no" }], note: choices[`flip:${step.id}`] ? "lo forzaste para verlo" : `porque ${pretty(c.ref)} es ${show(v)}` });
+      settle(key, { answer: [{ label: "camino", value: yes ? "sí" : "no" }], note: choices[`flip:${step.id}`] ? "lo forzaste para verlo" : c.op === "true" || c.op === "false" ? `porque ${says(c.ref, Boolean(v))}` : `porque ${pretty(c.ref)} es ${show(v)}` });
       return follow(step.id, yes ? "yes" : "no", round);
     } else if (step.kind === "each" || step.kind === "repeat") {
       const items = step.kind === "each" ? ((values[step.list] as string[] | undefined) ?? []) : Array.from({ length: step.rounds }, (_, i) => `vuelta ${i + 1}`);
@@ -122,7 +122,7 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
       values[`${step.name}.resultados`] = produced;
       values[`${step.name}.resultado`] = latest;
       if (produced.length) last = step.kind === "each" ? show(produced) : latest;
-      if (alive()) settle(key, { note: undefined, answer: [{ label: step.kind === "each" ? "elementos" : "vueltas", value: step.kind === "each" ? String(turns) : `${turns}${stopped ? ", salió bien" : ", llegó al máximo"}` }] });
+      if (alive()) settle(key, { note: undefined, answer: [{ label: step.kind === "each" ? "elementos" : "vueltas", value: step.kind === "each" ? String(turns) : stopped ? `Salió bien en la vuelta ${turns}` : `No salió bien en ${turns} vueltas` }] });
     } else if (step.kind === "end") {
       const value = values[step.result];
       last = value === undefined ? last : show(value);

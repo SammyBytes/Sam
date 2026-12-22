@@ -2,7 +2,7 @@
 ["click",".starters__blank"],["wait",400],["shot","02-add-panel"],
 ["type","revi"],["key","Enter"],["wait",900],["shot","03-first-step"],
 ["click",".bench__close"],["key","a"],["wait",300],["type","decidir"],["key","Enter"],["wait",900],["shot","04-decision"],
-["click",".bench__close"],["click",".out[data-branch=no] .out__add"],["wait",300],["type","otro"],["key","Enter"],["wait",700],
+["click",".bench__close"],["wait",700],["click",".out[data-branch=no] .out__add"],["wait",300],["type","otro"],["key","Enter"],["wait",700],
 ["click",".editor__box"],["type","Corrige estos problemas: @prob"],["wait",300],["shot","05-mention-data"],["key","Enter"],["wait",500],
 ["click",".link"],["wait",300],["type","parche"],["key","Enter"],["wait",600],["shot","06-agent-and-answer"],
 ["click",".bench__close"],["wait",300],["key","Escape"],["key","f"],["wait",800],["shot","07-whole-flow"],
@@ -11,7 +11,7 @@
 ["click",".bench__foot .top__button"],["wait",300],["click",".top__more .top__button"],["click","js:[...document.querySelectorAll('.top__more li button')].at(-1)"],["wait",900],
 ["click",".starter:nth-child(2)"],["wait",1200],["shot","11-starter-for-each"],
 ["click",".loop__head"],["wait",900],["shot","12-loop-settings"],
-["click",".bench__close"],["click",".top__more .top__button"],["click","js:[...document.querySelectorAll('.top__more li button')].at(-1)"],["wait",900],
+["click",".bench__close"],["wait",700],["click",".top__more .top__button"],["click","js:[...document.querySelectorAll('.top__more li button')].at(-1)"],["wait",900],
 ["click",".starter:nth-child(3)"],["wait",1200],["shot","13-starter-repeat"],
 ["click",".top__run"],["wait",8000],["shot","14-repeat-done"],
 ["click",".bench__foot .top__button:nth-child(2)"],["wait",600],["shot","15-change-data"]]
