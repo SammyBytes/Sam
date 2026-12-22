@@ -70,7 +70,7 @@ function summary(id: string): string {
   if (s.kind === "check") return s.command || "¿Qué comando?";
   if (s.kind === "if") return conditionText(s);
   if (s.kind === "end") return s.result ? `Entrega {${s.result}}` : "Entrega lo último que se respondió";
-  return `Prueba: «${run().input}»`;
+  return `Ejemplo: «${run().input}»`;
 }
 /** Text with its data as pills. */
 function Words(props: { text: string }) {
@@ -132,6 +132,8 @@ export function Card(props: { id: string }) {
         class="card"
         data-card={props.id}
         data-kind={step().kind}
+        data-in-loop={Object.values(flow().steps).some((s) => isLoop(s.kind) && bodyOf(flow(), s.id).includes(props.id)) ? "" : undefined}
+        data-first={Object.values(flow().steps).some((s) => isLoop(s.kind) && bodyOf(flow(), s.id)[0] === props.id) ? "" : undefined}
         data-selected={selected() === props.id ? "" : undefined}
         data-hinted={hint() === props.id ? "" : undefined}
         data-target={wire()?.over === props.id ? "" : undefined}
@@ -199,12 +201,12 @@ export function Loop(props: { id: string }) {
             <path d={`M ${box().w - 70} 0 C ${box().w - 70} 14, ${box().w - 82} 14, ${box().w - 96} 14 L 52 14 C 40 14, 36 10, 36 2`} />
             <path d="M 31 7 L 36 0 L 41 7" />
           </svg>
-          <span class="loop__again">{step().kind === "each" ? `y con ${"la siguiente " + step().item}` : "vuelve a empezar"}</span>
+          <span class="loop__again">{step().kind === "each" ? `siguiente ${step().item}` : step().memory ? "vuelve, con las notas del revisor" : "vuelve a empezar"}</span>
         </Show>
         <Show when={empty()}>
           <button type="button" class="loop__slot" style={{ width: `${W}px`, height: `${H}px`, left: `${place(props.id).x - box().x}px`, top: `${place(props.id).y - box().y}px` }} onPointerDown={(e) => e.stopPropagation()} onClick={() => addAfter(now().steps[props.id]!.id, "body")}>+ Añadir lo que se repite</button>
         </Show>
-        <span class="port port--in" style={{ top: `${place(props.id).y + H / 2 - box().y - 5}px` }} />
+        <span class="port port--in port--box" style={{ top: `${place(props.id).y + H / 2 - box().y - 5}px` }} />
         <Outputs id={props.id} />
         <Tools id={props.id} />
       </div>

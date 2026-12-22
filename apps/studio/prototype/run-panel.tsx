@@ -60,7 +60,6 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
   /** The one thing to know first. */
   const headline = () => {
     if (!run().done) return "Ensayando…";
-    if (end()) return "Aquí falta un paso";
     const loop = run().entries.find((e) => e.kind === "repeat");
     if (loop) {
       const turns = parseInt(loop.answer[0]?.value ?? "0", 10);
@@ -82,35 +81,16 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
   };
   const [copied, setCopied] = createSignal(false);
   let line: HTMLDivElement | undefined;
-  createEffect(() => [run().entries.length, run().done] as const, ([, done]) => queueMicrotask(() => line?.scrollTo({ top: !done || run().entries.some((e) => e.turn) ? line.scrollHeight : 0, behavior: "smooth" })));
+  createEffect(() => [run().entries.length, run().done] as const, () => queueMicrotask(() => line?.scrollTo({ top: line.scrollHeight, behavior: "smooth" })));
   return (
-    <aside class="bench bench--run" aria-label="El ensayo">
+    <aside class="bench bench--side bench--run" aria-label="El ensayo">
       <header class="bench__head">
-        <b>{headline()}</b>
-        <small>Ensayo con respuestas inventadas</small>
-        <span class="bench__space" />
-        <button type="button" class="top__button" onClick={props.onChange}>Cambiar datos</button>
-        <button type="button" class="top__run" onClick={stopRun}>Seguir editando</button>
+        <div>
+          <b>{headline()}</b>
+          <small>Ensayo con respuestas inventadas</small>
+        </div>
       </header>
       <div class="bench__body log">
-        <div class="log__outcome">
-          <Show when={!run().done}><p class="log__wait"><i /><i /><i /></p></Show>
-          <Show when={end()}>
-            {(dead) => (
-              <div class="log__empty">
-                <p>Por el camino «{dead().word}» no hay nada todavía.</p>
-                <button type="button" onClick={() => props.onAdd(dead().id, dead().out)}>Añadir qué pasa si es {dead().word}</button>
-              </div>
-            )}
-          </Show>
-          <Show when={run().done && !end()}>
-            <div class="log__final">
-              <small>El flujo entrega</small>
-              <p>{run().result}</p>
-              <button type="button" onClick={() => void navigator.clipboard.writeText(run().result).then(() => setCopied(true))}>{copied() ? "Copiado" : "Copiar"}</button>
-            </div>
-          </Show>
-        </div>
         <div class="log__line" ref={(el) => (line = el)}>
           <For each={run().entries.map((e) => e.key)}>
             {(key) => {
@@ -138,7 +118,22 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
             }}
           </For>
         </div>
+        <Show when={run().done}>
+          <div class="log__final">
+            <small>{end() ? `Por «${end()!.word}» el flujo termina aquí y entrega` : "El flujo entrega"}</small>
+            <p>{run().result}</p>
+            <div>
+              <button type="button" onClick={() => void navigator.clipboard.writeText(run().result).then(() => setCopied(true))}>{copied() ? "Copiado" : "Copiar"}</button>
+              <Show when={end()}><button type="button" onClick={() => props.onAdd(end()!.id, end()!.out)}>+ Añadir un paso por «{end()!.word}»</button></Show>
+            </div>
+          </div>
+        </Show>
       </div>
+      <footer class="bench__foot">
+        <button type="button" class="top__button" onClick={stopRun}>Seguir editando</button>
+        <button type="button" class="top__button" onClick={props.onChange}>Cambiar datos</button>
+        <button type="button" class="top__run" disabled={!run().done} onClick={() => void startRun(now(), run().input, run().choices)}>Ensayar otra vez</button>
+      </footer>
     </aside>
   );
 }

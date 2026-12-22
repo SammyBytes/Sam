@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { answersOf, bodyOf, dataFor, field, KIND, patch, pretty, rect, renameItem, says, sheetWidth, type Condition, type FieldType, type Step } from "./model";
+import { answersOf, bodyOf, dataFor, field, KIND, patch, pretty, says, type Condition, type FieldType, type Step } from "./model";
 import { Editor } from "./editor";
-import { change, flow, now, place, setHint, view } from "./state";
+import { change, flow, now, setHint } from "./state";
 import { run, setInput } from "./run";
 
 const TYPES: { id: FieldType; label: string }[] = [{ id: "string", label: "texto" }, { id: "number", label: "número" }, { id: "boolean", label: "sí o no" }, { id: "array", label: "lista" }];
@@ -24,6 +24,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
   const [draft, setDraft] = createSignal("");
   const [type, setType] = createSignal<FieldType>("string");
   const [more, setMore] = createSignal(false);
+  const [adding, setAdding] = createSignal(false);
   const [clash, setClash] = createSignal("");
 
   /** Renaming a step keeps everything that reads it pointing at it. */
@@ -44,6 +45,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
     set({ fields: [...now().steps[props.id]!.fields, field(name, type())] });
     setDraft("");
     setType("string");
+    setAdding(false);
   };
   /** Renaming an answer field keeps everything that reads it pointing at it. */
   const renameField = (id: string, typed: string) => {
@@ -98,34 +100,30 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
           );
         }}
       </For>
+      <Show when={!adding()}><button type="button" class="link" onClick={() => setAdding(true)}>+ Añadir respuesta</button></Show>
+      <Show when={adding()}>
       <div class="field field--new">
-        <input placeholder="Nuevo dato + Enter" aria-label="Nuevo campo" value={draft()} onInput={(e) => { setDraft(e.currentTarget.value); setClash(""); }} onBlur={(e) => { if (!(e.relatedTarget as HTMLElement | null)?.closest(".field--new")) addField(); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addField(); } }} />
+        <input placeholder="aprobado, resumen… y Enter" aria-label="Nombre de la respuesta" ref={(el) => queueMicrotask(() => el.focus())} value={draft()} onInput={(e) => { setDraft(e.currentTarget.value); setClash(""); }} onBlur={(e) => { if (!(e.relatedTarget as HTMLElement | null)?.closest(".field--new")) addField(); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addField(); } }} />
         <select aria-label="Tipo del nuevo campo" value={type()} onChange={(e) => setType(e.currentTarget.value as FieldType)}>
           <For each={TYPES}>{(t) => <option value={t.id} selected={type() === t.id}>{t.label}</option>}</For>
         </select>
-        <button type="button" aria-label="Añadir campo" onClick={addField}>+</button>
+        <button type="button" aria-label="Añadir" onClick={addField}>+</button>
       </div>
+      </Show>
+      <Show when={step().fields.length > 0 && step().kind === "agent"}>
+        <div class="preview"><small>Contestará algo así</small><For each={step().fields.map((f) => f.id)}>{(id) => { const f = () => step().fields.find((x) => x.id === id); return <Show when={f()}><p><b>{f()!.name}</b>{f()!.type === "boolean" ? "sí / no" : f()!.type === "number" ? "8" : f()!.type === "array" ? "• una cosa • otra" : "un texto"}</p></Show>; }}</For></div>
+      </Show>
       <Show when={clash()}><p class="help help--warn">«{clash()}» ya se usa: elige otro nombre.</p></Show>
     </section>
   );
 
-  /** Just under the card, following it; the canvas is not resized to make room. */
-  const spot = () => {
-    const c = view();
-    const box = rect(flow(), props.id, place);
-    const w = sheetWidth(step().kind);
-    const left = Math.max(12, Math.min(window.innerWidth - w - 12, (box.x + box.w / 2) * c.z + c.x - w / 2));
-    const top = Math.max(64, Math.min(window.innerHeight - 240, (box.y + box.h) * c.z + c.y + 14));
-    return { left: `${left}px`, top: `${top}px`, width: `${w}px`, "max-height": `${window.innerHeight - top - 12}px` };
-  };
-
   return (
     <Show when={flow().steps[props.id]}>
-      <aside class="bench bench--step" style={spot()} aria-label={`Paso ${step().name}`} data-kind={step().kind} onPointerDown={(e) => e.stopPropagation()}>
+      <aside class="bench bench--side" aria-label={`Paso ${step().name}`} data-kind={step().kind}>
         <header class="bench__head">
           <span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={KIND[step().kind].icon} /></svg></span>
           <label class="bench__title">
-            <input aria-label="Nombre del paso" size={Math.max(6, step().name.length + 1)} value={step().name} readonly={step().kind === "start"} onChange={(e) => rename(e.currentTarget.value)} />
+            <input aria-label="Nombre del paso" title="Clic para cambiar el nombre" ref={(el) => { if (/^Agente( \d+)?$/.test(el.value || "")) queueMicrotask(() => el.select()); else queueMicrotask(() => { if (/^Agente( \d+)?$/.test(el.value)) { el.focus(); el.select(); } }); }} size={Math.max(6, step().name.length + 1)} value={step().name} readonly={step().kind === "start"} onChange={(e) => rename(e.currentTarget.value)} />
             <Show when={step().kind !== "start"}><svg class="icon bench__pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg></Show>
           </label>
           <Show when={clash() && step().kind !== "agent"}><small>Ya existe «{clash()}»</small></Show>
@@ -151,7 +149,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
               </label>
               <Show when={step().writes}><p class="help">Trabaja en una copia aparte: tu proyecto no se toca hasta que tú lo aceptes.</p></Show>
             </section>
-            <Fields title="Qué responde" help="Ponle nombre a cada cosa y úsala después." />
+            <Fields title="Qué responde" help="Pide cosas concretas para usarlas en pasos siguientes." />
             <section class="more">
               <button type="button" class="fold" aria-expanded={more() ? "true" : "false"} onClick={() => setMore(!more())}>
                 <span>Ajustes avanzados</span>
@@ -207,7 +205,6 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
                   <For each={data().filter((d) => d.type === "array")}>{(d) => <option value={d.ref} selected={step().list === d.ref}>{pretty(d.ref)}</option>}</For>
                 </select>
               </p>
-              <label class="inline">y a cada una la llamamos<input value={step().item} onChange={(e) => { const item = e.currentTarget.value.trim().replace(/[^\p{L}\p{N}_]/gu, ""); if (item) change((f) => renameItem(f, props.id, item)); }} /></label>
               <p class="help">Lo que hay dentro de la caja se hace una vez por cada una.</p>
             </section>
           </Show>
@@ -230,7 +227,11 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
                 </span>
                 veces.
               </p>
-              <p class="help">De una vuelta a otra solo pasa lo que quede guardado en el proyecto. Cada vuelta cuesta, por eso hay un máximo.</p>
+              <label class="switch">
+                <input type="checkbox" checked={step().memory} onChange={(e) => set({ memory: e.currentTarget.checked })} />
+                <span>La siguiente vuelta recuerda lo que faltó</span>
+              </label>
+              <p class="help">El revisor lo anota en una copia aparte del proyecto y los demás lo leen. Cada vuelta cuesta, por eso hay un máximo.</p>
             </section>
           </Show>
           <Show when={step().kind === "end"}>

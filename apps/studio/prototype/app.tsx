@@ -5,7 +5,7 @@ import "./style.css";
 import { render } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { emptyFlow, isLoop, KIND, presets, problems, STARTERS, tidy } from "./model";
-import { animate, cameraNow, change, fit, flow, frameAll, list, look, now, open, redo, selected, setOpen, setSelected, undo, view } from "./state";
+import { animate, cameraNow, change, fit, flow, follow, list, look, now, open, redo, selected, setOpen, setSelected, undo, view } from "./state";
 import { askRun, run, startRun, stopRun } from "./run";
 import { addAfter, asking, begin, centre, choose, drop, duplicate, type Palette, palette, panning, panStart, say, select, setAsking, setPalette, setToast, toast, wire, world } from "./actions";
 import { Card, Icon, Loop, Wires } from "./cards";
@@ -64,7 +64,7 @@ function TopBar() {
   const todo = createMemo(() => problems(flow()));
   const empty = () => list().length < 2;
   return (
-    <header class="top">
+    <header class="top" data-side={open() || testing() ? "" : undefined}>
       <span class="top__brand">Sam Studio</span>
       <input class="top__name" aria-label="Nombre del flujo" value={flow().name} onInput={(e) => { const name = e.currentTarget.value; change((f) => ({ ...f, name }), "name"); }} />
       <span class="top__space" />
@@ -139,11 +139,11 @@ function Hints() {
   return <Show when={!open() && !testing() && rows().length > 0}><footer class="hints"><For each={rows()} keyed={false}>{(row) => <span><kbd>{row()[0]}</kbd>{row()[1]}</span>}</For></footer></Show>;
 }
 
-/** The shape of each starting flow, drawn small. */
-const SHAPES: Record<string, string> = {
-  fix: "M4 20h16M36 20h12M48 20c12 0 8-12 20-12M48 20c12 0 8 12 20 12M20 14h16v12H20zM68 2h16v12H68zM68 26h16v12H68z",
-  plan: "M4 20h12M32 20h8M56 20h8M16 14h16v12H16zM40 8h40v24H40zM50 15h20v10H50zM80 20h8M88 14h16v12H88z",
-  loop: "M4 20h12M16 6h64v28H16zM24 14h18v12H24zM54 14h18v12H54zM42 20h12M80 20h10M64 34c0 6-32 6-32 0",
+/** Each starting flow drawn small, with the colour of each kind of step: [x, y, width, height, kind]. */
+const SHAPES: Record<string, { boxes: [number, number, number, number, string][]; wires: string }> = {
+  fix: { boxes: [[2, 16, 16, 12, "start"], [30, 16, 16, 12, "agent"], [58, 16, 16, 12, "if"], [88, 2, 18, 12, "end"], [88, 30, 18, 12, "agent"]], wires: "M18 22h12M46 22h12M74 22c8 0 6-14 14-14M74 22c8 0 6 14 14 14" },
+  plan: { boxes: [[2, 16, 14, 12, "start"], [24, 16, 14, 12, "agent"], [46, 6, 34, 32, "each"], [55, 16, 16, 12, "agent"], [90, 16, 16, 12, "agent"]], wires: "M16 22h8M38 22h8M80 22h10" },
+  loop: { boxes: [[2, 16, 14, 12, "start"], [28, 6, 56, 32, "repeat"], [34, 14, 18, 12, "agent"], [60, 14, 18, 12, "agent"], [92, 16, 14, 12, "end"]], wires: "M16 22h12M52 20h8M84 22h8M69 26c0 10-26 10-26 0" },
 };
 
 /** The first screen: three flows that already work, or a blank one. */
@@ -156,7 +156,10 @@ function Starters() {
         <For each={STARTERS}>
           {(s) => (
             <button type="button" class="starter" onClick={() => begin(s.key)}>
-              <svg class="starter__shape" viewBox="0 0 108 44" aria-hidden="true"><path d={SHAPES[s.key]} /></svg>
+              <svg class="starter__shape" viewBox="0 0 108 44" aria-hidden="true">
+                <path d={SHAPES[s.key]!.wires} />
+                <For each={SHAPES[s.key]!.boxes}>{(b) => <rect data-kind={b[4]} x={b[0]} y={b[1]} width={b[2]} height={b[3]} rx="3" />}</For>
+              </svg>
               <b>{s.title}</b>
               <small>{s.hint}</small>
             </button>
@@ -225,7 +228,7 @@ function wheel(e: WheelEvent): void {
 
 function App() {
   // the whole path in view when a rehearsal starts and when it ends
-  createEffect(() => (testing() ? run().done : null), (done) => { if (done !== null) setTimeout(() => frameAll(true), 0); });
+  createEffect(() => (testing() ? (run().entries.at(-1)?.id ?? "start") : null), (id) => { if (id) setTimeout(() => follow(id), 0); });
   const empty = () => list().length < 2;
   const cards = createMemo(() => list().filter((id) => !isLoop(flow().steps[id]!.kind)));
   const loops = createMemo(() => list().filter((id) => isLoop(flow().steps[id]!.kind)));
@@ -253,7 +256,7 @@ function App() {
       <Show when={!run().on && open() && selected()} keyed>{(id) => <Inspector id={id} onClose={() => setOpen(false)} onRemove={() => drop(id)} />}</Show>
       <Show when={run().asking}><AskRun /></Show>
       <Show when={testing()}><RunPanel onAdd={(id, out) => { stopRun(); setSelected(id); setTimeout(() => addAfter(id, out), 60); }} onChange={askRun} /></Show>
-      <Show when={toast()} keyed>{(t) => <div class="toast" data-bench={open() || testing() ? "" : undefined} role="status">{t.text}<Show when={t.undo}><button type="button" onClick={() => { undo(); setToast(null); }}>Deshacer</button></Show></div>}</Show>
+      <Show when={toast()} keyed>{(t) => <div class="toast" data-side={open() || testing() ? "" : undefined} role="status">{t.text}<Show when={t.undo}><button type="button" onClick={() => { undo(); setToast(null); }}>Deshacer</button></Show></div>}</Show>
       <Sheet />
       <Hints />
     </main>

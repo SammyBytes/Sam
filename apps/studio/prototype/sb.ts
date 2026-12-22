@@ -1,6 +1,6 @@
 // The `.sb` the drawing stands for (a preview: what the real editor would write).
 
-import { after, isJudge, dataFor, type Flow, next, outputs, type Step } from "./model";
+import { after, isJudge, memoryOf, NOTES, dataFor, type Flow, next, outputs, type Step } from "./model";
 
 const ascii = (text: string) => text.normalize("NFD").replace(/[^A-Za-z0-9 _]/g, "");
 const Pascal = (name: string) => ascii(name).split(/[ _]+/).filter(Boolean).map((w) => w[0]!.toUpperCase() + w.slice(1)).join("") || "Step";
@@ -9,7 +9,12 @@ const camel = (name: string) => { const p = Pascal(name); return p[0]!.toLowerCa
 export function toSb(flow: Flow): string {
   const steps = Object.values(flow.steps);
   const input = camel(flow.steps.start!.fields[0]?.name ?? "input");
-  const agents = steps.filter((s) => s.kind === "agent");
+  // a repetition with memory gives its steps the instructions, and the permission, that carry the notes over
+  const agents = steps.filter((s) => s.kind === "agent").map((s) => {
+    const memory = memoryOf(flow, s.id);
+    if (memory === "writes") return { ...s, writes: s.writes || NOTES, prompt: `${s.prompt}\nApunta en ${NOTES} lo que falte.` };
+    return memory === "reads" ? { ...s, prompt: `Lee ${NOTES} si existe.\n${s.prompt}` } : s;
+  });
   const checks = steps.filter((s) => s.kind === "check");
   const ref = (name: string): string => {
     const [step, field] = name.split(".") as [string, string];
@@ -49,8 +54,9 @@ export function toSb(flow: Flow): string {
   };
   const walk = (id: string | undefined, pad: string, stop?: string) => {
     if (!id || id === stop) return;
-    const s = flow.steps[id]!;
+    let s = flow.steps[id]!;
     if (s.kind === "agent") {
+      s = agents.find((a) => a.id === s.id)!;
       const data = dataFor(flow, s.id);
       const feed = s.prompt ? text(s.prompt) : data.length ? ref(data.at(-1)!.ref) : input;
       lines.push(`${pad}let ${camel(s.name)} = ${s.fields.length ? `use ${Pascal(s.name)}<${Pascal(s.name)}Answer>` : `use unsafe ${Pascal(s.name)}`}(${feed})`);

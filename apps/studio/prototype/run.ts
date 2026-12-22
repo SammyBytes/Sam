@@ -2,7 +2,7 @@
 // Nothing is called: the answers are made up, shaped like the fields each step declares.
 
 import { createSignal } from "solid-js";
-import { bodyOf, conditionText, isJudge, type Field, type Flow, next, outputs, pretty, type Step } from "./model";
+import { bodyOf, conditionText, isJudge, memoryOf, type Field, type Flow, next, outputs, pretty, type Step } from "./model";
 
 export type Entry = { key: number; id: string; name: string; kind: Step["kind"]; turn?: string; state: "running" | "done"; read?: string; answer: { label: string; value: string }[]; note?: string };
 export type Run = { on: boolean; asking: boolean; input: string; choices: Record<string, boolean | number>; entries: Entry[]; wires: string[]; live: string; cost: number; done: boolean; result: string; skipped: string[] };
@@ -34,7 +34,7 @@ function sample(f: Field, yes: boolean, context: { input: string; read: string; 
   if (context.loop && !item) {
     // only an agent told to read what was left in the project can claim it fixed it
     if (context.round === 0) return `Primera versión de: ${ask}.`;
-    return context.writes && /PENDIENTE/.test(context.read) ? `Versión ${context.round + 1}: leyó PENDIENTE.md y corrigió lo apuntado.` : `Versión ${context.round + 1} de: ${ask}. No vio lo que dijo el revisor.`;
+    return context.writes ? `Versión ${context.round + 1}: corrigió lo que apuntó el revisor.` : `Versión ${context.round + 1} de: ${ask}. No vio lo que dijo el revisor.`;
   }
   if (item) return `Listo: ${item.toLowerCase()}.`;
   return `He preparado un primer cambio para: ${ask}.`;
@@ -75,7 +75,7 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
       if (!alive()) return;
       const fields = step.fields.length ? step.fields : [{ id: "", name: "respuesta", type: "string" as const }];
       const yes = fields.filter((f) => f.type === "boolean").every((f) => yesNo(`${step.name}.${f.name}`, round));
-      for (const f of fields) values[`${step.name}.${f.name}`] = sample(f, f.type === "boolean" ? yesNo(`${step.name}.${f.name}`, round) : yes, { input, read: fill(step.prompt), round, loop: turn?.startsWith("Vuelta") ?? false, writes: step.writes !== "" });
+      for (const f of fields) values[`${step.name}.${f.name}`] = sample(f, f.type === "boolean" ? yesNo(`${step.name}.${f.name}`, round) : yes, { input, read: fill(step.prompt), round, loop: turn?.startsWith("Vuelta") ?? false, writes: memoryOf(flow, step.id) === "reads" });
       const answer = fields.map((f) => ({ label: f.name, value: show(values[`${step.name}.${f.name}`]) }));
       last = answer.length === 1 ? answer[0]!.value : answer.map((a) => (a.value.includes("\n") ? `${a.label}:\n${a.value}` : `${a.label}: ${a.value}`)).join("\n");
       put({ cost: state.cost + 0.04 });

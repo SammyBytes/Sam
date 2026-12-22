@@ -7,7 +7,7 @@ export type Condition = { ref: string; op: "true" | "false" | "==" | "!=" | ">" 
 export type Step = {
   id: string; kind: Kind; name: string; x: number; y: number;
   prompt: string; runner: "claude" | "opencode" | "online"; model: string; budget: number;
-  fields: Field[]; command: string; writes: string; cond: Condition; list: string; item: string; rounds: number; result: string;
+  fields: Field[]; command: string; writes: string; memory: boolean; cond: Condition; list: string; item: string; rounds: number; result: string;
 };
 export type Link = { from: string; out: string; to: string };
 export type Flow = { name: string; steps: Record<string, Step>; links: Link[] };
@@ -17,10 +17,8 @@ export const H = 112;
 export const GAP_X = 72;
 /** A loop is a box around what it repeats: its title above, a margin left and room on the right for the inner "+". */
 export const LOOP = { head: 80, pad: 24, tail: 112 };
-/** The size of the step editor that hangs under a card. */
-export const SHEET = { w: 420, h: 300 };
-/** An agent has two things to fill in side by side, so its editor is wider. */
-export const sheetWidth = (kind: Kind): number => (kind === "agent" ? 740 : SHEET.w);
+/** The slot on the right where the step editor and the rehearsal live. */
+export const SIDE = 408;
 export type Rect = { x: number; y: number; w: number; h: number };
 export const isLoop = (kind: Kind): boolean => kind === "each" || kind === "repeat";
 
@@ -71,7 +69,7 @@ export const KIND: Record<Kind, { label: string; hint: string; icon: string }> =
 
 /** The outputs a card has, top to bottom. */
 export const outputs = (kind: Kind): { id: string; label: string }[] =>
-  kind === "if" ? [{ id: "yes", label: "Si es sí" }, { id: "no", label: "Si es no" }]
+  kind === "if" ? [{ id: "yes", label: "Sí" }, { id: "no", label: "No" }]
   : kind === "each" ? [{ id: "body", label: "Dentro" }, { id: "next", label: "Después" }]
   : kind === "repeat" ? [{ id: "body", label: "Dentro" }, { id: "next", label: "Después" }]
   : kind === "end" ? [] : [{ id: "next", label: "" }];
@@ -102,7 +100,7 @@ export function makeStep(flow: Flow, preset: Preset, x: number, y: number): Step
   const name = freeName(flow, base);
   return {
     id: uid(), kind: preset.kind, x, y, prompt: "", runner: "claude", model: "sonnet", budget: 0.25, fields: [],
-    command: preset.kind === "check" ? "bun test" : "", writes: "", cond: { ref: "", op: "true", value: "" }, list: "", item: "elemento", rounds: 3, result: "",
+    command: preset.kind === "check" ? "bun test" : "", writes: "", memory: preset.kind === "repeat", cond: { ref: "", op: "true", value: "" }, list: "", item: "elemento", rounds: 3, result: "",
     ...preset.fill,
     ...(preset.fill?.fields ? { fields: preset.fill.fields.map((f) => field(f.name, f.type)) } : {}),
     name,
@@ -342,10 +340,8 @@ export function insert(flow: Flow, key: string, at: { x: number; y: number }, fr
   if (step.kind === "each") inside("Ejecutor", `Haz esto: {${step.name}.${out.steps[step.id]!.item}}`, { id: step.id, out: "body" });
   if (step.kind === "repeat") {
     const source = from && flow.steps[from.id]!.kind === "agent" ? dataFor(out, step.id).find((d) => d.step.id === from.id && d.type !== "boolean")?.ref : undefined;
-    const author = inside("Autor", `Lee PENDIENTE.md si existe y haz lo que se pide: {${source ?? "Entrada.texto"}}`, { id: step.id, out: "body" }, "agent", { writes: "**" });
-    inside("Revisor", "", { id: author, out: "next" }, "review", { writes: "PENDIENTE.md" });
-    const reviewer = Object.values(out.steps).filter((s) => s.fields.some((f) => f.name === "aprobado")).at(-1)!;
-    out = patch(out, reviewer.id, { prompt: `${reviewer.prompt}\nApunta en PENDIENTE.md lo que falte.` });
+    const author = inside("Autor", `Haz lo que se pide: {${source ?? "Entrada.texto"}}`, { id: step.id, out: "body" }, "agent", { writes: "**" });
+    inside("Revisor", "", { id: author, out: "next" }, "review");
   }
   return { flow: makeRoom(out), id: step.id };
 }
@@ -375,4 +371,13 @@ export function starter(key: string): Flow {
     put("summary", { id: each, out: "next" }, { prompt: `Resume lo que se hizo: {${flow.steps[each]!.name}.resultados}` });
   } else put("repeat", start);
   return { ...flow, name: STARTERS.find((s) => s.key === key)!.title };
+}
+
+/** The file a repetition leaves its pending points in, when it is asked to remember them. */
+export const NOTES = "PENDIENTE.md";
+/** What the memory of a repetition adds to a step inside it: the reviewer writes the notes, the others read them. */
+export function memoryOf(flow: Flow, id: string): "writes" | "reads" | null {
+  const loop = Object.values(flow.steps).find((s) => s.kind === "repeat" && s.memory && bodyOf(flow, s.id).includes(id));
+  if (!loop || flow.steps[id]!.kind !== "agent") return null;
+  return isJudge(flow.steps[id]!) ? "writes" : "reads";
 }

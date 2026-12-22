@@ -1,7 +1,7 @@
 // The one store of the prototype: the flow, what is selected, undo, and where each card is drawn right now.
 
 import { createMemo, createSignal } from "solid-js";
-import { emptyFlow, type Flow, H, rect, SHEET } from "./model";
+import { emptyFlow, type Flow, H, rect, SIDE } from "./model";
 
 const KEY = "sam-proto-flow";
 const saved = (): Flow => {
@@ -129,19 +129,18 @@ export function glide(to: Camera): void {
   };
   requestAnimationFrame(step);
 }
-/** Room the workbench takes at the bottom. */
-export const BENCH = 320;
-const room = (bench: boolean) => ({ w: window.innerWidth, h: window.innerHeight - (bench ? BENCH : 0) });
+/** The room left of the side slot, when it is open. */
+const room = (side: boolean) => ({ w: window.innerWidth - (side ? SIDE : 0), h: window.innerHeight });
 const bounds = (ids: string[]) => {
   const all = ids.map((id) => rect(current, id));
   return { left: Math.min(...all.map((r) => r.x)), right: Math.max(...all.map((r) => r.x + r.w)) + 110, top: Math.min(...all.map((r) => r.y)) - 16, bottom: Math.max(...all.map((r) => r.y + r.h)) + 16 };
 };
 
 /** Shows the whole flow in the room there is; past the smallest readable zoom it centres on `focus`. */
-export function frameAll(bench = open(), focus?: string): void {
-  const { w, h } = room(bench);
+export function frameAll(side = open(), focus?: string): void {
+  const { w, h } = room(side);
   const b = bounds(Object.keys(current.steps));
-  const z = Math.max(0.68, Math.min(1.15, (w - 96) / (b.right - b.left), (h - 150) / (b.bottom - b.top)));
+  const z = Math.max(side ? 0.6 : 0.68, Math.min(1.15, (w - 96) / (b.right - b.left), (h - 150) / (b.bottom - b.top)));
   let x = (w - (b.right - b.left) * z) / 2 - b.left * z;
   if ((b.right - b.left) * z > w - 96 && focus && current.steps[focus]) {
     const r = rect(current, focus);
@@ -152,29 +151,40 @@ export function frameAll(bench = open(), focus?: string): void {
   glide({ z, x, y });
 }
 export const fit = () => frameAll();
-/** Lifts the canvas just enough for the step editor to fit under the card. It never zooms. */
+/** Slides the canvas, never zooming it, so the card and the one before it are clear of the side slot. */
 export function makeSpace(id: string): void {
   if (!current.steps[id]) return;
+  const before = current.links.find((l) => l.to === id)?.from;
   const r = rect(current, id);
-  const bottom = (r.y + r.h) * camera.z + camera.y;
-  const top = r.y * camera.z + camera.y;
-  const left = r.x * camera.z + camera.x;
+  const from = before ? rect(current, before) : r;
+  const { w, h } = room(true);
+  const z = camera.z;
   let { x, y } = camera;
-  const spare = window.innerHeight - bottom - 14;
-  if (spare < SHEET.h) y -= Math.min(SHEET.h - spare, top - 76);
-  if (top + (y - camera.y) < 70) y = camera.y + 76 - top;
-  if (left < 16) x += 16 - left;
-  if (left + r.w * camera.z > window.innerWidth - 16) x -= left + r.w * camera.z - window.innerWidth + 16;
-  if (x !== camera.x || y !== camera.y) glide({ ...camera, x, y });
+  if (r.x * z + x + (r.w + 90) * z > w - 16) x = w - 16 - (r.x + r.w + 90) * z;
+  if (from.x * z + x < 16) x = Math.min(16 - from.x * z, w - 24 - (r.x + r.w) * z);
+  if (r.y * z + y < 72) y = 72 - r.y * z;
+  if ((r.y + r.h) * z + y > h - 24) y = h - 24 - (r.y + r.h) * z;
+  if (x !== camera.x || y !== camera.y) glide({ x, y, z });
+}
+/** Keeps the running step in the middle of the free room, at a size that can be read. */
+export function follow(id: string): void {
+  if (!current.steps[id]) return;
+  const { w, h } = room(true);
+  const b = bounds(Object.keys(current.steps));
+  const z = Math.max(0.86, Math.min(1, (w - 64) / (b.right - b.left)));
+  const r = rect(current, id);
+  const fits = (b.right - b.left) * z <= w - 48;
+  const x = fits ? (w - (b.right - b.left) * z) / 2 - b.left * z : Math.min(32 - b.left * z, Math.max(w - 32 - b.right * z, w * 0.62 - (r.x + r.w / 2) * z));
+  glide({ z, x, y: (h - (b.bottom - b.top) * z) / 2 - b.top * z });
 }
 /** Moves the camera only when the card is not already in sight. */
-export function focusOn(id: string, bench = open()): void {
+export function focusOn(id: string, side = open()): void {
   if (!current.steps[id]) return;
-  const { w, h } = room(bench);
+  const { w, h } = room(side);
   const r = rect(current, id);
   const x = r.x * camera.z + camera.x, y = r.y * camera.z + camera.y;
   if (x >= 16 && y >= 56 && x + r.w * camera.z <= w - 16 && y + r.h * camera.z <= h - 16) return;
-  frameAll(bench, id);
+  frameAll(side, id);
 }
 
 export const list = createMemo(() => Object.keys(flow().steps));
