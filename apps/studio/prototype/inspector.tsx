@@ -1,7 +1,8 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { answersOf, bodyOf, dataFor, field, KIND, patch, pretty, renameItem, type Condition, type FieldType, type Step } from "./model";
+import { answersOf, bodyOf, dataFor, field, KIND, patch, pretty, rect, renameItem, says, SHEET, type Condition, type FieldType, type Step } from "./model";
 import { Editor } from "./editor";
-import { change, flow, now, setHint } from "./state";
+import { change, flow, now, place, setHint, view } from "./state";
+import { run, setInput } from "./run";
 
 const TYPES: { id: FieldType; label: string }[] = [{ id: "string", label: "texto" }, { id: "number", label: "número" }, { id: "boolean", label: "sí o no" }, { id: "array", label: "lista" }];
 const MODELS: Record<Step["runner"], [string, string][]> = {
@@ -57,6 +58,10 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
     change((f) => ({ ...f, steps: Object.fromEntries(Object.entries(f.steps).map(([key, s]) => [key, { ...s, fields: key === props.id ? s.fields.map((x) => (x.id === id ? { ...x, name: clean } : x)) : s.fields, prompt: s.prompt.replaceAll(`{${from}}`, `{${to}}`), list: ref(s.list), result: ref(s.result), cond: { ...s.cond, ref: ref(s.cond.ref) } }])) }));
   };
   const stoppers = createMemo(() => (step().kind === "repeat" ? bodyOf(flow(), props.id).flatMap((id) => answersOf(flow().steps[id]!)) : []));
+  /** A yes/no is one choice ("Revisor aprueba"); anything else is compared with a value. */
+  const choices = () =>
+    data().flatMap((d) => (d.type === "boolean" ? [{ value: `${d.ref}|true`, label: says(d.ref) }, { value: `${d.ref}|false`, label: says(d.ref, false) }] : [{ value: `${d.ref}|==`, label: `${pretty(d.ref)}…` }]));
+  const chosen = () => { const c = step().cond; return `${c.ref}|${c.op === "true" || c.op === "false" ? c.op : "=="}`; };
   const cond = (part: Partial<Condition>) => set({ cond: { ...now().steps[props.id]!.cond, ...part } }, "cond");
 
   const Chips = (p: { pick: (ref: string) => void; only?: FieldType; chosen?: string }) => {
@@ -104,28 +109,43 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
     </section>
   );
 
+  /** Just under the card, following it; the canvas is not resized to make room. */
+  const spot = () => {
+    const c = view();
+    const box = rect(flow(), props.id, place);
+    const left = Math.max(12, Math.min(window.innerWidth - SHEET.w - 12, (box.x + box.w / 2) * c.z + c.x - SHEET.w / 2));
+    const top = Math.max(64, Math.min(window.innerHeight - 240, (box.y + box.h) * c.z + c.y + 14));
+    return { left: `${left}px`, top: `${top}px`, width: `${SHEET.w}px`, "max-height": `${window.innerHeight - top - 12}px` };
+  };
+
   return (
     <Show when={flow().steps[props.id]}>
-      <aside class="bench" aria-label={`Paso ${step().name}`} data-kind={step().kind}>
+      <aside class="bench bench--step" style={spot()} aria-label={`Paso ${step().name}`} data-kind={step().kind} onPointerDown={(e) => e.stopPropagation()}>
         <header class="bench__head">
           <span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={KIND[step().kind].icon} /></svg></span>
           <label class="bench__title">
             <input aria-label="Nombre del paso" size={Math.max(6, step().name.length + 1)} value={step().name} readonly={step().kind === "start"} onChange={(e) => rename(e.currentTarget.value)} />
             <Show when={step().kind !== "start"}><svg class="icon bench__pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg></Show>
           </label>
-          <small>{clash() && step().kind !== "agent" ? `Ya existe «${clash()}»` : KIND[step().kind].hint}</small>
+          <Show when={clash() && step().kind !== "agent"}><small>Ya existe «{clash()}»</small></Show>
           <span class="bench__space" />
           <Show when={step().kind !== "start"}><button type="button" class="bench__remove" onClick={props.onRemove}>Quitar</button></Show>
           <button type="button" class="bench__close" aria-label="Cerrar" onClick={props.onClose}>Listo</button>
         </header>
         <div class="bench__body">
-          <Show when={step().kind === "start"}><Fields title="Qué recibe" help="Cada paso puede leer estos datos." /></Show>
+          <Show when={step().kind === "start"}>
+            <section>
+              <h3>Lo que llega al flujo</h3>
+              <textarea rows="3" aria-label="Texto de prueba" value={run().input} onInput={(e) => setInput(e.currentTarget.value)} />
+              <p class="help">Este es el texto de prueba: con él se ensaya.</p>
+            </section>
+          </Show>
           <Show when={step().kind === "agent"}>
             <section>
               <h3>Qué hace</h3>
               <Editor value={step().prompt} data={data()} onChange={(prompt) => set({ prompt }, "prompt")} />
             </section>
-            <Fields title="Qué responde" help="Nombra lo que quieres que conteste y podrás usarlo después. Sin nada, responde texto libre." />
+            <Fields title="Qué responde" help="Ponle nombre a lo que quieres que conteste, y úsalo después." />
             <section>
               <button type="button" class="fold" aria-expanded={more() ? "true" : "false"} onClick={() => setMore(!more())}>
                 <span>Ajustes avanzados</span>
@@ -157,17 +177,15 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
               <h3>Sigue por «sí» cuando</h3>
               <Show when={data().length > 0} fallback={<p class="empty">Conecta esta decisión después de otro paso para mirar lo que responde.</p>}>
                 <div class="sentence">
-                  <select aria-label="Qué dato" onChange={(e) => { const ref = e.currentTarget.value; cond({ ref, op: data().find((d) => d.ref === ref)?.type === "boolean" ? "true" : "==", value: "" }); }}>
-                    <Show when={!step().cond.ref}><option value="" selected>elige un dato</option></Show>
-                    <For each={data()}>{(d) => <option value={d.ref} selected={step().cond.ref === d.ref}>{pretty(d.ref)}</option>}</For>
+                  <select aria-label="Cuándo sigue por sí" onChange={(e) => { const [ref = "", op = "=="] = e.currentTarget.value.split("|"); cond({ ref, op: op as Condition["op"], value: "" }); }}>
+                    <Show when={!step().cond.ref}><option value="" selected>elige</option></Show>
+                    <For each={choices()}>{(c) => <option value={c.value} selected={c.value === chosen()}>{c.label}</option>}</For>
                   </select>
-                  <Show when={step().cond.ref}>
+                  <Show when={step().cond.ref && !["true", "false"].includes(step().cond.op)}>
                     <select aria-label="Comparación" onChange={(e) => cond({ op: e.currentTarget.value as Condition["op"] })}>
                       <For each={opsFor(data().find((d) => d.ref === step().cond.ref)?.type)}>{(o) => <option value={o[0]} selected={step().cond.op === o[0]}>{o[1]}</option>}</For>
                     </select>
-                    <Show when={!["true", "false"].includes(step().cond.op)}>
-                      <input aria-label="Valor" placeholder="escribe el valor" value={step().cond.value} onInput={(e) => cond({ value: e.currentTarget.value })} />
-                    </Show>
+                    <input aria-label="Valor" placeholder="escribe el valor" value={step().cond.value} onInput={(e) => cond({ value: e.currentTarget.value })} />
                   </Show>
                 </div>
                 <p class="help">Si no se cumple, sigue por «no».</p>
@@ -175,10 +193,16 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
             </section>
           </Show>
           <Show when={step().kind === "each"}>
-            <section>
-              <h3>Lo que hay dentro se hace una vez por cada elemento de</h3>
-              <Chips only="array" pick={(ref) => set({ list: ref })} chosen={step().list} />
-              <label class="inline">y a cada uno lo llamamos<input value={step().item} onChange={(e) => { const item = e.currentTarget.value.trim().replace(/[^\p{L}\p{N}_]/gu, ""); if (item) change((f) => renameItem(f, props.id, item)); }} /></label>
+            <section class="say">
+              <p class="say__line">
+                Con cada una de
+                <select aria-label="De qué lista" onChange={(e) => set({ list: e.currentTarget.value })}>
+                  <Show when={!step().list}><option value="" selected>elige una lista</option></Show>
+                  <For each={data().filter((d) => d.type === "array")}>{(d) => <option value={d.ref} selected={step().list === d.ref}>{pretty(d.ref)}</option>}</For>
+                </select>
+              </p>
+              <label class="inline">y a cada una la llamamos<input value={step().item} onChange={(e) => { const item = e.currentTarget.value.trim().replace(/[^\p{L}\p{N}_]/gu, ""); if (item) change((f) => renameItem(f, props.id, item)); }} /></label>
+              <p class="help">Lo que hay dentro de la caja se hace una vez por cada una.</p>
             </section>
           </Show>
           <Show when={step().kind === "repeat"}>
@@ -188,9 +212,9 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
                 <Show when={stoppers().length > 0} fallback={<em>(pon dentro un agente que responda sí o no)</em>}>
                   <select aria-label="Cuándo parar" onChange={(e) => cond({ ref: e.currentTarget.value, op: "true" })}>
                     <Show when={!step().cond.ref}><option value="" selected>elige</option></Show>
-                    <For each={stoppers()}>{(a) => <option value={a.ref} selected={step().cond.ref === a.ref}>{pretty(a.ref)}</option>}</For>
+                    <For each={stoppers()}>{(a) => <option value={a.ref} selected={step().cond.ref === a.ref}>{says(a.ref)}</option>}</For>
                   </select>
-                  sea sí,
+                  ,
                 </Show>
                 como máximo
                 <span class="stepper">

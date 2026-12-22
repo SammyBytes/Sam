@@ -50,11 +50,17 @@ function deadEnd(flow: Flow, entries: ReturnType<typeof run>["entries"]): { id: 
 
 export function RunPanel(props: { onAdd: (id: string, out: string) => void; onChange: () => void }) {
   const end = () => (run().done ? deadEnd(flow(), run().entries) : null);
-  const flip = (id: string) => void startRun(now(), run().input, { ...run().choices, [`flip:${id}`]: !run().choices[`flip:${id}`] });
+  const flip = (id: string) => {
+    const c = now().steps[id]!.cond;
+    const yesNo = c.op === "true" || c.op === "false";
+    const key = yesNo ? c.ref : `flip:${id}`;
+    const current = yesNo ? (run().choices[key] ?? defaultFor(now(), c.ref)) : run().choices[key];
+    void startRun(now(), run().input, { ...run().choices, [key]: !current });
+  };
   /** The one thing to know first. */
   const headline = () => {
     if (!run().done) return "Ensayando…";
-    if (end()) return "El camino se quedó sin seguir";
+    if (end()) return "Aquí falta un paso";
     const loop = run().entries.find((e) => e.kind === "repeat");
     if (loop) {
       const turns = parseInt(loop.answer[0]?.value ?? "0", 10);
@@ -71,7 +77,7 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
   };
   const [copied, setCopied] = createSignal(false);
   let line: HTMLDivElement | undefined;
-  createEffect(() => [run().entries.length, run().done] as const, ([, done]) => queueMicrotask(() => line?.scrollTo({ top: done ? 0 : line.scrollHeight, behavior: "smooth" })));
+  createEffect(() => [run().entries.length, run().done] as const, ([, done]) => queueMicrotask(() => line?.scrollTo({ top: !done || run().entries.some((e) => e.turn) ? line.scrollHeight : 0, behavior: "smooth" })));
   return (
     <aside class="bench bench--run" aria-label="El ensayo">
       <header class="bench__head">

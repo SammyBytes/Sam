@@ -1,7 +1,7 @@
 // What is drawn on the canvas: step cards, loop boxes and the lines between them.
 
 import { createMemo, For, Show } from "solid-js";
-import { after, bodyOf, conditionText, H, isLoop, KIND, outputs, outY, pretty, problems, rect, W } from "./model";
+import { after, bodyOf, conditionText, H, isLoop, KIND, outputs, outY, pretty, problems, rect, says, W } from "./model";
 import { flow, hint, list, now, place, selected, setSelected } from "./state";
 import { run } from "./run";
 import { addAfter, cardStart, drop, duplicate, insertOn, wire, wireStart } from "./actions";
@@ -70,7 +70,7 @@ function summary(id: string): string {
   if (s.kind === "check") return s.command || "¿Qué comando?";
   if (s.kind === "if") return conditionText(s);
   if (s.kind === "end") return s.result ? `Entrega {${s.result}}` : "Entrega lo último que se respondió";
-  return "Lo que recibe el flujo";
+  return `Prueba: «${run().input}»`;
 }
 /** Text with its data as pills. */
 function Words(props: { text: string }) {
@@ -80,16 +80,18 @@ function Words(props: { text: string }) {
 function rule(id: string): string {
   const s = flow().steps[id];
   if (!s) return "";
-  if (s.kind === "repeat") return s.cond.ref ? `hasta que ${pretty(s.cond.ref)} sea sí · máx. ${s.rounds}` : `máximo ${s.rounds} veces`;
-  return s.list ? `se repite con cada una de las ${pretty(s.list)}` : "elige de qué lista";
+  if (s.kind === "repeat") return s.cond.ref ? `hasta que ${says(s.cond.ref)} · máx. ${s.rounds}` : `máximo ${s.rounds} veces`;
+  return s.list ? `una vez por cada ${s.item}` : "elige de qué lista";
 }
 const answered = (id: string) => {
   const mine = run().entries.filter((e) => e.id === id).at(-1);
   if (!mine) return undefined;
   if (mine.state === "running") return { state: mine.state, note: mine.note, badge: mine.kind === "if" ? "Decidiendo…" : "Trabajando…", good: true };
+  const approved = mine.answer.find((a) => a.label === "aprobado");
   const no = mine.answer.find((a) => a.value === "no" || a.value === "falló");
   const list = mine.answer.find((a) => a.value.startsWith("• "));
-  const badge = mine.kind === "if" ? `Fue por «${mine.answer[0]?.value}»` : no ? `${no.label}: ${no.value}${list ? ` · ${list.value.split("\n").length} ${list.label}` : ""}` : "Listo";
+  const count = list ? ` · ${list.value.split("\n").length} ${list.label}` : "";
+  const badge = mine.kind === "if" ? `Fue por «${mine.answer[0]?.value}»` : approved ? (approved.value === "sí" ? "Aprobado" : `No aprobado${count}`) : no ? `${no.label}: ${no.value}${count}` : mine.turn ? `Listo · ${mine.turn.toLowerCase()}` : "Listo";
   return { state: mine.state, note: mine.note, badge, good: !no };
 };
 function Outputs(props: { id: string }) {
@@ -98,14 +100,13 @@ function Outputs(props: { id: string }) {
   const origin = () => (isLoop(step().kind) ? boxOf(props.id) : { ...place(props.id), w: W });
   const free = (out: string) => !flow().links.some((l) => l.from === props.id && l.out === out) && !(props.id === "start" && list().length < 2);
   const inside = () => Object.values(flow().steps).some((s) => isLoop(s.kind) && bodyOf(flow(), s.id).includes(props.id));
-  const word = (label: string) => label || (inside() ? "Paso dentro" : "");
   return (
     <For each={shown()}>
       {(o) => (
         <div class="out" style={{ top: `${exit(props.id, o.id).y - origin().y}px` }} data-free={free(o.id) ? "" : undefined} data-branch={step().kind === "if" ? o.id : undefined}>
           <button type="button" class="port port--out" aria-label={`Añadir o conectar después de ${step().name} ${o.label}`} onPointerDown={(e) => wireStart(e, { id: props.id, out: o.id })} onClick={(e) => e.stopPropagation()} />
           <Show when={o.label && !free(o.id)}><span class="out__label">{o.label}</span></Show>
-          <span class="out__stub"><button type="button" tabindex="-1" class="out__add" data-named={word(o.label) ? "" : undefined} aria-label={`Añadir después de ${step().name} ${o.label}`} onPointerDown={(e) => wireStart(e, { id: props.id, out: o.id })}>{word(o.label) ? `+ ${word(o.label)}` : "+"}</button></span>
+          <span class="out__stub"><button type="button" tabindex="-1" class="out__add" data-named={o.label ? "" : undefined} title={inside() ? "Añadir otro paso dentro" : undefined} aria-label={`Añadir después de ${step().name} ${o.label}`} onPointerDown={(e) => wireStart(e, { id: props.id, out: o.id })}>{o.label ? `+ ${o.label}` : "+"}</button></span>
         </div>
       )}
     </For>
@@ -191,14 +192,14 @@ export function Loop(props: { id: string }) {
           <span class="card__icon"><Icon d={KIND[step().kind].icon} /></span>
           <b>{step().name}</b>
           <span class="loop__break" />
-          <span class="loop__rule" data-missing={todo() ? "" : undefined}>{todo() ? `⚠ ${todo()}` : answered(props.id)?.note ? `vuelta ${answered(props.id)!.note}` : rule(props.id)}</span>
+          <span class="loop__rule" data-missing={todo() ? "" : undefined}>{todo() ? `⚠ ${todo()}` : answered(props.id)?.note ? `${step().kind === "repeat" ? "vuelta" : "elemento"} ${answered(props.id)!.note}` : rule(props.id)}</span>
         </header>
         <Show when={!empty()}>
-          <svg class="loop__back" width={box().w} height="30">
-            <path d={`M ${box().w - 150} 2 C ${box().w - 150} 22, ${box().w - 170} 20, ${box().w - 190} 20 L 56 20 C 40 20, 36 16, 36 4`} />
-            <path d="M 31 9 L 36 2 L 41 9" />
-            <text x={(box().w - 134) / 2} y="16">vuelve a empezar</text>
+          <svg class="loop__back" width={box().w} height="24">
+            <path d={`M ${box().w - 70} 0 C ${box().w - 70} 14, ${box().w - 82} 14, ${box().w - 96} 14 L 52 14 C 40 14, 36 10, 36 2`} />
+            <path d="M 31 7 L 36 0 L 41 7" />
           </svg>
+          <span class="loop__again">vuelve a empezar</span>
         </Show>
         <Show when={empty()}>
           <button type="button" class="loop__slot" style={{ width: `${W}px`, height: `${H}px`, left: `${place(props.id).x - box().x}px`, top: `${place(props.id).y - box().y}px` }} onPointerDown={(e) => e.stopPropagation()} onClick={() => addAfter(now().steps[props.id]!.id, "body")}>+ Añadir lo que se repite</button>

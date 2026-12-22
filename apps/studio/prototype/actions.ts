@@ -2,7 +2,7 @@
 
 import { createSignal } from "solid-js";
 import { canConnect, connect, field, freeName, H, insert, isLoop, next, outputs, patch, placeAfter, prefill, remove, rect, starter, uid, add, bodyOf, W, GAP_X } from "./model";
-import { animate, cameraNow, change, drag, fit, focusOn, look, now, open, setOpen, setSelected } from "./state";
+import { animate, cameraNow, change, drag, fit, focusOn, look, makeSpace, now, open, setOpen, setSelected } from "./state";
 import { run } from "./run";
 
 export type From = { id: string; out: string };
@@ -31,7 +31,8 @@ export function select(id: string | null, edit = false): void {
   const bench = id !== null && (edit || open());
   setSelected(id);
   setOpen(bench);
-  if (id) focusOn(id, bench);
+  if (id && bench) makeSpace(id);
+  else if (id) focusOn(id);
 }
 
 /** Opens the palette to add after an output (by default the first free or main one). */
@@ -57,7 +58,9 @@ export function choose(key: string, spot: Palette): void {
   setPalette(null);
   setSelected(made);
   setOpen(true);
-  focusOn(made, true);
+  // a new step past the edge comes into view first, then room is made under it
+  focusOn(made);
+  setTimeout(() => makeSpace(made), 440);
 }
 
 export function duplicate(id: string): void {

@@ -127,34 +127,38 @@ function Sheet() {
 function Hints() {
   const rows = (): [string, string][] => {
     if (palette()) return [["↑ ↓", "elegir"], ["Enter", "añadir"], ["Esc", "cerrar"]];
-    if (list().length < 2) return [["A", "añadir un paso"]];
+    if (list().length < 2) return [];
     if (selected()) return [["A", "añadir después"], ["Enter", "abrir"], ["Supr", "quitar"]];
     return [["A", "añadir un paso"], ["?", "atajos"]];
   };
-  return <Show when={!open() && !testing()}><footer class="hints"><For each={rows()} keyed={false}>{(row) => <span><kbd>{row()[0]}</kbd>{row()[1]}</span>}</For></footer></Show>;
+  return <Show when={!open() && !testing() && rows().length > 0}><footer class="hints"><For each={rows()} keyed={false}>{(row) => <span><kbd>{row()[0]}</kbd>{row()[1]}</span>}</For></footer></Show>;
 }
+
+/** The shape of each starting flow, drawn small. */
+const SHAPES: Record<string, string> = {
+  fix: "M4 20h16M36 20h12M48 20c12 0 8-12 20-12M48 20c12 0 8 12 20 12M20 14h16v12H20zM68 2h16v12H68zM68 26h16v12H68z",
+  plan: "M4 20h12M32 20h8M56 20h8M16 14h16v12H16zM40 8h40v24H40zM50 15h20v10H50zM80 20h8M88 14h16v12H88z",
+  loop: "M4 20h12M16 6h64v28H16zM24 14h18v12H24zM54 14h18v12H54zM42 20h12M80 20h10M64 34c0 6-32 6-32 0",
+};
 
 /** The first screen: three flows that already work, or a blank one. */
 function Starters() {
   return (
     <div class="starters">
-      <p>Empieza con uno que ya funciona</p>
+      <h1>¿Qué quieres que hagan tus agentes?</h1>
+      <p>Empieza con uno que ya funciona y cámbialo</p>
       <div>
         <For each={STARTERS}>
           {(s) => (
             <button type="button" class="starter" onClick={() => begin(s.key)}>
-              <span class="card__icon"><Icon d={s.icon} /></span>
+              <svg class="starter__shape" viewBox="0 0 108 44" aria-hidden="true"><path d={SHAPES[s.key]} /></svg>
               <b>{s.title}</b>
               <small>{s.hint}</small>
             </button>
           )}
         </For>
-        <button type="button" class="starter starter--blank" onClick={() => addAfter("start")}>
-          <span class="card__icon"><Icon d="M12 5v14M5 12h14" /></span>
-          <b>Desde cero</b>
-          <small>Tú eliges el primer paso (A)</small>
-        </button>
       </div>
+      <button type="button" class="starters__blank" onClick={() => addAfter("start")}>o empieza desde cero</button>
     </div>
   );
 }
@@ -232,7 +236,7 @@ function App() {
         onDblClick={(e) => { if ((e.target as HTMLElement).closest("[data-card], button")) return; setPalette({ at: centre(world(e.clientX, e.clientY)), screen: { x: e.clientX, y: e.clientY } }); }}
         style={{ "background-position": `${view().x}px ${view().y}px`, "background-size": `${24 * view().z}px ${24 * view().z}px` }}
       >
-        <div class="world" style={{ transform: `translate(${view().x}px, ${view().y}px) scale(${view().z})` }}>
+        <div class="world" data-hidden={empty() && !palette() ? "" : undefined} style={{ transform: `translate(${view().x}px, ${view().y}px) scale(${view().z})` }}>
           <For each={loops()}>{(id) => <Loop id={id} />}</For>
           <Wires />
           <For each={cards()}>{(id) => <Card id={id} />}</For>

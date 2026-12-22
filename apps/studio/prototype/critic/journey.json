@@ -1,5 +1,5 @@
 [["shot","01-empty"],
-["click",".starter--blank"],["wait",400],["shot","02-add-panel"],
+["click",".starters__blank"],["wait",400],["shot","02-add-panel"],
 ["type","revi"],["key","Enter"],["wait",900],["shot","03-first-step"],
 ["click",".bench__close"],["key","a"],["wait",300],["type","decidir"],["key","Enter"],["wait",900],["shot","04-decision"],
 ["click",".bench__close"],["click",".out[data-branch=no] .out__add"],["wait",300],["type","otro"],["key","Enter"],["wait",700],

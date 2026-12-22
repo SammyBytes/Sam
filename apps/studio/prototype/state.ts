@@ -1,7 +1,7 @@
 // The one store of the prototype: the flow, what is selected, undo, and where each card is drawn right now.
 
 import { createMemo, createSignal } from "solid-js";
-import { emptyFlow, type Flow, H, rect } from "./model";
+import { emptyFlow, type Flow, H, rect, SHEET } from "./model";
 
 const KEY = "sam-proto-flow";
 const saved = (): Flow => {
@@ -152,6 +152,21 @@ export function frameAll(bench = open(), focus?: string): void {
   glide({ z, x, y });
 }
 export const fit = () => frameAll();
+/** Lifts the canvas just enough for the step editor to fit under the card. It never zooms. */
+export function makeSpace(id: string): void {
+  if (!current.steps[id]) return;
+  const r = rect(current, id);
+  const bottom = (r.y + r.h) * camera.z + camera.y;
+  const top = r.y * camera.z + camera.y;
+  const left = r.x * camera.z + camera.x;
+  let { x, y } = camera;
+  const spare = window.innerHeight - bottom - 14;
+  if (spare < SHEET.h) y -= Math.min(SHEET.h - spare, top - 76);
+  if (top + (y - camera.y) < 70) y = camera.y + 76 - top;
+  if (left < 16) x += 16 - left;
+  if (left + r.w * camera.z > window.innerWidth - 16) x -= left + r.w * camera.z - window.innerWidth + 16;
+  if (x !== camera.x || y !== camera.y) glide({ ...camera, x, y });
+}
 /** Moves the camera only when the card is not already in sight. */
 export function focusOn(id: string, bench = open()): void {
   if (!current.steps[id]) return;

@@ -328,3 +328,27 @@ kbd { font-family: var(--font-code); font-size: 11px; padding: 2px 6px; border-r
 .log__turn { flex: none; margin: 6px 0 0 4px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
 .starter { width: 232px; }
 .starter--blank { border-style: dashed; background: transparent; }
+
+/* the step editor hangs under its card */
+.bench--step { right: auto; bottom: auto; height: auto; min-height: 0; border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6); animation: drop-in var(--duration-base) var(--ease-enter); }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-10px) scale(0.98); } }
+.bench--step .bench__head { gap: 6px; padding: 8px 10px; }
+.bench--step .bench__close { padding: 5px 12px; }
+.bench--step .bench__body { display: block; overflow: auto; }
+.bench--step .bench__body > section { max-width: none; overflow: visible; border-left: 0; padding: 10px 14px; }
+.bench--step .bench__body > section + section { border-left: 0; border-top: 1px solid var(--surface-overlay); }
+.bench--step .editor__box { min-height: 72px; max-height: 120px; }
+.bench--step .bench__body .sentence { grid-auto-flow: row; grid-auto-columns: auto; justify-content: stretch; }
+.bench--step .say__line { font-size: 14.5px; }
+.bench--step .field { grid-template-columns: 1fr 108px 28px; }
+.out__add[data-named] { z-index: 1; }
+.loop__back { bottom: 8px; }
+.loop__again { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--kind); background: color-mix(in srgb, var(--kind) 8%, var(--surface-base)); padding: 0 10px; white-space: nowrap; pointer-events: none; }
+.world[data-hidden] { display: none; }
+.starters { top: 0; bottom: 0; align-content: center; gap: 14px; }
+.starters h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+.starter { justify-items: center; text-align: center; width: 270px; padding: 22px 18px 18px; }
+.starter__shape { width: 190px; height: 78px; fill: none; stroke: var(--text-secondary); stroke-width: 1.2; transition: stroke var(--duration-base) var(--ease-standard); }
+.starter:hover .starter__shape { stroke: var(--accent-from); }
+.starters__blank { pointer-events: all; color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; }
+.toast[data-bench] { bottom: 44px; }

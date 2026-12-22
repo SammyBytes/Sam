@@ -16,7 +16,9 @@ export const W = 232;
 export const H = 112;
 export const GAP_X = 72;
 /** A loop is a box around what it repeats: its title above, a margin left and room on the right for the inner "+". */
-export const LOOP = { head: 68, pad: 24, tail: 136 };
+export const LOOP = { head: 80, pad: 24, tail: 64 };
+/** The size of the step editor that hangs under a card. */
+export const SHEET = { w: 420, h: 380 };
 export type Rect = { x: number; y: number; w: number; h: number };
 export const isLoop = (kind: Kind): boolean => kind === "each" || kind === "repeat";
 
@@ -227,12 +229,21 @@ export const pretty = (ref: string): string => {
   if (step === "Entrada" && field === "texto") return "lo que llega";
   if (/^Para cada/.test(step)) return field === "resultados" ? "lo hecho en cada uno" : field;
   if (/^Repetir/.test(step) && field === "resultado") return "el último trabajo";
+  if (field === "respuesta") return `lo que hizo ${step}`;
   return `${field} de ${step}`;
+};
+/** A yes/no answer said as what somebody does: "Revisor aprueba". */
+export const says = (ref: string, yes = true): string => {
+  const [step = "", field = ""] = ref.split(".");
+  if (field === "aprobado") return `${step} ${yes ? "aprueba" : "no aprueba"}`;
+  if (field === "ok") return `${step} ${yes ? "pasa" : "falla"}`;
+  return `${step} dice ${yes ? "sí" : "no"} a «${field}»`;
 };
 export function conditionText(s: Step): string {
   if (!s.cond.ref) return "¿Qué dato miramos?";
-  const op = { true: "es sí", false: "es no", "==": "es", "!=": "no es", ">": "es mayor que", "<": "es menor que" }[s.cond.op];
-  return `Si ${pretty(s.cond.ref)} ${op}${["true", "false"].includes(s.cond.op) ? "" : ` ${s.cond.value || "…"}`}`;
+  if (s.cond.op === "true" || s.cond.op === "false") return `Si ${says(s.cond.ref, s.cond.op === "true")}`;
+  const op = { "==": "es", "!=": "no es", ">": "es mayor que", "<": "es menor que" }[s.cond.op];
+  return `Si ${pretty(s.cond.ref)} ${op} ${s.cond.value || "…"}`;
 }
 
 /** Points a new step at the data it most likely wants, taking the nearest step that has one of the right type. */
