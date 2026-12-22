@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "bun scripts/dev.ts",
     "build": "bun scripts/build.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p prototype/tsconfig.json",
     "check:pins": "bun scripts/check-pins.ts",
     "tauri": "bun scripts/prepare-sidecar.ts && tauri",
     "tokens": "bun src/tokens/generate.ts",
