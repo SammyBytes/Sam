@@ -1,7 +1,7 @@
 // The one store of the prototype: the flow, what is selected, undo, and where each card is drawn right now.
 
 import { createMemo, createSignal } from "solid-js";
-import { emptyFlow, type Flow, H, rect, SIDE } from "./model";
+import { emptyFlow, type Flow, rect, SIDE } from "./model";
 
 const KEY = "sam-proto-flow";
 const saved = (): Flow => {
@@ -136,21 +136,38 @@ const bounds = (ids: string[]) => {
   return { left: Math.min(...all.map((r) => r.x)), right: Math.max(...all.map((r) => r.x + r.w)) + 110, top: Math.min(...all.map((r) => r.y)) - 16, bottom: Math.max(...all.map((r) => r.y + r.h)) + 16 };
 };
 
-/** Shows the whole flow in the room there is; past the smallest readable zoom it centres on `focus`. */
-export function frameAll(side = open(), focus?: string): void {
+/** The size work happens at: never shrunk below what can be read, only "Ver todo" goes further out. */
+const working = () => Math.max(0.9, Math.min(1, camera.z));
+export function frameAll(side = open(), focus?: string, zoomOut = false): void {
   const { w, h } = room(side);
-  const b = bounds(Object.keys(current.steps));
-  const z = Math.max(side ? 0.6 : 0.68, Math.min(1.15, (w - 96) / (b.right - b.left), (h - 150) / (b.bottom - b.top)));
+  const b = reach(Object.keys(current.steps));
+  const z = zoomOut ? Math.max(0.45, Math.min(1, (w - 64) / (b.right - b.left), (h - 150) / (b.bottom - b.top))) : 1;
   let x = (w - (b.right - b.left) * z) / 2 - b.left * z;
-  if ((b.right - b.left) * z > w - 96 && focus && current.steps[focus]) {
-    const r = rect(current, focus);
-    x = Math.min(48 - b.left * z, Math.max(w - 48 - b.right * z, w / 2 - (r.x + r.w / 2) * z));
+  if (!zoomOut && (b.right - b.left) * z > w - 32) {
+    if (focus && current.steps[focus]) return settle(focus, side, 0.9);
+    x = Math.max(w - 32 - b.right * z, 32 - b.left * z);
+    const small = Math.max(0.9, Math.min(1, (w - 32) / (b.right - b.left)));
+    return glide({ z: small, x: (w - (b.right - b.left) * small) / 2 - b.left * small, y: (h - (b.bottom - b.top) * small) / 2 - b.top * small + 16 });
   }
-  let y = (h - (b.bottom - b.top) * z) / 2 - b.top * z + 16;
-  if ((b.bottom - b.top) * z > h - 120 && focus && current.steps[focus]) y = h / 2 - (current.steps[focus]!.y + H / 2) * z;
+  glide({ z, x, y: (h - (b.bottom - b.top) * z) / 2 - b.top * z + 16 });
+}
+export const fit = () => frameAll(open() || document.querySelector(".bench--side") !== null, undefined, true);
+/** Pans, at a readable size, so a step and its neighbours sit in the free room. */
+function settle(id: string, side: boolean, z = working()): void {
+  const { w, h } = room(side);
+  const near = [id, ...current.links.flatMap((l) => (l.from === id ? [l.to] : l.to === id ? [l.from] : []))];
+  const all = reach(Object.keys(current.steps));
+  const fits = (b: ReturnType<typeof reach>) => (b.right - b.left) * z <= w - 32;
+  const group = fits(all) ? all : fits(reach(near)) ? reach(near) : reach([id]);
+  let x = (w - (group.right - group.left) * z) / 2 - group.left * z;
+  // no empty room on one side while the flow goes on past the other
+  if (!fits(all)) x = Math.min(32 - all.left * z, Math.max(w - 32 - all.right * z, x));
+  const r = rect(current, id);
+  x = Math.max(16 - r.x * z, Math.min(x, w - 16 - (r.x + r.w + tail(id)) * z));
+  let y = (h - (all.bottom - all.top) * z) / 2 - all.top * z + 16;
+  if ((all.bottom - all.top) * z > h - 120) y = h / 2 - (r.y + r.h / 2) * z;
   glide({ z, x, y });
 }
-export const fit = () => frameAll();
 /**
  * Makes room for the side slot: the whole flow if it can stay readable beside it, otherwise the card with the ones
  * before and after. The view from before is kept to go back to when the slot closes.
@@ -165,33 +182,15 @@ const reach = (ids: string[]) => {
 export function makeSpace(id: string): void {
   if (!current.steps[id]) return;
   before ??= { ...camera };
-  const { w, h } = room(true);
-  const near = [id, ...current.links.flatMap((l) => (l.from === id ? [l.to] : l.to === id ? [l.from] : []))];
-  const zoomFor = (b: ReturnType<typeof reach>) => Math.min(1, (w - 32) / (b.right - b.left), (h - 140) / (b.bottom - b.top));
-  let b = reach(Object.keys(current.steps));
-  if (zoomFor(b) < 0.66) b = reach(near);
-  const z = Math.max(0.66, zoomFor(b));
-  const r = rect(current, id);
-  let x = (w - (b.right - b.left) * z) / 2 - b.left * z;
-  // the chosen card is never the one left outside
-  x = Math.min(x, w - 16 - (r.x + r.w + tail(id)) * z);
-  x = Math.max(x, 16 - r.x * z);
-  glide({ z, x, y: (h - (b.bottom - b.top) * z) / 2 - b.top * z + 16 });
+  settle(id, true);
 }
 export function restore(): void {
   if (before) glide(before);
   before = null;
 }
-/** Keeps the running step in the middle of the free room, at a size that can be read. */
+/** Keeps the running step in sight. */
 export function follow(id: string): void {
-  if (!current.steps[id]) return;
-  const { w, h } = room(true);
-  const b = reach(Object.keys(current.steps));
-  const z = Math.max(0.68, Math.min(1, (w - 48) / (b.right - b.left)));
-  const r = rect(current, id);
-  const fits = (b.right - b.left) * z <= w - 48;
-  const x = fits ? (w - (b.right - b.left) * z) / 2 - b.left * z : Math.min(32 - b.left * z, Math.max(w - 32 - b.right * z, w * 0.62 - (r.x + r.w / 2) * z));
-  glide({ z, x, y: (h - (b.bottom - b.top) * z) / 2 - b.top * z });
+  if (current.steps[id]) settle(id, true);
 }
 /** Moves the camera only when the card is not already in sight. */
 export function focusOn(id: string, side = open()): void {

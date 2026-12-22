@@ -2,7 +2,7 @@ import { createMemo, createSignal, For, Show } from "solid-js";
 import { answersOf, bodyOf, dataFor, field, KIND, next, wantsToChange, patch, pretty, says, type Condition, type FieldType, type Step } from "./model";
 import { Editor } from "./editor";
 import { change, flow, now, setHint } from "./state";
-import { run, setInput } from "./run";
+import { run, preview, setInput } from "./run";
 
 const TYPES: { id: FieldType; label: string }[] = [{ id: "string", label: "texto" }, { id: "number", label: "número" }, { id: "boolean", label: "sí o no" }, { id: "array", label: "lista" }];
 const MODELS: Record<Step["runner"], [string, string][]> = {
@@ -121,7 +121,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
         <header class="bench__head">
           <span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={KIND[step().kind].icon} /></svg></span>
           <label class="bench__title">
-            <input aria-label="Nombre del paso" title="Clic para cambiar el nombre" ref={(el) => { if (/^Agente( \d+)?$/.test(el.value || "")) queueMicrotask(() => el.select()); else queueMicrotask(() => { if (/^Agente( \d+)?$/.test(el.value)) { el.focus(); el.select(); } }); }} size={Math.max(6, step().name.length + 1)} value={step().name} readonly={step().kind === "start"} onChange={(e) => rename(e.currentTarget.value)} />
+            <input aria-label="Nombre del paso" title="Clic para cambiar el nombre" placeholder="¿Cómo lo llamas?" ref={(el) => { if (/^Agente( \d+)?$/.test(el.value || "")) queueMicrotask(() => el.select()); else queueMicrotask(() => { if (/^Agente( \d+)?$/.test(el.value)) { el.focus(); el.select(); } }); }} size={Math.max(6, step().name.length + 1)} value={step().name} readonly={step().kind === "start"} onChange={(e) => rename(e.currentTarget.value)} />
             <Show when={step().kind !== "start"}><svg class="icon bench__pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg></Show>
           </label>
           <Show when={clash() && step().kind !== "agent"}><small>Ya existe «{clash()}»</small></Show>
@@ -141,17 +141,21 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
             <section>
               <h3>Qué hace</h3>
               <Editor value={step().prompt} data={data()} onChange={(prompt) => set({ prompt }, "prompt")} />
-              <label class="switch">
-                <input type="checkbox" checked={step().writes !== ""} onChange={(e) => set({ writes: e.currentTarget.checked ? "**" : "" })} />
-                <span>Puede cambiar archivos{step().writes && step().writes !== "**" ? ` (solo ${step().writes})` : ""}</span>
-              </label>
-              <Show when={wantsToChange(step())}>
-                <p class="warn">Le pides que haga cambios, pero no puede tocar archivos: solo los propondrá.<button type="button" onClick={() => set({ writes: "**" })}>Permitir</button></p>
-              </Show>
-              <Show when={/^Agente( \d+)?$/.test(step().name)}><p class="help">Ponle un nombre arriba (Corrector, Investigador…): así lo reconocerás en los demás pasos.</p></Show>
-              <Show when={step().writes}><p class="help">Trabaja en una copia aparte: tu proyecto no se toca hasta que tú lo aceptes.</p></Show>
+              <div class="may" data-warn={wantsToChange(step()) ? "" : undefined}>
+                <div class="seg" role="group" aria-label="Qué puede hacer con tu proyecto">
+                  <button type="button" aria-pressed={step().writes ? "false" : "true"} onClick={() => set({ writes: "" })}>Solo propone</button>
+                  <button type="button" aria-pressed={step().writes ? "true" : "false"} onClick={() => set({ writes: "**" })}>Cambia archivos</button>
+                </div>
+                <p>{step().writes ? "Trabaja en una copia: tu proyecto no se toca hasta que tú lo aceptes." : wantsToChange(step()) ? "Le pides cambios: así solo los contará." : "Lee y responde. No toca tu proyecto."}</p>
+              </div>
             </section>
             <Fields title="Qué responde" help="Pide cosas concretas para usarlas en pasos siguientes." />
+            <Show when={preview(flow(), props.id, run().input).length > 0}>
+              <section class="preview">
+                <h3>En el ensayo respondería</h3>
+                <For each={preview(flow(), props.id, run().input)}>{(a) => <p><b>{a.label}</b><span>{a.value}</span></p>}</For>
+              </section>
+            </Show>
             <section class="more">
               <button type="button" class="fold" aria-expanded={more() ? "true" : "false"} onClick={() => setMore(!more())}>
                 <span>Ajustes avanzados</span>
@@ -212,8 +216,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
                   <For each={data().filter((d) => d.type === "array")}>{(d) => <option value={d.ref} selected={step().list === d.ref}>{pretty(d.ref)}</option>}</For>
                 </select>
               </p>
-              <p class="help">Lo que hay dentro de la caja se hace una vez por cada una. Por ejemplo:</p>
-              <ul class="example"><li><b>1</b><span>Crear el botón</span></li><li><b>2</b><span>Generar el archivo</span></li><li><b>3</b><span>Probar la descarga</span></li></ul>
+              <p class="help">Lo que hay dentro de la caja se hace una vez por cada una.</p>
             </section>
           </Show>
           <Show when={step().kind === "repeat"}>

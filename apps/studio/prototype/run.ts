@@ -141,3 +141,12 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
   await follow("start", "next", 0);
   if (alive()) put({ done: true, live: "", result: state.result || last });
 }
+
+/** What a step would answer in a rehearsal, shown while it is being written. */
+export function preview(flow: Flow, id: string, input: string): { label: string; value: string }[] {
+  const step = flow.steps[id];
+  if (!step || step.kind !== "agent" || !step.prompt.trim()) return [];
+  const fields = step.fields.length > 0 ? step.fields : [{ id: "", name: "respuesta", type: "string" as const }];
+  const read = step.prompt.replace(/\{[^{}]+\}/g, "");
+  return fields.map((f) => ({ label: f.name, value: show(sample(f, false, { input, read, round: 0, loop: false, writes: false, changes: step.writes !== "" })) }));
+}

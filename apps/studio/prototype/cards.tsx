@@ -1,7 +1,7 @@
 // What is drawn on the canvas: step cards, loop boxes and the lines between them.
 
 import { createMemo, For, Show } from "solid-js";
-import { after, bodyOf, conditionText, H, isLoop, KIND, outputs, outY, pretty, problems, rect, says, W } from "./model";
+import { after, bodyOf, conditionText, H, isLoop, KIND, memoryOf, outputs, outY, pretty, problems, rect, says, W } from "./model";
 import { flow, hint, list, now, place, selected, setSelected } from "./state";
 import { run } from "./run";
 import { addAfter, cardStart, drop, duplicate, insertOn, wire, wireStart } from "./actions";
@@ -106,7 +106,7 @@ function Outputs(props: { id: string }) {
         <div class="out" style={{ top: `${exit(props.id, o.id).y - origin().y}px` }} data-free={free(o.id) ? "" : undefined} data-branch={step().kind === "if" ? o.id : undefined}>
           <button type="button" class="port port--out" aria-label={`Añadir o conectar después de ${step().name} ${o.label}`} onPointerDown={(e) => wireStart(e, { id: props.id, out: o.id })} onClick={(e) => e.stopPropagation()} />
           <Show when={o.label && !free(o.id)}><span class="out__label">{o.label}</span></Show>
-          <span class="out__stub"><button type="button" tabindex="-1" class="out__add" data-named={o.label ? "" : undefined} data-inside={inside() && !o.label ? "" : undefined} title={inside() ? "Añadir otro paso dentro" : undefined} aria-label={`Añadir después de ${step().name} ${o.label}`} onPointerDown={(e) => wireStart(e, { id: props.id, out: o.id })}>{o.label ? (step().kind === "if" ? <><b>{o.id === "yes" ? "Si sí" : "Si no"}: termina aquí</b><small>+ añadir un paso</small></> : `+ ${o.label}`) : inside() ? "+ dentro" : "+"}</button></span>
+          <span class="out__stub"><button type="button" tabindex="-1" class="out__add" data-named={step().kind === "if" ? "" : undefined} data-inside={inside() && !o.label ? "" : undefined} title={inside() ? "Añadir otro paso dentro" : undefined} aria-label={`Añadir después de ${step().name} ${o.label}`} onPointerDown={(e) => wireStart(e, { id: props.id, out: o.id })}>{step().kind === "if" ? <><b>{o.id === "yes" ? "Si sí" : "Si no"}: termina aquí</b><small>+ añadir un paso</small></> : "+"}</button></span>
         </div>
       )}
     </For>
@@ -153,7 +153,7 @@ export function Card(props: { id: string }) {
           </header>
           <p class="card__summary" data-missing={todo() ? "" : undefined}><Show when={todo()} fallback={<Words text={summary(props.id)} />}>⚠ {todo()}</Show></p>
           <div class="card__pills">
-            <Show when={answered(props.id)} fallback={<><Show when={pills().length > 0}><span class="answers">{step().kind === "start" ? "trae" : "responde"}</span></Show><For each={pills().slice(0, 2)}>{(f) => <span class="pill">{f.name}</span>}</For><Show when={pills().length > 2}><span class="pill">+{pills().length - 2}</span></Show><Show when={step().writes}><span class="pill pill--writes" title={`Puede cambiar archivos: ${step().writes}`}>✎ archivos</span></Show></>}>
+            <Show when={answered(props.id)} fallback={<><Show when={pills().length > 0}><span class="answers">{step().kind === "start" ? "trae" : "responde"}</span></Show><For each={pills().slice(0, memoryOf(flow(), props.id) === "reads" ? 0 : 2)}>{(f) => <span class="pill">{f.name}</span>}</For><Show when={pills().length > 2}><span class="pill">+{pills().length - 2}</span></Show><Show when={memoryOf(flow(), props.id) === "reads"}><span class="pill pill--memory">+ lee las notas</span></Show><Show when={step().writes}><span class="pill pill--writes" title={`Puede cambiar archivos: ${step().writes}`}>✎ cambia archivos</span></Show></>}>
               <span class="badge" data-good={answered(props.id)!.good ? "" : undefined}>{answered(props.id)!.badge}</span>
             </Show>
           </div>
