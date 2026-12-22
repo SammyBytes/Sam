@@ -9,6 +9,8 @@ export type Step = {
   id: string; kind: Kind; name: string; x: number; y: number;
   prompt: string; provider: ProviderId; model: string; budget: number;
   fields: Field[]; command: string; icon: string; writes: string; memory: boolean; cond: Condition; list: string; item: string; rounds: number; result: string;
+  /** Set aside while the provider cannot do it, and the model used with each provider before. */
+  parked?: string; was?: Partial<Record<ProviderId, string>>;
 };
 export type Link = { from: string; out: string; to: string };
 export type Flow = { name: string; steps: Record<string, Step>; links: Link[] };
@@ -378,8 +380,12 @@ export const NOTES = "PENDIENTE.md";
 /** What the memory of a repetition adds to a step inside it: the reviewer writes the notes, the others read them. */
 export function memoryOf(flow: Flow, id: string): "writes" | "reads" | null {
   const loop = Object.values(flow.steps).find((s) => s.kind === "repeat" && s.memory && bodyOf(flow, s.id).includes(id));
-  if (!loop || flow.steps[id]!.kind !== "agent") return null;
-  return isJudge(flow.steps[id]!) ? "writes" : "reads";
+  const step = flow.steps[id]!;
+  if (!loop || step.kind !== "agent") return null;
+  // the notes are a file: only Anthropic can write it, and only an agent on this computer can read it
+  const written = bodyOf(flow, loop.id).some((other) => flow.steps[other]!.kind === "agent" && isJudge(flow.steps[other]!) && flow.steps[other]!.provider === "claude");
+  if (isJudge(step)) return step.provider === "claude" ? "writes" : null;
+  return written && providerOf(step.provider).local ? "reads" : null;
 }
 
 /** An instruction that asks for changes, given to someone who may not make them. */

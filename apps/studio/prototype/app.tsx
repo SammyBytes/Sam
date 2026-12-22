@@ -9,6 +9,7 @@ import { usedProviders } from "./model";
 import { connections, Connections, hideConnections, showConnections } from "./connections";
 import { loadEnv, missingFor } from "./env";
 import { PaletteBox } from "./palette";
+import { move, MoveSheet, requestMove, setMove } from "./move";
 import { Mark } from "./agent-parts";
 import { providerOf } from "./providers";
 import { animate, cameraNow, change, fit, flow, focusOn, follow, place, list, restore, look, now, open, redo, selected, setOpen, setSelected, undo, view } from "./state";
@@ -59,6 +60,7 @@ function TopBar() {
         <Show when={menu()}>
           <ul onClick={() => setMenu(false)}>
             <li><button type="button" onClick={() => setSheet("help")}>Atajos de teclado</button></li>
+            <li><button type="button" onClick={() => requestMove(list().filter((id) => flow().steps[id]?.kind === "agent"), null)}>Cambiar de proveedor todo el flujo…</button></li>
             <li><button type="button" onClick={() => { change(tidy); setTimeout(fit, 30); }}>Ordenar el flujo</button></li>
             <li><button type="button" onClick={() => setSheet("code")}>Ver el código (para expertos)</button></li>
             <li><button type="button" onClick={() => { stopRun(); change(() => emptyFlow()); setSelected(null); setOpen(false); setTimeout(fit, 30); say("Flujo nuevo.", true); }}>Empezar de cero</button></li>
@@ -168,6 +170,7 @@ window.addEventListener("keydown", (e) => {
   if (e.defaultPrevented) return;
   if (e.key === "Escape") {
     if (connections()) hideConnections();
+    else if (move()) setMove(null);
     else if (sheet()) setSheet(null);
     else if (asking()) setAsking(null);
     else if (palette()) setPalette(null);
@@ -240,6 +243,7 @@ function App() {
       <Show when={toast()} keyed>{(t) => <div class="toast" data-side={open() || testing() ? "" : undefined} role="status">{t.text}<Show when={t.undo}><button type="button" onClick={() => { undo(); setToast(null); }}>Deshacer</button></Show></div>}</Show>
       <Show when={connections()}><Connections used={usedProviders(flow())} /></Show>
       <Sheet />
+      <MoveSheet />
       <Hints />
     </main>
   );

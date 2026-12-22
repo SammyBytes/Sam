@@ -2,9 +2,10 @@
 
 import { createSignal } from "solid-js";
 import { canConnect, connect, freeName, H, insert, isLoop, next, outputs, patch, placeAfter, prefill, remove, rect, starter, uid, add, bodyOf, W, GAP_X } from "./model";
-import { rename, type Step } from "./model";
+import { type Step } from "./model";
+import { requestMove } from "./move";
 import { copyField } from "./schema";
-import { isDefaultName, providerOf, type ProviderId } from "./providers";
+import { type ProviderId } from "./providers";
 import { animate, cameraNow, change, drag, fit, focusOn, look, makeSpace, now, open, setOpen, setSelected } from "./state";
 import { run } from "./run";
 
@@ -58,17 +59,6 @@ export function insertOn(from: string, out: string, to: string, screen: { x: num
 /** A kind of agent being dragged from the menu onto a step, to change who does it. */
 export const [dragged, setDragged] = createSignal<ProviderId | null>(null);
 export const [carried, setCarried] = createSignal({ x: 0, y: 0 });
-export function convert(id: string, to: ProviderId): void {
-  const s = now().steps[id];
-  if (!s || s.kind !== "agent" || s.provider === to) return;
-  const p = providerOf(to);
-  const name = isDefaultName(s.name) ? freeName(now(), `Agente ${p.title}`) : s.name;
-  change((f) => patch(rename(f, id, name), id, { provider: to, model: p.models[0]!.id, ...(to === "claude" ? {} : { writes: "" }) }));
-  setDragged(null);
-  setPalette(null);
-  say(`Ahora lo hace ${p.title}.${s.writes && to !== "claude" ? " Ya no cambia archivos." : ""}`, true);
-}
-
 /** Picks a kind of agent up with the pointer; dropped on a step, that step changes hands. */
 export function dragAgent(e: PointerEvent, to: ProviderId): void {
   if (e.button !== 0) return;
@@ -80,8 +70,8 @@ export function dragAgent(e: PointerEvent, to: ProviderId): void {
     document.body.style.cursor = "";
     if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) <= 6) return;
     const card = document.elementsFromPoint(ev.clientX, ev.clientY).map((el) => el.closest<HTMLElement>(".card[data-agent]")).find(Boolean);
-    if (card) convert(card.dataset.card!, to);
-    else setDragged(null);
+    setDragged(null);
+    if (card) { setPalette(null); requestMove([card.dataset.card!], to); }
   };
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);

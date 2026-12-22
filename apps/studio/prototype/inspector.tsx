@@ -6,6 +6,7 @@ import { rename as renameStep } from "./model";
 import { isDefaultName, providerOf } from "./providers";
 import { KeyPaste, Mark, Models } from "./agent-parts";
 import { Editor } from "./editor";
+import { Destinations, requestMove } from "./move";
 import { change, flow, now, setHint } from "./state";
 import { run, preview, setInput } from "./run";
 
@@ -89,6 +90,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
           <Show when={step().kind === "agent"}>
             <section class="who" style={{ "--mark": provider().color }}>
               <Models provider={step().provider} model={step().model} onPick={(model) => set({ model })} />
+              <div class="who__move"><span>Pasar a</span><Destinations not={step().provider} onPick={(to) => requestMove([props.id], to)} /></div>
             </section>
             <section class="does" onFocusIn={() => setShaping(false)} ref={(el) => setTimeout(() => { if (!untrack(() => step().prompt.trim())) el.querySelector<HTMLElement>(".editor__box")?.focus({ preventScroll: true }); }, 60)}>
               <h3>Qué hace</h3>
