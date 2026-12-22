@@ -4,10 +4,13 @@ import { SAMPLE, freeName, type Project, type Provider } from "./projects";
 export type Variant = "sidebar" | "rail" | "switcher";
 export type Page = "home" | "project" | "keys" | "settings" | "help";
 
+/** `/menu?empty` shows the app as someone sees it the first time. */
+const FIRST_RUN = new URLSearchParams(location.search).has("empty");
+
 const fromHash = location.hash.slice(1) as Variant;
 export const [variant, setVariant] = createSignal<Variant>(["sidebar", "rail", "switcher"].includes(fromHash) ? fromHash : "sidebar");
 export const [page, setPage] = createSignal<Page>("home");
-export const [projects, setProjects] = createSignal<Project[]>(SAMPLE);
+export const [projects, setProjects] = createSignal<Project[]>(FIRST_RUN ? [] : SAMPLE);
 export const [current, setCurrent] = createSignal<string | null>(null);
 export const [collapsed, setCollapsed] = createSignal(false);
 export const [creating, setCreating] = createSignal(false);
@@ -37,7 +40,7 @@ export function go(to: Page): void {
 }
 
 /** What exists on disk. Taking a project off the list leaves its folder there, so its name stays taken. */
-export const [folders, setFolders] = createSignal<string[]>(SAMPLE.map((p) => `${p.folder}/${p.name}`));
+export const [folders, setFolders] = createSignal<string[]>(FIRST_RUN ? [] : SAMPLE.map((p) => `${p.folder}/${p.name}`));
 export const takenIn = (folder: string) => folders().filter((f) => f.startsWith(`${folder}/`)).map((f) => f.slice(folder.length + 1));
 
 export function openProject(id: string): void {

@@ -2,38 +2,76 @@ import { For, Show, createSignal } from "solid-js";
 import { projectNameProblem } from "../../src/domain/project";
 import { Icon, Row, Tile } from "./parts";
 import { addProfile, ago, freeName, matching, type Profile } from "./projects";
-import { create, current, openProject, projects, providers, say, setCreating, setProviders, takenIn } from "./state";
+import { create, current, openFolder, openProject, projects, providers, say, setCreating, setProviders, takenIn } from "./state";
 
 const EXAMPLES = [["Tour of every node", "Agents, checks, branches and loops. A dry run needs no keys."], ["A live run", "Two Groq models and Claude Code."], ["A release gate", "A longer pipeline of agents and checks."]];
+
+function Start() {
+  return (
+    <>
+      <button type="button" class="button button--primary" onClick={() => setCreating(true)}><Icon name="plus" />New project</button>
+      <button type="button" class="button" onClick={openFolder}><Icon name="folder" />Open folder…</button>
+    </>
+  );
+}
+
+function Examples(props: { first?: boolean }) {
+  return (
+    <>
+      <h2>Start from an example</h2>
+      <div class="cards">
+        <For each={EXAMPLES}>
+          {([title, note], i) => (
+            <button type="button" class="pcard" onClick={() => say(`This prototype does not open “${title}”.`)}>
+              <Show when={props.first && i() === 0}><em class="starthere">Start here</em></Show>
+              <b>{title}</b><small>{note}</small>
+            </button>
+          )}
+        </For>
+      </div>
+    </>
+  );
+}
 
 export function Home() {
   const [text, setText] = createSignal("");
   const found = () => matching(projects(), text());
   return (
     <div class="page">
-      <header class="page__head">
-        <h1>Your projects</h1>
-        <label class="search"><Icon name="search" /><input placeholder="Search by name or folder" aria-label="Search projects" value={text()} onInput={(e) => setText(e.currentTarget.value)} /></label>
-        <button type="button" class="button button--primary" onClick={() => setCreating(true)}><Icon name="plus" />New project</button>
-      </header>
-      <Show when={found().length} fallback={<p class="none">No project matches “{text()}”.</p>}>
-        <div class="cards">
-          <For each={found()}>
-            {(p) => (
-              <button type="button" class="pcard" onClick={() => openProject(p.id)}>
-                <Tile project={p} />
-                <b>{p.name}</b>
-                <small>{p.folder} · {p.agents} {p.agents === 1 ? "agent" : "agents"}</small>
-                <small>{p.running ? "Running…" : `Opened ${ago(p.minutesAgo)}`}</small>
-              </button>
-            )}
-          </For>
-        </div>
+      <Show
+        when={projects().length}
+        fallback={
+          <>
+            <div class="welcome">
+              <h1>Create your first project</h1>
+              <p>A project is a folder with your flow of AI agents inside.</p>
+              <div><Start /></div>
+            </div>
+            <Examples first />
+          </>
+        }
+      >
+        <header class="page__head">
+          <h1>Your projects</h1>
+          <label class="search"><Icon name="search" /><input placeholder="Search by name or folder" aria-label="Search projects" value={text()} onInput={(e) => setText(e.currentTarget.value)} /></label>
+          <Start />
+        </header>
+        <Show when={found().length} fallback={<p class="none">No project matches “{text()}”.</p>}>
+          <div class="cards">
+            <For each={found()}>
+              {(p) => (
+                <button type="button" class="pcard" onClick={() => openProject(p.id)}>
+                  <Tile project={p} />
+                  <b>{p.name}</b>
+                  <small>{p.folder} · {p.agents} {p.agents === 1 ? "agent" : "agents"}</small>
+                  <small>{p.running ? "Running…" : `Opened ${ago(p.minutesAgo)}`}</small>
+                </button>
+              )}
+            </For>
+          </div>
+        </Show>
+        <Examples />
       </Show>
-      <h2>Start from an example</h2>
-      <div class="cards">
-        <For each={EXAMPLES}>{([title, note]) => <button type="button" class="pcard" onClick={() => say(`This prototype does not open “${title}”.`)}><b>{title}</b><small>{note}</small></button>}</For>
-      </div>
     </div>
   );
 }

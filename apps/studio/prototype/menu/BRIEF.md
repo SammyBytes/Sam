@@ -8,3 +8,5 @@ projects panel. C (c*) no sidebar: a project switcher in a top bar.
 
 Decided by the owner: the sidebar has no large New project button (a quiet + in its header; the large one is on Home). Also new project with a taken name gets a number (demo-2); keys are centralised per provider, kept in
 the system keychain, with optional profiles.
+
+`/menu?empty` is the first run, with no projects yet.

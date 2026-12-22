@@ -57,7 +57,7 @@ export function Sidebar() {
       <div class="side__top">
         <Item compact={collapsed()} icon="home" label="Home" to="home" />
       </div>
-      <Show when={!collapsed()}>
+      <Show when={!collapsed() && projects().length}>
         <label class="search"><Icon name="search" /><input ref={bindSearch} placeholder="Search  (Ctrl K)" aria-label="Search projects" value={text()} onInput={(e) => setText(e.currentTarget.value)} onKeyDown={(e) => { const first = matching(projects(), e.currentTarget.value)[0]; if (e.key === "Escape") { setText(""); e.currentTarget.blur(); } else if (e.key === "Enter" && e.currentTarget.value && first) { setText(""); openProject(first.id); } }} /></label>
       </Show>
       <div class="side__list">
@@ -66,7 +66,7 @@ export function Sidebar() {
           <Group title="Recent" items={recent(projects(), 8)} compact={collapsed()} />
         </Show>
       </div>
-      <Show when={!collapsed()}><button type="button" class="link" onClick={() => go("home")}>View all {projects().length} projects</button></Show>
+      <Show when={!collapsed() && !text() && projects().length > 1}><button type="button" class="link" onClick={() => go("home")}>View all {projects().length} projects</button></Show>
       <Foot compact={collapsed()} />
     </nav>
   );
