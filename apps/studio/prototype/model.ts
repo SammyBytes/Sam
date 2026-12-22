@@ -12,9 +12,43 @@ export type Step = {
 export type Link = { from: string; out: string; to: string };
 export type Flow = { name: string; steps: Record<string, Step>; links: Link[] };
 
-export const W = 248;
-export const H = 116;
-export const GAP_X = 96;
+export const W = 232;
+export const H = 112;
+export const GAP_X = 72;
+/** A loop is a box around what it repeats: its title above, a margin left and room on the right for the inner "+". */
+export const LOOP = { head: 68, pad: 24, tail: 136 };
+export type Rect = { x: number; y: number; w: number; h: number };
+export const isLoop = (kind: Kind): boolean => kind === "each" || kind === "repeat";
+
+/** The space a step takes. `at` says where each card is (where it is drawn, or where it belongs). */
+export function rect(flow: Flow, id: string, at: (id: string) => { x: number; y: number } = (i) => flow.steps[i]!): Rect {
+  const s = flow.steps[id]!;
+  const p = at(id);
+  if (!isLoop(s.kind)) return { x: p.x, y: p.y, w: W, h: H };
+  let left = p.x, top = p.y - LOOP.head, right = p.x + W + LOOP.pad * 2, bottom = p.y + H + LOOP.pad + 26;
+  for (const other of bodyOf(flow, id)) {
+    const r = rect(flow, other, at);
+    left = Math.min(left, r.x - LOOP.pad);
+    top = Math.min(top, r.y - LOOP.head);
+    right = Math.max(right, r.x + r.w + LOOP.tail);
+    bottom = Math.max(bottom, r.y + r.h + LOOP.pad + 26);
+  }
+  return { x: left, y: top, w: right - left, h: bottom - top };
+}
+
+/** After a loop grows, what comes after it moves along so the box never covers it. */
+export function makeRoom(flow: Flow): Flow {
+  let out = flow;
+  const loops = Object.values(flow.steps).filter((s) => isLoop(s.kind)).sort((a, b) => bodyOf(flow, a.id).length - bodyOf(flow, b.id).length);
+  for (const loop of loops) {
+    const then = next(out, loop.id, "next");
+    if (!then) continue;
+    const r = rect(out, loop.id);
+    const push = r.x + r.w + GAP_X - out.steps[then]!.x;
+    if (push > 0) for (const id of [then, ...after(out, then)]) out = patch(out, id, { x: out.steps[id]!.x + push });
+  }
+  return out;
+}
 
 let serial = 0;
 export const uid = () => `n${Date.now().toString(36)}${(serial++).toString(36)}`;
@@ -100,61 +134,74 @@ export function add(flow: Flow, step: Step, from?: { id: string; out: string }):
   if (!from) return out;
   const old = next(flow, from.id, from.out);
   out = connect(out, from.id, from.out, step.id);
-  const first = outputs(step.kind)[step.kind === "each" || step.kind === "repeat" ? 1 : 0];
+  const first = outputs(step.kind)[isLoop(step.kind) ? 1 : 0];
   if (old && first) {
     out = connect(out, step.id, first.id, old);
     const push = step.x + W + GAP_X - out.steps[old]!.x;
     if (push > 0) for (const id of [old, ...after(out, old)]) out = patch(out, id, { x: out.steps[id]!.x + push });
   }
-  return out;
+  return makeRoom(out);
 }
 
-/** Takes a card out; when it had one way in and one way on, they are joined. */
-export function remove(flow: Flow, id: string): Flow {
+/**
+ * Takes a step out. A loop goes with what it repeats and what was after it is joined to what was before. For a
+ * decision, `keep` says which side stays; the cards only reachable through the other one go too.
+ */
+export function remove(flow: Flow, id: string, keep?: "yes" | "no" | "none"): Flow {
   if (id === "start") return flow;
+  const kind = flow.steps[id]!.kind;
+  const gone = new Set([id]);
+  let onward: string | undefined;
+  if (isLoop(kind)) {
+    for (const other of bodyOf(flow, id)) gone.add(other);
+    onward = next(flow, id, "next");
+  } else if (kind === "if" && keep) {
+    onward = keep === "none" ? undefined : next(flow, id, keep);
+    const stays = onward ? new Set([onward, ...after(flow, onward)]) : new Set<string>();
+    for (const other of after(flow, id)) if (!stays.has(other)) gone.add(other);
+  } else {
+    const on = flow.links.filter((l) => l.from === id);
+    onward = on.length === 1 ? on[0]!.to : undefined;
+  }
   const into = flow.links.filter((l) => l.to === id);
-  const on = flow.links.filter((l) => l.from === id);
-  const { [id]: _gone, ...steps } = flow.steps;
-  let out: Flow = { ...flow, steps, links: flow.links.filter((l) => l.from !== id && l.to !== id) };
-  if (on.length === 1) for (const l of into) out = connect(out, l.from, l.out, on[0]!.to);
+  const steps = Object.fromEntries(Object.entries(flow.steps).filter(([key]) => !gone.has(key)));
+  let out: Flow = { ...flow, steps, links: flow.links.filter((l) => !gone.has(l.from) && !gone.has(l.to)) };
+  if (onward && !gone.has(onward)) for (const l of into) out = connect(out, l.from, l.out, onward);
   return out;
 }
 
 /** The place for a card added from an output: to the right, below any card already there. */
 export function placeAfter(flow: Flow, id: string, out: string): { x: number; y: number } {
-  const host = flow.steps[id]!;
-  if ((host.kind === "each" || host.kind === "repeat") && !next(flow, id, out)) {
-    const inside = bodyOf(flow, id).map((other) => flow.steps[other]!);
-    if (out === "body") return { x: host.x + W + GAP_X, y: host.y };
-    if (inside.length) return { x: Math.max(...inside.map((s) => s.x)) + W + GAP_X + 84, y: host.y };
-    return { x: host.x + W + GAP_X, y: host.y + H + 72 };
-  }
   const from = flow.steps[id]!;
-  const x = from.x + W + GAP_X;
-  const two = outputs(from.kind).length > 1;
-  let y = from.y + (two ? (out === outputs(from.kind)[0]!.id ? -80 : 80) : 0);
+  if (isLoop(from.kind) && out === "body") return { x: from.x + LOOP.pad, y: from.y };
+  const box = rect(flow, id);
+  const x = box.x + box.w + GAP_X;
+  let y = from.y + (from.kind === "if" ? (out === "yes" ? -76 : 76) : 0);
   if (next(flow, id, out)) return { x, y };
   const busy = (at: number) => Object.values(flow.steps).some((s) => Math.abs(s.x - x) < W && Math.abs(s.y - at) < H + 24);
   while (busy(y)) y += H + 40;
   return { x, y };
 }
 
-/** Columns by how far a card is from the start; used by "Ordenar". */
+/** Lays the flow out from left to right; used by "Ordenar". */
 export function tidy(flow: Flow): Flow {
-  const depth = new Map<string, number>();
-  const walk = (id: string, d: number) => {
-    if ((depth.get(id) ?? -1) >= d) return;
-    depth.set(id, d);
-    for (const o of outputs(flow.steps[id]!.kind)) { const to = next(flow, id, o.id); if (to) walk(to, d + 1); }
-  };
-  walk("start", 0);
-  const rows = new Map<number, number>();
   let out = flow;
-  for (const [id, d] of depth) {
-    const row = rows.get(d) ?? 0;
-    rows.set(d, row + 1);
-    out = patch(out, id, { x: d * (W + GAP_X), y: row * (H + 48) });
-  }
+  const seen = new Set<string>();
+  const lay = (id: string | undefined, x: number, y: number) => {
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    out = patch(out, id, { x, y });
+    const s = out.steps[id]!;
+    if (isLoop(s.kind)) {
+      lay(next(out, id, "body"), x + LOOP.pad, y);
+      const r = rect(out, id);
+      lay(next(out, id, "next"), r.x + r.w + GAP_X, y);
+    } else if (s.kind === "if") {
+      lay(next(out, id, "yes"), x + W + GAP_X, y - 76);
+      lay(next(out, id, "no"), x + W + GAP_X, y + 76);
+    } else lay(next(out, id, "next"), x + W + GAP_X, y);
+  };
+  lay("start", 0, 0);
   return out;
 }
 
@@ -177,7 +224,10 @@ export function dataFor(flow: Flow, id: string): Datum[] {
 /** `Revisor.aprobado` as the person reads it. */
 export const pretty = (ref: string): string => {
   const [step = "", field = ""] = ref.split(".");
-  return /^Para cada/.test(step) && field !== "resultados" ? field : `${step} › ${field}`;
+  if (step === "Entrada" && field === "texto") return "lo que llega";
+  if (/^Para cada/.test(step)) return field === "resultados" ? "lo hecho en cada uno" : field;
+  if (/^Repetir/.test(step) && field === "resultado") return "el último trabajo";
+  return `${field} de ${step}`;
 };
 export function conditionText(s: Step): string {
   if (!s.cond.ref) return "¿Qué dato miramos?";
@@ -199,7 +249,12 @@ export function prefill(flow: Flow, id: string): Flow {
     const answer = near.find((d) => d.step.id === before && d.type !== "boolean");
     if (answer) return prefill(patch(flow, id, { prompt: step.prompt.replace("{Entrada.texto}", `{${answer.ref}}`) }), id);
   }
-  if (step.kind === "each" && !step.list) { const best = near.find((d) => d.type === "array"); return best ? patch(flow, id, { list: best.ref }) : flow; }
+  if (step.kind === "each" && !step.list) {
+    const best = near.find((d) => d.type === "array");
+    if (!best) return flow;
+    const item = best.field.length > 3 && best.field.endsWith("s") ? best.field.slice(0, -1) : "elemento";
+    return renameItem(patch(flow, id, { list: best.ref }), id, item);
+  }
   // a new step inside a "repeat" with a yes/no answer is what usually says when to stop
   for (const loop of Object.values(flow.steps)) {
     if (loop.kind !== "repeat" || loop.cond.ref || !bodyOf(flow, loop.id).includes(id)) continue;
@@ -250,3 +305,59 @@ export const answersOf = (s: Step): { ref: string }[] =>
 
 /** A step that answers yes or no judges the work; it is not the work. */
 export const isJudge = (s: Step): boolean => s.fields.some((f) => f.type === "boolean");
+
+export function renameItem(flow: Flow, id: string, item: string): Flow {
+  const loop = flow.steps[id]!;
+  const from = `{${loop.name}.${loop.item}}`, to = `{${loop.name}.${item}}`;
+  return { ...flow, steps: Object.fromEntries(Object.entries(flow.steps).map(([key, s]) => [key, { ...s, item: key === id ? item : s.item, prompt: s.prompt.replaceAll(from, to) }])) };
+}
+
+type From = { id: string; out: string };
+const snap = (v: number) => Math.round(v / 8) * 8;
+
+/** Adds a preset. The loops arrive with something inside, ready to be changed, instead of as an empty box. */
+export function insert(flow: Flow, key: string, at: { x: number; y: number }, from?: From, extra: Partial<Step> = {}): { flow: Flow; id: string } {
+  const preset = presets().find((p) => p.key === key)!;
+  const step = { ...makeStep(flow, preset, snap(at.x), snap(at.y)), ...extra };
+  let out = prefill(add(flow, step, from), step.id);
+  const inside = (name: string, prompt: string, where: From, preset = "agent") => {
+    const spot = placeAfter(out, where.id, where.out);
+    const made = insert(out, preset, spot, where, preset === "agent" ? { name: freeName(out, name), prompt } : {});
+    out = made.flow;
+    return made.id;
+  };
+  if (step.kind === "each") inside("Ejecutor", `Haz esto: {${step.name}.${out.steps[step.id]!.item}}`, { id: step.id, out: "body" });
+  if (step.kind === "repeat") {
+    const source = from && flow.steps[from.id]!.kind === "agent" ? dataFor(out, step.id).find((d) => d.step.id === from.id && d.type !== "boolean")?.ref : undefined;
+    const author = inside("Autor", `Haz lo que se pide y guárdalo en el proyecto: {${source ?? "Entrada.texto"}}`, { id: step.id, out: "body" });
+    inside("Revisor", "", { id: author, out: "next" }, "review");
+  }
+  return { flow: makeRoom(out), id: step.id };
+}
+
+export const STARTERS: { key: string; title: string; hint: string; icon: string }[] = [
+  { key: "fix", title: "Revisar y corregir", hint: "Si no está bien, otro agente lo arregla", icon: KIND.if.icon },
+  { key: "plan", title: "Planificar y hacer", hint: "Parte la tarea y hace cada paso", icon: KIND.each.icon },
+  { key: "loop", title: "Repetir hasta aprobar", hint: "Hace, revisa y vuelve, con un máximo", icon: KIND.repeat.icon },
+];
+
+export function starter(key: string): Flow {
+  let flow = emptyFlow();
+  const put = (preset: string, from: From, extra: Partial<Step> = {}) => {
+    const made = insert(flow, preset, placeAfter(flow, from.id, from.out), from, extra);
+    flow = made.flow;
+    return made.id;
+  };
+  const start = { id: "start", out: "next" };
+  if (key === "fix") {
+    const review = put("review", start);
+    const decide = put("if", { id: review, out: "next" });
+    put("end", { id: decide, out: "yes" }, { result: "Entrada.texto" });
+    put("agent", { id: decide, out: "no" }, { name: "Corrector", prompt: "Corrige estos problemas: {Revisor.problemas}" });
+  } else if (key === "plan") {
+    const plan = put("plan", start);
+    const each = put("each", { id: plan, out: "next" });
+    put("summary", { id: each, out: "next" }, { prompt: `Resume lo que se hizo: {${flow.steps[each]!.name}.resultados}` });
+  } else put("repeat", start);
+  return { ...flow, name: STARTERS.find((s) => s.key === key)!.title };
+}

@@ -17,12 +17,20 @@ let generation = 0;
 export function stopRun(): void { generation++; state = { ...idle(), input: state.input, choices: state.choices }; setSignal(state); }
 export const askRun = () => put({ ...idle(), input: state.input, choices: state.choices, asking: true });
 
-function sample(f: Field, yes: boolean, input: string): unknown {
-  const about = input.length > 48 ? `${input.slice(0, 48).trim()}…` : input;
+const PROBLEMS = ["No dice qué pasa si no hay datos", "Falta el nombre del archivo"];
+const STEPS = ["Crear el botón", "Generar el archivo", "Probar la descarga"];
+/** A made-up answer that reads like the job the step was given. */
+function sample(f: Field, yes: boolean, context: { input: string; read: string }): unknown {
+  const name = f.name.toLowerCase();
   if (f.type === "boolean") return yes;
   if (f.type === "number") return 8;
-  if (f.type === "array") return /problem|error|fallo/i.test(f.name) ? (yes ? [] : [`(ejemplo) Algo que falta en «${about}»`, "(ejemplo) Un caso sin cubrir"]) : ["(ejemplo) Primer paso", "(ejemplo) Segundo paso", "(ejemplo) Tercer paso"];
-  return `(ejemplo) ${f.name} sobre «${about}»`;
+  if (f.type === "array") return /problem|error|fallo/.test(name) ? (yes ? [] : PROBLEMS) : STEPS;
+  const ask = context.input.split(/(?<=[.!?])\s/)[0]!.replace(/[.!?]$/, "");
+  if (/corrig|arregl/i.test(context.read)) return "Corregido: ahora avisa cuando no hay datos y el archivo lleva la fecha en el nombre.";
+  if (/resum/i.test(name) || /resum/i.test(context.read)) return "Se hicieron las tres tareas: el botón, el archivo y la prueba de descarga.";
+  const item = /haz esto:\s*(.+)/i.exec(context.read)?.[1];
+  if (item) return `Listo: ${item.toLowerCase()}.`;
+  return `He preparado un primer cambio para: ${ask}.`;
 }
 /** Unless told otherwise, a yes/no answers whatever leads to a branch with something in it. */
 export function defaultFor(flow: Flow, ref: string): boolean {
@@ -50,7 +58,7 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
     return key;
   };
   const settle = (key: number, extra: Partial<Entry>) => put({ entries: state.entries.map((e) => (e.key === key ? { ...e, state: "done", ...extra } : e)) });
-  const fill = (text: string) => text.replace(/\{([^{}]+\.[^{}]+)\}/g, (_, r: string) => (values[r] === undefined ? pretty(r) : show(values[r])));
+  const fill = (text: string): string => text.replace(/\{([^{}]+\.[^{}]+)\}/g, (_, r: string) => (values[r] === undefined ? pretty(r) : show(values[r])));
   const visit = async (step: Step, round: number): Promise<void> => {
     if (!alive()) return;
     const on = outputs(step.kind).find((o) => o.id === "next");
@@ -60,7 +68,7 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
       if (!alive()) return;
       const fields = step.fields.length ? step.fields : [{ id: "", name: "respuesta", type: "string" as const }];
       const yes = fields.filter((f) => f.type === "boolean").every((f) => yesNo(`${step.name}.${f.name}`, round));
-      for (const f of fields) values[`${step.name}.${f.name}`] = sample(f, f.type === "boolean" ? yesNo(`${step.name}.${f.name}`, round) : yes, input);
+      for (const f of fields) values[`${step.name}.${f.name}`] = sample(f, f.type === "boolean" ? yesNo(`${step.name}.${f.name}`, round) : yes, { input, read: fill(step.prompt) });
       const answer = fields.map((f) => ({ label: f.name, value: show(values[`${step.name}.${f.name}`]) }));
       last = answer.length === 1 ? answer[0]!.value : answer.map((a) => (a.value.includes("\n") ? `${a.label}:\n${a.value}` : `${a.label}: ${a.value}`)).join("\n");
       put({ cost: state.cost + 0.04 });
@@ -76,10 +84,10 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
       await wait(520);
       const c = step.cond;
       const v = values[c.ref];
-      const yes = c.op === "false" ? !v : c.op === "==" ? show(v) === c.value : c.op === "!=" ? show(v) !== c.value : c.op === ">" ? Number(v) > Number(c.value) : c.op === "<" ? Number(v) < Number(c.value) : Boolean(v);
-      const other = next(flow, step.id, yes ? "no" : "yes");
-      if (other) put({ skipped: [...state.skipped, other] });
-      settle(key, { answer: [{ label: "camino", value: yes ? "sí" : "no" }], note: `porque ${pretty(c.ref)} = ${show(v)}` });
+      const natural = c.op === "false" ? !v : c.op === "==" ? show(v) === c.value : c.op === "!=" ? show(v) !== c.value : c.op === ">" ? Number(v) > Number(c.value) : c.op === "<" ? Number(v) < Number(c.value) : Boolean(v);
+      // "Ver el otro camino" turns this decision over, whatever it compares
+      const yes = choices[`flip:${step.id}`] ? !natural : natural;
+      settle(key, { answer: [{ label: "camino", value: yes ? "sí" : "no" }], note: choices[`flip:${step.id}`] ? "lo forzaste para verlo" : `porque ${pretty(c.ref)} es ${show(v)}` });
       return follow(step.id, yes ? "yes" : "no", round);
     } else if (step.kind === "each" || step.kind === "repeat") {
       const items = step.kind === "each" ? ((values[step.list] as string[] | undefined) ?? []) : Array.from({ length: step.rounds }, (_, i) => `vuelta ${i + 1}`);

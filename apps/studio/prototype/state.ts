@@ -1,7 +1,7 @@
 // The one store of the prototype: the flow, what is selected, undo, and where each card is drawn right now.
 
 import { createMemo, createSignal } from "solid-js";
-import { emptyFlow, type Flow, H, W } from "./model";
+import { emptyFlow, type Flow, H, rect } from "./model";
 
 const KEY = "sam-proto-flow";
 const saved = (): Flow => {
@@ -129,62 +129,37 @@ export function glide(to: Camera): void {
   };
   requestAnimationFrame(step);
 }
-/** Room the details panel takes on the right. */
-export const PANEL = 360;
-const room = () => ({ w: window.innerWidth - (open() ? PANEL : 0), h: window.innerHeight });
-export function fit(): void {
-  const all = Object.values(current.steps);
-  const left = Math.min(...all.map((s) => s.x)), right = Math.max(...all.map((s) => s.x)) + W;
-  const top = Math.min(...all.map((s) => s.y)), bottom = Math.max(...all.map((s) => s.y)) + H;
-  const { w, h } = room();
-  const z = Math.max(0.45, Math.min(1, (w - 160) / (right - left + 220), (h - 240) / (bottom - top)));
-  glide({ z, x: (w - (right - left + 140) * z) / 2 - left * z, y: (h - (bottom - top) * z) / 2 - top * z });
-}
-/** Frames the work on a card together with everything that leads to it, zooming out before cutting anything off. */
-export function focusOn(id: string, panel = open()): void {
-  if (!current.steps[id]) return;
-  const near = [id, ...current.links.flatMap((l) => (l.from === id ? [l.to] : l.to === id ? [l.from] : []))];
-  const w = window.innerWidth - (panel ? PANEL : 0), h = window.innerHeight;
-  const seen = (other: string) => {
-    const at = current.steps[other]!;
-    const x = at.x * camera.z + camera.x, y = at.y * camera.z + camera.y;
-    return x >= 8 && y >= 60 && x + W * camera.z <= w - 8 && y + H * camera.z <= h - 40;
-  };
-  // the canvas stays put while the work is already in sight
-  if (near.every(seen)) return;
-  const all = Object.keys(current.steps);
-  frameSteps(zoomFor(all, w, h) >= 0.9 ? all : near, panel);
-}
-const zoomFor = (ids: string[], w: number, h: number) => {
-  const some = ids.map((id) => current.steps[id]!);
-  const width = Math.max(...some.map((s) => s.x)) - Math.min(...some.map((s) => s.x)) + W + 100;
-  const height = Math.max(...some.map((s) => s.y)) - Math.min(...some.map((s) => s.y)) + H + 60;
-  return Math.min(1, (w - 80) / width, (h - 200) / height);
+/** Room the workbench takes at the bottom. */
+export const BENCH = 320;
+const room = (bench: boolean) => ({ w: window.innerWidth, h: window.innerHeight - (bench ? BENCH : 0) });
+const bounds = (ids: string[]) => {
+  const all = ids.map((id) => rect(current, id));
+  return { left: Math.min(...all.map((r) => r.x)), right: Math.max(...all.map((r) => r.x + r.w)) + 110, top: Math.min(...all.map((r) => r.y)) - 16, bottom: Math.max(...all.map((r) => r.y + r.h)) + 16 };
 };
-export function frameSteps(ids: string[], panel = open(), floor = 0.9): void {
-  const some = ids.map((id) => current.steps[id]!).filter(Boolean);
-  if (!some.length) return;
-  const w = window.innerWidth - (panel ? PANEL : 0), h = window.innerHeight;
-  const left = Math.min(...some.map((s) => s.x)), right = Math.max(...some.map((s) => s.x)) + W + 190;
-  const top = Math.min(...some.map((s) => s.y)) - 30, bottom = Math.max(...some.map((s) => s.y)) + H + 30;
-  const z = Math.max(floor, Math.min(1, (w - 80) / (right - left), (h - 200) / (bottom - top)));
-  // if even so it does not fit, the newest end wins
-  const x = (right - left) * z <= w - 80 ? (w - (right - left) * z) / 2 - left * z : w - 40 - right * z;
-  glide({ z, x, y: (h - (bottom - top) * z) / 2 - top * z });
+
+/** Shows the whole flow in the room there is; past the smallest readable zoom it centres on `focus`. */
+export function frameAll(bench = open(), focus?: string): void {
+  const { w, h } = room(bench);
+  const b = bounds(Object.keys(current.steps));
+  const z = Math.max(0.68, Math.min(1.15, (w - 96) / (b.right - b.left), (h - 150) / (b.bottom - b.top)));
+  let x = (w - (b.right - b.left) * z) / 2 - b.left * z;
+  if ((b.right - b.left) * z > w - 96 && focus && current.steps[focus]) {
+    const r = rect(current, focus);
+    x = Math.min(48 - b.left * z, Math.max(w - 48 - b.right * z, w / 2 - (r.x + r.w / 2) * z));
+  }
+  let y = (h - (b.bottom - b.top) * z) / 2 - b.top * z + 16;
+  if ((b.bottom - b.top) * z > h - 120 && focus && current.steps[focus]) y = h / 2 - (current.steps[focus]!.y + H / 2) * z;
+  glide({ z, x, y });
 }
-/** Brings a card into view if it is not, keeping the zoom. `panel` says the details panel is about to be open. */
-export function reveal(id: string, panel = open()): void {
-  const s = current.steps[id];
-  if (!s) return;
-  const z = camera.z;
-  const w = window.innerWidth - (panel ? PANEL : 0), h = window.innerHeight;
-  const sx = s.x * z + camera.x, sy = s.y * z + camera.y;
-  let { x, y } = camera;
-  if (sx < 80) x += 80 - sx;
-  else if (sx + W * z > w - 160) x -= sx + W * z - (w - 160);
-  if (sy < 100) y += 100 - sy;
-  else if (sy + H * z > h - 120) y -= sy + H * z - (h - 120);
-  if (x !== camera.x || y !== camera.y) glide({ x, y, z });
+export const fit = () => frameAll();
+/** Moves the camera only when the card is not already in sight. */
+export function focusOn(id: string, bench = open()): void {
+  if (!current.steps[id]) return;
+  const { w, h } = room(bench);
+  const r = rect(current, id);
+  const x = r.x * camera.z + camera.x, y = r.y * camera.z + camera.y;
+  if (x >= 16 && y >= 56 && x + r.w * camera.z <= w - 16 && y + r.h * camera.z <= h - 16) return;
+  frameAll(bench, id);
 }
 
 export const list = createMemo(() => Object.keys(flow().steps));

@@ -1,5 +1,5 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { answersOf, bodyOf, dataFor, field, KIND, patch, pretty, type Condition, type FieldType, type Step } from "./model";
+import { answersOf, bodyOf, dataFor, field, KIND, patch, pretty, renameItem, type Condition, type FieldType, type Step } from "./model";
 import { Editor } from "./editor";
 import { change, flow, now, setHint } from "./state";
 
@@ -37,7 +37,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
     change((f) => ({ ...f, steps: Object.fromEntries(Object.entries(f.steps).map(([id, s]) => [id, { ...s, name: id === props.id ? clean : s.name, prompt: move(s.prompt), list: ref(s.list), result: ref(s.result), cond: { ...s.cond, ref: ref(s.cond.ref) } }])) }), `${props.id}-name`);
   };
   const addField = () => {
-    const name = draft().trim().replace(/\s+/g, "_").replace(/[.{}:]/g, "");
+    const name = draft().trim().replace(/\s+/g, " ").replace(/[.{}:]/g, "");
     if (!name) return;
     if (now().steps[props.id]!.fields.some((f) => f.name === name)) return setClash(name);
     set({ fields: [...now().steps[props.id]!.fields, field(name, type())] });
@@ -48,7 +48,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
   const renameField = (id: string, typed: string) => {
     const mine = now().steps[props.id]!;
     const old = mine.fields.find((f) => f.id === id)!.name;
-    const clean = typed.trim().replace(/\s+/g, "_").replace(/[.{}:]/g, "");
+    const clean = typed.trim().replace(/\s+/g, " ").replace(/[.{}:]/g, "");
     if (clean !== old && mine.fields.some((f) => f.name === clean)) return setClash(clean);
     setClash("");
     if (!clean || clean === old) return;
@@ -106,16 +106,19 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
 
   return (
     <Show when={flow().steps[props.id]}>
-      <aside class="panel" aria-label={`Paso ${step().name}`} data-kind={step().kind}>
-        <header class="panel__head">
+      <aside class="bench" aria-label={`Paso ${step().name}`} data-kind={step().kind}>
+        <header class="bench__head">
           <span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={KIND[step().kind].icon} /></svg></span>
-          <div>
-            <input class="panel__name" aria-label="Nombre del paso" value={step().name} readonly={step().kind === "start"} onChange={(e) => rename(e.currentTarget.value)} />
-            <small>{clash() && step().kind !== "agent" ? `Ya existe «${clash()}»` : KIND[step().kind].hint}</small>
-          </div>
-          <button type="button" class="panel__close" aria-label="Cerrar" onClick={props.onClose}>×</button>
+          <label class="bench__title">
+            <input aria-label="Nombre del paso" size={Math.max(6, step().name.length + 1)} value={step().name} readonly={step().kind === "start"} onChange={(e) => rename(e.currentTarget.value)} />
+            <Show when={step().kind !== "start"}><svg class="icon bench__pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg></Show>
+          </label>
+          <small>{clash() && step().kind !== "agent" ? `Ya existe «${clash()}»` : KIND[step().kind].hint}</small>
+          <span class="bench__space" />
+          <Show when={step().kind !== "start"}><button type="button" class="bench__remove" onClick={props.onRemove}>Quitar</button></Show>
+          <button type="button" class="bench__close" aria-label="Cerrar" onClick={props.onClose}>Listo</button>
         </header>
-        <div class="panel__body">
+        <div class="bench__body">
           <Show when={step().kind === "start"}><Fields title="Qué recibe" help="Cada paso puede leer estos datos." /></Show>
           <Show when={step().kind === "agent"}>
             <section>
@@ -151,7 +154,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
           </Show>
           <Show when={step().kind === "if"}>
             <section>
-              <h3>Sigue por «sí» cuando…</h3>
+              <h3>Sigue por «sí» cuando</h3>
               <Show when={data().length > 0} fallback={<p class="empty">Conecta esta decisión después de otro paso para mirar lo que responde.</p>}>
                 <div class="sentence">
                   <select aria-label="Qué dato" onChange={(e) => { const ref = e.currentTarget.value; cond({ ref, op: data().find((d) => d.ref === ref)?.type === "boolean" ? "true" : "==", value: "" }); }}>
@@ -173,30 +176,31 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
           </Show>
           <Show when={step().kind === "each"}>
             <section>
-              <h3>Para cada elemento de</h3>
+              <h3>Lo que hay dentro se hace una vez por cada elemento de</h3>
               <Chips only="array" pick={(ref) => set({ list: ref })} chosen={step().list} />
-              <label>Cada elemento se llama<input value={step().item} onChange={(e) => { const item = e.currentTarget.value.trim().replace(/[^\p{L}\p{N}_]/gu, ""); if (item) set({ item }); }} /></label>
+              <label class="inline">y a cada uno lo llamamos<input value={step().item} onChange={(e) => { const item = e.currentTarget.value.trim().replace(/[^\p{L}\p{N}_]/gu, ""); if (item) change((f) => renameItem(f, props.id, item)); }} /></label>
             </section>
           </Show>
           <Show when={step().kind === "repeat"}>
-            <section>
-              <h3>Cuántas rondas como máximo</h3>
-              <div class="stepper">
-                <button type="button" aria-label="Menos" onClick={() => set({ rounds: Math.max(1, now().steps[props.id]!.rounds - 1) })}>−</button>
-                <b>{step().rounds}</b>
-                <button type="button" aria-label="Más" onClick={() => set({ rounds: Math.min(20, now().steps[props.id]!.rounds + 1) })}>+</button>
-              </div>
-              <p class="help">Cada ronda cuesta dinero, por eso siempre hay un máximo (hasta 20).</p>
-            </section>
-            <section>
-              <h3>Para antes cuando…</h3>
-              <p class="help">Cada vuelta empieza sin recordar la anterior: lo que avanza es lo que los agentes cambian en tu proyecto. Al terminar entrega el último trabajo.</p>
-              <Show when={stoppers().length > 0} fallback={<p class="empty">Pon dentro un agente que responda sí o no (por ejemplo «aprobado»).</p>}>
-                <select aria-label="Cuándo parar" onChange={(e) => cond({ ref: e.currentTarget.value, op: "true" })}>
-                  <Show when={!step().cond.ref}><option value="" selected>elige una respuesta</option></Show>
-                  <For each={stoppers()}>{(a) => <option value={a.ref} selected={step().cond.ref === a.ref}>{pretty(a.ref)} es sí</option>}</For>
-                </select>
-              </Show>
+            <section class="say">
+              <p class="say__line">
+                Repite hasta que
+                <Show when={stoppers().length > 0} fallback={<em>(pon dentro un agente que responda sí o no)</em>}>
+                  <select aria-label="Cuándo parar" onChange={(e) => cond({ ref: e.currentTarget.value, op: "true" })}>
+                    <Show when={!step().cond.ref}><option value="" selected>elige</option></Show>
+                    <For each={stoppers()}>{(a) => <option value={a.ref} selected={step().cond.ref === a.ref}>{pretty(a.ref)}</option>}</For>
+                  </select>
+                  sea sí,
+                </Show>
+                como máximo
+                <span class="stepper">
+                  <button type="button" aria-label="Menos" onClick={() => set({ rounds: Math.max(1, now().steps[props.id]!.rounds - 1) })}>−</button>
+                  <b>{step().rounds}</b>
+                  <button type="button" aria-label="Más" onClick={() => set({ rounds: Math.min(20, now().steps[props.id]!.rounds + 1) })}>+</button>
+                </span>
+                veces.
+              </p>
+              <p class="help">Cada vuelta empieza sin recordar la anterior: avanza lo que los agentes cambien en tu proyecto. Al final entrega el último trabajo. Cada vuelta cuesta, por eso hay un máximo.</p>
             </section>
           </Show>
           <Show when={step().kind === "end"}>
@@ -206,9 +210,6 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
             </section>
           </Show>
         </div>
-        <Show when={step().kind !== "start"}>
-          <footer class="panel__foot"><button type="button" onClick={props.onRemove}>Quitar paso</button></footer>
-        </Show>
       </aside>
     </Show>
   );

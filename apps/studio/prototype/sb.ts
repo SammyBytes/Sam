@@ -80,7 +80,9 @@ export function toSb(flow: Flow): string {
   };
   walk(next(flow, "start", "next"), "  ");
   // without a "Resultado" step the flow hands back the last thing made in its main line
-  if (!steps.some((s) => s.kind === "end")) {
+  let tail = next(flow, "start", "next");
+  while (tail && next(flow, tail, "next")) tail = next(flow, tail, "next");
+  if (!tail || flow.steps[tail]!.kind !== "end") {
     let last = input;
     for (let id = next(flow, "start", "next"); id; id = next(flow, id, "next")) {
       const s = flow.steps[id]!;

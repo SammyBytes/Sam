@@ -1,5 +1,5 @@
-import { createSignal, For, Show, untrack } from "solid-js";
-import { askRun, defaultFor, run, startRun, stopRun } from "./run";
+import { createEffect, createSignal, For, Show, untrack } from "solid-js";
+import { defaultFor, run, startRun, stopRun } from "./run";
 import { KIND, next, type Flow } from "./model";
 import { flow, now, selected, setSelected } from "./state";
 
@@ -40,7 +40,6 @@ export function AskRun() {
   );
 }
 
-/** What happened: the answer first, then each step. Clicking a card shows its entry. */
 /** The decision that ended the path with nothing behind it, if any. */
 function deadEnd(flow: Flow, entries: ReturnType<typeof run>["entries"]): { id: string; out: string; word: string } | null {
   const last = entries.at(-1);
@@ -49,66 +48,86 @@ function deadEnd(flow: Flow, entries: ReturnType<typeof run>["entries"]): { id: 
   return next(flow, last.id, out) ? null : { id: last.id, out, word: last.answer[0]!.value };
 }
 
-export function RunPanel(props: { onAdd: (id: string, out: string) => void }) {
+export function RunPanel(props: { onAdd: (id: string, out: string) => void; onChange: () => void }) {
   const end = () => (run().done ? deadEnd(flow(), run().entries) : null);
-  /** Flips the first yes/no that a decision looks at. */
-  const otherWay = () => {
-    const decision = Object.values(now().steps).find((s) => s.kind === "if" && s.cond.ref);
-    if (!decision) return;
-    const ref = decision.cond.ref;
-    void startRun(now(), run().input, { ...run().choices, [ref]: !(run().choices[ref] ?? defaultFor(now(), ref)) });
+  const flip = (id: string) => void startRun(now(), run().input, { ...run().choices, [`flip:${id}`]: !run().choices[`flip:${id}`] });
+  /** The one thing to know first. */
+  const headline = () => {
+    if (!run().done) return "Ensayando…";
+    if (end()) return "El camino se quedó sin seguir";
+    const loop = run().entries.find((e) => e.kind === "repeat");
+    if (loop) {
+      const turns = parseInt(loop.answer[0]?.value ?? "0", 10);
+      const max = flow().steps[loop.id]?.rounds ?? turns;
+      return loop.answer[0]?.value.includes("salió bien") ? `Salió bien en la vuelta ${turns} de ${max}` : `No salió bien en ${max} vueltas`;
+    }
+    const steps = run().entries.length;
+    return `Terminó en ${steps} ${steps === 1 ? "paso" : "pasos"}`;
+  };
+  const brief = (e: ReturnType<typeof run>["entries"][number]) => {
+    if (e.state === "running") return e.kind === "if" ? "Decidiendo…" : "Trabajando…";
+    if (e.kind === "if") return `Fue por «${e.answer[0]?.value}», ${e.note}`;
+    return e.answer.map((a) => (e.answer.length > 1 || a.value.length < 6 ? `${a.label}: ${a.value}` : a.value)).join(" · ").replace(/: • /g, ": ").replace(/\n• /g, ", ");
   };
   const [copied, setCopied] = createSignal(false);
+  let line: HTMLDivElement | undefined;
+  createEffect(() => [run().entries.length, run().done] as const, ([, done]) => queueMicrotask(() => line?.scrollTo({ top: done ? 0 : line.scrollHeight, behavior: "smooth" })));
   return (
-    <aside class="panel" aria-label="El ensayo">
-      <header class="panel__head">
-        <div>
-          <b>{run().done ? "Ensayo terminado" : "Ensayando…"}</b>
-          <small>Respuestas de ejemplo</small>
-        </div>
-        <button type="button" class="panel__close" aria-label="Volver a editar" onClick={stopRun}>×</button>
+    <aside class="bench bench--run" aria-label="El ensayo">
+      <header class="bench__head">
+        <b>{headline()}</b>
+        <small>Ensayo con respuestas inventadas</small>
+        <span class="bench__space" />
+        <button type="button" class="top__button" onClick={props.onChange}>Cambiar datos</button>
+        <button type="button" class="top__run" onClick={stopRun}>Seguir editando</button>
       </header>
-      <div class="panel__body log">
-        <Show when={end()}>
-          {(dead) => (
-            <div class="log__empty">
-              <p>Por el camino «{dead().word}» no hay nada todavía.</p>
-              <button type="button" onClick={() => props.onAdd(dead().id, dead().out)}>Añadir qué pasa si es {dead().word}</button>
+      <div class="bench__body log">
+        <div class="log__outcome">
+          <Show when={!run().done}><p class="log__wait"><i /><i /><i /></p></Show>
+          <Show when={end()}>
+            {(dead) => (
+              <div class="log__empty">
+                <p>Por el camino «{dead().word}» no hay nada todavía.</p>
+                <button type="button" onClick={() => props.onAdd(dead().id, dead().out)}>Añadir qué pasa si es {dead().word}</button>
+              </div>
+            )}
+          </Show>
+          <Show when={run().done && !end()}>
+            <div class="log__final">
+              <small>El flujo entrega</small>
+              <p>{run().result}</p>
+              <button type="button" onClick={() => void navigator.clipboard.writeText(run().result).then(() => setCopied(true))}>{copied() ? "Copiado" : "Copiar"}</button>
             </div>
-          )}
-        </Show>
-        <Show when={run().done && !end()}>
-          <div class="log__final">
-            <small>El flujo entrega</small>
-            <p>{run().result}</p>
-            <button type="button" onClick={() => void navigator.clipboard.writeText(run().result).then(() => setCopied(true))}>{copied() ? "Copiado" : "Copiar"}</button>
-          </div>
-        </Show>
-        <For each={run().entries.map((e) => e.key)}>
-          {(key) => {
-            const entry = () => run().entries.find((e) => e.key === key)!;
-            const openIt = () => !run().done || selected() === entry().id;
-            return (
-              <Show when={run().entries.some((e) => e.key === key)}>
-                <Show when={entry().turn && run().entries.find((e) => e.key === key - 1)?.turn !== entry().turn}><p class="log__turn">{entry().turn}</p></Show>
-                <button type="button" class="log__entry" data-kind={entry().kind} data-on={selected() === entry().id ? "" : undefined} aria-expanded={openIt() ? "true" : "false"} onClick={() => setSelected(selected() === entry().id ? null : entry().id)}>
-                  <span class="log__head"><span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={KIND[entry().kind].icon} /></svg></span><b>{entry().name}</b><small>{entry().note ?? entry().answer.map((a) => a.value).join(" · ")}</small></span>
-                  <Show when={openIt()}>
-                    <Show when={run().done && entry().read}><span class="log__read">Leyó: {entry().read}</span></Show>
-                    <For each={entry().answer}>{(a) => <span class="log__answer"><em>{a.label}</em>{a.value}</span>}</For>
-                  </Show>
-                  <Show when={entry().state === "running"}><span class="log__wait"><i /><i /><i /></span></Show>
-                </button>
-              </Show>
-            );
-          }}
-        </For>
+          </Show>
+        </div>
+        <div class="log__line" ref={(el) => (line = el)}>
+          <For each={run().entries.map((e) => e.key)}>
+            {(key) => {
+              const entry = () => run().entries.find((e) => e.key === key)!;
+              const on = () => selected() === entry().id;
+              return (
+                <Show when={run().entries.some((e) => e.key === key)}>
+                  <Show when={entry().turn && run().entries.find((e) => e.key === key - 1)?.turn !== entry().turn}><p class="log__turn">{entry().turn}</p></Show>
+                  <div class="log__row" data-kind={entry().kind} data-on={on() ? "" : undefined} data-inside={entry().turn ? "" : undefined}>
+                    <button type="button" class="log__head" aria-expanded={on() ? "true" : "false"} onClick={() => setSelected(on() ? null : entry().id)}>
+                      <span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={KIND[entry().kind].icon} /></svg></span>
+                      <b>{entry().name}</b>
+                      <span class="log__brief">{brief(entry())}</span>
+                    </button>
+                    <Show when={entry().kind === "if" && run().done}><button type="button" class="log__flip" onClick={() => flip(entry().id)}>Ver el otro camino</button></Show>
+                    <Show when={on()}>
+                      <div class="log__detail">
+                        <Show when={entry().read && entry().kind !== "if"}><span class="log__read">Leyó: {entry().read}</span></Show>
+                        <For each={entry().answer}>{(a) => <span class="log__answer"><em>{a.label}</em>{a.value}</span>}</For>
+                      </div>
+                    </Show>
+                  </div>
+                </Show>
+              );
+            }}
+          </For>
+        </div>
       </div>
-      <footer class="panel__foot panel__foot--run">
-        <button type="button" class="top__button" onClick={askRun}>Texto</button>
-        <Show when={Object.values(flow().steps).some((s) => s.kind === "if")}><button type="button" class="top__button" disabled={!run().done} onClick={otherWay}>Otro camino</button></Show>
-        <button type="button" class="top__run" onClick={stopRun}>Editar</button>
-      </footer>
     </aside>
   );
 }
