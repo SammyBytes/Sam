@@ -1,0 +1,18 @@
+/* The prototype's own colours, on top of Studio's design tokens. */
+:root {
+  --hue-agent: #b39bff;
+  --hue-bright: #e6e9ef;
+  --hue-check: #5fd0c5;
+  --hue-choice: #c59bf5;
+  --hue-data: #8ab4ff;
+  --hue-decide: #f2b661;
+  --hue-deep: #141620;
+  --hue-each: #6fc3f7;
+  --hue-node: #101218;
+  --hue-number: #e8c170;
+  --hue-object: #f2908a;
+  --hue-ok: #4cc38a;
+  --hue-repeat: #ef93c3;
+  --hue-soft: #c3c9d6;
+  --hue-text: #8fb8ff;
+}

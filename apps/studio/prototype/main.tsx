@@ -4,6 +4,7 @@ import { animateLeaving } from "./ui/leave";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "../src/tokens/tokens.css";
+import "./styles/theme.css";
 import "./styles/base.css";
 import "./styles/canvas.css";
 import "./styles/chrome.css";

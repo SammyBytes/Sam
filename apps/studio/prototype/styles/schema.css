@@ -5,11 +5,11 @@
 .fields { display: grid; gap: 6px; }
 .fieldrow { display: grid; gap: 5px; }
 .fieldrow__top { display: flex; align-items: center; gap: 6px; }
-.fieldrow__kind, .kinds button { --tone: #8fb8ff; }
-.fieldrow__kind[data-type="number"], .kinds button[data-type="number"] { --tone: #e8c170; }
-.fieldrow__kind[data-type="boolean"], .kinds button[data-type="boolean"] { --tone: #4cc38a; }
-.fieldrow__kind[data-type="choice"], .kinds button[data-type="choice"] { --tone: #c59bf5; }
-.fieldrow__kind[data-type="object"], .kinds button[data-type="object"] { --tone: #f2908a; }
+.fieldrow__kind, .kinds button { --tone: var(--hue-text); }
+.fieldrow__kind[data-type="number"], .kinds button[data-type="number"] { --tone: var(--hue-number); }
+.fieldrow__kind[data-type="boolean"], .kinds button[data-type="boolean"] { --tone: var(--hue-ok); }
+.fieldrow__kind[data-type="choice"], .kinds button[data-type="choice"] { --tone: var(--hue-choice); }
+.fieldrow__kind[data-type="object"], .kinds button[data-type="object"] { --tone: var(--hue-object); }
 .fieldrow__kind { display: flex; align-items: center; gap: 6px; width: 98px; flex: none; padding: 4px 8px; border-radius: 8px; font-size: 12px; background: color-mix(in srgb, var(--tone) 13%, transparent); border: 1px solid transparent; }
 .fieldrow__kind:hover, .fieldrow__kind[aria-expanded="true"] { border-color: var(--tone); }
 .fieldrow i, .kinds i { font-style: normal; font-family: var(--font-code); font-size: 11px; color: var(--tone); }

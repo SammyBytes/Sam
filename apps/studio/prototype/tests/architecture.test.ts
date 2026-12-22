@@ -20,3 +20,8 @@ test("folders only import what their layer allows", () => {
   }
   expect(wrong).toEqual([]);
 });
+
+test("colours are named once, in the theme", () => {
+  const loose = [...new Bun.Glob("styles/*.css").scanSync(ROOT)].filter((f) => !f.endsWith("theme.css") && /#[0-9a-fA-F]{3,8}\b/.test(readFileSync(join(ROOT, f), "utf8")));
+  expect(loose).toEqual([]);
+});

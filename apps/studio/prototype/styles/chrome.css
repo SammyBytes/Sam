@@ -24,7 +24,7 @@
 .top__button--danger { color: var(--status-error); }
 .toast[data-bench] { bottom: 44px; }
 .top { transition: right var(--duration-base) var(--ease-enter); }
-.offstage { position: fixed; left: 12px; top: 60px; z-index: 4; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--surface-active); background: var(--surface-raised, #101218); }
+.offstage { position: fixed; left: 12px; top: 60px; z-index: 4; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--surface-active); background: var(--surface-raised, var(--hue-node)); }
 .top[data-side] { right: 0; }
 .top__button[data-missing] { color: var(--status-warn); }
 .toast[data-side] { bottom: 20px; left: calc((100% - 456px) / 2); }
