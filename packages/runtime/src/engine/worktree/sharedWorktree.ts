@@ -14,6 +14,9 @@ import type { AgentError } from "../../errors";
 import { err, ok, type Result } from "../../result";
 import { isSensitivePath } from "./writeScope";
 
+/** Git names a folder in full; on Windows only the native call also expands short names such as `RUNNER~1`. */
+const realpath = (folder: string): string => realpathSync.native(folder);
+
 /** Subject of the commit holding what the user had not committed. Hosts diff from it. */
 export const STARTING_POINT = "sam: starting point";
 
@@ -59,7 +62,7 @@ const live = new Set<Map<string, Copy>>();
  */
 export function inSharedCopy(cwd: string): string {
   if (live.size === 0) return cwd;
-  const folder = existsSync(cwd) ? realpathSync(cwd) : cwd;
+  const folder = existsSync(cwd) ? realpath(cwd) : cwd;
   const found = [...live].flatMap((copies) => [...copies.values()]).filter((copy) => folder === copy.repoRoot || folder.startsWith(copy.repoRoot + path.sep));
   return found.length === 1 ? path.join(found[0]!.worktreePath, path.relative(found[0]!.repoRoot, folder)) : cwd;
 }
@@ -87,7 +90,7 @@ function mirror(from: string, to: string, repoRoot: string, worktreePath: string
     try {
       if (existsSync(at)) continue;
       if (entry.isSymbolicLink()) {
-        const target = realpathSync(source);
+        const target = realpath(source);
         const inside = path.relative(repoRoot, target);
         const ours = !inside.startsWith("..") && !path.isAbsolute(inside) && !inside.split(path.sep).some((part) => INSTALLED.has(part));
         link(ours ? path.join(worktreePath, inside) : target, at);
@@ -191,10 +194,10 @@ export class SharedWorktrees {
     if (!existsSync(workspace)) {
       return err({ code: "WORKSPACE_NOT_FOUND", agentName, workspace: path.resolve(workspace), message: `Workspace '${path.resolve(workspace)}' does not exist for agent '${agentName}'.` });
     }
-    const real = realpathSync(workspace);
+    const real = realpath(workspace);
     const top = line(real, ["rev-parse", "--show-toplevel"]);
     if (!top) return err({ code: "WORKSPACE_NOT_GIT_REPO", agentName, message: `Workspace '${workspace}' is not a git repository for agent '${agentName}'.` });
-    const repoRoot = realpathSync(top);
+    const repoRoot = realpath(top);
     const failed = (why: string): Result<never, AgentError> => err({ code: "WORKTREE_CREATION_FAILED", agentName, message: `Failed to create the shared git worktree for agent '${agentName}': ${why}` });
 
     let copy = this.copies.get(repoRoot);
@@ -202,7 +205,7 @@ export class SharedWorktrees {
       const root = options.root ? path.resolve(repoRoot, options.root) : os.tmpdir();
       const branch = `sam/run-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
       mkdirSync(root, { recursive: true });
-      const worktreePath = path.join(realpathSync(root), `sam-worktree-${crypto.randomUUID()}`);
+      const worktreePath = path.join(realpath(root), `sam-worktree-${crypto.randomUUID()}`);
       const added = git(repoRoot, ["worktree", "add", "-q", "-b", branch, worktreePath, options.base ?? "HEAD"]);
       if (!added.ok) return failed(added.why);
       // a copy of another commit is asked for as it is: only a copy of HEAD takes the unsaved work
