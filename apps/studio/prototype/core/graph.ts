@@ -68,3 +68,44 @@ export function rename(flow: Flow, id: string, name: string): Flow {
   const ref = (r: string) => (r.startsWith(`${old}.`) ? `${name}.${r.slice(old.length + 1)}` : r);
   return { ...flow, steps: Object.fromEntries(Object.entries(flow.steps).map(([key, s]) => [key, { ...s, name: key === id ? name : s.name, prompt: move(s.prompt), list: ref(s.list), result: ref(s.result), cond: { ...s.cond, ref: ref(s.cond.ref) } }])) };
 }
+
+/** Where the two sides of a decision meet again: what follows runs whichever way it went. */
+export function meet(flow: Flow, id: string): string | undefined {
+  const reached = (out: string) => { const to = next(flow, id, out); return to ? [to, ...after(flow, to)] : []; };
+  const no = new Set(reached("no"));
+  return reached("yes").find((step) => no.has(step));
+}
+
+/**
+ * What has certainly run when each card does: the cards before it on its own line and on the lines around it.
+ * Never what is inside another branch or inside a repetition already left. A repetition also gets the list
+ * for its own condition, checked at the end of each turn.
+ */
+export function scopes(flow: Flow): ReadonlyMap<string, ReadonlySet<string>> {
+  const seen = new Map<string, Set<string>>();
+  const walk = (id: string | undefined, before: Set<string>, stop?: string): Set<string> => {
+    let have = before;
+    while (id && id !== stop) {
+      const step = flow.steps[id]!;
+      seen.set(id, new Set([...(seen.get(id) ?? []), ...have]));
+      const inside = new Set([...have, id]);
+      if (step.kind === "if") {
+        const join: string | undefined = meet(flow, id) ?? stop;
+        walk(next(flow, id, "yes"), inside, join);
+        walk(next(flow, id, "no"), inside, join);
+        have = inside;
+        id = join;
+        continue;
+      }
+      if (step.kind === "each" || step.kind === "repeat") {
+        const atEnd = walk(next(flow, id, "body"), inside, stop);
+        if (step.kind === "repeat") seen.set(`${id}:until`, atEnd);
+      }
+      have = inside;
+      id = next(flow, id, "next");
+    }
+    return have;
+  };
+  walk("start", new Set());
+  return seen;
+}
