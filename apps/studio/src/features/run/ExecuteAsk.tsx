@@ -31,14 +31,10 @@ export function ExecuteAsk() {
     setConfirming(false);
     queueMicrotask(() => setConfirming(true));
   };
-  // changes are made in a copy that git keeps apart: say it before anything is spent
+  // changes are made in a copy kept apart: say it before anything is spent
   const writes = agents.filter((a) => a.provider === "claude" && a.writes);
-  const [history, setHistory] = createSignal(true);
-  const [trouble, setTrouble] = createSignal("");
-  if (writes.length) void runner()!.hasHistory(project!).then(setHistory);
-  const prepare = () => void runner()!.startHistory(project!).then(() => setHistory(true), (error) => setTrouble(String(error)));
   const go = () => {
-    if (lacking().length || absent().length || !history()) return;
+    if (lacking().length || absent().length) return;
     setConfirming(false);
     void execute(project!, now(), input());
   };
@@ -60,14 +56,10 @@ export function ExecuteAsk() {
         <Show when={absent().length}>
           <p class="ask__lacks">{tr("unavailable", { what: absent().join(", ") })} <button type="button" class="ask__swap" onClick={swap}>{tr("use-available")}</button></p>
         </Show>
-        <Show when={writes.length}>
-          <Show when={history()} fallback={<p class="ask__lacks">{tr("needs-history", { who: writes.map((a) => a.name).join(", ") })} <button type="button" class="ask__swap" onClick={prepare}>{tr("prepare-project")}</button> {trouble()}</p>}>
-            <p class="ask__cost">{tr("works-on-copy", { who: writes.map((a) => a.name).join(", ") })}</p>
-          </Show>
-        </Show>
+        <Show when={writes.length}><p class="ask__cost">{tr("works-on-copy", { who: writes.map((a) => a.name).join(", ") })}</p></Show>
         <footer>
           <button type="button" class="top__button" onClick={() => setConfirming(false)}>{tr("cancel")}</button>
-          <button type="button" class="top__run" disabled={lacking().length > 0 || absent().length > 0 || !history()} onClick={go}>{tr("run")} <kbd>Ctrl Enter</kbd></button>
+          <button type="button" class="top__run" disabled={lacking().length > 0 || absent().length > 0} onClick={go}>{tr("run")} <kbd>Ctrl Enter</kbd></button>
         </footer>
       </div>
     </div>

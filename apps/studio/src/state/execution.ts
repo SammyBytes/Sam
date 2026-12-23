@@ -9,7 +9,7 @@ import { watch } from "./branches";
 import { disk, flowName } from "./disk";
 import { readPast, type Past } from "../core/past";
 import { now_ as current, onStop, put, stopRun, type Entry } from "./rehearsal";
-import { runner } from "./runner";
+import { lookForGit, runner } from "./runner";
 import { tr } from "../i18n";
 
 const answerOf = (output: unknown): { label: string; value: string }[] => {
@@ -77,7 +77,7 @@ export async function execute(folder: string, flow: Flow, input: string): Promis
   // what happened, apart from what is on screen: closing the panel must not lose it
   let log = current();
   const say = (change: Partial<typeof log>) => { log = { ...log, ...change }; if (!stopped) put(change); };
-  const run = real.start(folder, { name: flowName, flow: JSON.stringify(flow, null, 2), sb: toSb(flow), input, needed: keysNeeded(flow) }, (line) => {
+  const run = real.start(folder, { name: flowName, flow: JSON.stringify(flow, null, 2), sb: toSb(flow, { git: await lookForGit(folder) }), input, needed: keysNeeded(flow) }, (line) => {
     const event = readEvent(line);
     if (event && !stopped) say(apply(event, log));
   });

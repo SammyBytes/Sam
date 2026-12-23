@@ -8,7 +8,6 @@ export type Change = { path: string; branch: string; base: string; commits: stri
 
 export type Runner = {
   hasHistory: (folder: string) => Promise<boolean>;
-  startHistory: (folder: string) => Promise<void>;
   changes: (folder: string) => Promise<Change[]>;
   diff: (folder: string, copy: string, file: string) => Promise<string>;
   apply: (folder: string, copy: string) => Promise<void>;
@@ -26,3 +25,12 @@ declare global {
 }
 
 export const runner = (): Runner | undefined => (window.parent === window ? undefined : window.parent.studioRun);
+
+// Agents change a git worktree where the project has a history, and a copy of the folder where it does not.
+let git = true;
+export const usesGit = () => git;
+export async function lookForGit(folder: string | null): Promise<boolean> {
+  const real = runner();
+  if (real && folder) git = await real.hasHistory(folder).catch(() => git);
+  return git;
+}

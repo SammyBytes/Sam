@@ -20,10 +20,12 @@ export type CapabilityKindValue =
  * Version-control backends accepted by `vcs { provider: ... }`.
  *
  * @remarks
- * Only `git` is implemented. `svn` and `hg` are reserved for later providers.
+ * `directory` copies the folder and needs no version control; it only works with `share: run`. `svn` and `hg` are
+ * reserved for later providers.
  */
 export const VcsProvider = {
   GIT: "git",
+  DIRECTORY: "directory",
 } as const;
 
 /** A value from {@link VcsProvider}. */

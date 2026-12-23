@@ -17,3 +17,9 @@ test.each(["en", "es"] as const)("every example is ready to run, in %s and with 
     }
   }
 });
+
+test("a flow that changes files says how its copy is made", () => {
+  const flow = example("fix", "claude");
+  expect(toSb(flow)).toContain("provider: git");
+  expect(toSb(flow, { git: false })).toContain("provider: directory");
+});

@@ -393,6 +393,18 @@ function validateVcsCapability(capability: CapabilityNode): void {
     ? String(props.get("publish")?.value.value)
     : VcsPublish.NONE;
 
+  if (String(props.get("provider")?.value.value) === "directory") {
+    if (!props.has("share")) {
+      semanticError(`SemanticError: 'provider: directory' in vcs '${capability.name}' requires 'share: run'.`);
+    }
+    // there is no commit to start from, and the copy is always made where temporary files go
+    for (const other of ["base", "root"]) {
+      if (props.has(other)) {
+        semanticError(`SemanticError: '${other}' in vcs '${capability.name}' cannot be used with 'provider: directory'.`);
+      }
+    }
+  }
+
   if (props.has("share")) {
     if (mode !== VcsMode.WORKTREE) {
       semanticError(`SemanticError: 'share' in vcs '${capability.name}' requires 'mode: worktree'.`);

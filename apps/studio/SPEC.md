@@ -6,6 +6,8 @@
   `flows/<name>.json` and `.sb`, shown as tabs. A `.sb` is written only when its flow is complete. Removing a flow
   renames its files to `.bak`.
 - **Past runs:** the last 50 of each flow, in the project's `.sam-studio/runs/`, which git ignores by itself.
+- **Git is not needed.** Where the project has a git history, agents that change files get their own branch;
+  elsewhere `sam` copies the folder (`provider: directory`). Both are reviewed, applied or discarded the same way.
 - **A step is a card.** Steps are added from a menu and joined by lines; lines never make a circle. Going round is
   what "Repeat" is for, and it has a maximum.
 - **Each provider is its own kind of agent**, with its logo. Local tools offer the models actually installed.
@@ -41,4 +43,4 @@ set of commands and no shell.
 
 ## Not yet
 
-Importing hand-written `.sb` files, settings for publishing branches, agents that change files without git.
+Importing hand-written `.sb` files, settings for publishing branches.

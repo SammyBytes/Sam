@@ -109,6 +109,24 @@ A capability list must contain at least one name and cannot repeat a name.
 | `keep` | `always`, `on-success`, `never` | `on-success` | Whether the worktree survives teardown; requires `mode: worktree` |
 | `share` | `run` | unset (one worktree per agent) | One worktree for every agent of the run; requires `mode: worktree`, excludes `keep` and `publish` |
 
+### A folder without git
+
+`provider: directory` copies the project folder instead of making a git worktree, so git does not need to be
+installed. It requires `mode: worktree` and `share: run`, and takes no `base`, `root`, `keep` or `publish`.
+
+```sam
+vcs Copy {
+  provider: directory,
+  mode: worktree,
+  share: run
+}
+```
+
+The copy is made in the temporary folder, and what it started from is kept in the project's `.sam/copies/`.
+`allow_paths` and the sensitive paths are enforced as with git. Secrets such as `.env` are not copied, and
+`node_modules`, `vendor` and virtual environments are linked in. There is no history and there are no branches;
+folders over 20,000 files or 500 MB are refused.
+
 There is no `branch` property: the runtime names the branch
 (`sam/agent-<agent>-<timestamp>-<suffix>`), and the flow receives it as
 `res.vcs.branch`. `pr_url` is the URL the GitHub API returned; neither value is

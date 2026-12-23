@@ -18,3 +18,4 @@ export * from "./flow";
 export { VERSION } from "./version";
 
 export type { IAgentStrategy } from "./strategies/agent/agentStrategy";
+export { applyCopy, copyDiff, discardCopy, listCopies, type CopyInfo } from "./engine/worktree/directoryCopies";

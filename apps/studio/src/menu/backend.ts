@@ -14,7 +14,6 @@ export type Change = { path: string; branch: string; base: string; commits: stri
 
 export type Backend = {
   hasHistory: (folder: string) => Promise<boolean>;
-  startHistory: (folder: string) => Promise<void>;
   changes: (folder: string) => Promise<Change[]>;
   diff: (folder: string, copy: string, file: string) => Promise<string>;
   apply: (folder: string, copy: string) => Promise<void>;
@@ -49,8 +48,8 @@ export type Backend = {
 const native: Backend = {
   demo: false,
   hasHistory: (folder) => invoke<boolean>("project_has_history", { folder }),
-  startHistory: (folder) => invoke<void>("start_project_history", { folder }),
-  changes: (folder) => invoke<Change[]>("agent_changes", { folder }),
+  // git's copies and the folder ones `sam` keeps
+  changes: async (folder) => [...(await invoke<Change[]>("agent_changes", { folder })), ...(JSON.parse(await invoke<string>("folder_changes", { folder })) as Change[])],
   diff: (folder, copy, file) => invoke<string>("change_diff", { folder, copy, file }),
   apply: (folder, copy) => invoke<void>("apply_changes", { folder, copy }),
   discard: (folder, copy) => invoke<void>("discard_changes", { folder, copy }),
@@ -86,15 +85,13 @@ export function demoBackend(): Backend {
   const disk = new Set(SAMPLE.map((p) => p.id));
   const namesIn = (parent: string) => [...disk].filter((path) => path.startsWith(`${parent}/`)).map((path) => path.slice(parent.length + 1));
   const keychain = new Set(["OPENAI_API_KEY", "OPENAI_API_KEY_WORK", "GROQ_API_KEY"]);
-  const started = new Set<string>();
   const past = new Map<string, string[]>();
   // a made-up branch, so the drawing of it can be tried in a browser
   let pending: Change[] = [];
   const made: Change[] = [{ path: "/tmp/sam-worktree-demo", branch: `sam/run-${Date.now() + 3_600_000}-demo`, base: "a1b2c3d", commits: ["sam: Corrector"], steps: [{ agent: "Corrector", files: ["src/reports/export.ts", "src/reports/page.tsx"] }], pending: [], files: [{ path: "src/reports/export.ts", status: "A", added: 42, removed: 0 }, { path: "src/reports/page.tsx", status: "M", added: 6, removed: 2 }] }];
   return {
     demo: true,
-    hasHistory: async (folder) => started.has(folder),
-    startHistory: async (folder) => void started.add(folder),
+    hasHistory: async () => false,
     changes: async () => pending,
     diff: async () => "@@ -1,2 +1,3 @@\n import { rows } from \"./data\";\n-export const page = () => table(rows);\n+import { toCsv } from \"./export\";\n+export const page = () => [table(rows), button(\"Exportar\", () => toCsv(rows))];",
     apply: async () => void (pending = []),
