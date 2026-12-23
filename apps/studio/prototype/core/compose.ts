@@ -1,3 +1,4 @@
+import { migrate } from "./migrate";
 import { dataFor } from "./data";
 import { add } from "./edit";
 import { makeRoom, placeAfter } from "./geometry";
@@ -58,6 +59,13 @@ export function starter(key: string): Flow {
     put("summary", { id: each, out: "next" }, { prompt: tr("prompt-digest", { ref: `${flow.steps[each]!.name}.${tr("field-results")}` }) });
   } else put("repeat", start);
   return { ...flow, name: STARTERS.find((s) => s.key === key)!.title };
+}
+
+/** A ready-made example, done by the agent this computer has. */
+export function example(key: string, agent: string | null): Flow {
+  const flow = starter(key);
+  if (agent !== "opencode" && agent !== "ollama") return flow;
+  return migrate(flow, Object.values(flow.steps).filter((s) => s.kind === "agent").map((s) => s.id), agent);
 }
 
 /** A flow saved by an earlier version of the prototype, brought up to date. */

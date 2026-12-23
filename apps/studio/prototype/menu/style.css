@@ -178,3 +178,7 @@ input::placeholder { color: var(--text-secondary); }
 .found em::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .found [data-state="agent-ready"] em { color: var(--status-ok); background: color-mix(in srgb, var(--status-ok) 13%, transparent); }
 .found [data-state="agent-stopped"] em { color: var(--status-warn); background: color-mix(in srgb, var(--status-warn) 13%, transparent); }
+
+.examples { margin-top: 32px; text-align: left; }
+.examples h2 { font-size: 14px; color: var(--text-secondary); margin: 0 0 10px; }
+.examples .pcard small { white-space: normal; }

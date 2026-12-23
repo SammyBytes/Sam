@@ -14,6 +14,7 @@ import { run, startRun, stopRun } from "../../state/rehearsal";
 import { change, flow, issues, list, now, redo, setOpen, setSelected, undo, project } from "../../state/store";
 import { menu, say, setMenu, setSheet } from "../../state/ui";
 import { Icon } from "../../ui/Icon";
+import { startTour } from "../guide/tour";
 import { tr } from "../../i18n";
 
 export const testing = () => run().on && !run().asking;
@@ -55,7 +56,8 @@ export function TopBar() {
             <li><button type="button" onClick={() => setSheet("help")}>{tr("shortcuts")}</button></li>
             <li><button type="button" onClick={() => requestMove(list().filter((id) => flow().steps[id]?.kind === "agent"), null)}>{tr("move-all")}</button></li>
             <li><button type="button" onClick={() => { change(tidy); setTimeout(fit, 30); }}>{tr("tidy")}</button></li>
-            <li><button type="button" onClick={() => setSheet("code")}>{tr("see-flow-code")}</button></li>
+            <li><button type="button" role="menuitem" onClick={() => { setMenu(false); void startTour(); }}>{tr("show-guide")}</button>
+            <button type="button" onClick={() => setSheet("code")}>{tr("see-flow-code")}</button></li>
             <li><button type="button" onClick={() => { stopRun(); change(() => emptyFlow()); setSelected(null); setOpen(false); setTimeout(fit, 30); say(tr("new-flow"), true); }}>{tr("start-over")}</button></li>
           </ul>
         </Show>

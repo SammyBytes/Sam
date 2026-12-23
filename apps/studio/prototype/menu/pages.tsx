@@ -5,7 +5,7 @@ import { AgentMark, brandOf } from "./AgentMark";
 import { backend } from "./backend";
 import { Icon, Tile, when } from "./parts";
 import { AGENT_NAMES, AGENT_SITES, agentState, addProfile, freeName, matching, nameProblem, short, type Profile, type Provider } from "./projects";
-import { agents, detect, closeDialog, create, current, openFolder, openProject, projects, providers, setCreating, keepProfiles, LAYOUTS, setLayout, variant, home, say } from "./state";
+import { example, openExample, agents, detect, closeDialog, create, current, openFolder, openProject, projects, providers, setCreating, keepProfiles, LAYOUTS, setLayout, variant, home, say } from "./state";
 
 function Start() {
   return (
@@ -13,6 +13,29 @@ function Start() {
       <button type="button" class="button button--primary" onClick={() => setCreating(true)}><Icon name="plus" />{t("new-project")}</button>
       <button type="button" class="button" onClick={openFolder}><Icon name="folder" />{t("open-folder")}</button>
     </>
+  );
+}
+
+const EXAMPLES = ["fix", "plan", "loop"] as const;
+
+function Examples() {
+  return (
+    <section class="examples" aria-label={t("examples")}>
+      <h2>{t("examples")}</h2>
+      <div class="cards">
+        <For each={[...EXAMPLES]}>{(key) => <button type="button" class="pcard" data-example={key} onClick={() => void openExample(key)}><b>{t(`example-${key}`)}</b><small>{t(`example-${key}-text`)}</small></button>}</For>
+      </div>
+    </section>
+  );
+}
+
+export function Help() {
+  return (
+    <div class="page page--narrow">
+      <header class="page__head"><h1>{t("help")}</h1></header>
+      <For each={["what", "rehearse", "files", "keys", "guide"]}>{(part) => <section class="provider"><h2>{t(`help-${part}`)}</h2><p class="lead">{t(`help-${part}-text`)}</p></section>}</For>
+      <Examples />
+    </div>
   );
 }
 
@@ -28,6 +51,7 @@ export function Home() {
             <h1>{t("first-title")}</h1>
             <p>{t("first-lead")}</p>
             <div><Start /></div>
+            <Examples />
           </div>
         }
       >
@@ -62,11 +86,16 @@ function ready(frame: HTMLIFrameElement): void {
   void inside.document.fonts.ready.then(() => setTimeout(() => (frame.dataset.ready = ""), 120));
 }
 
+const asked = (id: string) => {
+  const from = example();
+  return from?.path === id ? `&example=${from.key}&agent=${from.agent}` : "";
+};
+
 /** The flow editor of the project, with its own page so its layout and shortcuts stay its own. */
 export function ProjectPage() {
   return (
     <Show when={current()} keyed>
-      {(id) => <iframe class="editor-frame" onLoad={(e) => ready(e.currentTarget)} title={t("flow-editor")} src={`editor.html?project=${encodeURIComponent(id)}`} />}
+      {(id) => <iframe class="editor-frame" onLoad={(e) => ready(e.currentTarget)} title={t("flow-editor")} src={`editor.html?project=${encodeURIComponent(id)}${asked(id)}`} />}
     </Show>
   );
 }

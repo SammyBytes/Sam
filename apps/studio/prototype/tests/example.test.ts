@@ -1,0 +1,19 @@
+// An example a person opens from the menu is built with the agent their computer has, and is complete.
+import { expect, test } from "bun:test";
+import { example } from "../core/compose";
+import { problems } from "../core/rules";
+import { toSb } from "../core/sb";
+import { setLanguage } from "../menu/i18n";
+
+test.each(["en", "es"] as const)("every example is ready to run, in %s and with any agent", (language) => {
+  setLanguage(language);
+  for (const key of ["fix", "plan", "loop"]) {
+    for (const agent of ["claude", "opencode", "ollama", "none"]) {
+      const flow = example(key, agent);
+      expect({ key, agent, missing: problems(flow).map((p) => p.short) }).toEqual({ key, agent, missing: [] });
+      const used = Object.values(flow.steps).filter((s) => s.kind === "agent").map((s) => s.provider);
+      expect(new Set(used)).toEqual(new Set([agent === "none" ? "claude" : agent]));
+      expect(toSb(flow)).toContain("flow ");
+    }
+  }
+});

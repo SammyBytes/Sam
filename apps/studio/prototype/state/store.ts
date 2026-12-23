@@ -1,6 +1,6 @@
 import { createMemo, createSignal } from "solid-js";
 import { problems } from "../core/rules";
-import { upgrade } from "../core/compose";
+import { example, upgrade } from "../core/compose";
 import { emptyFlow } from "../core/presets";
 import { toSb } from "../core/sb";
 import { type Flow } from "../core/types";
@@ -103,9 +103,13 @@ export async function load(): Promise<void> {
   }
   // a flow drawn before projects had folders moves into its own
   const draft = read(localStorage.getItem(KEY));
-  current = draft ?? fresh();
+  // the menu opens a new project from an example
+  const asked = new URLSearchParams(location.search);
+  const key = asked.get("example");
+  const made = !draft && text === null && key ? example(key, asked.get("agent")) : null;
+  current = draft ?? made ?? fresh();
   setFlow(current);
-  if (draft && text === null) write();
+  if ((draft || made) && text === null) write();
 }
 /** Saved once the changes pause: a drag changes the flow on every movement of the pointer. */
 function persist(): void {

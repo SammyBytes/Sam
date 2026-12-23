@@ -1,0 +1,12 @@
+/* the guide's card, in the app's own dress */
+.driver-popover.sam-guide { background: var(--surface-raised); color: var(--text-primary); border: 1px solid var(--surface-active); border-radius: 14px; max-width: 340px; font-family: inherit; }
+.driver-popover.sam-guide .driver-popover-title { font: 600 15px inherit; color: var(--text-primary); }
+.driver-popover.sam-guide .driver-popover-description { font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); }
+.driver-popover.sam-guide .driver-popover-progress-text { color: var(--text-tertiary); }
+.driver-popover.sam-guide footer button { background: transparent; color: var(--text-primary); text-shadow: none; border: 1px solid var(--surface-active); border-radius: 8px; }
+.driver-popover.sam-guide footer .driver-popover-next-btn { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-base); font-weight: 600; }
+.driver-popover.sam-guide .driver-popover-close-btn { color: var(--text-tertiary); }
+.driver-popover.sam-guide .driver-popover-arrow-side-top { border-top-color: var(--surface-raised); }
+.driver-popover.sam-guide .driver-popover-arrow-side-bottom { border-bottom-color: var(--surface-raised); }
+.driver-popover.sam-guide .driver-popover-arrow-side-left { border-left-color: var(--surface-raised); }
+.driver-popover.sam-guide .driver-popover-arrow-side-right { border-right-color: var(--surface-raised); }

@@ -11,7 +11,7 @@ import { render } from "@solidjs/web";
 import { Rail, Sidebar, Switcher } from "./menus";
 import { RowMenu } from "./RowMenu";
 import { shortcut } from "./shortcuts";
-import { Home, Keys, NewProject, ProjectPage, Settings } from "./pages";
+import { Home, Keys, NewProject, ProjectPage, Settings, Help } from "./pages";
 import { refresh, creating, page, rowMenu, setRowMenu, setSearching, setToast, toast, variant } from "./state";
 
 window.addEventListener("keydown", shortcut);
@@ -32,7 +32,7 @@ function App() {
         <Show when={page() === "project"}><ProjectPage /></Show>
         <Show when={page() === "keys"}><Keys /></Show>
         <Show when={page() === "settings"}><Settings /></Show>
-        <Show when={page() === "help"}><div class="page"><p class="none">{t("no-help")}</p></div></Show>
+        <Show when={page() === "help"}><Help /></Show>
       </div>
       <Show when={rowMenu()} keyed>{(at) => <RowMenu {...at} />}</Show>
       <Show when={creating()}><NewProject /></Show>

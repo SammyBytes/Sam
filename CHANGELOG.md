@@ -8,6 +8,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Studio: three examples that open as ready projects, built with the agent found on the computer; a guide over the first one; a Help page.
 - Studio: the flow editor speaks English and Spanish, following the language chosen in Settings; examples are written in that language.
 - `vcs { share: run }`: the agents and checks of a run work in one git worktree, so each sees what the earlier ones did, with one commit per writing agent. Installed dependencies are linked into it, and Studio frames the steps that work together on the board.
 - Studio: before a run that changes files, the project gets a git history if it has none. Each agent's branch is drawn on the board and in the panel as it works, with its files and their diffs, to apply, open or discard.

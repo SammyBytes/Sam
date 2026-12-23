@@ -139,6 +139,25 @@ export async function create(wanted: string, parent: string): Promise<void> {
   }
 }
 
+/** The agent an example is built with: the best one this computer has. */
+export const bestAgent = (): string => ["claude", "opencode", "ollama"].find((id) => agents()?.some((a) => a.id === id && a.installed)) ?? (agents() ? "none" : "claude");
+
+/** The example just asked for: its editor builds it into the new, empty project. */
+export const [example, setExample] = createSignal<{ path: string; key: string; agent: string } | null>(null);
+
+export async function openExample(key: "fix" | "plan" | "loop"): Promise<void> {
+  try {
+    const path = await backend.createProject(await backend.defaultFolder(), t(`example-folder-${key}`));
+    const agent = bestAgent();
+    smooth(() => {
+      setExample({ path, key, agent });
+      enter(path);
+    });
+  } catch (error) {
+    say(String(error));
+  }
+}
+
 export async function openFolder(): Promise<void> {
   try {
     const path = await backend.pickFolder();
