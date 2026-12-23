@@ -5,7 +5,7 @@ import { providerOf, runnable, useInstalled, type Installed } from "../../core/p
 import { keysNeeded, type Needed } from "../../core/sb";
 import { execute, setConfirming } from "../../state/execution";
 import { run } from "../../state/rehearsal";
-import { runner } from "../../state/runner";
+import { lookForGit, runner } from "../../state/runner";
 import { change, now, project } from "../../state/store";
 import { Mark } from "../../ui/Mark";
 import { tr } from "../../i18n";
@@ -33,6 +33,9 @@ export function ExecuteAsk() {
   };
   // changes are made in a copy kept apart: say it before anything is spent
   const writes = agents.filter((a) => a.provider === "claude" && a.writes);
+  // which kind of copy depends on whether the folder has a git history
+  const [git, setGit] = createSignal<boolean>();
+  if (writes.length) void lookForGit(project).then(setGit);
   const go = () => {
     if (lacking().length || absent().length) return;
     setConfirming(false);
@@ -56,7 +59,7 @@ export function ExecuteAsk() {
         <Show when={absent().length}>
           <p class="ask__lacks">{tr("unavailable", { what: absent().join(", ") })} <button type="button" class="ask__swap" onClick={swap}>{tr("use-available")}</button></p>
         </Show>
-        <Show when={writes.length}><p class="ask__cost">{tr("works-on-copy", { who: writes.map((a) => a.name).join(", ") })}</p></Show>
+        <Show when={writes.length && git() !== undefined}><p class="ask__cost">{tr(git() ? "works-on-branch" : "works-on-folder", { who: writes.map((a) => a.name).join(", ") })}</p></Show>
         <footer>
           <button type="button" class="top__button" onClick={() => setConfirming(false)}>{tr("cancel")}</button>
           <button type="button" class="top__run" disabled={lacking().length > 0 || absent().length > 0} onClick={go}>{tr("run")} <kbd>Ctrl Enter</kbd></button>
