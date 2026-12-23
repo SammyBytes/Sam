@@ -204,11 +204,19 @@ export function validateWriteScope(
 ): Result<string[], AgentError> {
   const changed = collectChangedPaths(workspace, agentName, baseCommit);
   if (!changed.ok) return changed;
+  return checkWriteScope(agentName, changed.value, allowPaths);
+}
 
+/** The same rule over paths already known to have changed. */
+export function checkWriteScope(
+  agentName: string,
+  changed: string[],
+  allowPaths: string,
+): Result<string[], AgentError> {
   const allowed = splitGlobs(allowPaths);
-  const violations = findWriteViolations(changed.value, allowed);
+  const violations = findWriteViolations(changed, allowed);
   if (violations.length === 0) {
-    return ok(changed.value);
+    return ok(changed);
   }
 
   const details = violations

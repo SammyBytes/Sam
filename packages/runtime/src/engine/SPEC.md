@@ -53,3 +53,11 @@ const result = await executeAgent(config, prompt, { signal });
 
 - Changing the signature of `executeAgent` or the shape of `AgentConfig` is
   breaking.
+
+## Copies without git
+
+`vcs { provider: directory }` (`worktree/directoryCopies.ts`) requires `share: run`. The run's one copy of the folder
+is made in the temporary directory; content is stored by hash in the project's `.sam/copies/`. A turn's changes are
+checked against `allow_paths` and the sensitive paths, recorded when kept and undone when not. Secrets are not copied,
+installed dependencies are linked, `.git`, `.sam`, `.sam-studio`, `target` and `__pycache__` are skipped, and links in
+the project are not followed. Limits: 20,000 files and 500 MB. The project is written only by applying a copy.

@@ -49,7 +49,7 @@ export function keysNeeded(flow: Flow): Needed[] {
 }
 
 /** `mock` swaps every agent for the built-in stand-in: the same flow, no AI and no cost. */
-export function toSb(flow: Flow, options: { mock?: boolean } = {}): string {
+export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}): string {
   const steps = Object.values(flow.steps);
   // an agent still called like its provider would clash with the `provider` block of the same name
   const names = naming(flow);
@@ -98,7 +98,7 @@ export function toSb(flow: Flow, options: { mock?: boolean } = {}): string {
   ]));
   for (const c of checks) lines.push(`check ${names.block(c.id)} {`, `  run: "${c.command.replace(/"/g, "'")}",`, '  cwd: ".",', '  timeout: 120s', "}", "");
   // a throwaway copy of the repository, one for the whole run
-  if (!options.mock && copy.length) lines.unshift("vcs Worktree {", "  provider: git,", "  mode: worktree,", "  share: run", "}", "");
+  if (!options.mock && copy.length) lines.unshift("vcs Worktree {", `  provider: ${options.git === false ? "directory" : "git"},`, "  mode: worktree,", "  share: run", "}", "");
   lines.push(`flow ${names.flow}(${input}: string) {`);
 
   // what a loop hands on: the answer of the last agent in its line

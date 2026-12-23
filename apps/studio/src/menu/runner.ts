@@ -16,7 +16,6 @@ export function keyFor(need: Needed, all = providers()): string {
 
 window.studioRun = {
   hasHistory: (folder) => backend.hasHistory(folder),
-  startHistory: (folder) => backend.startHistory(folder),
   changes: (folder) => backend.changes(folder),
   diff: (folder, copy, file) => backend.diff(folder, copy, file),
   apply: (folder, copy) => backend.apply(folder, copy),

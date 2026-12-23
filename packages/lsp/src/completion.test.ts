@@ -154,7 +154,7 @@ describe("completionAt", () => {
         "verify",
       ]),
     );
-    expect(labels(complete("vcs Review {\n  provider: |\n}"))).toEqual(["git"]);
+    expect(labels(complete("vcs Review {\n  provider: |\n}"))).toEqual(["git", "directory"]);
     expect(labels(complete("forge Origin {\n  provider: |\n}"))).toEqual([
       "github",
     ]);

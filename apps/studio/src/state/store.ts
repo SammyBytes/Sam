@@ -3,6 +3,7 @@ import { problems } from "../core/rules";
 import { example, upgrade } from "../core/compose";
 import { emptyFlow } from "../core/presets";
 import { toSb } from "../core/sb";
+import { lookForGit, usesGit } from "./runner";
 import { type Flow } from "../core/types";
 import { disk, flowName } from "./disk";
 import { animate } from "./motion";
@@ -86,13 +87,14 @@ const write = () => {
   if (!folder) return localStorage.setItem(KEY, JSON.stringify(current));
   // the `.sb` is only written when it would run; until then the last complete one stays
   const complete = Object.values(current.steps).some((s) => s.kind === "agent") && problems(current).length === 0;
-  folder.save(project!, flowName, JSON.stringify(current, null, 2), complete ? toSb(current) : null, unreadable);
+  folder.save(project!, flowName, JSON.stringify(current, null, 2), complete ? toSb(current, { git: usesGit() }) : null, unreadable);
   unreadable = false;
 };
 
 /** Reads the project's flow; call before the first render. */
 export async function load(): Promise<void> {
   if (!folder) return;
+  await lookForGit(project);
   const text = await folder.load(project!, flowName);
   const found = read(text);
   unreadable = text !== null && !found;

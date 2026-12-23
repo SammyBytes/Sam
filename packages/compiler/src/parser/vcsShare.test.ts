@@ -28,3 +28,23 @@ describe("vcs share", () => {
     expect(() => compile(vcs)).toThrow(why);
   });
 });
+
+describe("vcs provider directory", () => {
+  const directory = (vcs: string) => {
+    const ast = new Parser(tokenize(program(vcs).replace("provider: git", "provider: directory"))).parse();
+    validateProgram(ast);
+    return generateCode(ast);
+  };
+
+  test("reaches the runtime", () => {
+    expect(directory("mode: worktree, share: run")).toContain('provider: "directory"');
+  });
+
+  test.each([
+    ["mode: worktree", "requires 'share: run'"],
+    ['mode: worktree, share: run, base: "main"', "'base' in vcs"],
+    ['mode: worktree, share: run, root: ".."', "'root' in vcs"],
+  ])("refuses %s", (vcs, why) => {
+    expect(() => directory(vcs)).toThrow(why);
+  });
+});

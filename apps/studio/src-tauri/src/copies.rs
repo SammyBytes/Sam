@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde::Serialize;
+use tauri::AppHandle;
 
 /// One agent's copy, or the one a whole run shares.
 const BRANCHES: [&str; 2] = ["refs/heads/sam/agent-", "refs/heads/sam/run-"];
@@ -18,9 +19,6 @@ const NOTES: &str = "PENDIENTE.md";
 fn only_notes(folder: &Path, base: &str, path: &str) -> bool {
     path == NOTES && git(folder, &["cat-file", "-e", &format!("{base}:{NOTES}")]).is_err()
 }
-/// What a new history leaves out, when the folder does not say itself: secrets first.
-const IGNORED: &str = ".env\n.env.*\n!.env.example\nnode_modules/\n";
-
 /// The most of one file's diff the window is given.
 const MOST_DIFF: usize = 200_000;
 
@@ -70,22 +68,6 @@ fn project(folder: &str) -> Result<PathBuf, String> {
 
 fn has_history(folder: &Path) -> bool {
     git(folder, &["rev-parse", "--verify", "-q", "HEAD"]).is_ok()
-}
-
-fn start_history(folder: &Path) -> Result<(), String> {
-    if has_history(folder) {
-        return Ok(());
-    }
-    if git(folder, &["rev-parse", "--git-dir"]).is_err() {
-        git(folder, &["init", "-q"])?;
-    }
-    let ignore = folder.join(".gitignore");
-    if !ignore.exists() {
-        std::fs::write(&ignore, IGNORED).map_err(|e| e.to_string())?;
-    }
-    git(folder, &["add", "-A"])?;
-    git(folder, &["-c", "user.name=Sam Studio", "-c", "user.email=studio@localhost", "commit", "-q", "--allow-empty", "--no-verify", "--no-gpg-sign", "-m", "Sam Studio: starting point"])?;
-    Ok(())
 }
 
 /// The agents' copies of this project, as git lists them.
@@ -253,39 +235,67 @@ pub async fn project_has_history(folder: String) -> Result<bool, String> {
     apart(move || Ok(has_history(&project(&folder)?))).await
 }
 
-/// Gives the folder a git history with what it holds now. Never the person's whole home folder.
-#[tauri::command]
-pub async fn start_project_history(app: tauri::AppHandle, folder: String) -> Result<(), String> {
-    use tauri::Manager;
-    let home = app.path().home_dir().map_err(|e| e.to_string())?;
-    apart(move || {
-        let path = project(&folder)?;
-        if home.starts_with(&path) {
-            return Err("That folder is too big to be a project: make one inside it.".to_owned());
-        }
-        start_history(&path)
-    })
-    .await
+/// The copies `sam` made of a folder that git does not follow (`vcs { provider: directory }`): it keeps them, so it
+/// is asked about them.
+async fn folder_copies(app: &AppHandle, folder: &Path, action: &str, args: &[String]) -> Result<String, String> {
+    let project = format!("--project={}", folder.to_string_lossy());
+    let leave_out = format!("--leave-out={NOTES}");
+    let mut all = vec!["copies", action, &project, &leave_out];
+    all.extend(args.iter().map(String::as_str));
+    let printed = crate::sam(app, &all).await?;
+    if printed.ok { Ok(printed.stdout) } else { Err(printed.stderr) }
+}
+
+fn has_folder_copies(folder: &Path) -> bool {
+    folder.join(".sam").join("copies").is_dir()
+}
+
+/// Whether the copy is one git lists; any other is for `sam` to know.
+async fn of_git(folder: PathBuf, copy: String) -> Result<bool, String> {
+    apart(move || Ok(has_history(&folder) && find(&folder, &copy).is_ok())).await
 }
 
 #[tauri::command]
 pub async fn agent_changes(folder: String) -> Result<Vec<Change>, String> {
-    apart(move || list(&project(&folder)?)).await
+    let path = project(&folder)?;
+    apart(move || if has_history(&path) { list(&path) } else { Ok(Vec::new()) }).await
+}
+
+/// The same for copies that are not git's, as the JSON `sam` prints: the window reads both together.
+#[tauri::command]
+pub async fn folder_changes(app: AppHandle, folder: String) -> Result<String, String> {
+    let path = project(&folder)?;
+    if !has_folder_copies(&path) {
+        return Ok("[]".to_owned());
+    }
+    folder_copies(&app, &path, "list", &[]).await
 }
 
 #[tauri::command]
-pub async fn change_diff(folder: String, copy: String, file: String) -> Result<String, String> {
-    apart(move || diff_of(&project(&folder)?, &copy, &file)).await
+pub async fn change_diff(app: AppHandle, folder: String, copy: String, file: String) -> Result<String, String> {
+    let path = project(&folder)?;
+    if of_git(path.clone(), copy.clone()).await? {
+        return apart(move || diff_of(&path, &copy, &file)).await;
+    }
+    folder_copies(&app, &path, "diff", &[format!("--copy={copy}"), format!("--file={file}")]).await
 }
 
 #[tauri::command]
-pub async fn apply_changes(folder: String, copy: String) -> Result<(), String> {
-    apart(move || apply(&project(&folder)?, &copy)).await
+pub async fn apply_changes(app: AppHandle, folder: String, copy: String) -> Result<(), String> {
+    let path = project(&folder)?;
+    if of_git(path.clone(), copy.clone()).await? {
+        return apart(move || apply(&path, &copy)).await;
+    }
+    folder_copies(&app, &path, "apply", &[format!("--copy={copy}")]).await.map(drop)
 }
 
 #[tauri::command]
-pub async fn discard_changes(folder: String, copy: String) -> Result<(), String> {
-    apart(move || discard(&project(&folder)?, &copy)).await
+pub async fn discard_changes(app: AppHandle, folder: String, copy: String) -> Result<(), String> {
+    let path = project(&folder)?;
+    if of_git(path.clone(), copy.clone()).await? {
+        return apart(move || discard(&path, &copy)).await;
+    }
+    folder_copies(&app, &path, "discard", &[format!("--copy={copy}")]).await.map(drop)
 }
 
 #[cfg(test)]
@@ -299,23 +309,18 @@ mod tests {
         folder.canonicalize().unwrap()
     }
 
+    fn start_history(folder: &Path) -> Result<(), String> {
+        std::fs::write(folder.join(".gitignore"), "node_modules/\n").unwrap();
+        git(folder, &["init", "-q"])?;
+        git(folder, &["add", "-A"])?;
+        git(folder, &["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "--no-gpg-sign", "-m", "start"])?;
+        Ok(())
+    }
+
     fn copy_of(folder: &Path, name: &str) -> PathBuf {
         let copy = scratch(name).join("copy");
         git(folder, &["worktree", "add", "-q", "-b", &format!("sam/agent-{name}"), &copy.to_string_lossy()]).unwrap();
         copy
-    }
-
-    #[test]
-    fn a_folder_gets_a_history_without_its_secrets() {
-        let folder = scratch("history");
-        std::fs::write(folder.join(".env"), "KEY=x").unwrap();
-        std::fs::write(folder.join("a.txt"), "one\n").unwrap();
-        assert!(!has_history(&folder));
-        start_history(&folder).unwrap();
-        start_history(&folder).unwrap();
-        assert!(has_history(&folder));
-        assert_eq!(git(&folder, &["ls-files"]).unwrap(), ".gitignore\na.txt");
-        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

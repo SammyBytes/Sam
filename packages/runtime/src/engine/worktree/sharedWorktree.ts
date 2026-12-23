@@ -36,6 +36,8 @@ export interface SharedTurn {
   branch: string;
   /** Commit this turn started from. */
   baseCommit: string;
+  /** What changed since the turn started, for a copy that git does not keep. */
+  changedPaths?: () => string[];
   /** Records the agent's changes (or drops them) and lets the next one in. */
   finish(keep: boolean): void;
 }
@@ -51,7 +53,7 @@ const line = (cwd: string, args: string[]): string | undefined => {
 };
 
 /** Every copy of this process, so `check` can run where the agents' work is. */
-const live = new Set<Map<string, Copy>>();
+export const live = new Set<Map<string, Pick<Copy, "repoRoot" | "worktreePath">>>();
 
 /**
  * The folder a `check` should use: inside the shared copy when its repository has one.
@@ -68,7 +70,7 @@ export function inSharedCopy(cwd: string): string {
 }
 
 /** Installed dependencies: ignored by git, and too slow or impossible to install again for every run. */
-const INSTALLED = new Set(["node_modules", ".venv", "venv", "vendor"]);
+export const INSTALLED = new Set(["node_modules", ".venv", "venv", "vendor"]);
 
 function link(target: string, at: string): void {
   if (process.platform !== "win32") symlinkSync(target, at);
@@ -82,7 +84,7 @@ function link(target: string, at: string): void {
  * and nothing new lands in the project's own. The project's packages that are linked there (a monorepo) are
  * pointed at the copy, so what the agents changed is what gets used.
  */
-function mirror(from: string, to: string, repoRoot: string, worktreePath: string): void {
+export function mirror(from: string, to: string, repoRoot: string, worktreePath: string): void {
   mkdirSync(to, { recursive: true });
   for (const entry of readdirSync(from, { withFileTypes: true })) {
     const source = path.join(from, entry.name);

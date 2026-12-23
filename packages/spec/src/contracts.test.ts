@@ -23,7 +23,7 @@ const expectedEnums = [
     ["openai-compatible", "anthropic"],
   ],
   ["CapabilityKind", CapabilityKind, ["vcs", "forge", "sandbox"]],
-  ["VcsProvider", VcsProvider, ["git"]],
+  ["VcsProvider", VcsProvider, ["git", "directory"]],
   ["VcsMode", VcsMode, ["in-place", "worktree"]],
   ["VcsPublish", VcsPublish, ["none", "commit", "push", "pr"]],
   ["VcsKeep", VcsKeep, ["always", "on-success", "never"]],

@@ -22,7 +22,8 @@ import type {
 } from "./capabilities";
 import { createWorktreeManager } from "./worktree/worktreeManager";
 import type { SharedTurn, SharedWorktrees } from "./worktree/sharedWorktree";
-import { validateWriteScope } from "./worktree/writeScope";
+import { checkWriteScope, validateWriteScope } from "./worktree/writeScope";
+import type { DirectoryCopies } from "./worktree/directoryCopies";
 import { resolveGithubAppEnv } from "./github/githubAppAuth";
 import { runCheck } from "../builtins/check";
 import { publishVcs } from "./publish/publishVcs";
@@ -47,6 +48,7 @@ export interface ExecuteOptions {
   onRetry?: (info: RetryInfo) => void;
   /** The run's shared worktrees, for `vcs { share: run }`. */
   shared?: SharedWorktrees;
+  directories?: DirectoryCopies;
 }
 
 const strategyRegistry = new Map<string, IAgentStrategy>([
@@ -101,7 +103,7 @@ async function runInWorkspace(
     (capability): capability is ForgeCapabilityConfig =>
       capability.kind === "forge",
   );
-  if (vcs && vcs.provider !== "git") {
+  if (vcs && vcs.provider !== "git" && vcs.provider !== "directory") {
     return err({
       code: "CAPABILITY_ERROR",
       agentName: agent.name,
@@ -141,12 +143,17 @@ async function runInWorkspace(
   // `share: run` takes a turn on the run's one worktree; otherwise the agent gets its own
   let turn: SharedTurn | undefined;
   if (vcs?.share === "run" && vcs.mode === "worktree") {
-    if (!options?.shared) {
+    const copies = vcs.provider === "directory" ? options?.directories : options?.shared;
+    if (!copies) {
       return err({ code: "CAPABILITY_ERROR", agentName: agent.name, capability: vcs.name, message: `vcs '${vcs.name}' uses 'share: run', which needs a runtime.` });
     }
-    const got = await options.shared.turn(agent.name, agent.workspace, { root: vcs.root, base: vcs.base, writes: Boolean(agent.allowWrites) });
+    const got = await copies.turn(agent.name, agent.workspace, { root: vcs.root, base: vcs.base, writes: Boolean(agent.allowWrites) });
     if (!got.ok) return got;
     turn = held.turn = got.value;
+  }
+  // without `share: run` a directory copy would have nothing to tell what it holds
+  if (vcs?.provider === "directory" && !turn) {
+    return err({ code: "CAPABILITY_ERROR", agentName: agent.name, capability: vcs.name, message: `vcs '${vcs.name}' uses 'provider: directory', which requires 'share: run'.` });
   }
   const worktreeManager = createWorktreeManager(
     agent,
@@ -378,12 +385,15 @@ async function runInWorkspace(
         message: `Agent '${agent.name}' allows writes but is not running in an isolated worktree.`,
       });
     }
-    const scope = validateWriteScope(
-      effectiveAgent.name,
-      effectiveAgent.workspace,
-      effectiveAgent.allowPaths ?? "",
-      session.baseCommit,
-    );
+    const allowed = effectiveAgent.allowPaths ?? "";
+    let scope;
+    try {
+      scope = turn?.changedPaths
+        ? checkWriteScope(effectiveAgent.name, turn.changedPaths(), allowed)
+        : validateWriteScope(effectiveAgent.name, effectiveAgent.workspace, allowed, session.baseCommit);
+    } catch (error) {
+      scope = err({ code: "WRITE_SCOPE_CHECK_FAILED" as const, agentName: agent.name, workspace: effectiveAgent.workspace, message: `Could not inspect changes in '${effectiveAgent.workspace}': ${error instanceof Error ? error.message : String(error)}` });
+    }
     return scope.ok ? ok(undefined) : scope;
   };
 
