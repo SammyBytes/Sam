@@ -1,12 +1,54 @@
 // The rules behind the menu, with made-up projects. No interface here.
 
-export type Project = { id: string; name: string; folder: string; hue: string; minutesAgo: number; pinned: boolean; running: boolean; agents: number };
+export type Project = {
+  /** The full path of its folder. */
+  id: string;
+  name: string;
+  /** The folder it is in, as the person reads it. */
+  folder: string;
+  hue: string;
+  openedAt: number;
+  pinned: boolean;
+  running: boolean;
+  /** How many agents its flow has, once it is known. */
+  agents?: number;
+  /** Its folder is not there any more. */
+  missing?: boolean;
+};
+
+/** What is remembered between sessions: only this. */
+export type Stored = { path: string; at: number; pinned: boolean };
 
 const HUES = ["agent", "check", "decide", "each", "repeat", "ok"];
+const hueOf = (name: string) => HUES[[...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % HUES.length]!;
 
+/** `~/Documents` rather than the whole path of the person's own folder. */
+export const short = (path: string, home: string): string => (home && (path === home || path.startsWith(`${home}/`) || path.startsWith(`${home}\\`)) ? `~${path.slice(home.length)}` : path);
+
+export function toProject(stored: Stored, home: string): Project {
+  const cut = Math.max(stored.path.lastIndexOf("/"), stored.path.lastIndexOf("\\"));
+  const name = stored.path.slice(cut + 1);
+  return { id: stored.path, name, folder: short(stored.path.slice(0, cut), home), hue: hueOf(name), openedAt: stored.at, pinned: stored.pinned, running: false };
+}
+
+export const toStored = (project: Project): Stored => ({ path: project.id, at: project.openedAt, pinned: project.pinned });
+
+/** What was saved, leaving out anything that is not a project. */
+export function readStored(text: string | null): Stored[] {
+  try {
+    const list: unknown = JSON.parse(text ?? "[]");
+    return Array.isArray(list) ? list.filter((s): s is Stored => typeof s?.path === "string" && typeof s.at === "number" && typeof s.pinned === "boolean") : [];
+  } catch {
+    return [];
+  }
+}
+
+export const minutesSince = (at: number): number => Math.max(0, Math.floor((Date.now() - at) / 60_000));
+
+/** Made-up projects, for trying the menu in a browser. */
 export const SAMPLE: Project[] = ["release-notes", "pr-review", "support-triage", "docs-translator", "incident-digest", "invoice-reader", "weekly-report", "seo-audit", "onboarding-bot", "changelog"].map((name, i) => ({
-  id: name, name, folder: i % 3 === 2 ? "~/Work" : "~/Projects", hue: HUES[i % HUES.length]!,
-  minutesAgo: [1, 25, 130, 300, 1500, 2900, 4400, 11000, 26000, 50000][i]!, pinned: i === 1, running: i === 2, agents: (i % 4) + 1,
+  id: `/home/demo/${i % 3 === 2 ? "Work" : "Projects"}/${name}`, name, folder: i % 3 === 2 ? "~/Work" : "~/Projects", hue: HUES[i % HUES.length]!,
+  openedAt: Date.now() - [1, 25, 130, 300, 1500, 2900, 4400, 11000, 26000, 50000][i]! * 60_000, pinned: i === 1, running: i === 2, agents: (i % 4) + 1,
 }));
 
 /** `demo`, then `demo-2`, `demo-3`…: a new project never lands on an existing folder. */
@@ -42,8 +84,8 @@ export function nameProblem(name: string): string | null {
 
 export const pinned = (all: readonly Project[]) => all.filter((p) => p.pinned);
 /** The latest ones that are not pinned. */
-export const recent = (all: readonly Project[], most = 8) => all.filter((p) => !p.pinned).sort((a, b) => a.minutesAgo - b.minutesAgo).slice(0, most);
-export const matching = (all: readonly Project[], text: string) => all.filter((p) => `${p.folder}/${p.name}`.toLowerCase().includes(text.trim().toLowerCase())).sort((a, b) => a.minutesAgo - b.minutesAgo);
+export const recent = (all: readonly Project[], most = 8) => all.filter((p) => !p.pinned).sort((a, b) => b.openedAt - a.openedAt).slice(0, most);
+export const matching = (all: readonly Project[], text: string) => all.filter((p) => `${p.folder}/${p.name}`.toLowerCase().includes(text.trim().toLowerCase())).sort((a, b) => b.openedAt - a.openedAt);
 
 export type Profile = { name: string; saved: boolean };
 export type Provider = { name: string; hue: string; own?: boolean; profiles: Profile[] };

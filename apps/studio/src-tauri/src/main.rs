@@ -1,6 +1,8 @@
 // Prevents an extra console window on Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod projects;
+
 use std::sync::Mutex;
 
 use serde::Serialize;
@@ -152,11 +154,7 @@ fn write_flow(path: String, text: String) -> Result<(), String> {
 /// The name is checked here too: it becomes a folder, so it must be a plain name.
 #[tauri::command]
 async fn create_project(app: AppHandle, name: String) -> Result<Option<String>, String> {
-    let plain = !name.is_empty()
-        && name.len() <= 64
-        && !name.starts_with('.')
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'));
-    if !plain {
+    if !projects::plain_name(&name) {
         return Err("Use letters, numbers, dots, dashes and underscores only.".to_owned());
     }
     let Some(parent) = app.dialog().file().blocking_pick_folder() else { return Ok(None) };
@@ -329,7 +327,7 @@ fn main() {
         .manage(Running::default())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![sam_version, open_flow, load_flow, create_project, list_examples, read_flow, inspect_text, write_flow, read_layout, write_layout, unset_env, run_flow, cancel_run])
+        .invoke_handler(tauri::generate_handler![sam_version, open_flow, load_flow, create_project, list_examples, read_flow, inspect_text, write_flow, read_layout, write_layout, unset_env, run_flow, cancel_run, projects::home_folder, projects::default_project_folder, projects::pick_folder, projects::folder_names, projects::new_project, projects::folders_exist, projects::show_folder])
         .run(tauri::generate_context!())
         .expect("failed to run Sam Studio");
 }

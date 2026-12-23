@@ -9,7 +9,7 @@ import { Rail, Sidebar, Switcher } from "./menus";
 import { RowMenu } from "./RowMenu";
 import { shortcut } from "./shortcuts";
 import { Home, Keys, NewProject, ProjectPage, Settings } from "./pages";
-import { creating, page, rowMenu, setRowMenu, setSearching, setToast, toast, variant } from "./state";
+import { refresh, creating, page, rowMenu, setRowMenu, setSearching, setToast, toast, variant } from "./state";
 
 window.addEventListener("keydown", shortcut);
 window.addEventListener("pointerdown", (e) => {
@@ -39,4 +39,5 @@ function App() {
 }
 
 document.documentElement.lang = language();
+void refresh();
 render(() => <App />, document.getElementById("root")!);

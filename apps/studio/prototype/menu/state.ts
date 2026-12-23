@@ -1,7 +1,8 @@
 import { t } from "./i18n";
 import { createSignal } from "solid-js";
 import { smooth } from "./motion";
-import { SAMPLE, freeName, type Project, type Provider } from "./projects";
+import { backend } from "./backend";
+import { SAMPLE, readStored, short, toProject, toStored, type Project, type Provider } from "./projects";
 
 export type Variant = "sidebar" | "rail" | "switcher";
 export type Page = "home" | "project" | "keys" | "settings" | "help";
@@ -14,7 +15,23 @@ const LAYOUT_KEY = "sam-proto-layout";
 const kept = localStorage.getItem(LAYOUT_KEY) as Variant;
 export const [variant, setVariant] = createSignal<Variant>(LAYOUTS.includes(kept) ? kept : "sidebar");
 export const [page, setPage] = createSignal<Page>("home");
-export const [projects, setProjects] = createSignal<Project[]>(FIRST_RUN ? [] : SAMPLE);
+const KEY = "sam-studio-projects";
+// a browser starts from the made-up list every time; the app, from what the person has really opened
+const remembered = (): Project[] => (backend.demo ? (FIRST_RUN ? [] : SAMPLE) : readStored(localStorage.getItem(KEY)).map((s) => toProject(s, "")));
+export const [projects, setProjects] = createSignal<Project[]>(remembered());
+export const [home, setHome] = createSignal("");
+
+function keep(list: Project[]): void {
+  if (!backend.demo) localStorage.setItem(KEY, JSON.stringify(list.map(toStored)));
+  setProjects(list);
+}
+
+/** Once on screen: shorten the paths and mark the projects whose folder is gone. */
+export async function refresh(): Promise<void> {
+  const [own, there] = await Promise.all([backend.home(), backend.exist(projects().map((p) => p.id))]);
+  setHome(own);
+  if (!backend.demo) setProjects((all) => all.map((p, i) => ({ ...p, folder: short(p.folder, own), missing: there[i] === false })));
+}
 export const [current, setCurrent] = createSignal<string | null>(null);
 export const [collapsed, setCollapsed] = createSignal(false);
 export const [creating, setCreating] = createSignal(false);
@@ -23,8 +40,8 @@ export const [rowMenu, setRowMenu] = createSignal<{ id: string; x: number; y: nu
 export const [toast, setToast] = createSignal<{ text: string; undo?: () => void } | null>(null);
 
 export const [providers, setProviders] = createSignal<Provider[]>([
-  { name: "OpenAI", hue: "ok", profiles: [{ name: "Personal", saved: true }, { name: "Work", saved: true }] },
-  { name: "Groq", hue: "object", profiles: [{ name: "Personal", saved: true }] },
+  { name: "OpenAI", hue: "ok", profiles: backend.demo ? [{ name: "Personal", saved: true }, { name: "Work", saved: true }] : [] },
+  { name: "Groq", hue: "object", profiles: backend.demo ? [{ name: "Personal", saved: true }] : [] },
   { name: "OpenRouter", hue: "choice", profiles: [] },
   { name: "Claude Code", hue: "decide", own: true, profiles: [] },
   { name: "OpenCode", hue: "each", own: true, profiles: [] },
@@ -64,44 +81,51 @@ export function go(to: Page): void {
   });
 }
 
-/** What exists on disk. Taking a project off the list leaves its folder there, so its name stays taken. */
-export const [folders, setFolders] = createSignal<string[]>(FIRST_RUN ? [] : SAMPLE.map((p) => `${p.folder}/${p.name}`));
-export const takenIn = (folder: string) => folders().filter((f) => f.startsWith(`${folder}/`)).map((f) => f.slice(folder.length + 1));
+/** Puts the project first among the recent ones (adding it if it is new) and shows its flow. */
+function enter(path: string): void {
+  // one write with the whole list: a second read before the screen updates would still see the old one
+  const list = projects();
+  const at = Date.now();
+  keep(list.some((p) => p.id === path) ? list.map((p) => (p.id === path ? { ...p, openedAt: at } : p)) : [toProject({ path, at, pinned: false }, home()), ...list]);
+  setCurrent(path);
+  go("project");
+}
 
 export function openProject(id: string): void {
-  smooth(() => {
-    setProjects((all) => all.map((p) => (p.id === id ? { ...p, minutesAgo: 0 } : p)));
-    setCurrent(id);
-    go("project");
-  });
+  if (projects().find((p) => p.id === id)?.missing) return say(t("missing-folder", { path: id }));
+  smooth(() => enter(id));
 }
 
-export function create(wanted: string, folder: string): void {
-  smooth(() => {
-    const name = freeName(wanted, takenIn(folder));
-    const id = `${folder}/${name}`;
-    setFolders((all) => [...all, id]);
-    setProjects((all) => [{ id, name, folder, hue: "agent", minutesAgo: 0, pinned: false, running: false, agents: 0 }, ...all]);
-    setCreating(false);
-    setCurrent(id);
-    go("project");
-    say(name === wanted ? t("created", { path: `${folder}/${name}` }) : t("created-as", { wanted, name }));
-  });
+export async function create(wanted: string, parent: string): Promise<void> {
+  try {
+    const path = await backend.createProject(parent, wanted);
+    const made = toProject({ path, at: Date.now(), pinned: false }, home());
+    smooth(() => {
+      setCreating(false);
+      enter(path);
+      say(made.name === wanted ? t("created", { path: `${made.folder}/${made.name}` }) : t("created-as", { wanted, name: made.name }));
+    });
+  } catch (error) {
+    say(String(error));
+  }
 }
 
-/** Stands in for the system folder picker. */
-export function openFolder(): void {
-  smooth(() => {
-    const found = { id: "~/Downloads/imported-flow", name: "imported-flow", folder: "~/Downloads", hue: "check", minutesAgo: 0, pinned: false, running: false, agents: 2 };
-    setProjects((all) => [found, ...all.filter((p) => p.id !== found.id)]);
-    openProject(found.id);
-    say(t("opened-made-up"));
-  });
+export async function openFolder(): Promise<void> {
+  try {
+    const path = await backend.pickFolder();
+    if (path) smooth(() => enter(path));
+  } catch (error) {
+    say(String(error));
+  }
+}
+
+export function show(id: string): void {
+  backend.show(id).catch((error) => say(String(error instanceof Error ? error.message : error)));
 }
 
 export function pin(id: string): void {
   smooth(() => {
-    setProjects((all) => all.map((p) => (p.id === id ? { ...p, pinned: !p.pinned } : p)));
+    keep(projects().map((p) => (p.id === id ? { ...p, pinned: !p.pinned } : p)));
     setRowMenu(null);
   });
 }
@@ -110,8 +134,8 @@ export function forget(id: string): void {
   smooth(() => {
     const before = projects();
     const gone = before.find((p) => p.id === id)!;
-    setProjects(before.filter((p) => p.id !== id));
+    keep(before.filter((p) => p.id !== id));
     setRowMenu(null);
-    say(t("removed", { name: gone.name }), () => setProjects(before));
+    say(t("removed", { name: gone.name }), () => keep(before));
   });
 }

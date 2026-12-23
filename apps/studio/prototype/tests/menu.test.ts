@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { SAMPLE, addProfile, ago, freeName, initials, matching, recent } from "../menu/projects";
+import { SAMPLE, addProfile, ago, freeName, initials, matching, readStored, recent, short, toProject, toStored } from "../menu/projects";
+import { demoBackend } from "../menu/backend";
 
 const MENU = join(import.meta.dir, "../menu");
 
@@ -17,7 +18,7 @@ describe("the list of projects", () => {
   test("recent ones are the latest, without the pinned ones", () => {
     const got = recent(SAMPLE, 3);
     expect(got.some((p) => p.pinned)).toBe(false);
-    expect(got.map((p) => p.minutesAgo)).toEqual([...got.map((p) => p.minutesAgo)].sort((a, b) => a - b));
+    expect(got.map((p) => p.openedAt)).toEqual([...got.map((p) => p.openedAt)].sort((a, b) => b - a));
     expect(got).toHaveLength(3);
   });
   test("search looks at the name and the folder", () => {
@@ -54,5 +55,27 @@ describe("the two languages", () => {
     const used = [...new Bun.Glob("*.{ts,tsx}").scanSync(MENU)].flatMap((f) => [...readFileSync(join(MENU, f), "utf8").matchAll(/\bt\("([a-z-]+)"/g)].map((m) => m[1]!));
     const known = new Set(ids("en.ftl"));
     expect(used.filter((id) => !known.has(id))).toEqual([]);
+  });
+});
+
+describe("projects on disk", () => {
+  test("only the path, when it was opened and the pin are remembered", () => {
+    const stored = { path: "/home/ana/Work/demo", at: 5, pinned: true };
+    const project = toProject(stored, "/home/ana");
+    expect(project).toMatchObject({ name: "demo", folder: "~/Work", id: stored.path });
+    expect(toStored(project)).toEqual(stored);
+  });
+  test("Windows paths are read too", () => {
+    expect(toProject({ path: "C:\\Users\\ana\\Documents\\demo", at: 1, pinned: false }, "C:\\Users\\ana")).toMatchObject({ name: "demo", folder: "~\\Documents" });
+    expect(short("/home/anabel/x", "/home/ana")).toBe("/home/anabel/x");
+  });
+  test("anything else saved there is left out", () => {
+    expect(readStored("not json")).toEqual([]);
+    expect(readStored('[{"path":1},{"path":"/a","at":1,"pinned":false}]')).toHaveLength(1);
+  });
+  test("a taken name gets a number when the project is created", async () => {
+    const disk = demoBackend();
+    expect(await disk.createProject("/home/demo/Projects", "pr-review")).toBe("/home/demo/Projects/pr-review-2");
+    expect(await disk.createProject("/home/demo/Projects", "pr-review")).toBe("/home/demo/Projects/pr-review-3");
   });
 });

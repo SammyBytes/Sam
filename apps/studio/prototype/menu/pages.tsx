@@ -1,35 +1,16 @@
 import { shortcut } from "./shortcuts";
 import { LANGUAGES, language, setLanguage, t } from "./i18n";
-import { For, Show, createSignal } from "solid-js";
+import { For, Show, createEffect, createSignal } from "solid-js";
+import { backend } from "./backend";
 import { Icon, Tile, when } from "./parts";
-import { addProfile, freeName, matching, nameProblem, type Profile } from "./projects";
-import { closeDialog, create, current, openFolder, openProject, projects, providers, say, setCreating, setProviders, takenIn, LAYOUTS, setLayout, variant } from "./state";
-
-const EXAMPLES = ["example-tour", "example-live", "example-gate"];
+import { addProfile, freeName, matching, nameProblem, short, type Profile } from "./projects";
+import { closeDialog, create, current, openFolder, openProject, projects, providers, setCreating, setProviders, LAYOUTS, setLayout, variant, home, say } from "./state";
 
 function Start() {
   return (
     <>
       <button type="button" class="button button--primary" onClick={() => setCreating(true)}><Icon name="plus" />{t("new-project")}</button>
       <button type="button" class="button" onClick={openFolder}><Icon name="folder" />{t("open-folder")}</button>
-    </>
-  );
-}
-
-function Examples(props: { first?: boolean }) {
-  return (
-    <>
-      <h2>{t("examples")}</h2>
-      <div class="cards">
-        <For each={EXAMPLES}>
-          {(id, i) => (
-            <button type="button" class="pcard" onClick={() => say(t("no-example", { name: t(id) }))}>
-              <Show when={props.first && i() === 0}><em class="starthere">{t("start-here")}</em></Show>
-              <b>{t(id)}</b><small>{t(`${id}-note`)}</small>
-            </button>
-          )}
-        </For>
-      </div>
     </>
   );
 }
@@ -42,14 +23,11 @@ export function Home() {
       <Show
         when={projects().length}
         fallback={
-          <>
-            <div class="welcome">
-              <h1>{t("first-title")}</h1>
-              <p>{t("first-lead")}</p>
-              <div><Start /></div>
-            </div>
-            <Examples first />
-          </>
+          <div class="welcome">
+            <h1>{t("first-title")}</h1>
+            <p>{t("first-lead")}</p>
+            <div><Start /></div>
+          </div>
         }
       >
         <header class="page__head">
@@ -64,14 +42,13 @@ export function Home() {
                 <button type="button" class="pcard" onClick={() => openProject(p.id)}>
                   <Tile project={p} />
                   <b>{p.name}</b>
-                  <small>{p.folder} · {t("agents", { count: p.agents })}</small>
-                  <small>{p.running ? t("running") : t("opened", { when: when(p.minutesAgo) })}</small>
+                  <small>{p.agents === undefined ? p.folder : `${p.folder} · ${t("agents", { count: p.agents })}`}</small>
+                  <small>{p.missing ? t("missing-short") : p.running ? t("running") : t("opened", { when: when(p.openedAt) })}</small>
                 </button>
               )}
             </For>
           </div>
         </Show>
-        <Examples />
       </Show>
     </div>
   );
@@ -164,23 +141,48 @@ export function Keys() {
 
 export function NewProject() {
   const [name, setName] = createSignal("");
-  const [folder, setFolder] = createSignal("~/Projects");
+  const [folder, setFolder] = createSignal("");
+  const [places, setPlaces] = createSignal<string[]>([]);
+  const [taken, setTaken] = createSignal<string[]>([]);
+  const [busy, setBusy] = createSignal(false);
+  // where projects already are, and the usual place
+  void backend.defaultFolder().then((usual) => {
+    const known = projects().map((p) => p.id.slice(0, Math.max(p.id.lastIndexOf("/"), p.id.lastIndexOf("\\"))));
+    setPlaces([...new Set([usual, ...known])].slice(0, 3));
+    setFolder(usual);
+  });
+  createEffect(folder, (parent) => {
+    if (parent) void backend.folderNames(parent).then(setTaken, () => setTaken([]));
+  });
   const problem = () => (name() ? nameProblem(name().trim()) : null);
-  const final = () => freeName(name().trim(), takenIn(folder()));
-  const [places, setPlaces] = createSignal(["~/Projects", "~/Work"]);
-  const choose = () => { const picked = "~/Documents"; setPlaces((all) => (all.includes(picked) ? all : [...all, picked])); setFolder(picked); say(t("chose-folder")); };
+  const final = () => freeName(name().trim(), taken());
+  const shown = (path: string) => short(path, home());
+  const choose = async () => {
+    const picked = await backend.pickFolder();
+    if (!picked) return;
+    setPlaces((all) => (all.includes(picked) ? all : [...all, picked]));
+    setFolder(picked);
+  };
+  const submit = async (e: SubmitEvent) => {
+    e.preventDefault();
+    const wanted = name().trim();
+    if (nameProblem(wanted) || !folder() || busy()) return;
+    setBusy(true);
+    await create(wanted, folder());
+    setBusy(false);
+  };
   return (
     <div class="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) closeDialog(); }}>
-      <form class="dialog" role="dialog" aria-label={t("new-project")} onSubmit={(e) => { e.preventDefault(); const n = name().trim(); if (!nameProblem(n)) create(n, folder()); }}>
+      <form class="dialog" role="dialog" aria-label={t("new-project")} onSubmit={submit}>
         <h2>{t("new-project")}</h2>
         <label>{t("name")}<input ref={(el) => setTimeout(() => el.focus())} placeholder="release-notes" value={name()} onInput={(e) => setName(e.currentTarget.value)} /></label>
         <div class="where">{t("location")}
-          <span><For each={places()}>{(f) => <button type="button" class="button" aria-pressed={folder() === f ? "true" : "false"} onClick={() => setFolder(f)}>{f}</button>}</For><button type="button" class="button" onClick={choose}>{t("choose-folder")}</button></span>
+          <span><For each={places()}>{(f) => <button type="button" class="button" title={f} aria-pressed={folder() === f ? "true" : "false"} onClick={() => setFolder(f)}>{shown(f)}</button>}</For><button type="button" class="button" onClick={choose}>{t("choose-folder")}</button></span>
         </div>
         <p class="hint" data-warn={problem() || (name() && final() !== name().trim()) ? "" : undefined}>
-          {problem() ? t(problem()!) : !name() ? t("project-is") : final() !== name().trim() ? t("will-rename", { wanted: name().trim(), name: final() }) : t("creates", { path: `${folder()}/${final()}` })}
+          {problem() ? t(problem()!) : !name() ? t("project-is") : final() !== name().trim() ? t("will-rename", { wanted: name().trim(), name: final() }) : t("creates", { path: `${shown(folder())}/${final()}` })}
         </p>
-        <footer><button type="button" class="button" onClick={() => closeDialog()}>{t("cancel")}</button><button type="submit" class="button button--primary" disabled={!name().trim() || !!problem()}>{t("create")}</button></footer>
+        <footer><button type="button" class="button" onClick={() => closeDialog()}>{t("cancel")}</button><button type="submit" class="button button--primary" disabled={!name().trim() || !!problem() || !folder() || busy()}>{t("create")}</button></footer>
       </form>
     </div>
   );

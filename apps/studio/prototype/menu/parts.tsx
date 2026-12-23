@@ -1,11 +1,11 @@
 import { transitionName } from "./motion";
 import { t } from "./i18n";
 import { For, Show } from "solid-js";
-import { ago, initials, matching, type Project } from "./projects";
+import { ago, initials, matching, minutesSince, type Project } from "./projects";
 import { current, openProject, projects, setRowMenu } from "./state";
 
 /** How long ago, in words. */
-export const when = (minutes: number): string => { const a = ago(minutes); return t(`ago-${a.unit}`, { count: a.count }); };
+export const when = (at: number): string => { const a = ago(minutesSince(at)); return t(`ago-${a.unit}`, { count: a.count }); };
 
 export const PATHS = {
   plus: "M12 5v14M5 12h14", folder: "M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z",
@@ -39,11 +39,11 @@ export function Row(props: { project: Project; compact?: boolean }) {
     setRowMenu({ id: props.project.id, x: Math.min(box.left, innerWidth - 220), y: Math.min(box.bottom + 4, innerHeight - 140), back: at.querySelector("button") ?? at });
   };
   return (
-    <div class="row" style={{ "view-transition-name": transitionName(props.project.id) }} data-current={current() === props.project.id ? "" : undefined} onContextMenu={menu}>
+    <div class="row" data-missing={props.project.missing ? "" : undefined} style={{ "view-transition-name": transitionName(props.project.id) }} data-current={current() === props.project.id ? "" : undefined} onContextMenu={menu}>
       <button type="button" class="row__open" title={props.project.running ? t("running-title", { path: `${props.project.folder}/${props.project.name}` }) : `${props.project.folder}/${props.project.name}`} aria-label={t(props.project.running ? "open-running" : "open-project", { name: props.project.name })} onClick={() => openProject(props.project.id)}>
         <Tile project={props.project} />
         <Show when={!props.compact}>
-          <span class="row__text"><b>{props.project.name}</b><small>{props.project.running ? t("running") : `${props.project.folder} · ${when(props.project.minutesAgo)}`}</small></span>
+          <span class="row__text"><b>{props.project.name}</b><small>{props.project.missing ? t("missing-short") : props.project.running ? t("running") : `${props.project.folder} · ${when(props.project.openedAt)}`}</small></span>
         </Show>
       </button>
       <Show when={!props.compact}><button type="button" class="row__more" aria-label={t("options", { name: props.project.name })} onClick={menu}><Icon name="more" /></button></Show>

@@ -158,3 +158,4 @@ input::placeholder { color: var(--text-secondary); }
 .editor-frame { opacity: 0; transition: opacity var(--duration-base) var(--ease-enter); }
 .editor-frame[data-ready] { opacity: 1; }
 ::view-transition { pointer-events: none; }
+.row[data-missing] { opacity: 0.55; }
