@@ -25,6 +25,9 @@ import { askRun, run, stopRun } from "./state/rehearsal";
 import { confirming } from "./state/execution";
 import { ExecuteAsk } from "./features/run/ExecuteAsk";
 import { RealPanel } from "./features/run/RealPanel";
+import { ReviewPanel } from "./features/run/ReviewPanel";
+import { GitNodes } from "./features/canvas/GitNodes";
+import { reviewing } from "./state/branches";
 import { flow, list, open, selected, setOpen, setSelected, undo } from "./state/store";
 import { carried, dragged, palette, panning, setPalette, setToast, toast, wire } from "./state/ui";
 import { Mark } from "./ui/Mark";
@@ -52,16 +55,18 @@ export function App() {
           <For each={loops()}>{(id) => <Loop id={id} />}</For>
           <Wires />
           <For each={cards()}>{(id) => <Card id={id} />}</For>
+          <GitNodes />
         </div>
       </div>
       <TopBar />
       <Show when={empty() && !palette()}><Starters /></Show>
       <Show when={palette()} keyed>{(spot) => <><Show when={dragged()}>{(id) => <div class="carried" style={{ left: `${carried().x}px`, top: `${carried().y}px`, "--mark": providerOf(id()).color }}><Mark id={id()} />{providerOf(id()).title}<small>suéltalo sobre un agente</small></div>}</Show>
       <div data-dragging={dragged() ? "" : undefined} class="catch" onPointerDown={() => setPalette(null)} /><PaletteBox spot={spot} /></>}</Show>
-      <Show when={!run().on && open() && selected()} keyed>{(id) => <Inspector id={id} onClose={() => setOpen(false)} onRemove={() => drop(id)} />}</Show>
+      <Show when={!run().on && !reviewing() && open() && selected()} keyed>{(id) => <Inspector id={id} onClose={() => setOpen(false)} onRemove={() => drop(id)} />}</Show>
       <Show when={run().asking}><AskRun /></Show>
       <Show when={confirming()}><ExecuteAsk /></Show>
       <Show when={testing() && run().real}><RealPanel /></Show>
+      <Show when={reviewing() && !run().on}><ReviewPanel /></Show>
       <Show when={testing() && !run().real}><RunPanel onAdd={(id, out) => { stopRun(); setSelected(id); setTimeout(() => addAfter(id, out), 60); }} onChange={askRun} /></Show>
       <Show when={toast()} keyed>{(t) => <div class="toast" data-side={open() || testing() ? "" : undefined} role="status">{t.text}<Show when={t.undo}><button type="button" onClick={() => { undo(); setToast(null); }}>Deshacer</button></Show></div>}</Show>
       <Show when={connections()}><Connections used={usedProviders(flow())} /></Show>

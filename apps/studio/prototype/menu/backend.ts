@@ -76,7 +76,8 @@ export function demoBackend(): Backend {
   const keychain = new Set(["OPENAI_API_KEY", "OPENAI_API_KEY_WORK", "GROQ_API_KEY"]);
   const started = new Set<string>();
   // a made-up branch, so the drawing of it can be tried in a browser
-  let pending: Change[] = [{ path: "/tmp/sam-worktree-demo", branch: `sam/agent-Corrector-${Date.now() + 3_600_000}-demo`, base: "a1b2c3d", commits: [], files: [{ path: "src/reports/export.ts", status: "A", added: 42, removed: 0 }, { path: "src/reports/page.tsx", status: "M", added: 6, removed: 2 }] }];
+  let pending: Change[] = [];
+  const made: Change[] = [{ path: "/tmp/sam-worktree-demo", branch: `sam/agent-Corrector-${Date.now() + 3_600_000}-demo`, base: "a1b2c3d", commits: [], files: [{ path: "src/reports/export.ts", status: "A", added: 42, removed: 0 }, { path: "src/reports/page.tsx", status: "M", added: 6, removed: 2 }] }];
   return {
     demo: true,
     hasHistory: async (folder) => started.has(folder),
@@ -88,6 +89,8 @@ export function demoBackend(): Backend {
     // a browser has no agents: it plays each one in the file answering with made-up text
     runProject: (_folder, run, onLine) => {
       let stopped = false;
+      // as if the writer had just left these on its branch
+      if (run.sb.includes("vcs Worktree")) pending = made;
       const say = (event: object) => !stopped && onLine(JSON.stringify(event));
       const play = async () => {
         for (const [, name] of run.sb.matchAll(/^agent (\w+) \{/gm)) {

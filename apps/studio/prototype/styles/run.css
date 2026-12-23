@@ -62,3 +62,34 @@
 /* a real run is one column that scrolls: steps, branches, result */
 .bench--run .bench__body.log.log--real { display: block; overflow-y: auto; }
 .bench--run .log--real .log__line { flex: none; overflow: visible; }
+/* git on the board */
+.gitnode { position: absolute; top: 0; left: 0; z-index: 1; cursor: default; }
+.gitnode__link { position: absolute; top: 0; left: 0; overflow: visible; }
+.gitnode__link path { fill: none; stroke: var(--hue-agent); stroke-width: 2; }
+.gitnode__link circle { fill: var(--hue-agent); }
+.gitnode__box { display: grid; gap: 6px; margin-left: 20px; padding: 9px 11px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--hue-agent) 45%, transparent); background: var(--surface-raised); animation: branch-file 220ms ease-out both; }
+.gitnode[data-state="planned"] .gitnode__link path { stroke-dasharray: 4 4; opacity: 0.55; }
+.gitnode[data-state="planned"] .gitnode__link circle { opacity: 0.55; }
+.gitnode[data-state="planned"] .gitnode__box { border-style: dashed; background: transparent; }
+.gitnode[data-state="working"] .gitnode__link path { stroke-dasharray: 5 5; animation: git-flow 500ms linear infinite; }
+@keyframes git-flow { to { stroke-dashoffset: -10; } }
+.gitnode[data-state="working"] .gitnode__box { border-color: var(--hue-agent); box-shadow: 0 0 18px color-mix(in srgb, var(--hue-agent) 25%, transparent); }
+.gitnode[data-state="applied"] .gitnode__link path { stroke: var(--status-ok); }
+.gitnode[data-state="applied"] .gitnode__link circle { fill: var(--status-ok); }
+.gitnode[data-state="applied"] .gitnode__box { border-color: color-mix(in srgb, var(--status-ok) 55%, transparent); }
+.gitnode[data-state="discarded"] { opacity: 0.5; }
+.gitnode__title { display: grid; justify-items: start; margin: 0; text-align: left; min-width: 0; }
+.gitnode__title b { font: 600 11.5px var(--font-code); color: var(--hue-agent); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gitnode__title small { font-size: 11px; color: var(--text-secondary); }
+.gitnode ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.gitnode li { display: flex; align-items: center; gap: 6px; font: 11px var(--font-code); animation: branch-file 220ms ease-out both; }
+.gitnode li i { font-style: normal; color: var(--hue-decide); }
+.gitnode li i[data-status="A"] { color: var(--status-ok); }
+.gitnode li i[data-status="D"] { color: var(--hue-object); }
+.gitnode li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gitnode em { font-style: normal; font-size: 10.5px; }
+.gitnode__sum { margin: 0; font-size: 11px; color: var(--text-tertiary); }
+.gitnode__actions { display: flex; gap: 5px; }
+.gitnode__actions button { padding: 3px 9px; border-radius: 7px; border: 1px solid var(--surface-active); font-size: 11.5px; }
+.gitnode__actions button[data-main] { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-base); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .gitnode * { animation: none !important; } }

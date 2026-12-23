@@ -1,0 +1,69 @@
+// Git on the board: under each agent that changes files hangs its branch — expected, growing, and finally waiting for a decision.
+import { For, Show, createMemo } from "solid-js";
+import { H, W } from "../../core/geometry";
+import { cardsByBlock } from "../../core/sb";
+import { branches, decide, reviewing, setReviewing, type Branch } from "../../state/branches";
+import { place } from "../../state/motion";
+import { run } from "../../state/rehearsal";
+import { runner } from "../../state/runner";
+import { flow, project } from "../../state/store";
+
+/** How far below its card a branch hangs. */
+const DROP = 46;
+/** How many files the node names; the panel has them all. */
+const SHOWN = 4;
+
+function GitNode(props: { id: string }) {
+  const cards = createMemo(() => cardsByBlock(flow()));
+  const mine = () => branches().filter((b) => cards()[b.agent] === props.id);
+  /** The newest one is drawn; the others are counted. */
+  const branch = (): Branch | undefined => mine().at(-1);
+  const working = () => run().on && !run().done && branch() !== undefined && !branch()!.fate;
+  const state = () => (!branch() ? "planned" : branch()!.fate ?? (working() ? "working" : "waiting"));
+  const total = (key: "added" | "removed") => branch()!.files.reduce((sum, f) => sum + f[key], 0);
+  const at = () => place(props.id);
+  const open = () => { if (!(run().on && run().real)) setReviewing(!reviewing()); };
+  return (
+    <div class="gitnode" data-state={state()} style={{ transform: `translate(${at().x}px, ${at().y + H}px)`, width: `${W}px` }} onPointerDown={(e) => e.stopPropagation()} onDblClick={(e) => e.stopPropagation()}>
+      <svg class="gitnode__link" width="60" height={DROP} viewBox={`0 0 60 ${DROP}`} aria-hidden="true">
+        <path d={`M 18 0 C 18 ${DROP * 0.6}, 42 ${DROP * 0.4}, 42 ${DROP}`} />
+        <circle cx="18" cy="3" r="3.5" />
+        <circle cx="42" cy={DROP - 4} r="3.5" />
+      </svg>
+      <div class="gitnode__box" style={{ "margin-top": `${DROP}px` }}>
+        <Show when={branch()} fallback={<p class="gitnode__title"><b>⎇ Rama aparte</b><small>se crea al ejecutar</small></p>}>
+          <button type="button" class="gitnode__title" title={branch()!.branch} onClick={open}>
+            <b>⎇ {branch()!.branch.replace("sam/agent-", "").replace(/-\d{10,}-/, " · ")}</b>
+            <small>
+              {state() === "working" ? "trabajando…" : state() === "applied" ? "aplicada a tu proyecto" : state() === "discarded" ? "descartada" : branch()!.files.length ? "cambios sin aplicar" : "no cambió nada"}
+              {mine().length > 1 ? ` · y ${mine().length - 1} más` : ""}
+            </small>
+          </button>
+          <Show when={branch()!.files.length}>
+            <ul>
+              <For each={branch()!.files.slice(0, SHOWN)}>{(f) => <li><i data-status={f.status}>{f.status}</i><span>{f.path.split("/").pop()}</span><em class="more">+{f.added}</em><em class="less">−{f.removed}</em></li>}</For>
+            </ul>
+            <p class="gitnode__sum">{branch()!.files.length} {branch()!.files.length === 1 ? "archivo" : "archivos"} <em class="more">+{total("added")}</em> <em class="less">−{total("removed")}</em></p>
+          </Show>
+          <Show when={state() === "waiting"}>
+            <div class="gitnode__actions">
+              <Show when={branch()!.files.length}><button type="button" data-main onClick={() => void decide(project!, "apply", branch()!)}>Aplicar</button></Show>
+              <Show when={!(run().on && run().real)}><button type="button" onClick={open}>Ver</button></Show>
+              <button type="button" onClick={() => void decide(project!, "discard", branch()!)}>Descartar</button>
+            </div>
+          </Show>
+        </Show>
+      </div>
+    </div>
+  );
+}
+
+export function GitNodes() {
+  const writers = createMemo(() => Object.values(flow().steps).filter((s) => s.kind === "agent" && s.writes && s.provider === "claude").map((s) => s.id));
+  // only where runs are real: a rehearsal on its own has no git
+  return (
+    <Show when={runner() && project}>
+      <For each={writers()}>{(id) => <GitNode id={id} />}</For>
+    </Show>
+  );
+}

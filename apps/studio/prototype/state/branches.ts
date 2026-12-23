@@ -13,6 +13,8 @@ export type Branch = Change & {
 
 export const [branches, setBranches] = createSignal<Branch[]>([]);
 export const [trouble, setTrouble] = createSignal("");
+/** The branches panel, opened from a node of the board. */
+export const [reviewing, setReviewing] = createSignal(false);
 
 /** `sam/agent-Corrector-1700000000000-ab12` is Corrector's, started at that moment. */
 export function readBranch(branch: string): { agent: string; at: number } {
@@ -30,7 +32,8 @@ export function merge(drawn: readonly Branch[], found: readonly Change[], since:
   return [...settled, ...live.filter((b) => b.fresh || b.files.length)].sort((a, b) => readBranch(a.branch).at - readBranch(b.branch).at);
 }
 
-let since = 0;
+// what was there before the editor opened is from an earlier run
+let since = Date.now();
 let drawn: Branch[] = [];
 let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -49,6 +52,7 @@ export async function look(folder: string): Promise<void> {
 /** Looks again every second and a half until told to stop, then once more. */
 export function watch(folder: string): () => void {
   since = Date.now();
+  setReviewing(false);
   put([]);
   setTrouble("");
   clearInterval(timer);

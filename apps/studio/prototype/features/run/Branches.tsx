@@ -33,7 +33,7 @@ export function Branches() {
         <For each={branches().map((b) => b.branch)}>
           {(name) => {
             const branch = () => branches().find((b) => b.branch === name)!;
-            const working = () => !run().done && !branch().fate;
+            const working = () => run().on && !run().done && !branch().fate;
             return (
               <Show when={branches().some((b) => b.branch === name)}>
                 <article class="branch" data-fate={branch().fate} data-working={working() ? "" : undefined}>
@@ -47,7 +47,7 @@ export function Branches() {
                   <Show when={branch().files.length} fallback={<p class="branch__none">{working() ? "Trabajando en su copia…" : "No cambió ningún archivo."}</p>}>
                     <ul><For each={branch().files}>{(file) => <File copy={branch().path} file={file} />}</For></ul>
                   </Show>
-                  <Show when={!branch().fate && run().done}>
+                  <Show when={!branch().fate && !working()}>
                     <div class="branch__actions">
                       <Show when={branch().files.length}><button type="button" class="top__run" onClick={() => void decide(project!, "apply", branch())}>Aplicar a mi proyecto</button></Show>
                       <button type="button" class="top__button" onClick={() => void runner()!.show(branch().path).catch(() => {})}>Abrir copia</button>
