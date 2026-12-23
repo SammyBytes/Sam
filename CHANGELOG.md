@@ -12,6 +12,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- `runner: antigravity`: agents run by the Antigravity CLI (`agy` 1.6 or later). They never run commands, and only
+  write with `permissions { allow_writes: true }`, in an isolated copy.
 - `vcs { provider: directory }`: agents can change files in a copy of the folder, without git. Studio uses it when
   git is not installed or the project is not a repository.
 - Studio: several flows per project, as tabs, and a history of their past runs.

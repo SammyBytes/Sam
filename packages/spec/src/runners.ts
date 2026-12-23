@@ -10,6 +10,7 @@ import { CLAUDE_PERMISSION_MODES } from "./permissions";
 export const AgentRunner = {
   OPENCODE: "opencode",
   CLAUDE: "claude",
+  ANTIGRAVITY: "antigravity",
   MOCK: "mock",
 } as const;
 
@@ -45,6 +46,13 @@ export const RUNNER_PROFILES: Readonly<Record<AgentRunnerKind, RunnerProfile>> =
     refused: ["temperature", "max_tokens", "retries"],
     permissionModes: CLAUDE_PERMISSION_MODES,
     writeModes: ["acceptEdits", "bypassPermissions"],
+  },
+  antigravity: {
+    properties: ["permission_mode", "permissions"],
+    refused: ["temperature", "max_tokens", "retries"],
+    // "plan" is Sam's read-only; `agy` has its own plan mode, which is something else
+    permissionModes: ["plan", "acceptEdits"],
+    writeModes: ["acceptEdits"],
   },
   opencode: NOTHING,
   mock: NOTHING,

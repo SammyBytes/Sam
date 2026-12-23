@@ -48,3 +48,25 @@ describe("vcs provider directory", () => {
     expect(() => directory(vcs)).toThrow(why);
   });
 });
+
+describe("an antigravity agent", () => {
+  const writer = (extra: string) => {
+    const ast = new Parser(tokenize(program("mode: worktree, share: run").replace("runner: mock", `runner: antigravity${extra}`))).parse();
+    validateProgram(ast);
+    return generateCode(ast);
+  };
+
+  test("is held to the same permissions", () => {
+    expect(writer(', permission_mode: "acceptEdits", permissions { allow_writes: true, allow_paths: "src/**" }')).toContain('allowPaths: "src/**"');
+  });
+
+  test.each([
+    [', permission_mode: "acceptEdits"', "Add 'permissions { allow_writes: true }'"],
+    [', permission_mode: "bypassPermissions"', "does not have permission_mode"],
+    [", max_budget_usd: 1", "only supported by runner 'claude'"],
+    [", temperature: 0.2", "not supported by runner 'antigravity'"],
+    [', permissions { auth: "api_key" }', "'permissions { auth }' is not supported"],
+  ])("refuses %s", (extra, why) => {
+    expect(() => writer(extra)).toThrow(why);
+  });
+});

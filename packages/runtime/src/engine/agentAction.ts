@@ -5,6 +5,7 @@ import type { AgentError } from "../errors";
 import { err, ok } from "../result";
 import type { Result } from "../result";
 import type { IAgentStrategy } from "../strategies/agent/agentStrategy";
+import { AntigravityStrategy } from "../strategies/agent/antigravityStrategy";
 import { ClaudeStrategy } from "../strategies/agent/claudeStrategy";
 import { MockStrategy } from "../strategies/agent/mockStrategy";
 import { OpenCodeStrategy } from "../strategies/agent/opencodeStrategy";
@@ -55,6 +56,7 @@ const strategyRegistry = new Map<string, IAgentStrategy>([
   ["mock", new MockStrategy()],
   ["opencode", new OpenCodeStrategy()],
   ["claude", new ClaudeStrategy()],
+  ["antigravity", new AntigravityStrategy()],
 ]);
 
 const providerStrategyRegistry = new Map<string, IProviderStrategy>([

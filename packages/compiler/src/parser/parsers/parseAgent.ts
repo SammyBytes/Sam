@@ -414,6 +414,13 @@ function validateRunnerGuarantees(
     );
   }
 
+  // only Claude Code can be told how to sign in; the others use their own session
+  if (permissions.auth !== undefined && !profile.properties.includes("bare")) {
+    syntaxError(
+      `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): 'permissions { auth }' is not supported by runner '${runner}'.`,
+    );
+  }
+
   const model = properties.find((prop) => prop.name === "model");
   if (model?.value.type === "StringLiteral" && permissions.allowedModels) {
     const allowed = splitCommaList(permissions.allowedModels);

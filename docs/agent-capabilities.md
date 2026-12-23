@@ -240,6 +240,18 @@ includes `worktree: { path, branch }` so the host can point the user at it; when
 it is removed, no stale path is reported. Failures from the GitHub pull-request
 API omit the `worktree` field even when teardown keeps the worktree.
 
+### Runner `antigravity`
+
+Agents run by the Antigravity CLI, `agy` 1.6 or later, already signed in. It takes `permission_mode` (`plan`, the
+default, or `acceptEdits`) and `permissions`; `acceptEdits` needs `allow_writes` and a `vcs` worktree, as with Claude.
+
+- Each run gets its own `--settings`: nothing on the person's allow list carries over, and commands, tool servers and
+  web access are denied. Read-only also denies writing. An agent of this runner cannot run tests; use a `check`.
+- There is no spending or turn limit, and usage comes in tokens without a price. Bound it with `timeout`.
+- `agy`'s own `--mode plan` is not used: it writes an implementation plan instead of answering.
+- Not checked: hooks or plugins that the project folder itself configures for `agy`. Do not run it on a folder you do
+  not trust.
+
 ### 3.2 `forge`
 
 A software forge is the hosting platform around the repository: GitHub, GitLab,
