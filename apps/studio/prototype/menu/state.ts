@@ -1,5 +1,6 @@
 import { t } from "./i18n";
 import { createSignal } from "solid-js";
+import { smooth } from "./motion";
 import { SAMPLE, freeName, type Project, type Provider } from "./projects";
 
 export type Variant = "sidebar" | "rail" | "switcher";
@@ -30,6 +31,10 @@ export const [providers, setProviders] = createSignal<Provider[]>([
 ]);
 
 let timer: ReturnType<typeof setTimeout> | undefined;
+export function closeDialog(): void {
+  smooth(() => setCreating(false));
+}
+
 export function say(text: string, undo?: () => void): void {
   clearTimeout(timer);
   setToast({ text, undo });
@@ -37,16 +42,20 @@ export function say(text: string, undo?: () => void): void {
 }
 
 export function setLayout(next: Variant): void {
-  localStorage.setItem(LAYOUT_KEY, next);
-  setVariant(next);
-  setCollapsed(false);
-  setSearching(false);
+  smooth(() => {
+    localStorage.setItem(LAYOUT_KEY, next);
+    setVariant(next);
+    setCollapsed(false);
+    setSearching(false);
+  });
 }
 
 export function go(to: Page): void {
-  setPage(to);
-  setSearching(false);
-  setRowMenu(null);
+  smooth(() => {
+    setPage(to);
+    setSearching(false);
+    setRowMenu(null);
+  });
 }
 
 /** What exists on disk. Taking a project off the list leaves its folder there, so its name stays taken. */
@@ -54,39 +63,49 @@ export const [folders, setFolders] = createSignal<string[]>(FIRST_RUN ? [] : SAM
 export const takenIn = (folder: string) => folders().filter((f) => f.startsWith(`${folder}/`)).map((f) => f.slice(folder.length + 1));
 
 export function openProject(id: string): void {
-  setProjects((all) => all.map((p) => (p.id === id ? { ...p, minutesAgo: 0 } : p)));
-  setCurrent(id);
-  go("project");
+  smooth(() => {
+    setProjects((all) => all.map((p) => (p.id === id ? { ...p, minutesAgo: 0 } : p)));
+    setCurrent(id);
+    go("project");
+  });
 }
 
 export function create(wanted: string, folder: string): void {
-  const name = freeName(wanted, takenIn(folder));
-  const id = `${folder}/${name}`;
-  setFolders((all) => [...all, id]);
-  setProjects((all) => [{ id, name, folder, hue: "agent", minutesAgo: 0, pinned: false, running: false, agents: 0 }, ...all]);
-  setCreating(false);
-  setCurrent(id);
-  go("project");
-  say(name === wanted ? t("created", { path: `${folder}/${name}` }) : t("created-as", { wanted, name }));
+  smooth(() => {
+    const name = freeName(wanted, takenIn(folder));
+    const id = `${folder}/${name}`;
+    setFolders((all) => [...all, id]);
+    setProjects((all) => [{ id, name, folder, hue: "agent", minutesAgo: 0, pinned: false, running: false, agents: 0 }, ...all]);
+    setCreating(false);
+    setCurrent(id);
+    go("project");
+    say(name === wanted ? t("created", { path: `${folder}/${name}` }) : t("created-as", { wanted, name }));
+  });
 }
 
 /** Stands in for the system folder picker. */
 export function openFolder(): void {
-  const found = { id: "~/Downloads/imported-flow", name: "imported-flow", folder: "~/Downloads", hue: "check", minutesAgo: 0, pinned: false, running: false, agents: 2 };
-  setProjects((all) => [found, ...all.filter((p) => p.id !== found.id)]);
-  openProject(found.id);
-  say(t("opened-made-up"));
+  smooth(() => {
+    const found = { id: "~/Downloads/imported-flow", name: "imported-flow", folder: "~/Downloads", hue: "check", minutesAgo: 0, pinned: false, running: false, agents: 2 };
+    setProjects((all) => [found, ...all.filter((p) => p.id !== found.id)]);
+    openProject(found.id);
+    say(t("opened-made-up"));
+  });
 }
 
 export function pin(id: string): void {
-  setProjects((all) => all.map((p) => (p.id === id ? { ...p, pinned: !p.pinned } : p)));
-  setRowMenu(null);
+  smooth(() => {
+    setProjects((all) => all.map((p) => (p.id === id ? { ...p, pinned: !p.pinned } : p)));
+    setRowMenu(null);
+  });
 }
 
 export function forget(id: string): void {
-  const before = projects();
-  const gone = before.find((p) => p.id === id)!;
-  setProjects(before.filter((p) => p.id !== id));
-  setRowMenu(null);
-  say(t("removed", { name: gone.name }), () => setProjects(before));
+  smooth(() => {
+    const before = projects();
+    const gone = before.find((p) => p.id === id)!;
+    setProjects(before.filter((p) => p.id !== id));
+    setRowMenu(null);
+    say(t("removed", { name: gone.name }), () => setProjects(before));
+  });
 }

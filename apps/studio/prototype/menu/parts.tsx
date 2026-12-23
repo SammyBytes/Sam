@@ -1,3 +1,4 @@
+import { transitionName } from "./motion";
 import { t } from "./i18n";
 import { For, Show } from "solid-js";
 import { ago, initials, matching, type Project } from "./projects";
@@ -38,7 +39,7 @@ export function Row(props: { project: Project; compact?: boolean }) {
     setRowMenu({ id: props.project.id, x: Math.min(box.left, innerWidth - 220), y: Math.min(box.bottom + 4, innerHeight - 140), back: at.querySelector("button") ?? at });
   };
   return (
-    <div class="row" data-current={current() === props.project.id ? "" : undefined} onContextMenu={menu}>
+    <div class="row" style={{ "view-transition-name": transitionName(props.project.id) }} data-current={current() === props.project.id ? "" : undefined} onContextMenu={menu}>
       <button type="button" class="row__open" title={props.project.running ? t("running-title", { path: `${props.project.folder}/${props.project.name}` }) : `${props.project.folder}/${props.project.name}`} aria-label={t(props.project.running ? "open-running" : "open-project", { name: props.project.name })} onClick={() => openProject(props.project.id)}>
         <Tile project={props.project} />
         <Show when={!props.compact}>

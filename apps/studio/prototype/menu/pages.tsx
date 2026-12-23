@@ -3,7 +3,7 @@ import { LANGUAGES, language, setLanguage, t } from "./i18n";
 import { For, Show, createSignal } from "solid-js";
 import { Icon, Tile, when } from "./parts";
 import { addProfile, freeName, matching, nameProblem, type Profile } from "./projects";
-import { create, current, openFolder, openProject, projects, providers, say, setCreating, setProviders, takenIn, LAYOUTS, setLayout, variant } from "./state";
+import { closeDialog, create, current, openFolder, openProject, projects, providers, say, setCreating, setProviders, takenIn, LAYOUTS, setLayout, variant } from "./state";
 
 const EXAMPLES = ["example-tour", "example-live", "example-gate"];
 
@@ -163,7 +163,7 @@ export function NewProject() {
   const [places, setPlaces] = createSignal(["~/Projects", "~/Work"]);
   const choose = () => { const picked = "~/Documents"; setPlaces((all) => (all.includes(picked) ? all : [...all, picked])); setFolder(picked); say(t("chose-folder")); };
   return (
-    <div class="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) setCreating(false); }}>
+    <div class="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) closeDialog(); }}>
       <form class="dialog" role="dialog" aria-label={t("new-project")} onSubmit={(e) => { e.preventDefault(); const n = name().trim(); if (!nameProblem(n)) create(n, folder()); }}>
         <h2>{t("new-project")}</h2>
         <label>{t("name")}<input ref={(el) => setTimeout(() => el.focus())} placeholder="release-notes" value={name()} onInput={(e) => setName(e.currentTarget.value)} /></label>
@@ -173,7 +173,7 @@ export function NewProject() {
         <p class="hint" data-warn={problem() || (name() && final() !== name().trim()) ? "" : undefined}>
           {problem() ? t(problem()!) : !name() ? t("project-is") : final() !== name().trim() ? t("will-rename", { wanted: name().trim(), name: final() }) : t("creates", { path: `${folder()}/${final()}` })}
         </p>
-        <footer><button type="button" class="button" onClick={() => setCreating(false)}>{t("cancel")}</button><button type="submit" class="button button--primary" disabled={!name().trim() || !!problem()}>{t("create")}</button></footer>
+        <footer><button type="button" class="button" onClick={() => closeDialog()}>{t("cancel")}</button><button type="submit" class="button button--primary" disabled={!name().trim() || !!problem()}>{t("create")}</button></footer>
       </form>
     </div>
   );
