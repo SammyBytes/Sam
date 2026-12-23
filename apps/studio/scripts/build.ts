@@ -1,7 +1,7 @@
 import { solid } from "./solid-plugin";
 
 const result = await Bun.build({
-  entrypoints: ["./index.html"],
+  entrypoints: ["./index.html", "./editor.html"],
   outdir: "./dist",
   plugins: [solid()],
   target: "browser",
