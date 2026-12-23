@@ -46,6 +46,7 @@ export function RealPanel() {
             }}
           </For>
         </div>
+        <For each={run().notes}>{(note) => <p class="log__note" role="status">{note}</p>}</For>
         <Branches />
         <Show when={run().error}><p class="log__error" role="alert">{run().error}</p></Show>
         <Show when={run().done && !run().error && !run().result && Object.values(flow().steps).some((s) => s.kind === "repeat")}><p class="log__error" role="status">{tr("never-passed")}</p></Show>

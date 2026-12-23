@@ -1,10 +1,12 @@
 // The lines `sam run --events-verbose` prints, as far as the editor needs them. Anything else is ignored.
+import { standInOf } from "./limits";
 import { bodyOf } from "./graph";
 import { type Flow } from "./types";
 
 export type RunEvent =
   | { type: "step:start"; name: string; prompt: string }
   | { type: "step:retry"; name: string; reason: string }
+  | { type: "notice"; kind: "near" | "reached" | "handover" | "over"; agent: string; to: string; used: number; limit: number }
   | { type: "step:end"; name: string; ok: boolean; output: unknown; error: string; cost: number | null; tokens?: number }
   | { type: "run:end"; ok: boolean; result: unknown; error: string; cost: number | null; tokens?: number };
 
@@ -36,6 +38,9 @@ export function readEvent(line: string): RunEvent | null {
   }
   if (!isObj(e)) return null;
   const name = str(e.name);
+  if (e.type === "notice" && (e.kind === "near" || e.kind === "reached" || e.kind === "handover" || e.kind === "over")) {
+    return { type: e.type, kind: e.kind, agent: str(e.agent), to: str(e.to), used: Number(e.used) || 0, limit: Number(e.limit) || 0 };
+  }
   if (e.type === "step:start" && name) return { type: e.type, name, prompt: str(e.prompt) };
   if (e.type === "step:retry" && name) return { type: e.type, name, reason: str(e.reason) };
   if (e.type === "step:end" && name) return { type: e.type, name, ok: e.ok === true, output: e.output, error: why(e.error), cost: costOf(e.usage), ...spent(e.usage) };
@@ -50,20 +55,21 @@ export function spendingCap(flow: Flow): { usd: number; open: boolean } {
   let usd = 0;
   let open = false;
   for (const s of Object.values(flow.steps)) {
-    if (s.kind !== "agent" || s.provider !== "claude") continue;
+    const paid = [s, standInOf(s)].filter((x) => x?.kind === "agent" && x.provider === "claude").length;
+    if (!paid) continue;
     let times = 1;
     for (const loop of Object.values(flow.steps)) {
       if ((loop.kind !== "repeat" && loop.kind !== "each") || !bodyOf(flow, loop.id).includes(s.id)) continue;
       if (loop.kind === "repeat") times *= loop.rounds;
       else open = true;
     }
-    usd += s.budget * times;
+    usd += s.budget * times * paid;
   }
   return { usd: Math.round(usd * 100) / 100, open };
 }
 
 /** `12755` as `12.8k`. */
-export const shortTokens = (tokens: number): string => (tokens < 1000 ? String(tokens) : `${(tokens / 1000).toFixed(tokens < 100_000 ? 1 : 0)}k`);
+export const shortTokens = (tokens: number): string => (tokens < 1000 ? String(tokens) : `${(tokens / 1000).toFixed(tokens < 100_000 ? 1 : 0).replace(/\.0$/, "")}k`);
 
 /** The rows of `agy usage` (model, limit, left, when it resets), each as one line to read. */
 export const quotaLines = (text: string): string[] =>

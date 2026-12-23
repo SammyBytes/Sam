@@ -208,6 +208,15 @@ export function generateAgent(
     configFields.push(`reasoningEffort: ${JSON.stringify(reasoningEffort)}`);
   }
 
+  const tokenLimit = getPropertyValue<number>(props.get("token_limit"));
+  if (tokenLimit !== undefined) {
+    configFields.push(`tokenLimit: ${tokenLimit}`);
+  }
+  for (const [name, field] of [["fallback", "fallback"], ["on_token_limit", "onTokenLimit"]] as const) {
+    const value = getPropertyValue<string>(props.get(name));
+    if (value !== undefined) configFields.push(`${field}: ${JSON.stringify(value)}`);
+  }
+
   if (timeoutMs !== undefined) {
     configFields.push(`timeout: ${timeoutMs}`);
   }

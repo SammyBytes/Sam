@@ -30,6 +30,8 @@ export interface ExecuteProgramOptions {
   events?: EventTap;
   /** Start no further agent once the run has used this many tokens. */
   tokenLimit?: number;
+  /** What happens at `tokenLimit`. */
+  onTokenLimit?: "stop" | "warn";
 }
 
 /** Result of executing a prepared program, including runtime-owned usage. */
@@ -98,6 +100,12 @@ export async function executeProgram(
         ...runtimeOptions,
         usage: usageCollector,
         tokenLimit: options.tokenLimit,
+        onTokenLimit: options.onTokenLimit,
+        // always on stderr, and in the event stream for whoever reads that
+        onNotice: (notice) => {
+          console.warn(`sam: ${notice.message}`);
+          options.events?.emit({ type: "notice", ...notice });
+        },
       },
       capabilities,
     );

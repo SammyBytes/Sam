@@ -41,6 +41,12 @@ export type LocalAgentConfig = {
   allowedModels?: string;
   /** Authentication the run expects. Documentation and validation only. */
   auth?: "session" | "api_key";
+  /** Tokens this agent may use in a run before `fallback` or `onTokenLimit` applies. */
+  tokenLimit?: number;
+  /** The agent that takes its calls once the limit is used up. */
+  fallback?: string;
+  /** Without a fallback: refuse the call (default) or make it anyway and say so. */
+  onTokenLimit?: "stop" | "warn";
   /** Capability instance names resolved by the runtime. */
   capabilities?: string[];
 };
@@ -56,6 +62,12 @@ export type ProviderAgentConfig = {
   maxInputChars?: number;
   retries?: number;
   reasoningEffort?: "low" | "medium" | "high";
+  /** Tokens this agent may use in a run before `fallback` or `onTokenLimit` applies. */
+  tokenLimit?: number;
+  /** The agent that takes its calls once the limit is used up. */
+  fallback?: string;
+  /** Without a fallback: refuse the call (default) or make it anyway and say so. */
+  onTokenLimit?: "stop" | "warn";
 };
 
 export type AgentConfig = LocalAgentConfig | ProviderAgentConfig;

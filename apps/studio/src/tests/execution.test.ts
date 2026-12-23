@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { insert } from "../core/compose";
 import { quotaLines, readEvent, shortTokens, spendingCap } from "../core/events";
 import { emptyFlow } from "../core/presets";
+import { standInOf, standInsFor } from "../core/limits";
 import { filesBy, merge, readBranch } from "../state/branches";
 import { starter } from "../core/compose";
 import { sharing } from "../core/sb";
@@ -130,4 +131,16 @@ test("models that share a name are told apart by their tag", () => {
   expect(providerOf("antigravity").models.slice(1).map(parts)).toEqual([{ name: "helium", tag: "low" }, { name: "helium", tag: "high" }]);
   expect(providerOf("ollama").models.map((x) => parts(x).tag)).toEqual(["1b", "3b"]);
   expect(repeated(providerOf("ollama").models)).toBe(true);
+});
+
+test("a stand-in is written with the same permissions and its own limit, and only where allowed", () => {
+  const { flow, id } = one({ provider: "claude", writes: "src/**", tokenLimit: 40000, standIn: { provider: "antigravity", model: "default", limit: 20000, atLimit: "warn" } });
+  const sb = toSb(flow);
+  expect(sb).toContain("token_limit: 40000,");
+  expect(sb).toMatch(/fallback: \w+_backup,/);
+  expect(sb).toContain('on_token_limit: "warn",');
+  expect(sb.match(/allow_paths: "src\/\*\*"/g)).toHaveLength(2);
+  expect(standInsFor(flow.steps[id]!)).not.toContain("opencode");
+  expect(standInsFor(flow.steps[id]!)).not.toContain("openai");
+  expect(standInOf({ ...flow.steps[id]!, provider: "openai", writes: "" })).toBeUndefined();
 });

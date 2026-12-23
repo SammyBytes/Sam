@@ -15,10 +15,10 @@ import type { CapabilityConfig } from "./capabilities";
 import { DirectoryCopies } from "./worktree/directoryCopies";
 import { SharedWorktrees } from "./worktree/sharedWorktree";
 import { parallelExecute } from "./parallelExecutor";
+import { createTokenBudget, type TokenNotice } from "./tokenBudget";
 import type { ProviderConfig } from "./provider/providerConfig";
 import {
   createUsageCollector,
-  totalTokens,
   type FlowUsageReport,
   type UsageCollector,
 } from "../usage/usage";
@@ -46,6 +46,10 @@ export interface RuntimeOptions {
    * crosses it finishes: no runner says what it spent before it is done. Calls already running side by side go on.
    */
   tokenLimit?: number;
+  /** At `tokenLimit`: start nothing else (default), or go on and say so on every call. */
+  onTokenLimit?: "stop" | "warn";
+  /** Told about limits: close to one, reached, handed over, gone past. Printed to stderr when omitted. */
+  onNotice?: (notice: TokenNotice) => void;
   /**
    * Supervisor shared by this runtime instance. When omitted, the runtime
    * creates one from {@link RuntimeOptions.runnerSupervisorOptions}.
@@ -76,13 +80,13 @@ export function createRuntime(
     runtimeOptions.runnerSupervisor ??
     createRunnerSupervisor(runtimeOptions.runnerSupervisorOptions);
 
-  const overLimit = (agentName: string): AgentError | undefined => {
-    const limit = runtimeOptions.tokenLimit;
-    if (limit === undefined) return undefined;
-    const used = totalTokens(usageCollector.report().totals);
-    if (used < limit) return undefined;
-    return { code: "TOKEN_LIMIT_REACHED", agentName, limit, used, retryable: false, message: `Agent '${agentName}' was not started: the run has used ${used} tokens and its limit is ${limit}.` };
-  };
+  const budget = createTokenBudget({
+    agents: agentMap,
+    usage: usageCollector,
+    limit: runtimeOptions.tokenLimit,
+    onLimit: runtimeOptions.onTokenLimit,
+    notify: runtimeOptions.onNotice ?? ((notice) => console.warn(`sam: ${notice.message}`)),
+  });
 
   return {
     async use<TSchema>(
@@ -91,8 +95,8 @@ export function createRuntime(
       schema: z.ZodType<TSchema>,
       options?: UseOptions,
     ): Promise<Result<TSchema, AgentError>> {
-      const agent = agentMap.get(agentName);
-      if (!agent) {
+      const asked = agentMap.get(agentName);
+      if (!asked) {
         return err({
           code: "AGENT_NOT_FOUND",
           agentName,
@@ -100,8 +104,9 @@ export function createRuntime(
         });
       }
 
-      const spent = overLimit(agentName);
-      if (spent) return err(spent);
+      const turn = budget.before(asked);
+      if (!turn.ok) return err(turn.error);
+      const agent = turn.agent;
 
       const result = await executeAgent(
         agent,
@@ -120,6 +125,7 @@ export function createRuntime(
         },
         capabilityMap,
       );
+      budget.after(agent);
       if (!result.ok) {
         return result;
       }
@@ -160,8 +166,8 @@ export function createRuntime(
       inputPrompt: string,
       options?: UseOptions,
     ): Promise<Result<string, AgentError>> {
-      const agent = agentMap.get(agentName);
-      if (!agent) {
+      const asked = agentMap.get(agentName);
+      if (!asked) {
         return err({
           code: "AGENT_NOT_FOUND",
           agentName,
@@ -169,10 +175,11 @@ export function createRuntime(
         });
       }
 
-      const spent = overLimit(agentName);
-      if (spent) return err(spent);
+      const turn = budget.before(asked);
+      if (!turn.ok) return err(turn.error);
+      const agent = turn.agent;
 
-      return executeAgent(
+      const result = await executeAgent(
         agent,
         providerMap,
         inputPrompt,
@@ -189,6 +196,8 @@ export function createRuntime(
         },
         capabilityMap,
       );
+      budget.after(agent);
+      return result;
     },
 
     async file(path: string): Promise<string> {

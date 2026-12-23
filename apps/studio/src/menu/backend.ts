@@ -19,7 +19,7 @@ export type Backend = {
   apply: (folder: string, copy: string) => Promise<void>;
   discard: (folder: string, copy: string) => Promise<void>;
   /** Saves the flow and runs it for real; `wanted` names the saved key that fills each variable. */
-  runProject: (folder: string, run: { name: string; flow: string; sb: string; input: string; wanted: Record<string, string>; tokenLimit?: number }, onLine: (line: string) => void) => Running;
+  runProject: (folder: string, run: { name: string; flow: string; sb: string; input: string; wanted: Record<string, string>; tokenLimit?: number; onTokenLimit?: "warn" }, onLine: (line: string) => void) => Running;
   detectAgents: () => Promise<Agent[]>;
   quota: () => Promise<string>;
   antigravityModels: () => Promise<string[]>;

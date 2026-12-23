@@ -141,3 +141,7 @@ host such as a visual editor can show progress live.
 
 `--token-limit <n>` (or `--tokenLimit`) starts no further agent once the run has used `n` tokens, counting every kind
 `--report` adds up. The call that crosses it finishes. A refused agent fails with `TOKEN_LIMIT_REACHED` (exit `9`).
+
+`--on-token-limit warn` goes on past `--token-limit`, saying so before every call; `stop` is the default. Limit notices
+go to stderr, and with `--events` also as `notice` events (`kind`: `near` at 80%, `reached`, `handover`, `over`; `agent`,
+`to`, `used`, `limit`, `message`). Agents can have limits of their own: see `docs/agent-capabilities.md`.

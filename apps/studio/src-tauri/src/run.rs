@@ -14,7 +14,7 @@ use crate::{detect, keys, projects, Running, MOST_RUNS};
 /// `wanted` says which saved key goes in which variable of the `.sb`; both must be key names.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-pub async fn run_project(app: AppHandle, running: State<'_, Running>, run_id: String, folder: String, name: String, flow: String, sb: String, input: String, wanted: HashMap<String, String>, token_limit: Option<u64>, on_line: Channel<String>) -> Result<(), String> {
+pub async fn run_project(app: AppHandle, running: State<'_, Running>, run_id: String, folder: String, name: String, flow: String, sb: String, input: String, wanted: HashMap<String, String>, token_limit: Option<u64>, on_token_limit: Option<String>, on_line: Channel<String>) -> Result<(), String> {
     projects::save_project_flow(folder.clone(), name.clone(), flow, Some(sb), false)?;
     let file = projects::sb_of(&name)?;
     let env = tauri::async_runtime::spawn_blocking(move || keys::environment(&wanted)).await.map_err(|e| e.to_string())??;
@@ -29,6 +29,8 @@ pub async fn run_project(app: AppHandle, running: State<'_, Running>, run_id: St
         // the window never writes to stdin, so without --no-stdin an empty input would wait forever
         .args(["run", &file, "--events-verbose", "--no-stdin"])
         .args(token_limit.map(|n| format!("--token-limit={n}")))
+        // only the one other choice there is gets through
+        .args((token_limit.is_some() && on_token_limit.as_deref() == Some("warn")).then_some("--on-token-limit=warn"))
         .args(["--", &input]);
     // an app opened from the desktop may not see `claude` or `opencode`
     if let Ok(path) = std::env::join_paths(detect::folders()) {

@@ -1,7 +1,7 @@
 // A real run: turns `sam`'s events into the same log a rehearsal fills.
 import { createSignal } from "solid-js";
 import { pretty } from "../core/data";
-import { readEvent, type RunEvent } from "../core/events";
+import { readEvent, type RunEvent, shortTokens } from "../core/events";
 import { show } from "../core/samples";
 import { cardsByBlock, keysNeeded, toSb } from "../core/sb";
 import { type Flow } from "../core/types";
@@ -22,7 +22,17 @@ const answerOf = (output: unknown): { label: string; value: string }[] => {
 export function follow(flow: Flow) {
   const cards = cardsByBlock(flow);
   let serial = 0;
-  return (event: RunEvent, log: { entries: Entry[]; wires: string[]; cost: number; tokens?: number }) => {
+  // a stand-in goes by the card it stands in for
+  const called = (block: string): string => {
+    const name = flow.steps[cards[block] ?? ""]?.name ?? block;
+    return block.endsWith("_backup") ? tr("stand-in-of", { who: name }) : name;
+  };
+  return (event: RunEvent, log: { entries: Entry[]; wires: string[]; cost: number; tokens?: number; notes?: string[] }) => {
+    if (event.type === "notice") {
+      const what = { used: shortTokens(event.used), limit: shortTokens(event.limit) };
+      const line = event.agent ? tr(`notice-${event.kind}`, { ...what, who: called(event.agent), to: event.to ? called(event.to) : "" }) : tr(`notice-run-${event.kind}`, what);
+      return { notes: [...(log.notes ?? []), line] };
+    }
     if (event.type === "run:end") {
       // a failed flow hands back the failed step: that is the error, not a result
       const failed = !event.ok;
@@ -65,11 +75,11 @@ export async function showHistory(folder: string): Promise<void> {
   setHistory(records.map(readPast).filter((p): p is Past => !!p));
 }
 
-export async function execute(folder: string, flow: Flow, input: string, tokenLimit?: number): Promise<void> {
+export async function execute(folder: string, flow: Flow, input: string, tokenLimit?: number, onTokenLimit?: "warn"): Promise<void> {
   const real = runner();
   if (!real) return;
   stopRun();
-  put({ on: true, asking: false, real: true, input, done: false, entries: [], wires: [], cost: 0, tokens: 0, result: "", error: undefined });
+  put({ on: true, asking: false, real: true, input, done: false, entries: [], wires: [], cost: 0, tokens: 0, result: "", notes: [], error: undefined });
   const apply = follow(flow);
   // only a flow that changes files has branches to follow
   const rest = Object.values(flow.steps).some((s) => s.kind === "agent" && s.writes) ? watch(folder) : undefined;
@@ -77,7 +87,7 @@ export async function execute(folder: string, flow: Flow, input: string, tokenLi
   // what happened, apart from what is on screen: closing the panel must not lose it
   let log = current();
   const say = (change: Partial<typeof log>) => { log = { ...log, ...change }; if (!stopped) put(change); };
-  const run = real.start(folder, { name: flowName, flow: JSON.stringify(flow, null, 2), sb: toSb(flow, { git: await lookForGit(folder) }), input, needed: keysNeeded(flow), tokenLimit }, (line) => {
+  const run = real.start(folder, { name: flowName, flow: JSON.stringify(flow, null, 2), sb: toSb(flow, { git: await lookForGit(folder) }), input, needed: keysNeeded(flow), tokenLimit, onTokenLimit }, (line) => {
     const event = readEvent(line);
     if (event && !stopped) say(apply(event, log));
   });
@@ -90,7 +100,7 @@ export async function execute(folder: string, flow: Flow, input: string, tokenLi
     if (!stopped) say({ done: true, live: "", error: String(error) });
   } finally {
     rest?.();
-    const past: Past = { at: Date.now(), input, result: log.result, error: log.error, cost: log.cost, tokens: log.tokens, entries: log.entries };
+    const past: Past = { at: Date.now(), input, result: log.result, error: log.error, cost: log.cost, tokens: log.tokens, notes: log.notes, entries: log.entries };
     disk()?.keepRun(folder, flowName, past.at, JSON.stringify(past));
   }
 }
