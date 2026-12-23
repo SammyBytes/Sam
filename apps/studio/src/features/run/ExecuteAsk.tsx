@@ -9,6 +9,7 @@ import { runner } from "../../state/runner";
 import { change, now, project } from "../../state/store";
 import { Mark } from "../../ui/Mark";
 import { tr } from "../../i18n";
+import { Layer } from "../../ui/layers";
 
 export function ExecuteAsk() {
   // read once: the sheet is made when it opens
@@ -43,6 +44,7 @@ export function ExecuteAsk() {
   };
   return (
     <div class="scrim" onClick={() => setConfirming(false)}>
+      <Layer close={() => setConfirming(false)} modal />
       <div class="sheet ask" role="dialog" aria-label={tr("run-flow")} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) go(); }}>
         <h2>{tr("run-real")}</h2>
         <label>{tr("input-text")}<textarea rows={3} value={input()} onInput={(e) => setInput(e.currentTarget.value)} /></label>

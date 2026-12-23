@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { SAMPLE, addProfile, agentState, matchKeys, profileVar, readProfiles, writeProfiles, ago, freeName, initials, matching, readStored, recent, short, toProject, toStored } from "../menu/projects";
 import { demoBackend } from "../menu/backend";
+import { editors } from "../menu/running";
 import { setLanguage } from "../menu/i18n";
 
 setLanguage("en");
@@ -108,4 +109,14 @@ describe("projects on disk", () => {
 
 test("says whether an agent is ready, not started or missing", () => {
   expect([{ installed: true, running: null }, { installed: true, running: false }, { installed: false, running: false }].map(agentState)).toEqual(["agent-ready", "agent-stopped", "agent-missing"]);
+});
+
+describe("leaving a project with a run going", () => {
+  test("its editor stays, and no editor ever changes place", () => {
+    expect(editors([], "a", [])).toEqual(["a"]);
+    expect(editors(["a"], null, ["a"])).toEqual(["a"]);
+    expect(editors(["a"], "b", ["a"])).toEqual(["a", "b"]);
+    expect(editors(["a", "b"], "c", ["b"])).toEqual(["b", "c"]);
+    expect(editors(["b", "c"], null, [])).toEqual([]);
+  });
 });

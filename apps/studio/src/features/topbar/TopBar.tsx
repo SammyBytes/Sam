@@ -16,6 +16,7 @@ import { menu, say, setMenu, setSheet } from "../../state/ui";
 import { Icon } from "../../ui/Icon";
 import { startTour } from "../guide/tour";
 import { tr } from "../../i18n";
+import { Layer } from "../../ui/layers";
 
 export const testing = () => run().on && !run().asking;
 
@@ -30,6 +31,7 @@ export function play(): void {
 
 export function TopBar() {
   const empty = () => list().length < 2;
+  let more: HTMLDivElement | undefined;
   const lacking = () => usedProviders(flow()).flatMap(missingFor).length;
   /** The beginning of the flow is out of sight to the left. */
   const offLeft = () => (place("start").x + W) * view().z + view().x < 40;
@@ -49,9 +51,10 @@ export function TopBar() {
       <Show when={!empty() && offLeft()}><button type="button" class="offstage" onClick={() => focusOn("start")}>{tr("back-input")}</button></Show>
       <Show when={!empty()}><button type="button" class="top__button" title={tr("see-all-key")} onClick={fit}>{tr("see-all")}</button></Show>
       <button type="button" class="top__button" data-connections="" data-missing={lacking() > 0 ? "" : undefined} onClick={() => showConnections()}>{lacking() > 0 ? tr("connections-lacking", { n: lacking() }) : tr("connections")}</button>
-      <div class="top__more">
+      <div class="top__more" ref={(el) => (more = el)}>
         <button type="button" class="top__button" aria-label={tr("more")} aria-expanded={menu() ? "true" : "false"} onClick={() => setMenu(!menu())}>⋯</button>
         <Show when={menu()}>
+          <Layer close={() => setMenu(false)} inside={() => more} />
           <ul onClick={() => setMenu(false)}>
             <li><button type="button" onClick={() => setSheet("help")}>{tr("shortcuts")}</button></li>
             <li><button type="button" onClick={() => requestMove(list().filter((id) => flow().steps[id]?.kind === "agent"), null)}>{tr("move-all")}</button></li>

@@ -33,7 +33,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
 
   return (
     <Show when={flow().steps[props.id]}>
-      <aside class="bench bench--side" aria-label={`Paso ${step().name}`} data-kind={step().kind} data-shaping={shaping() && step().kind === "agent" ? "" : undefined}>
+      <aside class="bench bench--side" aria-label={tr("step-of", { name: step().name })} data-kind={step().kind} data-shaping={shaping() && step().kind === "agent" ? "" : undefined}>
         <header class="bench__head">
           <Show when={step().kind === "agent"} fallback={<span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={step().icon || KIND[step().kind].icon} /></svg></span>}><Mark id={step().provider} /></Show>
           <label class="bench__title">
@@ -43,7 +43,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
           <Show when={clash() && step().kind !== "agent"}><small>{tr("name-taken", { name: clash()! })}</small></Show>
           <span class="bench__space" />
           <Show when={step().kind !== "start"}><button type="button" class="bench__remove" onClick={props.onRemove}>{tr("remove")}</button></Show>
-          <button type="button" class="bench__close" aria-label="Cerrar" onClick={props.onClose}>{tr("done")}</button>
+          <button type="button" class="bench__close" aria-label={tr("close")} onClick={props.onClose}>{tr("done")}</button>
         </header>
         <div class="bench__body">
           <Show when={step().kind === "start"}><StartPanel /></Show>

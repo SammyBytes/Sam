@@ -31,7 +31,7 @@ export function Outputs(props: { id: string }) {
 export function Tools(props: { id: string; copy?: boolean }) {
   return (
     <div class="card__tools" onPointerDown={(e) => e.stopPropagation()}>
-      <Show when={props.copy}><button type="button" title={tr("duplicate-key")} aria-label="Duplicar" onClick={() => duplicate(props.id)}><Icon d="M9 9h10v11H9zM15 9V4H5v11h4" /></button></Show>
+      <Show when={props.copy}><button type="button" title={tr("duplicate-key")} aria-label={tr("keys-duplicate")} onClick={() => duplicate(props.id)}><Icon d="M9 9h10v11H9zM15 9V4H5v11h4" /></button></Show>
       <button type="button" title={tr("remove-key")} aria-label={tr("remove")} onClick={() => drop(props.id)}><Icon d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></button>
     </div>
   );

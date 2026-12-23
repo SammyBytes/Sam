@@ -1,11 +1,13 @@
+import { Layer } from "../ui/layers";
+import { editors, ran } from "./running";
 import { shortcut } from "./shortcuts";
 import { LANGUAGES, language, setLanguage, t } from "./i18n";
-import { For, Show, createEffect, createSignal } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal, untrack } from "solid-js";
 import { AgentMark, brandOf } from "./AgentMark";
 import { backend } from "./backend";
 import { Icon, Tile, when } from "./parts";
 import { AGENT_NAMES, AGENT_SITES, agentState, addProfile, freeName, matching, nameProblem, short, type Profile, type Provider } from "./projects";
-import { example, openExample, agents, detect, closeDialog, create, current, openFolder, openProject, projects, providers, setCreating, keepProfiles, LAYOUTS, setLayout, variant, home, say } from "./state";
+import { example, openExample, agents, detect, closeDialog, create, current, openFolder, openProject, projects, providers, setCreating, keepProfiles, LAYOUTS, setLayout, variant, home, say, page } from "./state";
 
 function Start() {
   return (
@@ -91,12 +93,18 @@ const asked = (id: string) => {
   return from?.path === id ? `&example=${from.key}&agent=${from.agent}` : "";
 };
 
-/** The flow editor of the project, with its own page so its layout and shortcuts stay its own. */
-export function ProjectPage() {
+/** The flow editor of each project, with its own page so its layout and shortcuts stay its own. */
+export function Editors() {
+  const shown = () => (page() === "project" ? current() : null);
+  const list = createMemo<string[]>((before) => editors(before ?? [], shown(), ran()));
   return (
-    <Show when={current()} keyed>
-      {(id) => <iframe class="editor-frame" onLoad={(e) => ready(e.currentTarget)} title={t("flow-editor")} src={`editor.html?project=${encodeURIComponent(id)}${asked(id)}`} />}
-    </Show>
+    <For each={list()}>
+      {(id) => {
+        // set once: a new address would load the frame again, and lose its run
+        const src = untrack(() => `editor.html?project=${encodeURIComponent(id)}${asked(id)}`);
+        return <iframe class="editor-frame" hidden={shown() !== id} onLoad={(e) => ready(e.currentTarget)} title={t("flow-editor")} src={src} />;
+      }}
+    </For>
   );
 }
 
@@ -226,6 +234,7 @@ export function NewProject() {
   };
   return (
     <div class="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) closeDialog(); }}>
+      <Layer close={closeDialog} modal />
       <form class="dialog" role="dialog" aria-label={t("new-project")} onSubmit={submit}>
         <h2>{t("new-project")}</h2>
         <label>{t("name")}<input ref={(el) => setTimeout(() => el.focus())} placeholder="release-notes" value={name()} onInput={(e) => setName(e.currentTarget.value)} /></label>

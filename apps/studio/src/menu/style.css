@@ -9,7 +9,7 @@ h1, h2, p, ul { margin: 0; padding: 0; }
 .shell { display: flex; }
 .shell[data-variant="switcher"] { flex-direction: column; }
 .main { flex: 1; min-width: 0; min-height: 0; overflow: auto; scrollbar-gutter: stable both-edges; }
-.main:has(.editor-frame) { overflow: hidden; scrollbar-gutter: auto; }
+.main:has(.editor-frame:not([hidden])) { overflow: hidden; scrollbar-gutter: auto; }
 .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 .side, .panel { display: flex; flex-direction: column; min-height: 0; background: var(--surface-raised); border-right: 1px solid var(--border-subtle); }
@@ -90,17 +90,17 @@ h1, h2, p, ul { margin: 0; padding: 0; }
 .add input, .dialog input { height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--border-default); background: var(--surface-base); }
 .add input { flex: 1; min-width: 140px; }
 
-.scrim { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--surface-scrim); animation: fade var(--duration-base) var(--ease-enter); }
+.scrim { position: fixed; inset: 0; z-index: var(--layer-dialog); display: grid; place-items: center; background: var(--surface-scrim); animation: fade var(--duration-base) var(--ease-enter); }
 .dialog { width: min(420px, 92vw); display: grid; gap: 14px; padding: 20px; border-radius: 16px; background: var(--surface-raised); border: 1px solid var(--surface-active); animation: in var(--duration-base) var(--ease-enter); }
 .dialog label, .where { display: grid; gap: 6px; color: var(--text-secondary); font-size: 13px; }
 .where span { display: flex; gap: 8px; }
 .hint { font-size: 13px; color: var(--text-secondary); min-height: 36px; }
 .hint[data-warn] { color: var(--status-warn); }
 .dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
-.popup { position: fixed; z-index: 30; width: 200px; list-style: none; padding: 6px; border-radius: 12px; background: var(--surface-overlay); border: 1px solid var(--surface-active); box-shadow: 0 16px 40px var(--surface-scrim); animation: in var(--duration-fast) var(--ease-enter); }
+.popup { position: fixed; z-index: var(--layer-menu); width: 200px; list-style: none; padding: 6px; border-radius: 12px; background: var(--surface-overlay); border: 1px solid var(--surface-active); box-shadow: 0 16px 40px var(--surface-scrim); animation: in var(--duration-fast) var(--ease-enter); }
 .popup button { width: 100%; text-align: left; padding: 7px 10px; border-radius: 8px; }
 .popup button:hover { background: var(--surface-hover); }
-.toast { position: fixed; z-index: 25; left: 50%; bottom: 64px; translate: -50% 0; display: flex; gap: 12px; align-items: center; padding: 8px 14px; border-radius: 12px; background: var(--surface-overlay); border: 1px solid var(--surface-active); animation: in var(--duration-base) var(--ease-enter); }
+.toast { position: fixed; z-index: var(--layer-note); left: 50%; bottom: 64px; translate: -50% 0; display: flex; gap: 12px; align-items: center; padding: 8px 14px; border-radius: 12px; background: var(--surface-overlay); border: 1px solid var(--surface-active); animation: in var(--duration-base) var(--ease-enter); }
 @keyframes in { from { opacity: 0; scale: 0.97; } }
 @keyframes fade { from { opacity: 0; } }
 .side__list, .drop__list { scrollbar-width: thin; scrollbar-color: var(--border-default) transparent; }
@@ -130,6 +130,7 @@ input::placeholder { color: var(--text-secondary); }
 .starthere { font-style: normal; font-size: 11px; font-weight: 600; color: var(--accent-from); }
 .page__head { flex-wrap: wrap; }
 .editor-frame { display: block; width: 100%; height: 100%; border: 0; }
+.editor-frame[hidden] { display: none; }
 .choice { display: flex; gap: 8px; }
 .provider .lead { font-size: 13px; }
 .choice { flex-wrap: wrap; }

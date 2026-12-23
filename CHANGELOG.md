@@ -12,6 +12,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Studio: leaving a project with a real run going keeps it running where it can be watched and stopped; "Rehearse" is now "Dry run"; leftover Spanish texts are translated.
+- Studio: Escape closes what is on top and only that; menus close on a press outside; panels and dialogs have a close button; a dialog takes the keys from the board behind it.
 - Studio: installers for Windows and Linux (AppImage, deb), built by CI with `sam` inside.
 - Studio: three examples that open as ready projects, built with the agent found on the computer; a guide over the first one; a Help page.
 - Studio: the flow editor speaks English and Spanish, following the language chosen in Settings; examples are written in that language.

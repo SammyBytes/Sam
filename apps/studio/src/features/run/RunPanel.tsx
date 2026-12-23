@@ -4,10 +4,12 @@ import { KIND } from "../../core/presets";
 import { defaultFor } from "../../core/samples";
 import { type Flow } from "../../core/types";
 import { questions } from "./AskRun";
-import { run, startRun } from "../../state/rehearsal";
+import { run, startRun, stopRun } from "../../state/rehearsal";
 import { flow, now, selected, setSelected } from "../../state/store";
 import { Mark } from "../../ui/Mark";
 import { tr } from "../../i18n";
+import { Layer } from "../../ui/layers";
+import { Close } from "../../ui/Close";
 
 /** The decision that ended the path with nothing behind it, if any. */
 function deadEnd(flow: Flow, entries: ReturnType<typeof run>["entries"]): { id: string; out: string; word: string } | null {
@@ -69,12 +71,15 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
   let line: HTMLDivElement | undefined;
   createEffect(() => [run().entries.length, run().done] as const, () => queueMicrotask(() => line?.scrollTo({ top: line.scrollHeight, behavior: "smooth" })));
   return (
-    <aside class="bench bench--side bench--run" aria-label="El ensayo">
+    <aside class="bench bench--side bench--run" aria-label={tr("the-rehearsal")}>
+      <Layer close={stopRun} />
       <header class="bench__head">
         <div>
           <b>{headline()}</b>
           <small>{tr("made-up-answers")}</small>
         </div>
+        <span class="bench__space" />
+        <Close label={tr("close")} onClick={stopRun} />
       </header>
       <div class="played">
         <button type="button" class="played__text" title={tr("change-test-text")} onClick={props.onChange}>«{run().input}»</button>

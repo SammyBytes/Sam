@@ -3,21 +3,26 @@ import { For, Show } from "solid-js";
 import { KIND } from "../../core/presets";
 import { Branches } from "./Branches";
 import { halt, setConfirming } from "../../state/execution";
-import { run } from "../../state/rehearsal";
+import { run, stopRun } from "../../state/rehearsal";
 import { flow, selected, setSelected } from "../../state/store";
 import { Mark } from "../../ui/Mark";
 import { tr } from "../../i18n";
+import { Layer } from "../../ui/layers";
+import { Close } from "../../ui/Close";
 
 export function RealPanel() {
   const failed = (entry: ReturnType<typeof run>["entries"][number]) => entry.answer[0]?.label === "error";
-  const headline = () => (!run().done ? tr("running") : run().error ? tr("not-finished") : "Terminado");
+  const headline = () => (!run().done ? tr("running") : run().error ? tr("not-finished") : tr("finished"));
   return (
     <aside class="bench bench--side bench--run" aria-label={tr("the-run")}>
+      <Layer close={() => { if (run().done) stopRun(); }} />
       <header class="bench__head">
         <div>
           <b>{headline()}</b>
           <small>{tr("real-agents")}{run().cost ? ` · ${run().cost.toFixed(3)} USD` : ""}</small>
         </div>
+        <span class="bench__space" />
+        <Show when={run().done}><Close label={tr("close")} onClick={stopRun} /></Show>
       </header>
       <div class="bench__body log log--real">
         <div class="log__line">

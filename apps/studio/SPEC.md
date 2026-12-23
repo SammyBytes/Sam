@@ -7,13 +7,19 @@
 - **A step is a card.** Steps are added from a menu and joined by lines; lines never make a circle. Going round is
   what "Repeat" is for, and it has a maximum.
 - **Each provider is its own kind of agent**, with its logo. Local tools offer the models actually installed.
-- **Rehearse** calls no AI. **Run** calls `sam run`, after saying what it can cost.
+- **Dry run** calls no AI. **Run** calls `sam run`, after saying what it can cost.
 - **Agents that change files work on a copy** (`vcs { share: run }`): the steps that share it are framed, and each
   card shows its changes, to apply or discard.
 - **Keys** go to the system keychain. The interface learns only their names; `sam` gets them as environment
   variables when it runs, which agents and checks on the computer can read.
 - **English and Spanish**, chosen in Settings, for the interface and for the flows made from then on.
 - **First use:** examples that open ready with the agent found on the computer, a guide over them, a Help page.
+
+## What is open over what
+
+One stack (`ui/layers.ts`): Escape closes the last thing opened; a floating menu also closes on a press outside; while
+a dialog is open the board's keys are off; a run that is going is stopped only with its own button. From the bottom
+up: board, side panel, top bar and its menu, step picker, dialog, note (`--layer-*` in `styles/theme.css`).
 
 ## Layout
 

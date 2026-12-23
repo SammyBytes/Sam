@@ -1,13 +1,12 @@
 import { addAfter, select } from "../actions/navigate";
 import { drop, duplicate } from "../actions/steps";
 import { tidy } from "../core/geometry";
-import { connections, hideConnections } from "./providers/Connections";
-import { move, setMove } from "./providers/move";
 import { play } from "./topbar/TopBar";
 import { fit } from "../state/camera";
-import { run, stopRun } from "../state/rehearsal";
-import { change, list, now, open, redo, selected, setOpen, setSelected, undo } from "../state/store";
-import { asking, menu, palette, say, setAsking, setMenu, setPalette, setSheet, sheet } from "../state/ui";
+import { run } from "../state/rehearsal";
+import { change, list, now, redo, selected, setSelected, undo } from "../state/store";
+import { say, setSheet } from "../state/ui";
+import { closeTop, modalOpen } from "../ui/layers";
 import { tr } from "../i18n";
 
 function nearest(dir: string): void {
@@ -28,19 +27,14 @@ window.addEventListener("keydown", (e) => {
   const typing = (e.target as HTMLElement).closest("input, textarea, select, [contenteditable]");
   if (e.defaultPrevented) return;
   if (e.key === "Escape") {
-    if (connections()) hideConnections();
-    else if (move()) setMove(null);
-    else if (sheet()) setSheet(null);
-    else if (asking()) setAsking(null);
-    else if (palette()) setPalette(null);
-    else if (typing) (typing as HTMLElement).blur();
-    else if (run().on) stopRun();
-    else if (menu()) setMenu(false);
-    else if (open()) setOpen(false);
+    // the guide closes itself
+    if (document.body.classList.contains("driver-active")) return;
+    if (closeTop()) return;
+    if (typing) (typing as HTMLElement).blur();
     else setSelected(null);
     return;
   }
-  if (typing || palette() || sheet() || asking()) return;
+  if (typing || modalOpen()) return;
   const id = selected();
   const mod = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
@@ -57,3 +51,6 @@ window.addEventListener("keydown", (e) => {
   else if (key === "r" && list().length > 1) play();
   else if (e.key === "?") setSheet("help");
 });
+
+// the menu around the editor passes on an Escape that had nothing of its own to close
+(window as unknown as { studioEscape?: () => void }).studioEscape = () => { if (!closeTop()) setSelected(null); };

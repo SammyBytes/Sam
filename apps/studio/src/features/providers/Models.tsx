@@ -1,6 +1,7 @@
 import { For, Show, createSignal } from "solid-js";
 import { type ProviderId, providerOf } from "../../core/providers";
 import { tr } from "../../i18n";
+import { Layer } from "../../ui/layers";
 
 /** Any model by its name, for the ones nobody listed. */
 export function OtherModel(props: { provider: ProviderId; onPick: (model: string) => void }) {
@@ -19,7 +20,7 @@ export function Models(props: { provider: ProviderId; model: string; onPick: (mo
   const known = () => p().models.some((m) => m.id === props.model);
   return (
     <Show when={p().models.length > 4} fallback={
-      <div class="models models--row" role="radiogroup" aria-label="Modelo">
+      <div class="models models--row" role="radiogroup" aria-label={tr("model")}>
         <For each={p().models}>{(m) => <button type="button" role="radio" aria-checked={props.model === m.id ? "true" : "false"} onClick={() => props.onPick(m.id)}><b>{m.short}</b><small>{m.label}</small></button>}</For>
         <Show when={!known()}><button type="button" role="radio" aria-checked="true"><b>{tr("yours")}</b><small>{props.model}</small></button></Show>
         <OtherModel provider={props.provider} onPick={props.onPick} />
@@ -72,8 +73,9 @@ function ModelMenu(props: { provider: ProviderId; model: string; onPick: (model:
       </button>
       <Show when={open()}>
         <div class="picker__menu">
+          <Layer close={close} />
           <input class="picker__search" aria-label={tr("find-model")} placeholder={tr("find-model-ph")} value={text()} onInput={(e) => setText(e.currentTarget.value)} ref={(el) => queueMicrotask(() => el.focus())} />
-          <div class="picker__list" role="listbox" aria-label="Modelo" ref={(el) => (list = el)}>
+          <div class="picker__list" role="listbox" aria-label={tr("model")} ref={(el) => (list = el)}>
             <For each={groups()}>
               {(group) => (
                 <>

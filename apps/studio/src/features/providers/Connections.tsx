@@ -4,6 +4,7 @@ import { envState, loadEnv, saveEnv } from "../../state/env";
 import { keychain } from "../../state/keys";
 import { Mark } from "../../ui/Mark";
 import { tr } from "../../i18n";
+import { Layer } from "../../ui/layers";
 
 const [open, setOpen] = createSignal<{ only?: ProviderId } | null>(null);
 
@@ -23,12 +24,12 @@ function Row(props: { item: Var; title: string; keys?: string }) {
     setError(problem);
     if (!problem) setValue("");
   };
-  const ask = () => (props.item.secret ? `pega tu clave de ${props.title}` : props.item.usual ?? "");
+  const ask = () => (props.item.secret ? tr("paste-key-of", { who: props.title }) : props.item.usual ?? "");
   return (
     <div class="var">
       <div class="var__name">
         <span>{props.item.label}</span>
-        <span class="var__state" data-state={where() ? "ok" : props.item.optional ? "optional" : "missing"}>{where() ? "✓ guardada" : props.item.optional ? "opcional" : "falta"}</span>
+        <span class="var__state" data-state={where() ? "ok" : props.item.optional ? "optional" : "missing"}>{where() ? tr("key-state-saved") : props.item.optional ? tr("key-optional") : tr("key-missing")}</span>
       </div>
       <div class="var__write">
         <input type={props.item.secret ? "password" : "text"} autocomplete="off" spellcheck={false} aria-label={props.item.label} placeholder={where() ? tr("paste-another") : ask()} value={value()} onInput={(e) => { setValue(e.currentTarget.value); setError(""); }} onPaste={(e) => { e.preventDefault(); void save(e.clipboardData?.getData("text/plain") ?? ""); }} onKeyDown={(e) => { if (e.key === "Enter") void save(value()); }} />
@@ -51,6 +52,7 @@ export function Connections(props: { used: ProviderId[] }) {
   };
   return (
     <div class="scrim" onClick={hideConnections}>
+      <Layer close={hideConnections} modal />
       <div class="sheet connections" role="dialog" aria-label={tr("connections")} onClick={(e) => e.stopPropagation()}>
         <h2>{tr("connections")}</h2>
         <For each={shown().map((p) => p.id)}>
