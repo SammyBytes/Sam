@@ -4,6 +4,7 @@ import { Show } from "solid-js";
 import { useStep } from "../shared";
 import { AdvancedSection } from "./AdvancedSection";
 import { AnswerSection } from "./AnswerSection";
+import { LimitSection } from "./LimitSection";
 import { PreviewSection } from "./PreviewSection";
 import { TaskSection } from "./TaskSection";
 import { WhoSection } from "./WhoSection";
@@ -18,6 +19,7 @@ export function AgentPanel(props: { id: string; rename: (name: string) => void; 
       <Show when={props.shaping}>
         <PreviewSection id={props.id} />
       </Show>
+      <LimitSection id={props.id} />
       <Show when={step().provider === "claude"}>
         <AdvancedSection id={props.id} />
       </Show>

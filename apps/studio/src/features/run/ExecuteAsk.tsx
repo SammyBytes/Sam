@@ -1,6 +1,7 @@
 // What a real run is about to do and what it can cost, before doing it.
 import { For, Show, createSignal, untrack } from "solid-js";
 import { quotaLines, spendingCap } from "../../core/events";
+import { everyAgent } from "../../core/limits";
 import { providerOf, runnable, useInstalled, type Installed } from "../../core/providers";
 import { keysNeeded, type Needed } from "../../core/sb";
 import { execute, setConfirming } from "../../state/execution";
@@ -12,11 +13,12 @@ import { tr } from "../../i18n";
 import { Layer } from "../../ui/layers";
 
 const LIMIT = "sam-studio:token-limit";
+const AT_LIMIT = "sam-studio:at-token-limit";
 
 export function ExecuteAsk() {
   // read once: the sheet is made when it opens
   const flow = now();
-  const agents = Object.values(flow.steps).filter((s) => s.kind === "agent");
+  const agents = everyAgent(flow);
   const cap = spendingCap(flow);
   const paid = [...new Set(agents.map((a) => a.provider))].filter((p) => p !== "claude" && p !== "antigravity" && p !== "ollama");
   const [input, setInput] = createSignal(untrack(run).input);
@@ -30,7 +32,8 @@ export function ExecuteAsk() {
   const absent = () => [...new Set(gone().map((s) => `${s.model} (${providerOf(s.provider).title})`))];
   const swap = () => {
     const ids = new Set(gone().map((s) => s.id));
-    change((f) => ({ ...f, steps: Object.fromEntries(Object.entries(f.steps).map(([k, s]) => [k, ids.has(s.id) ? { ...s, model: providerOf(s.provider).models[0]!.id } : s])) }));
+    const first = (p: Parameters<typeof providerOf>[0]) => providerOf(p).models[0]!.id;
+    change((f) => ({ ...f, steps: Object.fromEntries(Object.entries(f.steps).map(([k, s]) => [k, { ...s, ...(ids.has(s.id) ? { model: first(s.provider) } : {}), ...(ids.has(`${s.id}~in`) ? { standIn: { ...s.standIn!, model: first(s.standIn!.provider) } } : {}) }])) }));
     setConfirming(false);
     queueMicrotask(() => setConfirming(true));
   };
@@ -44,11 +47,14 @@ export function ExecuteAsk() {
   if (agents.some((a) => a.provider === "antigravity")) void runner()!.quota().then((text) => setQuota(quotaLines(text)));
   const [limit, setLimit] = createSignal(localStorage.getItem(LIMIT) ?? "");
   const tokens = () => (Number(limit()) > 0 ? Math.round(Number(limit()) * 1000) : undefined);
+  // the person's choice for the whole run's ceiling: stop there, or say so and go on
+  const [warn, setWarn] = createSignal(localStorage.getItem(AT_LIMIT) === "warn");
   const go = () => {
     if (lacking().length || absent().length) return;
     setConfirming(false);
     localStorage.setItem(LIMIT, limit());
-    void execute(project!, now(), input(), tokens());
+    localStorage.setItem(AT_LIMIT, warn() ? "warn" : "stop");
+    void execute(project!, now(), input(), tokens(), tokens() && warn() ? "warn" : undefined);
   };
   return (
     <div class="scrim" onClick={() => setConfirming(false)}>
@@ -57,7 +63,7 @@ export function ExecuteAsk() {
         <h2>{tr("run-real")}</h2>
         <label>{tr("input-text")}<textarea rows={3} value={input()} onInput={(e) => setInput(e.currentTarget.value)} /></label>
         <ul class="ask__who">
-          <For each={agents}>{(a) => <li><Mark id={a.provider} /><b>{a.name}</b><span>{providerOf(a.provider).title} · {a.model}</span></li>}</For>
+          <For each={agents}>{(a) => <li><Mark id={a.provider} /><b>{a.id.endsWith("~in") ? tr("stand-in-of", { who: a.name }) : a.name}</b><span>{providerOf(a.provider).title} · {a.model}</span></li>}</For>
         </ul>
         <p class="ask__cost">
           <Show when={cap.usd > 0}>{tr("claude-at-most")} <b>{cap.usd.toFixed(2)} USD</b>{cap.open ? tr("per-item") : ""}. </Show>
@@ -69,9 +75,18 @@ export function ExecuteAsk() {
         <Show when={absent().length}>
           <p class="ask__lacks">{tr("unavailable", { what: absent().join(", ") })} <button type="button" class="ask__swap" onClick={swap}>{tr("use-available")}</button></p>
         </Show>
-        <Show when={writes.length && git() !== undefined}><p class="ask__cost">{tr(git() ? "works-on-branch" : "works-on-folder", { who: writes.map((a) => a.name).join(", ") })}</p></Show>
+        <Show when={writes.length && git() !== undefined}><p class="ask__cost">{tr(git() ? "works-on-branch" : "works-on-folder", { who: [...new Set(writes.map((a) => a.name))].join(", ") })}</p></Show>
         <For each={quota()}>{(line) => <p class="ask__cost">{tr("quota-left", { what: line })}</p>}</For>
         <label>{tr("token-limit")}<input type="number" min="1" step="10" placeholder={tr("token-limit-none")} value={limit()} onInput={(e) => setLimit(e.currentTarget.value)} /></label>
+        <Show when={tokens()}>
+          <div class="ask__at">
+            <div class="seg" role="group" aria-label={tr("at-limit")}>
+              <button type="button" aria-pressed={warn() ? "false" : "true"} onClick={() => setWarn(false)}>{tr("at-stop")}</button>
+              <button type="button" aria-pressed={warn() ? "true" : "false"} onClick={() => setWarn(true)}>{tr("at-warn")}</button>
+            </div>
+            <p>{tr(warn() ? "at-run-warn-note" : "at-run-stop-note")}</p>
+          </div>
+        </Show>
         <footer>
           <button type="button" class="top__button" onClick={() => setConfirming(false)}>{tr("cancel")}</button>
           <button type="button" class="top__run" disabled={lacking().length > 0 || absent().length > 0} onClick={go}>{tr("run")} <kbd>Ctrl Enter</kbd></button>

@@ -1,5 +1,6 @@
 import { dataFor, isJudge } from "./data";
 import { meet, next, outputs } from "./graph";
+import { everyAgent, standInOf } from "./limits";
 import { type ProviderId, providerOf } from "./providers";
 import { fieldName, namesOf } from "./names";
 import { profileSlug } from "./profiles";
@@ -12,12 +13,14 @@ import { tr } from "../i18n";
 const chosen = (s: Step) => (s.profile && s.profile.of === s.provider && !providerOf(s.provider).local ? profileSlug(s.profile.name) : "");
 const blockOf = (s: Step) => [providerOf(s.provider).block, chosen(s)].filter(Boolean).join("_");
 // an agent still called like its provider would clash with the `provider` block of the same name
-const naming = (flow: Flow) => namesOf(flow, Object.values(flow.steps).filter((x) => x.kind === "agent").flatMap((x) => blockOf(x) || []));
+const naming = (flow: Flow) => namesOf(flow, everyAgent(flow).flatMap((x) => blockOf(x) || []));
+const backup = (block: string) => `${block}_backup`;
 
 /** The card behind each name in the file: what `sam`'s events call the steps. */
 export function cardsByBlock(flow: Flow): Record<string, string> {
   const names = naming(flow);
-  return Object.fromEntries(Object.values(flow.steps).filter((s) => s.kind === "agent" || s.kind === "check").map((s) => [names.block(s.id), s.id]));
+  const own = Object.values(flow.steps).filter((s) => s.kind === "agent" || s.kind === "check").map((s) => [names.block(s.id), s.id]);
+  return Object.fromEntries([...own, ...Object.values(flow.steps).filter(standInOf).map((s) => [backup(names.block(s.id)), s.id])]);
 }
 
 /**
@@ -35,8 +38,7 @@ export type Needed = { variable: string; provider: ProviderId; base: string; pro
 
 export function keysNeeded(flow: Flow): Needed[] {
   const found = new Map<string, Needed>();
-  for (const s of Object.values(flow.steps)) {
-    if (s.kind !== "agent") continue;
+  for (const s of everyAgent(flow)) {
     const p = providerOf(s.provider);
     const slug = chosen(s);
     for (const v of p.env) {
@@ -77,20 +79,28 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
   for (const a of agents.filter((s) => s.fields.length)) lines.push(...schemaBlocks(`${names.block(a.id)}Answer`, a.fields));
   // once anyone writes, every agent that could works in the run's copy, so each sees what came before
   const copy = agents.some((a) => a.writes && providerOf(a.provider).canWrite) ? ["  capabilities: [Worktree],"] : [];
-  for (const a of agents) {
+  /** One `agent` block. `of` is the step it belongs to: a stand-in gets that one's permissions. */
+  const declare = (a: Step, block: string, of: Step, extra: string[]) => {
     const p = providerOf(a.provider);
+    const own = providerOf(of.provider);
     const model = JSON.stringify(a.model);
     const who = p.local ? [`  runner: ${p.id},`, ...(a.model === "default" ? [] : [`  model: ${model},`]), `  workspace: ".",`] : [`  provider: ${blockOf(a)},`, `  model: ${model},`];
-    const may = !p.canWrite ? [] : a.writes ? [...copy, `  permission_mode: "acceptEdits",`, `  permissions { allow_writes: true, allow_paths: "${a.writes}" },`] : [...copy, `  permission_mode: "plan",`];
+    const may = !p.canWrite ? [] : !own.canWrite ? [`  permission_mode: "plan",`] : of.writes ? [...copy, `  permission_mode: "acceptEdits",`, `  permissions { allow_writes: true, allow_paths: "${of.writes}" },`] : [...copy, `  permission_mode: "plan",`];
+    // said up front: an agent that tries to run something is refused, and may then never approve
+    const limits = p.canWrite ? [`  system_prompt: ${JSON.stringify(tr("no-commands"))},`] : [];
+    lines.push(`agent ${block} {`, ...who, ...limits, ...may, ...(a.provider === "claude" ? [`  max_budget_usd: ${of.budget},`] : []), ...extra, `  timeout: 300`, "}", "");
+  };
+  const limitOf = (a: Step) => (a.tokenLimit ? [`  token_limit: ${a.tokenLimit},`, ...(a.atLimit === "warn" ? [`  on_token_limit: "warn",`] : [])] : []);
+  for (const a of agents) {
     if (options.mock) {
       lines.push(`agent ${names.block(a.id)} {`, "  runner: mock,", '  workspace: "."', "}", "");
       continue;
     }
-    // said up front: an agent that tries to run something is refused, and may then never approve
-    const limits = p.canWrite ? [`  system_prompt: ${JSON.stringify(tr("no-commands"))},`] : [];
-    lines.push(`agent ${names.block(a.id)} {`, ...who, ...limits, ...may, ...(a.provider === "claude" ? [`  max_budget_usd: ${a.budget},`] : []), `  timeout: 300`, "}", "");
+    const next = standInOf(a);
+    if (next) declare(next, backup(names.block(a.id)), a, limitOf(next));
+    declare(a, names.block(a.id), a, next ? [`  token_limit: ${a.tokenLimit},`, `  fallback: ${backup(names.block(a.id))},`] : limitOf(a));
   }
-  const online = options.mock ? [] : [...new Map(agents.filter((a) => !providerOf(a.provider).local).map((a) => [blockOf(a), { p: providerOf(a.provider), block: blockOf(a), slug: chosen(a) }])).values()];
+  const online = options.mock ? [] : [...new Map(agents.flatMap((a) => [a, ...(standInOf(a) ? [standInOf(a)!] : [])]).filter((a) => !providerOf(a.provider).local).map((a) => [blockOf(a), { p: providerOf(a.provider), block: blockOf(a), slug: chosen(a) }])).values()];
   lines.unshift(...online.flatMap(({ p, block, slug }) => [
     `provider ${block} {`,
     ['  protocol: "openai-compatible"', ...(p.url ? [`  base_url: "${p.url}"`] : []), ...p.env.filter((v) => /_(BASE_URL|API_KEY)$/.test(v.name)).map((v) => `  ${v.name.endsWith("_URL") ? "base_url" : "api_key"}: env("${slug && v.name.endsWith("_API_KEY") ? `${v.name}_${slug}` : v.name}")`), ...(p.strict ? ["  strict_schema: true"] : [])].join(",\n"),

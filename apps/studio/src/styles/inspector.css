@@ -143,3 +143,9 @@
 .who__move { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 12px; color: var(--text-tertiary); }
 .bench .fieldrow__name { flex: 1; min-width: 0; padding: 4px 9px; font-size: 13px; }
 .bench .fieldrow__options input { flex: 1; min-width: 170px; padding: 3px 9px; font-size: 12px; }
+.limit input { display: block; width: 100%; margin-top: 4px; background: var(--surface-base); border: 1px solid var(--surface-active); border-radius: 10px; padding: 8px 10px; }
+.limit .seg { margin-top: 10px; }
+.limit__next { display: grid; gap: 8px; margin-top: 10px; }
+.limit__who { display: flex; flex-wrap: wrap; gap: 6px; }
+.limit__who button { padding: 2px; border: 1px solid transparent; border-radius: 10px; }
+.limit__who button[aria-checked="true"] { border-color: var(--text-primary); }

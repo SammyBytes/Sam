@@ -6,6 +6,7 @@ export type Past = {
   error?: string;
   cost: number;
   tokens?: number;
+  notes?: string[];
   entries: { name: string; answer: { label: string; value: string }[]; tokens?: number }[];
 };
 

@@ -26,6 +26,7 @@ export function HistoryPanel() {
               <summary><b>{when(past)}</b><span data-tone={past.error ? "warn" : "good"}>{past.error ? tr("not-finished") : tr("finished")}</span><Show when={past.cost}><small>{past.cost.toFixed(3)} USD</small></Show><Show when={past.tokens}><small>{tr("tokens-used", { n: shortTokens(past.tokens!) })}</small></Show></summary>
               <p class="past__input">{past.input}</p>
               <For each={past.entries}>{(entry) => <div class="past__step"><b>{entry.name}<Show when={entry.tokens}><small> · {tr("tokens-used", { n: shortTokens(entry.tokens!) })}</small></Show></b><span>{entry.answer.map((a) => (entry.answer.length === 1 ? a.value : `${a.label}: ${a.value}`)).join("\n")}</span></div>}</For>
+              <For each={past.notes}>{(note) => <p class="log__note">{note}</p>}</For>
               <Show when={past.error}><p class="log__error">{past.error}</p></Show>
               <Show when={past.result}><div class="log__final"><small>{tr("flow-gives")}</small><p>{past.result}</p><div><button type="button" onClick={() => void navigator.clipboard.writeText(past.result)}>{tr("copy")}</button></div></div></Show>
             </details>
