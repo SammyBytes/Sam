@@ -8,7 +8,7 @@ import { disk } from "./disk";
 import { animate } from "./motion";
 
 // opened from a project of the menu prototype: each project keeps its own flow
-const project = new URLSearchParams(location.search).get("project");
+export const project = new URLSearchParams(location.search).get("project");
 const KEY = project ? `sam-proto-flow:${project}` : "sam-proto-flow";
 
 const fresh = (): Flow => (project ? { ...emptyFlow(), name: project.split(/[\\/]/).pop()! } : emptyFlow());

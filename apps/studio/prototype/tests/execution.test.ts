@@ -1,0 +1,49 @@
+// A real run, told with the lines sam prints: what the person sees and what is asked of the keychain.
+import { describe, expect, test } from "bun:test";
+import { insert } from "../core/compose";
+import { readEvent, spendingCap } from "../core/events";
+import { emptyFlow } from "../core/presets";
+import { cardsByBlock, keysNeeded } from "../core/sb";
+import { follow } from "../state/execution";
+import { type Flow, type Step } from "../core/types";
+
+const one = (extra: Partial<Step> = {}): { flow: Flow; id: string } => {
+  const made = insert(emptyFlow(), "review", { x: 200, y: 0 }, { id: "start", out: "next" });
+  return { id: made.id, flow: { ...made.flow, steps: { ...made.flow.steps, [made.id]: { ...made.flow.steps[made.id]!, ...extra } } } };
+};
+
+describe("what sam prints", () => {
+  test("a step's answer, its error and the cost are read; other lines are ignored", () => {
+    expect(readEvent('{"type":"step:end","name":"A","ok":false,"error":{"code":"X","message":"no"},"usage":{"costUsd":0.01}}')).toEqual({ type: "step:end", name: "A", ok: false, output: undefined, error: "no", cost: 0.01 });
+    expect(readEvent('{"type":"mark","node":"n","phase":"then"}')).toBeNull();
+    expect(readEvent("not json")).toBeNull();
+  });
+  test("its names lead back to the cards", () => {
+    const { flow, id } = one();
+    expect(Object.values(cardsByBlock(flow))).toContain(id);
+  });
+});
+
+describe("the keys of a run", () => {
+  test("only the providers the flow uses, with the chosen profile in its own variable", () => {
+    expect(keysNeeded(one({ provider: "ollama" }).flow)).toEqual([]);
+    expect(keysNeeded(one({ provider: "openai", profile: { of: "openai", name: "Work" } }).flow)).toEqual([{ variable: "OPENAI_API_KEY_WORK", provider: "openai", base: "OPENAI_API_KEY", profile: "Work" }]);
+  });
+});
+
+describe("the cap shown before spending", () => {
+  test("adds Claude's budgets and counts repetitions", () => {
+    expect(spendingCap(one({ provider: "claude", budget: 0.25 }).flow)).toEqual({ usd: 0.25, open: false });
+    expect(spendingCap(one({ provider: "openai" }).flow).usd).toBe(0);
+    const loop = insert(emptyFlow(), "repeat", { x: 200, y: 0 }, { id: "start", out: "next" });
+    const inside = insert(loop.flow, "review", { x: 400, y: 0 }, { id: loop.id, out: "body" });
+    const agents = Object.values(inside.flow.steps).filter((s) => s.kind === "agent");
+    expect(spendingCap(inside.flow).usd).toBe(Math.round(agents.reduce((sum, a) => sum + a.budget, 0) * (inside.flow.steps[loop.id]!.rounds) * 100) / 100);
+  });
+});
+
+test("a failed run shows why, not the failed step as if it were the result", () => {
+  const { flow } = one();
+  const got = follow(flow)({ type: "run:end", ok: false, result: { ok: false, error: { message: "failed schema validation" } }, error: "", cost: null }, { entries: [], wires: [], cost: 0 });
+  expect(got).toMatchObject({ done: true, result: "", error: "failed schema validation" });
+});

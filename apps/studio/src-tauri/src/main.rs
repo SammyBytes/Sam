@@ -4,6 +4,7 @@
 mod detect;
 mod keys;
 mod projects;
+mod run;
 
 use std::sync::Mutex;
 
@@ -329,7 +330,7 @@ fn main() {
         .manage(Running::default())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![sam_version, open_flow, load_flow, create_project, list_examples, read_flow, inspect_text, write_flow, read_layout, write_layout, unset_env, run_flow, cancel_run, projects::home_folder, projects::default_project_folder, projects::pick_folder, projects::folder_names, projects::new_project, projects::folders_exist, projects::show_folder, projects::read_project_flow, projects::save_project_flow, detect::detect_agents, keys::save_key, keys::remove_key, keys::saved_keys])
+        .invoke_handler(tauri::generate_handler![sam_version, open_flow, load_flow, create_project, list_examples, read_flow, inspect_text, write_flow, read_layout, write_layout, unset_env, run_flow, cancel_run, projects::home_folder, projects::default_project_folder, projects::pick_folder, projects::folder_names, projects::new_project, projects::folders_exist, projects::show_folder, projects::read_project_flow, projects::save_project_flow, detect::detect_agents, keys::save_key, keys::remove_key, keys::saved_keys, run::run_project])
         .run(tauri::generate_context!())
         .expect("failed to run Sam Studio");
 }

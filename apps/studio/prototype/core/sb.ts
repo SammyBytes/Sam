@@ -1,20 +1,47 @@
 import { dataFor, isJudge } from "./data";
 import { meet, next, outputs } from "./graph";
-import { providerOf } from "./providers";
+import { type ProviderId, providerOf } from "./providers";
 import { fieldName, namesOf } from "./names";
 import { profileSlug } from "./profiles";
 import { NOTES, memoryOf } from "./rules";
 import { schemaBlocks } from "./schema";
 import { type Flow, type Step } from "./types";
 
+// a chosen profile is its own `provider` block, with its own variable
+const chosen = (s: Step) => (s.profile && s.profile.of === s.provider && !providerOf(s.provider).local ? profileSlug(s.profile.name) : "");
+const blockOf = (s: Step) => [providerOf(s.provider).block, chosen(s)].filter(Boolean).join("_");
+// an agent still called like its provider would clash with the `provider` block of the same name
+const naming = (flow: Flow) => namesOf(flow, Object.values(flow.steps).filter((x) => x.kind === "agent").flatMap((x) => blockOf(x) || []));
+
+/** The card behind each name in the file: what `sam`'s events call the steps. */
+export function cardsByBlock(flow: Flow): Record<string, string> {
+  const names = naming(flow);
+  return Object.fromEntries(Object.values(flow.steps).filter((s) => s.kind === "agent" || s.kind === "check").map((s) => [names.block(s.id), s.id]));
+}
+
+/** A variable the file reads for an HTTP provider, and whose key fills it. Without `profile`, the person's usual one. */
+export type Needed = { variable: string; provider: ProviderId; base: string; profile?: string };
+
+export function keysNeeded(flow: Flow): Needed[] {
+  const found = new Map<string, Needed>();
+  for (const s of Object.values(flow.steps)) {
+    if (s.kind !== "agent") continue;
+    const p = providerOf(s.provider);
+    const slug = chosen(s);
+    for (const v of p.env) {
+      const own = slug && v.name.endsWith("_API_KEY");
+      const variable = own ? `${v.name}_${slug}` : v.name;
+      found.set(variable, { variable, provider: p.id, base: v.name, ...(own ? { profile: s.profile!.name } : {}) });
+    }
+  }
+  return [...found.values()];
+}
+
 /** `mock` swaps every agent for the built-in stand-in: the same flow, no AI and no cost. */
 export function toSb(flow: Flow, options: { mock?: boolean } = {}): string {
   const steps = Object.values(flow.steps);
   // an agent still called like its provider would clash with the `provider` block of the same name
-  // a chosen profile is its own `provider` block, with its own variable
-  const chosen = (s: Step) => (s.profile && s.profile.of === s.provider && !providerOf(s.provider).local ? profileSlug(s.profile.name) : "");
-  const blockOf = (s: Step) => [providerOf(s.provider).block, chosen(s)].filter(Boolean).join("_");
-  const names = namesOf(flow, steps.filter((x) => x.kind === "agent").flatMap((x) => blockOf(x) || []));
+  const names = naming(flow);
   const input = names.input;
   // a repetition with memory gives its steps the instructions, and the permission, that carry the notes over
   const agents = steps.filter((s) => s.kind === "agent").map((s) => {

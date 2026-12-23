@@ -7,3 +7,8 @@
 .ask .help { margin-top: 12px; }
 .ask__choice .seg { flex: none; width: auto; min-width: 130px; }
 .ask footer { justify-content: flex-end; flex-wrap: wrap; }
+.ask__who { display: grid; justify-self: stretch; align-self: stretch; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ask__who li { display: flex; align-items: center; gap: 8px; }
+.ask__who span { margin-left: auto; font-size: 12px; color: var(--text-secondary); }
+.ask__cost { font-size: 12px; color: var(--text-secondary); }
+.ask__lacks, .log__error { font-size: 12px; color: var(--status-warn); white-space: pre-wrap; overflow-wrap: anywhere; }

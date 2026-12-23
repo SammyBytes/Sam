@@ -8,7 +8,9 @@ import { type Flow, type Step } from "../core/types";
 
 export type Entry = { key: number; id: string; name: string; kind: Step["kind"]; turn?: string; state: "running" | "done"; read?: string; answer: { label: string; value: string }[]; note?: string };
 
-export type Run = { on: boolean; asking: boolean; input: string; choices: Record<string, boolean | number>; entries: Entry[]; wires: string[]; live: string; cost: number; done: boolean; result: string; skipped: string[] };
+export type Run = { on: boolean; asking: boolean; input: string; choices: Record<string, boolean | number>; entries: Entry[]; wires: string[]; live: string; cost: number; done: boolean; result: string; skipped: string[];
+  /** A run with real agents: nothing is made up, and it can fail. */
+  real?: boolean; error?: string };
 
 const idle = (): Run => ({ on: false, asking: false, input: SAMPLE, choices: {}, entries: [], wires: [], live: "", cost: 0, done: false, result: "", skipped: [] });
 
@@ -18,11 +20,18 @@ const [signal, setSignal] = createSignal<Run>(state);
 
 export const run = signal;
 
-const put = (change: Partial<Run>) => { state = { ...state, ...change }; setSignal(state); };
+export const put = (change: Partial<Run>) => { state = { ...state, ...change }; setSignal(state); };
 
 let generation = 0;
 
-export function stopRun(): void { generation++; state = { ...idle(), input: state.input, choices: state.choices }; setSignal(state); }
+let stopReal: (() => void) | undefined;
+
+/** Called by a real run so that leaving it also stops the agents. */
+export const onStop = (stop: (() => void) | undefined) => { stopReal = stop; };
+
+export const now_ = () => state;
+
+export function stopRun(): void { stopReal?.(); stopReal = undefined; generation++; state = { ...idle(), input: state.input, choices: state.choices }; setSignal(state); }
 
 /** The text rehearsals start from. */
 export const setInput = (input: string) => put({ input });

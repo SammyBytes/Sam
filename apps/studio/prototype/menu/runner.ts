@@ -1,0 +1,23 @@
+// Gives the editor's frame real runs: which saved key fills each variable is decided here.
+import { brandOf } from "./AgentMark";
+import { backend } from "./backend";
+import { providers } from "./state";
+import { type Needed } from "../core/sb";
+
+/** The saved key behind a variable: the chosen profile's, or the usual one. A profile that is not here falls back to the usual. */
+export function keyFor(need: Needed, all = providers()): string {
+  const found = all.find((p) => p.env && brandOf(p.name) === need.provider);
+  if (!found || need.base !== found.env) return need.base;
+  const by = (name: string | undefined) => found.profiles.find((x) => x.name === name)?.var;
+  return by(need.profile) ?? by(found.main) ?? found.profiles[0]?.var ?? need.base;
+}
+
+window.studioRun = {
+  lacking: async (needed) => {
+    // Claude Code signs in by itself: its key is optional
+    const must = needed.filter((n) => n.base !== "ANTHROPIC_API_KEY");
+    const saved = new Set(await backend.savedKeys(must.map((n) => keyFor(n))));
+    return must.filter((n) => !saved.has(keyFor(n)));
+  },
+  start: (folder, { needed, ...run }, onLine) => backend.runProject(folder, { ...run, wanted: Object.fromEntries(needed.map((n) => [n.variable, keyFor(n)])) }, onLine),
+};

@@ -5,6 +5,7 @@ import "../styles/theme.css";
 import "./style.css";
 import "./disk";
 import "./keys";
+import "./runner";
 import { Show } from "solid-js";
 import { render } from "@solidjs/web";
 import { Rail, Sidebar, Switcher } from "./menus";

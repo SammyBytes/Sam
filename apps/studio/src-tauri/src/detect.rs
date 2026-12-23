@@ -21,7 +21,7 @@ pub struct Found {
 }
 
 /// An app opened from the desktop often has a shorter `PATH` than a terminal: the usual install folders are added.
-fn folders() -> Vec<PathBuf> {
+pub(crate) fn folders() -> Vec<PathBuf> {
     let mut list: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
     if let Some(home) = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from) {
         list.extend([".local/bin", ".claude/local", ".opencode/bin", ".bun/bin", ".npm-global/bin", "AppData/Roaming/npm"].map(|d| home.join(d)));

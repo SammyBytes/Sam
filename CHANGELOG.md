@@ -8,6 +8,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Studio: **Ejecutar** runs a project's flow with real agents, showing each step as it happens, with a confirmation of what it can cost and a stop button. Saved keys reach `sam` without passing through the window.
 - Studio: an agent can use one of your key profiles; the flow remembers only the profile's name.
 - Studio: the keychain only accepts the providers' own variables and values shaped like a key; security tests cover it.
 - Studio: agents and providers are shown with their own logos and colours, in the menu and on the keys page.

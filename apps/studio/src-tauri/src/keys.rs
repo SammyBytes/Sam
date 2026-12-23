@@ -1,6 +1,8 @@
 //! API keys live in the system keychain. The window can save one, remove one and ask whether one is there;
 //! no command gives a value back.
 
+use std::collections::HashMap;
+
 use keyring::{Entry, Error};
 
 const SERVICE: &str = "dev.samlang.studio";
@@ -14,7 +16,7 @@ const MOST_NAMES: usize = 64;
 /// The keychain, or a stand-in for it in tests.
 trait Vault {
     fn set(&self, name: &str, value: &str) -> Result<(), Error>;
-    fn has(&self, name: &str) -> Result<bool, Error>;
+    fn get(&self, name: &str) -> Result<Option<String>, Error>;
     fn delete(&self, name: &str) -> Result<(), Error>;
 }
 
@@ -24,10 +26,10 @@ impl Vault for Keychain {
     fn set(&self, name: &str, value: &str) -> Result<(), Error> {
         Entry::new(self.0, name)?.set_password(value)
     }
-    fn has(&self, name: &str) -> Result<bool, Error> {
+    fn get(&self, name: &str) -> Result<Option<String>, Error> {
         match Entry::new(self.0, name)?.get_password() {
-            Ok(_) => Ok(true),
-            Err(Error::NoEntry) => Ok(false),
+            Ok(value) => Ok(Some(value)),
+            Err(Error::NoEntry) => Ok(None),
             Err(error) => Err(error),
         }
     }
@@ -83,11 +85,31 @@ fn saved(vault: &impl Vault, names: Vec<String>) -> Result<Vec<String>, String> 
     names.iter().try_for_each(|name| check(name))?;
     let mut found = vec![];
     for name in names {
-        if vault.has(&name).map_err(explain)? {
+        if vault.get(&name).map_err(explain)?.is_some() {
             found.push(name);
         }
     }
     Ok(found)
+}
+
+/// The environment of a run: each variable of the flow with its saved key. Never leaves the native side.
+fn fill(vault: &impl Vault, wanted: &HashMap<String, String>) -> Result<HashMap<String, String>, String> {
+    if wanted.len() > MOST_NAMES {
+        return Err("Too many names at once.".to_owned());
+    }
+    // both sides are checked first, so a run can never set `PATH` or `LD_PRELOAD`
+    wanted.iter().try_for_each(|(variable, name)| check(variable).and_then(|()| check(name)))?;
+    let mut env = HashMap::new();
+    for (variable, name) in wanted {
+        if let Some(value) = vault.get(name).map_err(explain)? {
+            env.insert(variable.clone(), value);
+        }
+    }
+    Ok(env)
+}
+
+pub(crate) fn environment(wanted: &HashMap<String, String>) -> Result<HashMap<String, String>, String> {
+    fill(&Keychain(SERVICE), wanted)
 }
 
 async fn apart<T: Send + 'static>(work: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
@@ -114,7 +136,6 @@ pub async fn saved_keys(names: Vec<String>) -> Result<Vec<String>, String> {
 mod tests {
     use super::*;
     use std::cell::RefCell;
-    use std::collections::HashMap;
 
     /// Keeps keys in memory and notes every call, or fails as told.
     #[derive(Default)]
@@ -137,9 +158,9 @@ mod tests {
             self.kept.borrow_mut().insert(name.to_owned(), value.to_owned());
             Ok(())
         }
-        fn has(&self, name: &str) -> Result<bool, Error> {
+        fn get(&self, name: &str) -> Result<Option<String>, Error> {
             self.touch()?;
-            Ok(self.kept.borrow().contains_key(name))
+            Ok(self.kept.borrow().get(name).cloned())
         }
         fn delete(&self, name: &str) -> Result<(), Error> {
             self.touch()?;
@@ -199,6 +220,21 @@ mod tests {
             // the bytes of "sk-secret" would show as numbers: `115, 107`
             assert!(!error.contains("secret") && !error.contains("115"), "{error}");
         }
+    }
+
+    #[test]
+    fn a_run_only_gets_key_variables() {
+        let vault = Fake::default();
+        save(&vault, "OPENAI_API_KEY_WORK", "sk-work").unwrap();
+        let pair = |a: &str, b: &str| HashMap::from([(a.to_owned(), b.to_owned())]);
+        assert_eq!(fill(&vault, &pair("OPENAI_API_KEY", "OPENAI_API_KEY_WORK")).unwrap()["OPENAI_API_KEY"], "sk-work");
+        assert!(fill(&vault, &pair("GROQ_API_KEY", "GROQ_API_KEY")).unwrap().is_empty());
+        let before = *vault.calls.borrow();
+        for bad in ["PATH", "LD_PRELOAD", "HOME"] {
+            assert!(fill(&vault, &pair(bad, "OPENAI_API_KEY_WORK")).is_err(), "{bad}");
+            assert!(fill(&vault, &pair("OPENAI_API_KEY", bad)).is_err(), "{bad}");
+        }
+        assert_eq!(*vault.calls.borrow(), before);
     }
 
     #[test]

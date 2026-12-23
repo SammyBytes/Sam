@@ -1,11 +1,15 @@
 // What the menu needs from the computer. In the app it is the native commands; in a browser, a made-up disk for trying it out.
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { SAMPLE, freeName } from "./projects";
 
 /** An agent that may be installed on this computer. */
 export type Agent = { id: "claude" | "opencode" | "ollama"; installed: boolean; version: string | null; running: boolean | null };
 
+export type Running = { done: Promise<void>; stop: () => void };
+
 export type Backend = {
+  /** Saves the flow and runs it for real; `wanted` names the saved key that fills each variable. */
+  runProject: (folder: string, run: { flow: string; sb: string; input: string; wanted: Record<string, string> }, onLine: (line: string) => void) => Running;
   detectAgents: () => Promise<Agent[]>;
   saveKey: (name: string, value: string) => Promise<void>;
   removeKey: (name: string) => Promise<void>;
@@ -27,6 +31,15 @@ export type Backend = {
 
 const native: Backend = {
   demo: false,
+  runProject: (folder, run, onLine) => {
+    const channel = new Channel<string>();
+    channel.onmessage = onLine;
+    const runId = crypto.randomUUID();
+    return {
+      done: invoke<void>("run_project", { runId, folder, ...run, onLine: channel }),
+      stop: () => void invoke("cancel_run", { runId }),
+    };
+  },
   saveKey: (name, value) => invoke<void>("save_key", { name, value }),
   removeKey: (name) => invoke<void>("remove_key", { name }),
   savedKeys: (names) => invoke<string[]>("saved_keys", { names }),
@@ -48,6 +61,20 @@ export function demoBackend(): Backend {
   const keychain = new Set(["OPENAI_API_KEY", "OPENAI_API_KEY_WORK", "GROQ_API_KEY"]);
   return {
     demo: true,
+    // a browser has no agents: it plays each one in the file answering with made-up text
+    runProject: (_folder, run, onLine) => {
+      let stopped = false;
+      const say = (event: object) => !stopped && onLine(JSON.stringify(event));
+      const play = async () => {
+        for (const [, name] of run.sb.matchAll(/^agent (\w+) \{/gm)) {
+          say({ type: "step:start", name, prompt: "(demostración)" });
+          await new Promise((r) => setTimeout(r, 600));
+          say({ type: "step:end", name, ok: true, output: "Respuesta de demostración: el navegador no llama a ningún agente." });
+        }
+        say({ type: "run:end", ok: true, result: "Fin de la demostración." });
+      };
+      return { done: play(), stop: () => void (stopped = true) };
+    },
     saveKey: async (name) => void keychain.add(name),
     removeKey: async (name) => void keychain.delete(name),
     savedKeys: async (names) => names.filter((name) => keychain.has(name)),

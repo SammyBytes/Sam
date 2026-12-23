@@ -7,9 +7,11 @@ import { showConnections } from "../providers/Connections";
 import { requestMove } from "../providers/move";
 import { fit, focusOn, view } from "../../state/camera";
 import { missingFor } from "../../state/env";
+import { setConfirming } from "../../state/execution";
+import { runner } from "../../state/runner";
 import { place } from "../../state/motion";
 import { run, startRun, stopRun } from "../../state/rehearsal";
-import { change, flow, issues, list, now, redo, setOpen, setSelected, undo } from "../../state/store";
+import { change, flow, issues, list, now, redo, setOpen, setSelected, undo, project } from "../../state/store";
 import { menu, say, setMenu, setSheet } from "../../state/ui";
 import { Icon } from "../../ui/Icon";
 
@@ -58,6 +60,7 @@ export function TopBar() {
         </Show>
       </div>
       <Show when={!testing()} fallback={<button type="button" class="top__run" onClick={stopRun}>Seguir editando</button>}><button type="button" class="top__run" data-quiet={issues().length > 0 || lacking() > 0 ? "" : undefined} disabled={empty()} onClick={play}><Icon d="M8 5.5v13l10.5-6.5z" />Ensayar</button></Show>
+      <Show when={runner() && project && (!testing() || run().real)}><button type="button" class="top__button top__execute" title={issues().length ? "Falta completar algo" : "Ejecutar con los agentes de verdad"} disabled={empty() || issues().length > 0} onClick={() => setConfirming(true)}>Ejecutar</button></Show>
     </header>
   );
 }

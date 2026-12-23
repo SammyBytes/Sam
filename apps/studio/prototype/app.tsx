@@ -22,6 +22,9 @@ import { TopBar, testing } from "./features/topbar/TopBar";
 import { follow, restore, view } from "./state/camera";
 import { animate } from "./state/motion";
 import { askRun, run, stopRun } from "./state/rehearsal";
+import { confirming } from "./state/execution";
+import { ExecuteAsk } from "./features/run/ExecuteAsk";
+import { RealPanel } from "./features/run/RealPanel";
 import { flow, list, open, selected, setOpen, setSelected, undo } from "./state/store";
 import { carried, dragged, palette, panning, setPalette, setToast, toast, wire } from "./state/ui";
 import { Mark } from "./ui/Mark";
@@ -57,7 +60,9 @@ export function App() {
       <div data-dragging={dragged() ? "" : undefined} class="catch" onPointerDown={() => setPalette(null)} /><PaletteBox spot={spot} /></>}</Show>
       <Show when={!run().on && open() && selected()} keyed>{(id) => <Inspector id={id} onClose={() => setOpen(false)} onRemove={() => drop(id)} />}</Show>
       <Show when={run().asking}><AskRun /></Show>
-      <Show when={testing()}><RunPanel onAdd={(id, out) => { stopRun(); setSelected(id); setTimeout(() => addAfter(id, out), 60); }} onChange={askRun} /></Show>
+      <Show when={confirming()}><ExecuteAsk /></Show>
+      <Show when={testing() && run().real}><RealPanel /></Show>
+      <Show when={testing() && !run().real}><RunPanel onAdd={(id, out) => { stopRun(); setSelected(id); setTimeout(() => addAfter(id, out), 60); }} onChange={askRun} /></Show>
       <Show when={toast()} keyed>{(t) => <div class="toast" data-side={open() || testing() ? "" : undefined} role="status">{t.text}<Show when={t.undo}><button type="button" onClick={() => { undo(); setToast(null); }}>Deshacer</button></Show></div>}</Show>
       <Show when={connections()}><Connections used={usedProviders(flow())} /></Show>
       <Sheet />
