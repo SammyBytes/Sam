@@ -71,6 +71,7 @@ describe("completionAt", () => {
 
   test("suggests agent enum values", () => {
     expect(labels(complete("agent Reviewer {\n  runner: |\n}")).sort()).toEqual([
+      "antigravity",
       "claude",
       "mock",
       "opencode",

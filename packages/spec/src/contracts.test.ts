@@ -17,7 +17,7 @@ import {
 } from "./index";
 
 const expectedEnums = [
-  ["AgentRunner", AgentRunner, ["opencode", "claude", "mock"]],
+  ["AgentRunner", AgentRunner, ["opencode", "claude", "antigravity", "mock"]],
   [
     "ProviderProtocol",
     ProviderProtocol,
