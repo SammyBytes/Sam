@@ -10,6 +10,8 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 
 const PATIENCE: Duration = Duration::from_secs(15);
+/// `agy` asks its service for the models and the quota, which takes longer than the rest.
+const ONLINE_PATIENCE: Duration = Duration::from_secs(45);
 
 #[derive(Serialize)]
 pub struct Found {
@@ -39,6 +41,10 @@ fn find(name: &str, folders: &[PathBuf]) -> Option<PathBuf> {
 
 /// What `program argument` prints, or `None` if it does not answer in time.
 fn ask(program: &Path, argument: &str) -> Option<String> {
+    ask_within(program, argument, PATIENCE)
+}
+
+fn ask_within(program: &Path, argument: &str, patience: Duration) -> Option<String> {
     let mut command = Command::new(program);
     command.arg(argument).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
     // without this, Windows flashes a console window for each one
@@ -53,7 +59,7 @@ fn ask(program: &Path, argument: &str) -> Option<String> {
     });
     let started = Instant::now();
     while child.try_wait().ok()?.is_none() {
-        if started.elapsed() > PATIENCE {
+        if started.elapsed() > patience {
             let _ = child.kill();
             let _ = child.wait();
             return None;
@@ -66,6 +72,11 @@ fn ask(program: &Path, argument: &str) -> Option<String> {
 /// The `provider/model` lines of `opencode models`, whatever else it prints.
 fn opencode_models(list: &str) -> Vec<String> {
     list.lines().map(str::trim).filter(|line| line.contains('/') && !line.contains(char::is_whitespace)).map(str::to_owned).collect()
+}
+
+/// The ids of `agy models`: each line is an id, a tab and its name.
+fn antigravity_ids(list: &str) -> Vec<String> {
+    list.lines().filter_map(|line| line.split_once('\t')).map(|(id, _)| id.trim()).filter(|id| !id.is_empty() && !id.contains(char::is_whitespace)).map(str::to_owned).collect()
 }
 
 /// The first column of `ollama list`, without its heading.
@@ -83,10 +94,12 @@ fn number(text: &str) -> Option<String> {
 
 fn look() -> Vec<Found> {
     let folders = folders();
-    ["claude", "antigravity", "opencode", "ollama"]
-        .into_iter()
-        .map(|id| {
-            let program = find(if id == "antigravity" { "agy" } else { id }, &folders);
+    // side by side: one slow program does not delay the others
+    std::thread::scope(|scope| {
+        let looking = ["claude", "antigravity", "opencode", "ollama"].map(|id| {
+            let folders = &folders;
+            scope.spawn(move || {
+            let program = find(if id == "antigravity" { "agy" } else { id }, folders);
             let running = (id == "ollama").then(|| {
                 TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], 11434)), Duration::from_millis(300)).is_ok()
             });
@@ -98,13 +111,27 @@ fn look() -> Vec<Found> {
                 _ => vec![],
             };
             Found { id, installed: program.is_some() || running == Some(true), version, running, models }
-        })
-        .collect()
+            })
+        });
+        looking.into_iter().filter_map(|one| one.join().ok()).collect()
+    })
 }
 
 #[tauri::command]
 pub async fn detect_agents() -> Result<Vec<Found>, String> {
     tauri::async_runtime::spawn_blocking(look).await.map_err(|e| e.to_string())
+}
+
+/// What `agy models` offers. Asked apart: it goes to its service and would hold up everything else.
+#[tauri::command]
+pub async fn agy_models() -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(|| find("agy", &folders()).and_then(|program| ask_within(&program, "models", ONLINE_PATIENCE)).map(|text| antigravity_ids(&text)).unwrap_or_default()).await.map_err(|e| e.to_string())
+}
+
+/// The account's Antigravity quota, as `agy usage` prints it.
+#[tauri::command]
+pub async fn agy_quota() -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(|| find("agy", &folders()).and_then(|program| ask_within(&program, "usage", ONLINE_PATIENCE)).unwrap_or_default()).await.map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -130,6 +157,12 @@ mod tests {
     fn opencode_lines_that_are_not_models_are_left_out() {
         let list = "Available models:\nollama/llama3.2:1b\n opencode-go/kimi-k3 \nsee https://x.y/z for more\n";
         assert_eq!(opencode_models(list), ["ollama/llama3.2:1b", "opencode-go/kimi-k3"]);
+    }
+
+    #[test]
+    fn antigravity_models_are_the_ids_of_the_list() {
+        let list = "gemini-4-hydrogen-low\tGemini Hydrogen (Low)\nFetching available models...\n";
+        assert_eq!(antigravity_ids(list), ["gemini-4-hydrogen-low"]);
     }
 
     #[test]

@@ -5,7 +5,8 @@ export type Past = {
   result: string;
   error?: string;
   cost: number;
-  entries: { name: string; answer: { label: string; value: string }[] }[];
+  tokens?: number;
+  entries: { name: string; answer: { label: string; value: string }[]; tokens?: number }[];
 };
 
 /** `null` for a file that is not one. */

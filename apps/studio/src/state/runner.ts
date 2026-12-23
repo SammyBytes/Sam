@@ -13,11 +13,15 @@ export type Runner = {
   apply: (folder: string, copy: string) => Promise<void>;
   discard: (folder: string, copy: string) => Promise<void>;
   show: (path: string) => Promise<void>;
+  /** What `agy usage` says is left of the Antigravity quota; empty if it cannot be told. */
+  quota: () => Promise<string>;
   /** The models the local tools can run; empty if it cannot be told. */
   models: () => Promise<Installed>;
+  /** Apart from the rest, and slower: nothing should wait for it to show. */
+  antigravityModels: () => Promise<string[]>;
   /** Which of these have no key saved, by provider and profile. */
   lacking: (needed: Needed[]) => Promise<Needed[]>;
-  start: (folder: string, run: { name: string; flow: string; sb: string; input: string; needed: Needed[] }, onLine: (line: string) => void) => { done: Promise<void>; stop: () => void };
+  start: (folder: string, run: { name: string; flow: string; sb: string; input: string; needed: Needed[]; tokenLimit?: number }, onLine: (line: string) => void) => { done: Promise<void>; stop: () => void };
 };
 
 declare global {

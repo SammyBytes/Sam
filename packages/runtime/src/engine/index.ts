@@ -18,6 +18,7 @@ import { parallelExecute } from "./parallelExecutor";
 import type { ProviderConfig } from "./provider/providerConfig";
 import {
   createUsageCollector,
+  totalTokens,
   type FlowUsageReport,
   type UsageCollector,
 } from "../usage/usage";
@@ -40,6 +41,11 @@ export interface RuntimeOptions {
    * can pass their own collector and reset it between runs.
    */
   usage?: UsageCollector;
+  /**
+   * Once the run has used this many tokens (every kind, as reported), no further agent is started. The call that
+   * crosses it finishes: no runner says what it spent before it is done. Calls already running side by side go on.
+   */
+  tokenLimit?: number;
   /**
    * Supervisor shared by this runtime instance. When omitted, the runtime
    * creates one from {@link RuntimeOptions.runnerSupervisorOptions}.
@@ -70,6 +76,14 @@ export function createRuntime(
     runtimeOptions.runnerSupervisor ??
     createRunnerSupervisor(runtimeOptions.runnerSupervisorOptions);
 
+  const overLimit = (agentName: string): AgentError | undefined => {
+    const limit = runtimeOptions.tokenLimit;
+    if (limit === undefined) return undefined;
+    const used = totalTokens(usageCollector.report().totals);
+    if (used < limit) return undefined;
+    return { code: "TOKEN_LIMIT_REACHED", agentName, limit, used, retryable: false, message: `Agent '${agentName}' was not started: the run has used ${used} tokens and its limit is ${limit}.` };
+  };
+
   return {
     async use<TSchema>(
       agentName: string,
@@ -85,6 +99,9 @@ export function createRuntime(
           message: `Agent ${agentName} not found.`,
         });
       }
+
+      const spent = overLimit(agentName);
+      if (spent) return err(spent);
 
       const result = await executeAgent(
         agent,
@@ -151,6 +168,9 @@ export function createRuntime(
           message: `Agent ${agentName} not found.`,
         });
       }
+
+      const spent = overLimit(agentName);
+      if (spent) return err(spent);
 
       return executeAgent(
         agent,

@@ -20,3 +20,8 @@ describe("readPipedStdin", () => {
     expect(await readPipedStdin(["x"], true)).toBeUndefined();
   });
 });
+
+test("the token limit is not an argument of the flow", () => {
+  expect(extractFlowArgs(["x.sb", "--token-limit", "100", "go"], "x.sb")).toEqual(["go"]);
+  expect(extractFlowArgs(["x.sb", "--token-limit=100", "go"], "x.sb")).toEqual(["go"]);
+});

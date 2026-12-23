@@ -163,6 +163,14 @@ type AgentErrorVariant =
       retryable: false;
     }
   | {
+      code: "TOKEN_LIMIT_REACHED";
+      agentName: string;
+      limit: number;
+      used: number;
+      message: string;
+      retryable: false;
+    }
+  | {
       code: "WRITE_SCOPE_CHECK_FAILED";
       agentName: string;
       workspace: string;
@@ -232,6 +240,7 @@ export function errorCategory(code: string): ErrorCategory {
     case "WORKTREE_REMOVAL_FAILED":
       return "capability";
     case "BUDGET_EXHAUSTED":
+    case "TOKEN_LIMIT_REACHED":
       return "budget";
     case "FILE_READ_ERROR":
       return "file";

@@ -14,13 +14,29 @@ export function keyFor(need: Needed, all = providers()): string {
   return by(need.profile) ?? by(found.main) ?? found.profiles[0]?.var ?? need.base;
 }
 
+// `agy` takes its time listing them: the last list serves at once, and a fresh one replaces it for the next time
+const MODELS = "sam-studio:antigravity-models";
+let antigravity: Promise<string[]> | undefined;
+const kept = (): string[] => JSON.parse(localStorage.getItem(MODELS) ?? "[]") as string[];
+export const antigravityModels = (): Promise<string[]> => {
+  antigravity ??= backend.antigravityModels().catch(() => []).then((found) => {
+    if (found.length) localStorage.setItem(MODELS, JSON.stringify(found));
+    else antigravity = undefined;
+    return found.length ? found : kept();
+  });
+  const last = kept();
+  return last.length ? Promise.resolve(last) : antigravity;
+};
+
 window.studioRun = {
+  antigravityModels,
   hasHistory: (folder) => backend.hasHistory(folder),
   changes: (folder) => backend.changes(folder),
   diff: (folder, copy, file) => backend.diff(folder, copy, file),
   apply: (folder, copy) => backend.apply(folder, copy),
   discard: (folder, copy) => backend.discard(folder, copy),
   show: (path) => backend.show(path),
+  quota: () => backend.quota().catch(() => ""),
   // looked at again each time: a model may have been downloaded since
   models: async () => {
     const found = await backend.detectAgents().catch(() => []);

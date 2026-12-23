@@ -32,6 +32,8 @@ animateLeaving(root);
 
 // the models really there, before anything offers one
 const models = runner()?.models().then(useInstalled);
+// asks a service, so the editor does not wait for it: the list is only read when a menu opens
+void runner()?.antigravityModels().then((antigravity) => useInstalled({ antigravity }));
 // a project's flow is read from its folder before anything shows
 void Promise.all([load(), models]).catch((error: unknown) => console.error(error)).then(() => {
   render(() => <App />, root);

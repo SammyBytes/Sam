@@ -12,6 +12,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- `sam run --token-limit <n>`: no further agent starts once the run has used that many tokens.
+- Studio: tokens per step and per run, a token limit for a run, and the Antigravity quota left.
 - Studio: Antigravity agents, which can propose or change files.
 - `runner: antigravity`: agents run by the Antigravity CLI (`agy` 1.6 or later). They never run commands, and only
   write with `permissions { allow_writes: true }`, in an isolated copy.

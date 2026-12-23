@@ -71,3 +71,9 @@
 .bench .picker__list button:hover, .bench .picker__list button:focus-visible { background: var(--surface-active); outline: none; }
 .picker__list button[aria-selected="true"] { font-weight: 600; }
 .picker__list .icon { flex: none; width: 14px; height: 14px; color: var(--status-ok); }
+.tag { font-style: normal; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--surface-active); color: var(--text-secondary); }
+:is(.card__who, .picker, .models) .tag { margin-left: 6px; }
+/* Antigravity's own mark, from antigravity.google/press, in its colours */
+:is(.mark[data-provider="antigravity"], .agentmark[data-agent="antigravity"]) svg { background: url("../assets/antigravity.svg") center / contain no-repeat; }
+:is(.mark[data-provider="antigravity"], .agentmark[data-agent="antigravity"]) path { display: none; }
+.card[data-agent]:has(.mark[data-provider="antigravity"]) > .card__in::after { background: url("../assets/antigravity.svg") center / contain no-repeat; mask: none; opacity: 0.22; }

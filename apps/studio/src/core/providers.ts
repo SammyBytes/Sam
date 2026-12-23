@@ -6,7 +6,7 @@ export type ProviderId = "claude" | "antigravity" | "opencode" | "openai" | "ope
 /** A variable Sam reads with env("NAME"). `usual` is the value most people want. */
 export type Var = { name: string; label: string; secret?: boolean; optional?: boolean; usual?: string };
 
-export type Model = { id: string; label: string; short: string; tier?: string };
+export type Model = { id: string; label: string; short: string; tier?: string; level?: string };
 
 export type Provider = {
   id: ProviderId; title: string; hint: string;
@@ -36,7 +36,7 @@ const key = (prefix: string): Var => ({ name: `${prefix}_API_KEY`, get label() {
 export const PROVIDERS: Provider[] = [
   { id: "claude", title: "Anthropic", get hint() { return tr("may-change-files"); }, color: "#e8956a", local: true, canWrite: true, block: "", keys: "https://console.anthropic.com/settings/keys",
     models: [m("sonnet", "balanced", "Sonnet"), m("haiku", "fast", "Haiku"), m("opus", "best", "Opus"), m("fable", "strong", "Fable")], env: [{ ...key("ANTHROPIC"), optional: true }] },
-  { id: "antigravity", title: "Antigravity", get hint() { return tr("may-change-files"); }, glyph: "M11 3h2l8 18h-2.500L12 6.500 5.500 21H3zM7.500 14h9v2h-9z", color: "#7aa2f7", local: true, canWrite: true, block: "", models: [m("default", "in-use", tr("yours"))], env: [] },
+  { id: "antigravity", title: "Antigravity", get hint() { return tr("may-change-files"); }, glyph: "M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z", color: "#3186ff", local: true, canWrite: true, block: "", models: [m("default", "in-use", tr("yours"))], env: [] },
   { id: "opencode", title: "OpenCode", get hint() { return tr("local-only-answers"); }, color: "#53c4e0", local: true, block: "", models: [m("default", "in-use", tr("yours"))], env: [] },
   { id: "openai", title: "OpenAI", get hint() { return tr("gpt-online"); }, color: "#4cc38a", local: false, block: "OpenAI", strict: true, url: "https://api.openai.com/v1", keys: "https://platform.openai.com/api-keys",
     models: [m("gpt-5-mini", "fast", "5 mini"), m("gpt-5", "best", "GPT-5"), m("gpt-4.1", "previous", "4.1")], env: [key("OPENAI")] },
@@ -62,17 +62,51 @@ const rank = (name: string) => { const at = GENERAL.findIndex((family) => name.s
 const short = (name: string) => name.split("/").pop()!.replace(/:latest$/, "");
 
 /** The models each local tool says it can run. Claude Code lists none: its names (`sonnet`…) already follow the newest. */
-export type Installed = { ollama?: readonly string[]; opencode?: readonly string[] };
+export type Installed = { antigravity?: readonly string[]; ollama?: readonly string[]; opencode?: readonly string[] };
+
+/** How hard a model thinks, from least to most. */
+const LEVELS = ["low", "medium", "high", "xhigh"];
+
+/** `gemini-4-hydrogen-low`: the model, and how hard it thinks, which `agy` puts in the name. */
+const effortModel = (id: string): Model => {
+  const [, name, level] = /^(.*)-(low|medium|high|xhigh)$/.exec(id) ?? [id, id, undefined];
+  return { ...m(id, level ?? name!, name!.replace(/^gemini-/, "")), ...(level ? { level } : {}) };
+};
+
+/** The levels of one model, in order. */
+export const levelsOf = (models: readonly Model[], short: string): Model[] =>
+  models.filter((x) => x.short === short && x.level).sort((a, b) => LEVELS.indexOf(a.level!) - LEVELS.indexOf(b.level!));
+
+/** The same model at the level asked for, or the nearest there is to it (`medium` if none is asked). */
+export const atLevel = (models: readonly Model[], short: string, level = "medium"): Model => {
+  const own = levelsOf(models, short);
+  return own.find((x) => x.level === level) ?? own.find((x) => x.level === "medium") ?? own[0] ?? models.find((x) => x.short === short)!;
+};
+
+/** A model's name and what sets this one apart from others of that name: how hard it thinks, or its size. */
+export const parts = (x: Model): { name: string; tag?: string } => {
+  if (x.level) return { name: x.short, tag: x.level };
+  const at = x.short.lastIndexOf(":");
+  return at > 0 ? { name: x.short.slice(0, at), tag: x.short.slice(at + 1) } : { name: x.short };
+};
+
+/** Whether two of them go by one name, so their tags have to tell them apart. */
+export const repeated = (models: readonly Model[]): boolean => new Set(models.map((x) => parts(x).name)).size < models.length;
+
+/** Each model once: its levels are chosen apart, they are not different models. */
+export const oneEach = (models: readonly Model[]): Model[] =>
+  [...new Set(models.map((x) => x.short))].map((short) => atLevel(models, short));
 
 /** Offers exactly what is there, so a new download shows up by itself. Nothing known leaves the list as it was. */
-export function useInstalled({ ollama = [], opencode = [] }: Installed): void {
+export function useInstalled({ antigravity = [], ollama = [], opencode = [] }: Installed): void {
+  if (antigravity.length) providerOf("antigravity").models = [m("default", "in-use", tr("yours")), ...antigravity.map(effortModel).sort((a, b) => a.short.localeCompare(b.short) || LEVELS.indexOf(a.level ?? "") - LEVELS.indexOf(b.level ?? ""))];
   if (ollama.length) providerOf("ollama").models = [...ollama].sort((a, b) => rank(a) - rank(b)).map((name) => m(name, "downloaded", short(name)));
   if (opencode.length) providerOf("opencode").models = [m("default", "in-use", tr("yours")), ...opencode.map((name) => m(name, name.split("/")[0]!, short(name)))];
 }
 
 /** Whether a tool can run this model. `llama3.2` and `llama3.2:latest` are the same download. */
 export function runnable(provider: ProviderId, model: string, have: Installed): boolean {
-  const names = provider === "ollama" || provider === "opencode" ? have[provider] : undefined;
-  if (!names?.length || (provider === "opencode" && model === "default")) return true;
+  const names = provider === "antigravity" || provider === "ollama" || provider === "opencode" ? have[provider] : undefined;
+  if (!names?.length || (provider !== "ollama" && model === "default")) return true;
   return names.includes(model) || names.includes(`${model}:latest`);
 }

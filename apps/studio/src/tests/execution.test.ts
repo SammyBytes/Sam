@@ -1,14 +1,14 @@
 // A real run, told with the lines sam prints: what the person sees and what is asked of the keychain.
 import { describe, expect, test } from "bun:test";
 import { insert } from "../core/compose";
-import { readEvent, spendingCap } from "../core/events";
+import { quotaLines, readEvent, shortTokens, spendingCap } from "../core/events";
 import { emptyFlow } from "../core/presets";
 import { filesBy, merge, readBranch } from "../state/branches";
 import { starter } from "../core/compose";
 import { sharing } from "../core/sb";
 import { cardsByBlock, keysNeeded, toSb } from "../core/sb";
 import { follow } from "../state/execution";
-import { providerOf, runnable, useInstalled } from "../core/providers";
+import { providerOf, runnable, useInstalled, atLevel, levelsOf, oneEach, parts, repeated } from "../core/providers";
 import { type Flow, type Step } from "../core/types";
 import { setLanguage } from "../menu/i18n";
 
@@ -100,4 +100,34 @@ test("once one agent writes, every Claude Code agent and check works together", 
   expect(sharing(flow).map((s) => s.name)).toEqual(["Revisor", "Corrector"]);
   const reads = { ...flow, steps: Object.fromEntries(Object.entries(flow.steps).map(([id, s]) => [id, { ...s, writes: "" }])) };
   expect(sharing(reads)).toEqual([]);
+});
+
+test("tokens are every kind added up, and the quota is read row by row", () => {
+  const usage = '{"inputTokens":10,"outputTokens":2,"cacheReadTokens":5,"cacheWriteTokens":1,"reasoningTokens":3}';
+  expect(readEvent(`{"type":"step:end","name":"A","ok":true,"usage":${usage}}`)).toMatchObject({ tokens: 21 });
+  expect(readEvent(`{"type":"run:end","ok":true,"usage":{"totals":${usage}}}`)).toMatchObject({ tokens: 21 });
+  expect([shortTokens(900), shortTokens(12755), shortTokens(250_000)]).toEqual(["900", "12.8k", "250k"]);
+  expect(quotaLines("Gemini Models\tWeekly Limit Remaining\t84%\t2026-12-30T18:42:10Z\nsomething else")).toEqual(["Gemini Models · 84% (Weekly Limit Remaining)"]);
+});
+
+test("Antigravity offers the models agy lists, after the person's own", () => {
+  useInstalled({ antigravity: ["gemini-4-hydrogen-low"] });
+  expect(providerOf("antigravity").models.map((x) => [x.id, x.short, x.label])).toEqual([["default", expect.any(String), expect.any(String)], ["gemini-4-hydrogen-low", "4-hydrogen", "low"]]);
+  expect(runnable("antigravity", "default", { antigravity: ["a"] })).toBe(true);
+  expect(runnable("antigravity", "gone", { antigravity: ["a"] })).toBe(false);
+});
+
+test("each Antigravity model is offered once, and its levels apart", () => {
+  useInstalled({ antigravity: ["gemini-helium-high", "gemini-helium-low", "gemini-helium-medium", "gemini-4-hydrogen-xhigh"] });
+  const all = providerOf("antigravity").models;
+  expect(oneEach(all).map((x) => x.id)).toEqual(["default", "gemini-4-hydrogen-xhigh", "gemini-helium-medium"]);
+  expect(levelsOf(all, "helium").map((x) => x.level)).toEqual(["low", "medium", "high"]);
+  expect(atLevel(all, "helium", "xhigh").id).toBe("gemini-helium-medium");
+});
+
+test("models that share a name are told apart by their tag", () => {
+  useInstalled({ ollama: ["llama3.2:1b", "llama3.2:3b"], antigravity: ["gemini-helium-high", "gemini-helium-low"] });
+  expect(providerOf("antigravity").models.slice(1).map(parts)).toEqual([{ name: "helium", tag: "low" }, { name: "helium", tag: "high" }]);
+  expect(providerOf("ollama").models.map((x) => parts(x).tag)).toEqual(["1b", "3b"]);
+  expect(repeated(providerOf("ollama").models)).toBe(true);
 });

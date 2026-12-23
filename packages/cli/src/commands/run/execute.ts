@@ -28,6 +28,8 @@ export interface ExecuteProgramOptions {
   dryRunOutcomes?: DryRunOutcomePolicy;
   /** Instrument the program and stream runtime events through this tap. */
   events?: EventTap;
+  /** Start no further agent once the run has used this many tokens. */
+  tokenLimit?: number;
 }
 
 /** Result of executing a prepared program, including runtime-owned usage. */
@@ -95,6 +97,7 @@ export async function executeProgram(
       {
         ...runtimeOptions,
         usage: usageCollector,
+        tokenLimit: options.tokenLimit,
       },
       capabilities,
     );

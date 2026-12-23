@@ -1,3 +1,4 @@
+import { ModelName } from "../providers/Models";
 import { For, Show, createMemo } from "solid-js";
 import { cardStart } from "../../actions/pointer";
 import { H, W, isLoop } from "../../core/geometry";
@@ -47,7 +48,7 @@ export function Card(props: { id: string }) {
         <div class="card__in">
           <header class="card__head">
             <Show when={step().kind === "agent"} fallback={<span class="card__icon"><Icon d={step().icon || KIND[step().kind].icon} /></span>}><Mark id={step().provider} /></Show>
-            <span class="card__names"><span class="card__name">{step().name}</span><Show when={step().kind === "agent"}><span class="card__who">{step().name.includes(providerOf(step().provider).title) ? "" : `${providerOf(step().provider).title} · `}{providerOf(step().provider).models.find((m) => m.id === step().model)?.short ?? step().model}</span></Show></span>
+            <span class="card__names"><span class="card__name">{step().name}</span><Show when={step().kind === "agent"}><span class="card__who">{step().name.includes(providerOf(step().provider).title) ? "" : `${providerOf(step().provider).title} · `}<Show when={providerOf(step().provider).models.find((m) => m.id === step().model)} fallback={step().model}>{(model) => <ModelName model={model()} />}</Show></span></Show></span>
             <Show when={together()}><span class="card__shared" title={tr("shared-copy-title")}>⎇</span></Show>
           </header>
           <p class="card__summary" data-missing={todo() ? "" : undefined}><Show when={todo()} fallback={<Words text={summary(props.id)} />}>⚠ {todo()}</Show></p>
