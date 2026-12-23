@@ -8,7 +8,7 @@ import { starter } from "../core/compose";
 import { sharing } from "../core/sb";
 import { cardsByBlock, keysNeeded, toSb } from "../core/sb";
 import { follow } from "../state/execution";
-import { providerOf, runnable, useInstalled } from "../core/providers";
+import { providerOf, runnable, useInstalled, atLevel, levelsOf, oneEach } from "../core/providers";
 import { type Flow, type Step } from "../core/types";
 import { setLanguage } from "../menu/i18n";
 
@@ -115,4 +115,12 @@ test("Antigravity offers the models agy lists, after the person's own", () => {
   expect(providerOf("antigravity").models.map((x) => [x.id, x.short, x.label])).toEqual([["default", expect.any(String), expect.any(String)], ["gemini-4-hydrogen-low", "4-hydrogen", "low"]]);
   expect(runnable("antigravity", "default", { antigravity: ["a"] })).toBe(true);
   expect(runnable("antigravity", "gone", { antigravity: ["a"] })).toBe(false);
+});
+
+test("each Antigravity model is offered once, and its levels apart", () => {
+  useInstalled({ antigravity: ["gemini-helium-high", "gemini-helium-low", "gemini-helium-medium", "gemini-4-hydrogen-xhigh"] });
+  const all = providerOf("antigravity").models;
+  expect(oneEach(all).map((x) => x.id)).toEqual(["default", "gemini-helium-medium", "gemini-4-hydrogen-xhigh"]);
+  expect(levelsOf(all, "helium").map((x) => x.level)).toEqual(["low", "medium", "high"]);
+  expect(atLevel(all, "helium", "xhigh").id).toBe("gemini-helium-medium");
 });

@@ -511,3 +511,4 @@ token-limit = Parar al gastar (miles de tokens)
 token-limit-none = Sin tope
 tokens-used = { $n } tokens
 quota-no-cap = Antigravity gasta la cuota de tu cuenta y no tiene tope propio: puedes poner un tope de tokens abajo.
+model-level = Razonamiento

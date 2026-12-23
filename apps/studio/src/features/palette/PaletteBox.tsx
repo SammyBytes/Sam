@@ -2,7 +2,7 @@ import { For, Show, createMemo, createSignal } from "solid-js";
 import { dragAgent } from "../../actions/pointer";
 import { choose } from "../../actions/steps";
 import { KIND, presets } from "../../core/presets";
-import { type Model, PROVIDERS, type ProviderId, providerOf } from "../../core/providers";
+import { type Model, PROVIDERS, type ProviderId, providerOf, oneEach } from "../../core/providers";
 import { OtherModel } from "../providers/Models";
 import { missingFor } from "../../state/env";
 import { type Palette, setPalette } from "../../state/ui";
@@ -22,7 +22,7 @@ export function PaletteBox(props: { spot: Palette }) {
     const words = query().trim().toLowerCase().split(/\s+/).filter(Boolean);
     const q = words.join(" ");
     const agents = PROVIDERS.flatMap((p): Row[] => {
-      const row: Row = { key: `ai-${p.id}`, group: "agent", title: tr("agent-named", { who: p.title }), provider: p.id, models: p.models };
+      const row: Row = { key: `ai-${p.id}`, group: "agent", title: tr("agent-named", { who: p.title }), provider: p.id, models: oneEach(p.models) };
       if (!q || `${row.title} ${p.hint}`.toLowerCase().includes(q)) return [row];
       const matching = p.models.filter((m) => words.every((w) => `${p.title} ${m.id} ${m.short}`.toLowerCase().includes(w)));
       if (matching.length) return [{ ...row, models: matching }];
@@ -77,7 +77,7 @@ export function PaletteBox(props: { spot: Palette }) {
         <Show when={shown()}>
           {(row) => (
             <div class="with" style={{ "--mark": providerOf(row().provider!).color }}>
-              <For each={row().models}>{(m, i) => <button type="button" tabindex="-1" data-model={m.id} data-on={pick() === i() ? "" : undefined} onClick={() => add(row(), m.id)}><b>{m.label}</b><small>{m.short}</small></button>}</For>
+              <For each={row().models}>{(m, i) => <button type="button" tabindex="-1" data-model={m.id} data-on={pick() === i() ? "" : undefined} onClick={() => add(row(), m.id)}><b>{m.level ? m.short : m.label}</b><small>{m.level ?? m.short}</small></button>}</For>
               <OtherModel provider={row().provider!} onPick={(model) => add(row(), model)} />
             </div>
           )}

@@ -120,7 +120,7 @@ export function demoBackend(): Backend {
     removeKey: async (name) => void keychain.delete(name),
     savedKeys: async (names) => names.filter((name) => keychain.has(name)),
     quota: async () => "Gemini Models\tWeekly Limit Remaining\t84%\t2026-12-30T18:42:10Z",
-    antigravityModels: async () => ["gemini-4-hydrogen-high", "gemini-4-hydrogen-low", "gemini-helium-medium"],
+    antigravityModels: async () => ["helium", "4-hydrogen"].flatMap((name) => ["high", "xhigh", "medium", "low"].map((level) => `gemini-${name}-${level}`)),
     detectAgents: async () => [
       { id: "claude", installed: true, version: "2.1.4", running: null },
       { id: "antigravity", installed: true, version: "1.6.3", running: null },

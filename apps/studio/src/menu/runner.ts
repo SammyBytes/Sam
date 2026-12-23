@@ -14,14 +14,19 @@ export function keyFor(need: Needed, all = providers()): string {
   return by(need.profile) ?? by(found.main) ?? found.profiles[0]?.var ?? need.base;
 }
 
-// asked once for the whole window, and again if it could not be told
+// `agy` takes its time listing them: the last list serves at once, and a fresh one replaces it for the next time
+const MODELS = "sam-studio:antigravity-models";
 let antigravity: Promise<string[]> | undefined;
-const antigravityModels = (): Promise<string[]> => (antigravity ??= backend.antigravityModels().catch(() => []).then((found) => {
-  if (!found.length) antigravity = undefined;
-  return found;
-}));
-// ready by the time a project is opened
-void antigravityModels();
+const kept = (): string[] => JSON.parse(localStorage.getItem(MODELS) ?? "[]") as string[];
+export const antigravityModels = (): Promise<string[]> => {
+  antigravity ??= backend.antigravityModels().catch(() => []).then((found) => {
+    if (found.length) localStorage.setItem(MODELS, JSON.stringify(found));
+    else antigravity = undefined;
+    return found.length ? found : kept();
+  });
+  const last = kept();
+  return last.length ? Promise.resolve(last) : antigravity;
+};
 
 window.studioRun = {
   antigravityModels,

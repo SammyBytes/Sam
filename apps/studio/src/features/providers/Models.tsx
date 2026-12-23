@@ -1,5 +1,5 @@
 import { For, Show, createSignal } from "solid-js";
-import { type ProviderId, providerOf } from "../../core/providers";
+import { type ProviderId, atLevel, levelsOf, oneEach, providerOf } from "../../core/providers";
 import { tr } from "../../i18n";
 import { Layer } from "../../ui/layers";
 
@@ -18,7 +18,23 @@ export function OtherModel(props: { provider: ProviderId; onPick: (model: string
 export function Models(props: { provider: ProviderId; model: string; onPick: (model: string) => void }) {
   const p = () => providerOf(props.provider);
   const known = () => p().models.some((m) => m.id === props.model);
+  const chosen = () => p().models.find((m) => m.id === props.model);
   return (
+    <Show when={!p().models.some((m) => m.level)} fallback={
+      <div class="leveled">
+        <div class="models models--row" role="radiogroup" aria-label={tr("model")}>
+          <For each={oneEach(p().models)}>{(m) => <button type="button" role="radio" aria-checked={chosen()?.short === m.short ? "true" : "false"} onClick={() => props.onPick(atLevel(p().models, m.short, chosen()?.level).id)}><b>{m.short}</b><Show when={!m.level}><small>{m.label}</small></Show></button>}</For>
+          <Show when={!known()}><button type="button" role="radio" aria-checked="true"><b>{tr("yours")}</b><small>{props.model}</small></button></Show>
+          <OtherModel provider={props.provider} onPick={props.onPick} />
+        </div>
+        <Show when={chosen()?.level}>
+          <div class="levels" role="radiogroup" aria-label={tr("model-level")}>
+            <span>{tr("model-level")}</span>
+            <For each={levelsOf(p().models, chosen()!.short)}>{(m) => <button type="button" role="radio" class="tag" aria-checked={props.model === m.id ? "true" : "false"} onClick={() => props.onPick(m.id)}>{m.level}</button>}</For>
+          </div>
+        </Show>
+      </div>
+    }>
     <Show when={p().models.length > 4} fallback={
       <div class="models models--row" role="radiogroup" aria-label={tr("model")}>
         <For each={p().models}>{(m) => <button type="button" role="radio" aria-checked={props.model === m.id ? "true" : "false"} onClick={() => props.onPick(m.id)}><b>{m.short}</b><small>{m.label}</small></button>}</For>
@@ -27,6 +43,7 @@ export function Models(props: { provider: ProviderId; model: string; onPick: (mo
       </div>
     }>
       <ModelMenu provider={props.provider} model={props.model} onPick={props.onPick} />
+    </Show>
     </Show>
   );
 }
