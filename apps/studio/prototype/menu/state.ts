@@ -31,6 +31,12 @@ export const [providers, setProviders] = createSignal<Provider[]>([
 ]);
 
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** The sidebar widens by itself (CSS); the rail's panel would otherwise push the page in one jump. */
+export function toggleMenu(): void {
+  if (variant() === "rail") smooth(() => setCollapsed(!collapsed()));
+  else setCollapsed(!collapsed());
+}
+
 export function closeDialog(): void {
   smooth(() => setCreating(false));
 }

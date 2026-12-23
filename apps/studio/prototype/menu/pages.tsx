@@ -77,11 +77,18 @@ export function Home() {
   );
 }
 
+// shown once its fonts and first layout are in place, so it does not rearrange itself in view
+function ready(frame: HTMLIFrameElement): void {
+  const inside = frame.contentWindow!;
+  inside.addEventListener("keydown", (key) => { if ((key.ctrlKey || key.metaKey) && key.shiftKey && key.code.startsWith("Digit")) shortcut(key); });
+  void inside.document.fonts.ready.then(() => setTimeout(() => (frame.dataset.ready = ""), 120));
+}
+
 /** The flow editor of the project, with its own page so its layout and shortcuts stay its own. */
 export function ProjectPage() {
   return (
     <Show when={current()} keyed>
-      {(id) => <iframe class="editor-frame" onLoad={(e) => e.currentTarget.contentWindow?.addEventListener("keydown", (key) => { if ((key.ctrlKey || key.metaKey) && key.shiftKey && key.code.startsWith("Digit")) shortcut(key); })} title={t("flow-editor")} src={`editor.html?project=${encodeURIComponent(id)}`} />}
+      {(id) => <iframe class="editor-frame" onLoad={(e) => ready(e.currentTarget)} title={t("flow-editor")} src={`editor.html?project=${encodeURIComponent(id)}`} />}
     </Show>
   );
 }

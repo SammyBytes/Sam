@@ -55,7 +55,7 @@ export function Group(props: { title: string; items: Project[]; compact?: boolea
   return (
     <Show when={props.items.length}>
       <section class="group">
-        <Show when={!props.compact} fallback={<hr />}><h2>{props.title}</h2></Show>
+        <h2>{props.title}</h2>
         <For each={props.items}>{(p) => <Row project={p} compact={props.compact} />}</For>
       </section>
     </Show>

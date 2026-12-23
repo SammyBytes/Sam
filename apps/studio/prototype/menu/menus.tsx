@@ -2,10 +2,10 @@
 
 import { t } from "./i18n";
 import { Show, createSignal } from "solid-js";
-import { bindSearch } from "./search";
+import { bindSearch, focusSearch } from "./search";
 import { Group, Icon, Results, Tile, type PATHS } from "./parts";
 import { matching, missing, pinned, recent } from "./projects";
-import { collapsed, current, go, openFolder, openProject, page, projects, providers, searching, setCollapsed, setCreating, setSearching, type Page } from "./state";
+import { toggleMenu, collapsed, current, go, openFolder, openProject, page, projects, providers, searching, setCollapsed, setCreating, setSearching, type Page } from "./state";
 
 const missingKeys = () => missing(providers());
 
@@ -58,6 +58,7 @@ export function Sidebar() {
       <div class="side__top">
         <Item compact={collapsed()} icon="home" label={t("home")} to="home" />
       </div>
+      <Show when={collapsed() && projects().length}><button type="button" class="side__find" aria-label={t("search-projects")} title={t("search-shortcut")} onClick={() => { setCollapsed(false); focusSearch(); }}><Icon name="search" /></button></Show>
       <Show when={!collapsed() && projects().length}>
         <label class="search"><Icon name="search" /><input ref={bindSearch} placeholder={t("search-shortcut")} aria-label={t("search-projects")} value={text()} onInput={(e) => setText(e.currentTarget.value)} onKeyDown={(e) => { const first = matching(projects(), e.currentTarget.value)[0]; if (e.key === "Escape") { setText(""); e.currentTarget.blur(); } else if (e.key === "Enter" && e.currentTarget.value && first) { setText(""); openProject(first.id); } }} /></label>
       </Show>
@@ -67,7 +68,7 @@ export function Sidebar() {
           <Group title={t("recent")} items={recent(projects(), 8)} compact={collapsed()} />
         </Show>
       </div>
-      <Show when={!collapsed() && !text() && projects().length > 1}><button type="button" class="link" onClick={() => go("home")}>{t("view-all", { count: projects().length })}</button></Show>
+      <Show when={projects().length > 1}><button type="button" class="link" data-hidden={collapsed() || text() ? "" : undefined} onClick={() => go("home")}>{t("view-all", { count: projects().length })}</button></Show>
       <Foot compact={collapsed()} />
     </nav>
   );
@@ -81,7 +82,7 @@ export function Rail() {
         <Item compact icon="plus" label={t("new-project")} primary onClick={() => setCreating(true)} />
         <Item compact icon="home" label={t("home")} to="home" />
         <Item compact icon="folder" label={t("open-short")} onClick={openFolder} />
-        <Item compact icon="grid" label={t("projects")} onClick={() => setCollapsed(!collapsed())} />
+        <Item compact icon="grid" label={t("projects")} onClick={toggleMenu} />
         <Foot compact />
       </nav>
       <Show when={!collapsed()}>
