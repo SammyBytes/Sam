@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { t } from ".";
+import { LANGUAGES, t } from ".";
 
 test("every message the app asks for is written, and takes its values", () => {
   const src = join(import.meta.dir, "..");
@@ -11,4 +11,9 @@ test("every message the app asks for is written, and takes its values", () => {
   expect(used.length).toBeGreaterThan(0);
   expect(used.filter((id) => t(id) === id)).toEqual([]);
   expect(t("project-open", { name: "demo" })).toBe("Open demo");
+});
+
+test("both languages say the same things", () => {
+  const ids = (name: string) => [...readFileSync(join(import.meta.dir, `${name}.ftl`), "utf8").matchAll(/^([a-z0-9-]+) =/gm)].map((m) => m[1]!).sort();
+  for (const [name] of LANGUAGES) expect(ids(name)).toEqual(ids("en"));
 });

@@ -1,43 +1,56 @@
-import { autosave, MAX_RUNS, setAutosave, maxRuns, setMaxRuns, setStartup, startup, type Startup } from "../../state/settings";
+import { For } from "solid-js";
+import { LANGUAGES, language, setLanguage, t } from "../../i18n";
+import { autosave, LAYOUTS, MAX_RUNS, maxRuns, menuLayout, setAutosave, setMaxRuns, setMenuLayout, setStartup, startup } from "../../state/settings";
 import { Button, Panel } from "../../ui";
 import "./preferences.css";
 
-const CHOICES: { value: Startup; label: string }[] = [
-  { value: "empty", label: "Start empty" },
-  { value: "last", label: "Reopen last flow" },
-];
+/** One choice among a few: the chosen one is the filled button. */
+function Choice(props: { chosen: boolean; label: string; onClick: () => void }) {
+  return <Button size="sm" variant={props.chosen ? "primary" : "secondary"} pressed={props.chosen} onClick={props.onClick}>{props.label}</Button>;
+}
 
 /** The app's preferences. They are stored on this machine only. */
 export function PreferencesPanel(props: { onClose: () => void }) {
   return (
-    <aside class="preferences" aria-label="Preferences">
-      <Panel title="Preferences" actions={<Button size="sm" variant="ghost" icon="x" label="Close preferences" onClick={props.onClose} />}>
-        <div class="preferences__group" role="group" aria-labelledby="pref-startup">
-          <h3 class="preferences__label" id="pref-startup">When Sam Studio starts</h3>
+    <aside class="preferences" aria-label={t("preferences-title")}>
+      <Panel title={t("preferences-title")} actions={<Button size="sm" variant="ghost" icon="x" label={t("preferences-close")} onClick={props.onClose} />}>
+        <div class="preferences__group" role="group" aria-labelledby="pref-language">
+          <h3 class="preferences__label" id="pref-language">{t("preferences-language")}</h3>
           <div class="preferences__choices">
-            {CHOICES.map((choice) => (
-              <Button size="sm" variant={startup() === choice.value ? "primary" : "secondary"} pressed={startup() === choice.value} onClick={() => setStartup(choice.value)}>{choice.label}</Button>
-            ))}
+            <For each={LANGUAGES}>{([id, label]) => <Choice chosen={language() === id} label={label} onClick={() => setLanguage(id)} />}</For>
+          </div>
+          <p class="preferences__note">{t("preferences-language-note")}</p>
+        </div>
+        <div class="preferences__group" role="group" aria-labelledby="pref-layout">
+          <h3 class="preferences__label" id="pref-layout">{t("preferences-layout")}</h3>
+          <div class="preferences__choices">
+            <For each={LAYOUTS}>{(id) => <Choice chosen={menuLayout() === id} label={`${t(`layout-${id}`)}`} onClick={() => setMenuLayout(id)} />}</For>
+          </div>
+          <p class="preferences__note">Ctrl Shift 1, 2, 3</p>
+        </div>
+        <div class="preferences__group" role="group" aria-labelledby="pref-startup">
+          <h3 class="preferences__label" id="pref-startup">{t("preferences-startup")}</h3>
+          <div class="preferences__choices">
+            <Choice chosen={startup() === "empty"} label={t("startup-empty")} onClick={() => setStartup("empty")} />
+            <Choice chosen={startup() === "last"} label={t("startup-last")} onClick={() => setStartup("last")} />
           </div>
         </div>
         <div class="preferences__group" role="group" aria-labelledby="pref-autosave">
-          <h3 class="preferences__label" id="pref-autosave">Saving changes</h3>
+          <h3 class="preferences__label" id="pref-autosave">{t("preferences-saving")}</h3>
           <div class="preferences__choices">
-            <Button size="sm" variant={autosave() ? "primary" : "secondary"} pressed={autosave()} onClick={() => setAutosave(true)}>Automatically</Button>
-            <Button size="sm" variant={autosave() ? "secondary" : "primary"} pressed={!autosave()} onClick={() => setAutosave(false)}>When I press Save</Button>
+            <Choice chosen={autosave()} label={t("saving-auto")} onClick={() => setAutosave(true)} />
+            <Choice chosen={!autosave()} label={t("saving-manual")} onClick={() => setAutosave(false)} />
           </div>
-          <p class="preferences__note">A change that would break the flow is never saved.</p>
+          <p class="preferences__note">{t("preferences-saving-note")}</p>
         </div>
         <div class="preferences__group" role="group" aria-labelledby="pref-runs">
-          <h3 class="preferences__label" id="pref-runs">Runs at the same time</h3>
+          <h3 class="preferences__label" id="pref-runs">{t("preferences-runs")}</h3>
           <div class="preferences__choices">
-            {Array.from({ length: MAX_RUNS }, (_, i) => i + 1).map((n) => (
-              <Button size="sm" variant={maxRuns() === n ? "primary" : "secondary"} pressed={maxRuns() === n} onClick={() => setMaxRuns(n)}>{String(n)}</Button>
-            ))}
+            {Array.from({ length: MAX_RUNS }, (_, i) => i + 1).map((n) => <Choice chosen={maxRuns() === n} label={String(n)} onClick={() => setMaxRuns(n)} />)}
           </div>
-          <p class="preferences__note">Each is a process and, with real agents, a bill: keep it low.</p>
+          <p class="preferences__note">{t("preferences-runs-note")}</p>
         </div>
-        <p class="preferences__note">Saved on this computer. Nothing is sent anywhere.</p>
+        <p class="preferences__note">{t("preferences-local")}</p>
       </Panel>
     </aside>
   );

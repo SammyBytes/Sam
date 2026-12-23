@@ -27,12 +27,14 @@ everything else through props.
 - `drop/DropOverlay` — covers the window while a file is dragged, saying whether dropping opens it.
 
 - `flow/EmptyState` — open a flow, reopen the last one, or try a bundled example.
-- `preferences/PreferencesPanel` — the app's preferences (today: what happens on start).
+- `preferences/PreferencesPanel` — the app's preferences: language (English or Spanish, for the menu and this panel), menu layout, what happens on start, saving and runs at the same time.
 
 - `sidebar/Sidebar` — the left menu (Ctrl/Cmd+B collapses it to icons): "+" (new project
   or open a flow), Home, pinned and recent projects (a project is a folder; each row opens
   it, and its menu pins it or takes it off the list without touching files), and the
   examples. Opening is disabled while a run is in progress. Its words are in `i18n/`.
+  Three layouts, chosen in Preferences, the palette or with Ctrl/Cmd+Shift+1 to 3: a sidebar (default), a
+  rail of icons with a panel of projects beside it, or a bar above the flow with a project switcher.
 - `project/NewProjectDialog` — asks for a project name, then where to put it.
 
 - `palette/CommandPalette` — Ctrl/Cmd+K: type to find a command or a card; arrows choose, Enter runs,

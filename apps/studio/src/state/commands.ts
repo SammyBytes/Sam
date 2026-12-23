@@ -1,6 +1,6 @@
 import type { Command } from "../domain/commands";
 import { toggleDirection, direction } from "./orientation";
-import { toggleSidebar } from "./settings";
+import { LAYOUTS, setMenuLayout, toggleSidebar } from "./settings";
 import { toggleTheme } from "./theme";
 import type { FlowSession } from "./flow";
 import type { RunSession } from "./run";
@@ -52,6 +52,7 @@ export function createCommands(d: CommandDeps): () => Command[] {
       { id: "problems", title: "Show problems", group: "View", enabled: d.hasProblems, run: d.problems },
       { id: "direction", title: direction() === "down" ? "Read the flow left to right" : "Read the flow top to bottom", group: "View", enabled: () => true, run: toggleDirection },
       { id: "sidebar", title: "Show or hide the menu", group: "View", keys: "mod+b", enabled: () => true, run: toggleSidebar },
+      ...LAYOUTS.map((layout, i): Command => ({ id: `menu-${layout}`, title: `Menu layout: ${{ sidebar: "sidebar", rail: "rail and panel", switcher: "top switcher" }[layout]}`, group: "View", keys: `mod+shift+${i + 1}`, enabled: () => true, run: () => setMenuLayout(layout) })),
       { id: "theme", title: "Switch light and dark theme", group: "View", enabled: () => true, run: toggleTheme },
       { id: "guide", title: "Open the Guide", group: "App", enabled: () => true, run: d.guide },
       { id: "tour", title: "Take the one-minute tour", group: "App", enabled: () => idle, run: d.tour },

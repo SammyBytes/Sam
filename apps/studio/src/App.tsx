@@ -12,7 +12,7 @@ import { GuidePanel } from "./features/guide/GuidePanel";
 import { LibraryPanel } from "./features/library/LibraryPanel";
 import { tourSeen } from "./state/guide";
 import { forgetProject, pinProject, recents, rememberProject } from "./state/recents";
-import { forgetFile, autosave, lastFile, maxRuns, rememberFile, startup } from "./state/settings";
+import { forgetFile, autosave, lastFile, maxRuns, menuLayout, rememberFile, startup } from "./state/settings";
 import "./app.css";
 import { DiagnosticsPanel } from "./features/diagnostics/DiagnosticsPanel";
 import { DropOverlay } from "./features/drop/DropOverlay";
@@ -134,7 +134,7 @@ export function App() {
     <div class="app">
       <DropOverlay over={drop.over()} />
       <Toolbar sam={sam()} session={session} run={run} problems={problems().length} onProblems={() => setShowProblems(!showProblems())} onPreferences={() => toggle("preferences")} />
-      <div class="app__body">
+      <div class={["app__body", { "app__body--top": menuLayout() === "switcher" }]}>
       <Sidebar
         hasFlow={session.result() !== null}
         busy={run.running()}
@@ -150,6 +150,7 @@ export function App() {
         onOpenPath={(path) => void session.openPath(path)}
         onGuide={() => toggle("guide")}
         onLibrary={() => toggle("library")}
+        onPreferences={() => toggle("preferences")}
       />
       <div class="app__column">
       <TabBar tabs={workspace.tabs()} active={workspace.active()} onSelect={workspace.select} onClose={(tab) => void workspace.closeTab(tab)} />

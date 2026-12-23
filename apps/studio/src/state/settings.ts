@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { withTransition } from "./transition";
 
 /** What the app does when it starts: show nothing, or reopen the file it had open last time. */
 export type Startup = "empty" | "last";
@@ -46,6 +47,20 @@ export function rememberFile(path: string): void {
 export function forgetFile(): void {
   localStorage.removeItem(LAST);
   setLast(null);
+}
+
+/** How the left menu is laid out: a sidebar, a rail of icons with a panel, or a switcher above the flow. */
+export const LAYOUTS = ["sidebar", "rail", "switcher"] as const;
+export type MenuLayout = (typeof LAYOUTS)[number];
+const LAYOUT = "sam-studio-menu-layout";
+const storedLayout = localStorage.getItem(LAYOUT) as MenuLayout;
+const [menuLayout, setMenuLayoutSignal] = createSignal<MenuLayout>(LAYOUTS.includes(storedLayout) ? storedLayout : "sidebar");
+export { menuLayout };
+export function setMenuLayout(layout: MenuLayout): void {
+  withTransition(() => {
+    localStorage.setItem(LAYOUT, layout);
+    setMenuLayoutSignal(layout);
+  });
 }
 
 const RUNS = "sam-studio-max-runs";

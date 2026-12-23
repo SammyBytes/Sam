@@ -8,6 +8,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Studio: the left menu has three layouts (sidebar, rail and panel, top switcher), chosen in Preferences, the palette or with Ctrl/Cmd+Shift+1 to 3. The menu and Preferences can be read in English or Spanish.
 - `apps/studio` (`@sam-lang/studio`): scaffold of Sam Studio, a Tauri + SolidJS
   desktop app for Linux and macOS. It bundles `sam` as a sidecar, renders a
   sample graph with `@dschz/solid-flow` and compiles Solid 2.0 with Bun (no

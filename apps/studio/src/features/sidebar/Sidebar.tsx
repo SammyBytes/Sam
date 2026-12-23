@@ -1,12 +1,13 @@
-import { For, Show, createSignal } from "solid-js";
+import { For, Match, Show, Switch, createSignal } from "solid-js";
 import type { ExampleInfo } from "../../domain/examples";
 import { ago, folderOf, hueOf, initials, projectName, sections, type Recent } from "../../domain/recents";
 import { t } from "../../i18n";
-import { sidebarOpen, toggleSidebar } from "../../state/settings";
+import { menuLayout, sidebarOpen, toggleSidebar } from "../../state/settings";
 import { Icon, type IconName } from "../../ui";
+import { withTransition } from "../../state/transition";
 import "./sidebar.css";
 
-type ItemProps = { icon: IconName; label: string; onClick: () => void; disabled?: boolean; current?: boolean };
+type ItemProps = { icon: IconName; label: string; onClick: () => void; disabled?: boolean; current?: boolean; compact?: boolean; pressed?: boolean };
 
 /** One row of the menu: an icon, and the label when the menu is expanded. */
 function Item(props: ItemProps) {
@@ -15,13 +16,14 @@ function Item(props: ItemProps) {
       class={["sidebar__item", { "sidebar__item--current": props.current }]}
       type="button"
       disabled={props.disabled}
-      title={sidebarOpen() ? undefined : props.label}
+      title={props.compact ? props.label : undefined}
       aria-label={props.label}
       aria-current={props.current ? "page" : undefined}
+      aria-pressed={props.pressed === undefined ? undefined : props.pressed ? "true" : "false"}
       onClick={props.onClick}
     >
       <Icon name={props.icon} />
-      <Show when={sidebarOpen()}><span class="sidebar__label">{props.label}</span></Show>
+      <Show when={!props.compact}><span class="sidebar__label">{props.label}</span></Show>
     </button>
   );
 }
@@ -64,7 +66,7 @@ function Popup(props: { at: MenuAt; onClose: () => void }) {
 
 const HUES = 6;
 
-type RowProps = { project: Recent; current: boolean; running: boolean; disabled: boolean; onOpen: () => void; onMenu: (button: HTMLElement) => void };
+type RowProps = { project: Recent; compact: boolean; current: boolean; running: boolean; disabled: boolean; onOpen: () => void; onMenu: (button: HTMLElement) => void };
 
 function Row(props: RowProps) {
   const name = () => projectName(props.project.file);
@@ -76,11 +78,11 @@ function Row(props: RowProps) {
           {initials(name())}
           <Show when={props.running}><i class="sidebar__running" /></Show>
         </span>
-        <Show when={sidebarOpen()}>
+        <Show when={!props.compact}>
           <span class="sidebar__text"><b>{name()}</b><small>{props.running ? t("project-running") : when()}</small></span>
         </Show>
       </button>
-      <Show when={sidebarOpen()}>
+      <Show when={!props.compact}>
         <button type="button" class="sidebar__more" aria-label={t("project-options", { name: name() })} aria-haspopup="menu" onClick={(event) => props.onMenu(event.currentTarget)}><Icon name="more" size="sm" /></button>
       </Show>
     </div>
@@ -107,23 +109,31 @@ export function Sidebar(props: {
   onForget: (file: string) => void;
   onGuide: () => void;
   onLibrary: () => void;
+  onPreferences: () => void;
 }) {
   const [menu, setMenu] = createSignal<MenuAt | null>(null);
+  const [switching, setSwitching] = createSignal(false);
   const openMenu = (button: HTMLElement, items: MenuAt["items"]) => {
     const box = button.getBoundingClientRect();
     setMenu({ x: box.left, y: box.bottom, back: button, items });
   };
   const groups = () => sections(props.projects);
   const inFolder = (files: string[], project: Recent) => files.some((file) => folderOf(file) === folderOf(project.file));
-  const rows = (list: Recent[]) => (
+  const isCurrent = (project: Recent) => props.current !== null && inFolder([props.current], project);
+  const open = (path: string) => {
+    setSwitching(false);
+    props.onOpenPath(path);
+  };
+  const rows = (list: Recent[], compact: boolean) => (
     <For each={list}>
       {(project) => (
         <Row
           project={project}
-          current={props.current !== null && inFolder([props.current], project)}
+          compact={compact}
+          current={isCurrent(project)}
           running={inFolder(props.running, project)}
           disabled={props.busy}
-          onOpen={() => props.onOpenPath(project.file)}
+          onOpen={() => open(project.file)}
           onMenu={(button) => openMenu(button, [
             { label: t(project.pinned ? "project-unpin" : "project-pin"), run: () => props.onPin(project.file) },
             { label: t("project-remove"), run: () => props.onForget(project.file) },
@@ -132,42 +142,101 @@ export function Sidebar(props: {
       )}
     </For>
   );
-  return (
-    <nav class={["sidebar", { "sidebar--collapsed": !sidebarOpen() }]} aria-label={t("menu-label")}>
-      <div class="sidebar__head">
-        <button type="button" class="sidebar__tool" aria-label={t("menu-add")} title={t("menu-add")} aria-haspopup="menu" disabled={props.busy} onClick={(event) => openMenu(event.currentTarget, [
-          { label: t("menu-new-project"), run: props.onNewProject },
-          { label: t("menu-open-flow"), run: props.onOpen },
-        ])}><Icon name="plus" /></button>
-        <button type="button" class="sidebar__tool" aria-label={t(sidebarOpen() ? "menu-collapse" : "menu-expand")} title={t(sidebarOpen() ? "menu-collapse" : "menu-expand")} onClick={toggleSidebar}><Icon name="panel" /></button>
-      </div>
+  /** A titled list of projects. Folded, its title keeps its height, so nothing moves up or down. */
+  const group = (title: string, list: () => Recent[], compact: boolean) => (
+    <Show when={list().length}>
       <div class="sidebar__group">
-        <Item icon="home" label={t("menu-home")} current={!props.hasFlow} disabled={!props.hasFlow || props.busy} onClick={props.onHome} />
+        <h2 class="sidebar__heading">{t(title)}</h2>
+        {rows(list(), compact)}
       </div>
-      <Show when={groups().pinned.length}>
-        <div class="sidebar__group">
-          <Show when={sidebarOpen()}><h2 class="sidebar__heading">{t("menu-pinned")}</h2></Show>
-          {rows(groups().pinned)}
-        </div>
-      </Show>
-      <Show when={groups().recent.length}>
-        <div class="sidebar__group">
-          <Show when={sidebarOpen()}><h2 class="sidebar__heading">{t("menu-recent")}</h2></Show>
-          {rows(groups().recent)}
-        </div>
-      </Show>
-      <Show when={sidebarOpen() && props.examples.length}>
+    </Show>
+  );
+  const lists = (compact: boolean) => (
+    <>
+      {group("menu-pinned", () => groups().pinned, compact)}
+      {group("menu-recent", () => groups().recent, compact)}
+      <Show when={!compact && props.examples.length}>
         <div class="sidebar__group">
           <h2 class="sidebar__heading">{t("menu-examples")}</h2>
           <For each={props.examples} keyed={false}>
-            {(example) => <Item icon="spark" label={example().title} disabled={props.busy} onClick={() => props.onOpenPath(example().path)} />}
+            {(example) => <Item icon="spark" label={example().title} disabled={props.busy} onClick={() => open(example().path)} />}
           </For>
         </div>
       </Show>
+    </>
+  );
+  const add = () => (
+    <button type="button" class="sidebar__tool" aria-label={t("menu-add")} title={t("menu-add")} aria-haspopup="menu" disabled={props.busy} onClick={(event) => openMenu(event.currentTarget, [
+      { label: t("menu-new-project"), run: props.onNewProject },
+      { label: t("menu-open-flow"), run: props.onOpen },
+    ])}><Icon name="plus" /></button>
+  );
+  const home = (compact: boolean) => <Item compact={compact} icon="home" label={t("menu-home")} current={!props.hasFlow} disabled={!props.hasFlow || props.busy} onClick={props.onHome} />;
+  const foot = (compact: boolean) => (
+    <>
+      <Item compact={compact} icon="book" label={t("menu-library")} disabled={!props.hasFlow} onClick={props.onLibrary} />
+      <Item compact={compact} icon="sliders" label={t("menu-settings")} onClick={props.onPreferences} />
+      <Item compact={compact} icon="help" label={t("menu-guide")} onClick={props.onGuide} />
+    </>
+  );
+  const popup = () => <Show when={menu()} keyed>{(at) => <Popup at={at} onClose={() => setMenu(null)} />}</Show>;
+  const shownName = () => {
+    const found = props.projects.find(isCurrent);
+    return found ? projectName(found.file) : t("menu-all-projects");
+  };
+
+  const sidebar = () => (
+    <nav class={["sidebar", { "sidebar--collapsed": !sidebarOpen() }]} aria-label={t("menu-label")}>
+      <div class="sidebar__head">
+        {add()}
+        <button type="button" class="sidebar__tool" aria-label={t(sidebarOpen() ? "menu-collapse" : "menu-expand")} title={t(sidebarOpen() ? "menu-collapse" : "menu-expand")} onClick={toggleSidebar}><Icon name="panel" /></button>
+      </div>
+      <div class="sidebar__group">{home(!sidebarOpen())}</div>
+      {lists(!sidebarOpen())}
       <div class="sidebar__spacer" />
-      <Item icon="book" label={t("menu-library")} disabled={!props.hasFlow} onClick={props.onLibrary} />
-      <Item icon="help" label={t("menu-guide")} onClick={props.onGuide} />
-      <Show when={menu()} keyed>{(at) => <Popup at={at} onClose={() => setMenu(null)} />}</Show>
+      {foot(!sidebarOpen())}
+      {popup()}
     </nav>
+  );
+  const rail = () => (
+    <>
+      <nav class="sidebar sidebar--rail" aria-label={t("menu-label")}>
+        {add()}
+        {home(true)}
+        <Item compact icon="folder" label={t("menu-projects")} pressed={sidebarOpen()} onClick={() => withTransition(toggleSidebar)} />
+        <div class="sidebar__spacer" />
+        {foot(true)}
+        {popup()}
+      </nav>
+      <Show when={sidebarOpen()}>
+        <aside class="sidebar sidebar--panel" aria-label={t("menu-projects")}>{lists(false)}</aside>
+      </Show>
+    </>
+  );
+  const switcher = () => (
+    <nav
+      class="sidebar sidebar--top"
+      aria-label={t("menu-label")}
+      onKeyDown={(event) => { if (event.key === "Escape" && switching()) { event.stopPropagation(); setSwitching(false); } }}
+    >
+      {home(true)}
+      <button type="button" class="sidebar__switch" aria-expanded={switching() ? "true" : "false"} onClick={() => setSwitching(!switching())}>
+        <b>{shownName()}</b><Icon name="chevron" size="sm" />
+      </button>
+      {add()}
+      <div class="sidebar__spacer" />
+      {foot(true)}
+      <Show when={switching()}>
+        <div class="sidebar__drop">{lists(false)}</div>
+      </Show>
+      {popup()}
+    </nav>
+  );
+
+  return (
+    <Switch fallback={sidebar()}>
+      <Match when={menuLayout() === "rail"}>{rail()}</Match>
+      <Match when={menuLayout() === "switcher"}>{switcher()}</Match>
+    </Switch>
   );
 }

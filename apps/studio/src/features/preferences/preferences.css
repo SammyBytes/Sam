@@ -1,4 +1,6 @@
-.preferences { position: absolute; top: var(--space-4); right: var(--space-4); width: calc(var(--size-card) * 3); z-index: 6; }
+.preferences { position: absolute; top: var(--space-4); right: var(--space-4); width: calc(var(--size-card) * 3); z-index: 6; max-height: calc(100% - var(--space-4) * 2); overflow: auto; }
+.preferences__group + .preferences__group { margin-top: var(--space-4); }
+.preferences__group .preferences__note { margin-top: var(--space-2); }
 .preferences__label { margin: 0 0 var(--space-2); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); color: var(--text-secondary); }
 .preferences__choices { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .preferences__note { margin: var(--space-4) 0 0; font-size: var(--font-size-xs); color: var(--text-tertiary); }

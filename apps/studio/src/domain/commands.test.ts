@@ -88,3 +88,9 @@ describe("the Control key and Tab", () => {
     expect(showShortcut("mod+0", false)).toBe("Ctrl 0");
   });
 });
+
+test("a shifted digit is found by its key, whatever symbol the keyboard writes", () => {
+  const press = { key: "!", code: "Digit1", ctrlKey: true, metaKey: false, shiftKey: true, altKey: false };
+  expect(matchesShortcut(press, "mod+shift+1")).toBe(true);
+  expect(matchesShortcut(press, "mod+1")).toBe(false);
+});
