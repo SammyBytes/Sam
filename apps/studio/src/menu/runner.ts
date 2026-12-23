@@ -1,7 +1,8 @@
 // Gives the editor's frame real runs: which saved key fills each variable is decided here.
 import { brandOf } from "./AgentMark";
 import { backend } from "./backend";
-import { keepEditor } from "./running";
+import { editorId } from "./flows";
+import { keepEditor, setBusy } from "./running";
 import { providers } from "./state";
 import { type Needed } from "../core/sb";
 
@@ -33,7 +34,12 @@ window.studioRun = {
     return must.filter((n) => !saved.has(keyFor(n)));
   },
   start: (folder, { needed, ...run }, onLine) => {
-    keepEditor(folder);
-    return backend.runProject(folder, { ...run, wanted: Object.fromEntries(needed.map((n) => [n.variable, keyFor(n)])) }, onLine);
+    const id = editorId(folder, run.name);
+    keepEditor(id);
+    setBusy((all) => [...all, id]);
+    const going = backend.runProject(folder, { ...run, wanted: Object.fromEntries(needed.map((n) => [n.variable, keyFor(n)])) }, onLine);
+    const over = () => setBusy((all) => all.filter((x) => x !== id));
+    void going.done.then(over, over);
+    return going;
   },
 };

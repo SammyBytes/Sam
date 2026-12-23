@@ -1,4 +1,6 @@
 import { Layer } from "../ui/layers";
+import { FlowTabs } from "./FlowTabs";
+import { editorId, front } from "./flows";
 import { editors, ran } from "./running";
 import { shortcut } from "./shortcuts";
 import { LANGUAGES, language, setLanguage, t } from "./i18n";
@@ -95,16 +97,20 @@ const asked = (id: string) => {
 
 /** The flow editor of each project, with its own page so its layout and shortcuts stay its own. */
 export function Editors() {
-  const shown = () => (page() === "project" ? current() : null);
+  const shown = () => (page() === "project" && current() ? editorId(current()!, front(current()!)) : null);
   const list = createMemo<string[]>((before) => editors(before ?? [], shown(), ran()));
   return (
-    <For each={list()}>
-      {(id) => {
-        // set once: a new address would load the frame again, and lose its run
-        const src = untrack(() => `editor.html?project=${encodeURIComponent(id)}${asked(id)}`);
-        return <iframe class="editor-frame" hidden={shown() !== id} onLoad={(e) => ready(e.currentTarget)} title={t("flow-editor")} src={src} />;
-      }}
-    </For>
+    <>
+      <Show when={page() === "project" && current()}><FlowTabs folder={current()!} /></Show>
+      <For each={list()}>
+        {(id) => {
+          const [folder, name] = id.split("\n") as [string, string];
+          // set once: a new address would load the frame again, and lose its run
+          const src = untrack(() => `editor.html?project=${encodeURIComponent(folder)}${name ? `&flow=${encodeURIComponent(name)}` : asked(folder)}`);
+          return <iframe class="editor-frame" hidden={shown() !== id} onLoad={(e) => ready(e.currentTarget)} title={t("flow-editor")} src={src} />;
+        }}
+      </For>
+    </>
   );
 }
 

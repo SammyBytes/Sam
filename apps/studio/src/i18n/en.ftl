@@ -503,3 +503,6 @@ field-name-of = Name of the field { $name }
 key-delete = Del
 key-state-saved = ✓ saved
 move-to-who = Move to { $who }
+history = History
+history-note = The last 50 runs of this flow
+history-empty = This flow has not been run for real yet.

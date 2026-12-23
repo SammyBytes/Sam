@@ -12,6 +12,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Studio: several flows per project, as tabs, and a history of their past runs.
 - Studio: leaving a project with a real run going keeps it running where it can be watched and stopped; "Rehearse" is now "Dry run"; leftover Spanish texts are translated.
 - Studio: Escape closes what is on top and only that; menus close on a press outside; panels and dialogs have a close button; a dialog takes the keys from the board behind it.
 - Studio: installers for Windows and Linux (AppImage, deb), built by CI with `sam` inside.

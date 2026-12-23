@@ -2,8 +2,10 @@
 
 ## What it does
 
-- **Projects are folders.** The menu lists them; each holds one flow (`flow.json`) and the `main.sb` made from it,
-  written only when the flow is complete.
+- **Projects are folders** and hold one flow or several. The first is `flow.json` and `main.sb`; the others are
+  `flows/<name>.json` and `.sb`, shown as tabs. A `.sb` is written only when its flow is complete. Removing a flow
+  renames its files to `.bak`.
+- **Past runs:** the last 50 of each flow, in the project's `.sam-studio/runs/`, which git ignores by itself.
 - **A step is a card.** Steps are added from a menu and joined by lines; lines never make a circle. Going round is
   what "Repeat" is for, and it has a maximum.
 - **Each provider is its own kind of agent**, with its logo. Local tools offer the models actually installed.
@@ -39,4 +41,4 @@ set of commands and no shell.
 
 ## Not yet
 
-Importing hand-written `.sb` files, run history, several flows per project, settings for publishing branches.
+Importing hand-written `.sb` files, settings for publishing branches, agents that change files without git.

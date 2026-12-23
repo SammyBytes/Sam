@@ -14,8 +14,9 @@ use crate::{detect, keys, projects, Running, MOST_RUNS};
 /// `wanted` says which saved key goes in which variable of the `.sb`; both must be key names.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-pub async fn run_project(app: AppHandle, running: State<'_, Running>, run_id: String, folder: String, flow: String, sb: String, input: String, wanted: HashMap<String, String>, on_line: Channel<String>) -> Result<(), String> {
-    projects::save_project_flow(folder.clone(), flow, Some(sb), false)?;
+pub async fn run_project(app: AppHandle, running: State<'_, Running>, run_id: String, folder: String, name: String, flow: String, sb: String, input: String, wanted: HashMap<String, String>, on_line: Channel<String>) -> Result<(), String> {
+    projects::save_project_flow(folder.clone(), name.clone(), flow, Some(sb), false)?;
+    let file = projects::sb_of(&name)?;
     let env = tauri::async_runtime::spawn_blocking(move || keys::environment(&wanted)).await.map_err(|e| e.to_string())??;
 
     let mut command = app
@@ -26,7 +27,7 @@ pub async fn run_project(app: AppHandle, running: State<'_, Running>, run_id: St
         .set_process_group(true)
         .current_dir(&folder)
         // the window never writes to stdin, so without --no-stdin an empty input would wait forever
-        .args(["run", "main.sb", "--events-verbose", "--no-stdin", "--", &input]);
+        .args(["run", &file, "--events-verbose", "--no-stdin", "--", &input]);
     // an app opened from the desktop may not see `claude` or `opencode`
     if let Ok(path) = std::env::join_paths(detect::folders()) {
         command = command.env("PATH", path);

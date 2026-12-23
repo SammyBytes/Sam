@@ -6,6 +6,8 @@ import { show } from "../core/samples";
 import { cardsByBlock, keysNeeded, toSb } from "../core/sb";
 import { type Flow } from "../core/types";
 import { watch } from "./branches";
+import { disk, flowName } from "./disk";
+import { readPast, type Past } from "../core/past";
 import { now_ as current, onStop, put, stopRun, type Entry } from "./rehearsal";
 import { runner } from "./runner";
 import { tr } from "../i18n";
@@ -55,6 +57,14 @@ export function halt(): void {
   put({ done: true, live: "", error: tr("run-stopped") });
 }
 
+/** The past runs of this flow, newest first; `null` while the list is closed. */
+export const [history, setHistory] = createSignal<Past[] | null>(null);
+
+export async function showHistory(folder: string): Promise<void> {
+  const records = (await disk()?.runs(folder, flowName)) ?? [];
+  setHistory(records.map(readPast).filter((p): p is Past => !!p));
+}
+
 export async function execute(folder: string, flow: Flow, input: string): Promise<void> {
   const real = runner();
   if (!real) return;
@@ -64,18 +74,23 @@ export async function execute(folder: string, flow: Flow, input: string): Promis
   // only a flow that changes files has branches to follow
   const rest = Object.values(flow.steps).some((s) => s.kind === "agent" && s.writes) ? watch(folder) : undefined;
   let stopped = false;
-  const run = real.start(folder, { flow: JSON.stringify(flow, null, 2), sb: toSb(flow), input, needed: keysNeeded(flow) }, (line) => {
+  // what happened, apart from what is on screen: closing the panel must not lose it
+  let log = current();
+  const say = (change: Partial<typeof log>) => { log = { ...log, ...change }; if (!stopped) put(change); };
+  const run = real.start(folder, { name: flowName, flow: JSON.stringify(flow, null, 2), sb: toSb(flow), input, needed: keysNeeded(flow) }, (line) => {
     const event = readEvent(line);
-    if (event && !stopped) put(apply(event, current()));
+    if (event && !stopped) say(apply(event, log));
   });
-  cut = () => { stopped = true; run.stop(); };
+  cut = () => { log = { ...log, error: tr("run-stopped") }; stopped = true; run.stop(); };
   onStop(cut);
   try {
     await run.done;
-    if (!stopped && !current().done) put({ done: true, live: "", error: tr("run-cut") });
+    if (!stopped && !log.done) say({ done: true, live: "", error: tr("run-cut") });
   } catch (error) {
-    if (!stopped) put({ done: true, live: "", error: String(error) });
+    if (!stopped) say({ done: true, live: "", error: String(error) });
   } finally {
     rest?.();
+    const past: Past = { at: Date.now(), input, result: log.result, error: log.error, cost: log.cost, entries: log.entries };
+    disk()?.keepRun(folder, flowName, past.at, JSON.stringify(past));
   }
 }

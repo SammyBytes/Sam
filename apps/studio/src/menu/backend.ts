@@ -20,7 +20,7 @@ export type Backend = {
   apply: (folder: string, copy: string) => Promise<void>;
   discard: (folder: string, copy: string) => Promise<void>;
   /** Saves the flow and runs it for real; `wanted` names the saved key that fills each variable. */
-  runProject: (folder: string, run: { flow: string; sb: string; input: string; wanted: Record<string, string> }, onLine: (line: string) => void) => Running;
+  runProject: (folder: string, run: { name: string; flow: string; sb: string; input: string; wanted: Record<string, string> }, onLine: (line: string) => void) => Running;
   detectAgents: () => Promise<Agent[]>;
   saveKey: (name: string, value: string) => Promise<void>;
   removeKey: (name: string) => Promise<void>;
@@ -35,9 +35,15 @@ export type Backend = {
   createProject: (parent: string, name: string) => Promise<string>;
   exist: (paths: string[]) => Promise<boolean[]>;
   show: (path: string) => Promise<void>;
-  readFlow: (folder: string) => Promise<string | null>;
+  /** `name` is the flow's file name; empty for the project's first one. */
+  readFlow: (folder: string, name: string) => Promise<string | null>;
   /** Returns the names of the copies it had to make before writing. */
-  saveFlow: (folder: string, flow: string, sb: string | null, keepOld: boolean) => Promise<string[]>;
+  saveFlow: (folder: string, name: string, flow: string, sb: string | null, keepOld: boolean) => Promise<string[]>;
+  listFlows: (folder: string) => Promise<{ name: string; flow: string }[]>;
+  removeFlow: (folder: string, name: string) => Promise<void>;
+  saveRun: (folder: string, name: string, at: number, record: string) => Promise<void>;
+  /** The past runs of a flow, newest first. */
+  runs: (folder: string, name: string) => Promise<string[]>;
 };
 
 const native: Backend = {
@@ -68,8 +74,12 @@ const native: Backend = {
   createProject: (parent, name) => invoke<string>("new_project", { parent, name }),
   exist: (paths) => invoke<boolean[]>("folders_exist", { paths }),
   show: (path) => invoke<void>("show_folder", { path }),
-  readFlow: (folder) => invoke<string | null>("read_project_flow", { folder }),
-  saveFlow: (folder, flow, sb, keepFlow) => invoke<string[]>("save_project_flow", { folder, flow, sb, keepFlow }),
+  readFlow: (folder, name) => invoke<string | null>("read_project_flow", { folder, name }),
+  saveFlow: (folder, name, flow, sb, keepFlow) => invoke<string[]>("save_project_flow", { folder, name, flow, sb, keepFlow }),
+  listFlows: (folder) => invoke<{ name: string; flow: string }[]>("list_flows", { folder }),
+  removeFlow: (folder, name) => invoke<void>("remove_flow", { folder, name }),
+  saveRun: (folder, name, at, record) => invoke<void>("save_run", { folder, name, at, record }),
+  runs: (folder, name) => invoke<string[]>("list_runs", { folder, name }),
 };
 
 export function demoBackend(): Backend {
@@ -77,6 +87,7 @@ export function demoBackend(): Backend {
   const namesIn = (parent: string) => [...disk].filter((path) => path.startsWith(`${parent}/`)).map((path) => path.slice(parent.length + 1));
   const keychain = new Set(["OPENAI_API_KEY", "OPENAI_API_KEY_WORK", "GROQ_API_KEY"]);
   const started = new Set<string>();
+  const past = new Map<string, string[]>();
   // a made-up branch, so the drawing of it can be tried in a browser
   let pending: Change[] = [];
   const made: Change[] = [{ path: "/tmp/sam-worktree-demo", branch: `sam/run-${Date.now() + 3_600_000}-demo`, base: "a1b2c3d", commits: ["sam: Corrector"], steps: [{ agent: "Corrector", files: ["src/reports/export.ts", "src/reports/page.tsx"] }], pending: [], files: [{ path: "src/reports/export.ts", status: "A", added: 42, removed: 0 }, { path: "src/reports/page.tsx", status: "M", added: 6, removed: 2 }] }];
@@ -125,11 +136,18 @@ export function demoBackend(): Backend {
     show: async (path) => {
       throw new Error(`A browser cannot open ${path}.`);
     },
-    readFlow: async (folder) => localStorage.getItem(`sam-demo-disk:${folder}`),
-    saveFlow: async (folder, flow) => {
-      localStorage.setItem(`sam-demo-disk:${folder}`, flow);
+    readFlow: async (folder, name) => localStorage.getItem(`sam-demo-disk:${folder}:${name}`),
+    saveFlow: async (folder, name, flow) => {
+      localStorage.setItem(`sam-demo-disk:${folder}:${name}`, flow);
       return [];
     },
+    listFlows: async (folder) => {
+      const prefix = `sam-demo-disk:${folder}:`;
+      return Object.keys(localStorage).filter((k) => k.startsWith(prefix) && k.length > prefix.length).sort().map((k) => ({ name: k.slice(prefix.length), flow: localStorage.getItem(k)! }));
+    },
+    removeFlow: async (folder, name) => localStorage.removeItem(`sam-demo-disk:${folder}:${name}`),
+    saveRun: async (folder, name, _at, record) => void past.set(`${folder}:${name}`, [record, ...(past.get(`${folder}:${name}`) ?? [])]),
+    runs: async (folder, name) => past.get(`${folder}:${name}`) ?? [],
   };
 }
 

@@ -1,5 +1,6 @@
 // Gives the editor's frame its folder. Writes to one folder happen one after another, and reading waits for them.
 import { backend } from "./backend";
+import { retitle, titleOf } from "./flows";
 import { t } from "./i18n";
 import { say, setAgents } from "./state";
 
@@ -21,10 +22,14 @@ export function agentsIn(text: string | null): number | undefined {
 }
 
 window.studioDisk = {
-  load: (folder) => after(folder, () => backend.readFlow(folder)),
-  save: (folder, flow, sb, keepOld) => {
-    setAgents(folder, agentsIn(flow));
-    after(folder, () => backend.saveFlow(folder, flow, sb, keepOld)).then(
+  load: (folder, name) => after(folder, () => backend.readFlow(folder, name)),
+  keepRun: (folder, name, at, record) => void after(folder, () => backend.saveRun(folder, name, at, record)).catch((error) => say(t("not-saved", { why: String(error) }))),
+  runs: (folder, name) => after(folder, () => backend.runs(folder, name)),
+  save: (folder, name, flow, sb, keepOld) => {
+    // the menu counts the agents of the project's first flow
+    if (!name) setAgents(folder, agentsIn(flow));
+    retitle(folder, name, titleOf(flow) ?? "");
+    after(folder, () => backend.saveFlow(folder, name, flow, sb, keepOld)).then(
       (copies) => copies.length > 0 && say(t("kept-copy", { names: copies.join(", ") })),
       (error) => say(t("not-saved", { why: String(error) })),
     );

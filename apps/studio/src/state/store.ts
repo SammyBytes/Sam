@@ -4,14 +4,14 @@ import { example, upgrade } from "../core/compose";
 import { emptyFlow } from "../core/presets";
 import { toSb } from "../core/sb";
 import { type Flow } from "../core/types";
-import { disk } from "./disk";
+import { disk, flowName } from "./disk";
 import { animate } from "./motion";
 
 // opened from a project of the menu: each project keeps its own flow
 export const project = new URLSearchParams(location.search).get("project");
-const KEY = project ? `sam-proto-flow:${project}` : "sam-proto-flow";
+const KEY = project ? `sam-proto-flow:${project}${flowName ? `:${flowName}` : ""}` : "sam-proto-flow";
 
-const fresh = (): Flow => (project ? { ...emptyFlow(), name: project.split(/[\\/]/).pop()! } : emptyFlow());
+const fresh = (): Flow => (project ? { ...emptyFlow(), name: flowName || project.split(/[\\/]/).pop()! } : emptyFlow());
 
 const read = (text: string | null): Flow | null => {
   try {
@@ -86,14 +86,14 @@ const write = () => {
   if (!folder) return localStorage.setItem(KEY, JSON.stringify(current));
   // the `.sb` is only written when it would run; until then the last complete one stays
   const complete = Object.values(current.steps).some((s) => s.kind === "agent") && problems(current).length === 0;
-  folder.save(project!, JSON.stringify(current, null, 2), complete ? toSb(current) : null, unreadable);
+  folder.save(project!, flowName, JSON.stringify(current, null, 2), complete ? toSb(current) : null, unreadable);
   unreadable = false;
 };
 
 /** Reads the project's flow; call before the first render. */
 export async function load(): Promise<void> {
   if (!folder) return;
-  const text = await folder.load(project!);
+  const text = await folder.load(project!, flowName);
   const found = read(text);
   unreadable = text !== null && !found;
   if (found) {
@@ -103,13 +103,15 @@ export async function load(): Promise<void> {
   }
   // a flow drawn before projects had folders moves into its own
   const draft = read(localStorage.getItem(KEY));
+  // a flow just added is written at once, so that it is there the next time
+  const added = !!flowName && text === null;
   // the menu opens a new project from an example
   const asked = new URLSearchParams(location.search);
   const key = asked.get("example");
   const made = !draft && text === null && key ? example(key, asked.get("agent")) : null;
   current = draft ?? made ?? fresh();
   setFlow(current);
-  if ((draft || made) && text === null) write();
+  if ((draft || made || added) && text === null) write();
 }
 /** Saved once the changes pause: a drag changes the flow on every movement of the pointer. */
 function persist(): void {
