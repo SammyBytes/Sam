@@ -1,7 +1,7 @@
 import { tr } from "../i18n";
 
 
-export type ProviderId = "claude" | "opencode" | "openai" | "openrouter" | "groq" | "ollama" | "custom";
+export type ProviderId = "claude" | "antigravity" | "opencode" | "openai" | "openrouter" | "groq" | "ollama" | "custom";
 
 /** A variable Sam reads with env("NAME"). `usual` is the value most people want. */
 export type Var = { name: string; label: string; secret?: boolean; optional?: boolean; usual?: string };
@@ -14,6 +14,8 @@ export type Provider = {
   glyph?: string; color: string;
   /** A `runner:` on this machine; otherwise an HTTP `provider`. */
   local: boolean;
+  /** It can be allowed to change files, in a copy kept apart. */
+  canWrite?: boolean;
   /** The `.sb` name of the provider block. */
   block: string;
   models: Model[];
@@ -32,8 +34,9 @@ const TIERS = new Set(["balanced", "fast", "best", "strong", "previous", "google
 const key = (prefix: string): Var => ({ name: `${prefix}_API_KEY`, get label() { return tr("key"); }, secret: true });
 
 export const PROVIDERS: Provider[] = [
-  { id: "claude", title: "Anthropic", get hint() { return tr("may-change-files"); }, color: "#e8956a", local: true, block: "", keys: "https://console.anthropic.com/settings/keys",
+  { id: "claude", title: "Anthropic", get hint() { return tr("may-change-files"); }, color: "#e8956a", local: true, canWrite: true, block: "", keys: "https://console.anthropic.com/settings/keys",
     models: [m("sonnet", "balanced", "Sonnet"), m("haiku", "fast", "Haiku"), m("opus", "best", "Opus"), m("fable", "strong", "Fable")], env: [{ ...key("ANTHROPIC"), optional: true }] },
+  { id: "antigravity", title: "Antigravity", get hint() { return tr("may-change-files"); }, glyph: "M11 3h2l8 18h-2.500L12 6.500 5.500 21H3zM7.500 14h9v2h-9z", color: "#7aa2f7", local: true, canWrite: true, block: "", models: [m("default", "in-use", tr("yours"))], env: [] },
   { id: "opencode", title: "OpenCode", get hint() { return tr("local-only-answers"); }, color: "#53c4e0", local: true, block: "", models: [m("default", "in-use", tr("yours"))], env: [] },
   { id: "openai", title: "OpenAI", get hint() { return tr("gpt-online"); }, color: "#4cc38a", local: false, block: "OpenAI", strict: true, url: "https://api.openai.com/v1", keys: "https://platform.openai.com/api-keys",
     models: [m("gpt-5-mini", "fast", "5 mini"), m("gpt-5", "best", "GPT-5"), m("gpt-4.1", "previous", "4.1")], env: [key("OPENAI")] },

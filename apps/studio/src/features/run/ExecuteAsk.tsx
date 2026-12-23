@@ -32,7 +32,7 @@ export function ExecuteAsk() {
     queueMicrotask(() => setConfirming(true));
   };
   // changes are made in a copy kept apart: say it before anything is spent
-  const writes = agents.filter((a) => a.provider === "claude" && a.writes);
+  const writes = agents.filter((a) => providerOf(a.provider).canWrite && a.writes);
   // which kind of copy depends on whether the folder has a git history
   const [git, setGit] = createSignal<boolean>();
   if (writes.length) void lookForGit(project).then(setGit);

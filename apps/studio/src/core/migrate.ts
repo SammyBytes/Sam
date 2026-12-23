@@ -26,10 +26,10 @@ export function losses(flow: Flow, ids: string[], to: ProviderId): Loss[] {
     const s = flow.steps[id];
     if (!s || s.provider === to) continue;
     const from = providerOf(s.provider);
-    if (s.writes && to !== "claude") add(tr("move-change-files"), tr("move-only-answers", { who: title }), s.name);
+    if (s.writes && !providerOf(to).canWrite) add(tr("move-change-files"), tr("move-only-answers", { who: title }), s.name);
     if (from.local && !providerOf(to).local) add(tr("move-read-project"), tr("move-online", { who: title }), s.name);
     if (s.provider === "claude" && to !== "claude") add(tr("move-spend-cap"), tr("move-spend-cap-note"), s.name);
-    if (memoryOf(flow, id) && to !== "claude") add(tr("move-notes"), tr("move-notes-note"), s.name);
+    if (memoryOf(flow, id) && !providerOf(to).canWrite) add(tr("move-notes"), tr("move-notes-note"), s.name);
     if (!from.models.some((m) => m.id === s.model)) add(tr("move-model", { model: s.model }), tr("move-model-why", { from: from.title, to: modelName(to, modelFor(s, to)) }), s.name);
   }
   return [...found.values()];
@@ -41,8 +41,8 @@ export function migrate(flow: Flow, ids: string[], to: ProviderId): Flow {
     const s = f.steps[id];
     if (!s || s.kind !== "agent" || s.provider === to) return f;
     const writes = s.writes || s.parked || "";
-    const name = isDefaultName(s.name) ? freeName(f, `Agente ${providerOf(to).title}`) : s.name;
+    const name = isDefaultName(s.name) ? freeName(f, tr("agent-named", { who: providerOf(to).title })) : s.name;
     // what the destination cannot do is set aside, not thrown away
-    return patch(rename(f, id, name), id, { provider: to, model: modelFor(s, to), was: { ...s.was, [s.provider]: s.model }, writes: to === "claude" ? writes : "", parked: to === "claude" ? "" : writes });
+    return patch(rename(f, id, name), id, { provider: to, model: modelFor(s, to), was: { ...s.was, [s.provider]: s.model }, writes: providerOf(to).canWrite ? writes : "", parked: providerOf(to).canWrite ? "" : writes });
   }, flow);
 }

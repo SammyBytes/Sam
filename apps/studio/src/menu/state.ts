@@ -140,7 +140,7 @@ export async function create(wanted: string, parent: string): Promise<void> {
 }
 
 /** The agent an example is built with: the best one this computer has. */
-export const bestAgent = (): string => ["claude", "opencode", "ollama"].find((id) => agents()?.some((a) => a.id === id && a.installed)) ?? (agents() ? "none" : "claude");
+export const bestAgent = (): string => ["claude", "antigravity", "opencode", "ollama"].find((id) => agents()?.some((a) => a.id === id && a.installed)) ?? (agents() ? "none" : "claude");
 
 /** The example just asked for: its editor builds it into the new, empty project. */
 export const [example, setExample] = createSignal<{ path: string; key: string; agent: string } | null>(null);

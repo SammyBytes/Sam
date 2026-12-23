@@ -12,6 +12,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Studio: Antigravity agents, which can propose or change files.
 - `runner: antigravity`: agents run by the Antigravity CLI (`agy` 1.6 or later). They never run commands, and only
   write with `permissions { allow_writes: true }`, in an isolated copy.
 - Studio says before a run whether agents will work on a git branch or on a copy of the folder.

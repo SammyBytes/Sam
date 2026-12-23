@@ -3,7 +3,7 @@
 import { For, Show, untrack } from "solid-js";
 import { asRole } from "../../../core/compose";
 import { freeName } from "../../../core/graph";
-import { isDefaultName } from "../../../core/providers";
+import { isDefaultName, providerOf } from "../../../core/providers";
 import { roleFor, wantsToChange } from "../../../core/rules";
 import { change, now } from "../../../state/store";
 import { Editor } from "../../editor/PromptEditor";
@@ -21,7 +21,7 @@ export function TaskSection(props: { id: string; rename: (name: string) => void;
         <div onFocusOut={(e) => { if (e.currentTarget.contains(e.relatedTarget as Node | null)) return; const s = now().steps[props.id]; const role = s && isDefaultName(s.name) ? roleFor(s.prompt) : undefined; if (role) props.rename(freeName(now(), role)); }}>
         <Editor value={step().prompt} data={data()} onChange={(prompt) => set({ prompt }, "prompt")} />
         </div>
-        <Show when={step().provider === "claude"} fallback={<p class="help">{tr("only-answers-note")}</p>}>
+        <Show when={providerOf(step().provider).canWrite} fallback={<p class="help">{tr("only-answers-note")}</p>}>
         <div class="may" data-warn={wantsToChange(step()) ? "" : undefined}>
           <div class="seg" role="group" aria-label={tr("may-do")}>
             <button type="button" aria-pressed={step().writes ? "false" : "true"} onClick={() => set({ writes: "" })}>{tr("only-proposes")}</button>

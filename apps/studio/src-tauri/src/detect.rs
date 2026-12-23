@@ -83,10 +83,10 @@ fn number(text: &str) -> Option<String> {
 
 fn look() -> Vec<Found> {
     let folders = folders();
-    ["claude", "opencode", "ollama"]
+    ["claude", "antigravity", "opencode", "ollama"]
         .into_iter()
         .map(|id| {
-            let program = find(id, &folders);
+            let program = find(if id == "antigravity" { "agy" } else { id }, &folders);
             let running = (id == "ollama").then(|| {
                 TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], 11434)), Duration::from_millis(300)).is_ok()
             });
