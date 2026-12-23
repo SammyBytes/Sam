@@ -8,6 +8,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Fixed: the `mock` runner and `sam run --dry-run` now fill nested objects, so their example answers satisfy the schema.
+- Studio: the `.sb` written for a flow is accepted and run by `sam` for any card arrangement the editor allows: names that are reserved words, repeated loops and `${` typed in an instruction no longer break it, and a failed agent ends the flow with its error.
 - Studio: the app is now the new design (project menu and flow editor). The new editor rehearses flows; it does not run them with `sam` or save `.sb` files yet.
 - `apps/studio` (`@sam-lang/studio`): scaffold of Sam Studio, a Tauri + SolidJS
   desktop app for Linux and macOS. It bundles `sam` as a sidecar, renders a

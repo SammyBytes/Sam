@@ -11,40 +11,46 @@ import { z } from "zod";
  * @returns A value that satisfies the common primitive and object shapes.
  */
 export function mockValueFromSchema(schema: z.ZodTypeAny): unknown {
-  const jsonSchema = z.toJSONSchema(schema, { target: "openapi-3.0" }) as {
-    type?: string;
-    properties?: Record<string, { type?: string; enum?: unknown[] }>;
-  };
+  const jsonSchema = z.toJSONSchema(schema, {
+    target: "openapi-3.0",
+  }) as JsonSchema;
 
-  if (jsonSchema.type === "object" && jsonSchema.properties) {
-    const mockObj: Record<string, unknown> = {};
+  return jsonSchema.type === "object" && jsonSchema.properties
+    ? mockObject(jsonSchema.properties)
+    : {};
+}
 
-    for (const [key, prop] of Object.entries(jsonSchema.properties)) {
-      const enumValue = prop.enum?.[0];
-      if (enumValue !== undefined) {
-        mockObj[key] = enumValue;
-        continue;
-      }
+type JsonSchema = {
+  type?: string;
+  enum?: unknown[];
+  properties?: Record<string, JsonSchema>;
+};
 
-      switch (prop.type) {
-        case "boolean":
-          mockObj[key] = false;
-          break;
-        case "number":
-        case "integer":
-          mockObj[key] = 0;
-          break;
-        case "array":
-          mockObj[key] = [];
-          break;
-        default:
-          mockObj[key] = `mock_${key}`;
-          break;
-      }
-    }
+function mockObject(
+  properties: Record<string, JsonSchema>,
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(properties).map(([key, prop]) => [
+      key,
+      mockProperty(key, prop),
+    ]),
+  );
+}
 
-    return mockObj;
+function mockProperty(key: string, prop: JsonSchema): unknown {
+  if (prop.enum?.[0] !== undefined) return prop.enum[0];
+
+  switch (prop.type) {
+    case "boolean":
+      return false;
+    case "number":
+    case "integer":
+      return 0;
+    case "array":
+      return [];
+    case "object":
+      return mockObject(prop.properties ?? {});
+    default:
+      return `mock_${key}`;
   }
-
-  return {};
 }

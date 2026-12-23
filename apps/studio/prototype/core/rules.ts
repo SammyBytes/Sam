@@ -1,5 +1,5 @@
 import { answersOf, dataFor, isJudge, pretty } from "./data";
-import { after, bodyOf, patch, renameItem } from "./graph";
+import { after, bodyOf, patch, renameItem, scopes } from "./graph";
 import { type ProviderId, providerOf } from "./providers";
 import { isYesNo } from "./schema";
 import { type Flow, type Step } from "./types";
@@ -42,11 +42,13 @@ export function problems(flow: Flow): { id: string; text: string; short: string 
     const need = (short: string) => out.push({ id: s.id, short, text: `${s.name}: ${short.toLowerCase()}` });
     const known = new Set(dataFor(flow, s.id).map((d) => d.ref));
     const used = [...(s.kind === "agent" ? [...s.prompt.matchAll(/\{([^{}]+\.[^{}]+)\}/g)].map((m) => m[1]!) : []), ...(s.kind === "if" && s.cond.ref ? [s.cond.ref] : []), ...(s.kind === "each" && s.list ? [s.list] : []), ...(s.kind === "end" && s.result ? [s.result] : [])];
-    const inside = new Set(s.kind === "repeat" ? bodyOf(flow, s.id).flatMap((other) => answersOf(flow.steps[other]!).map((a) => a.ref)) : []);
+    // a repetition is stopped by what its last turn certainly made, or by what was there before it
+    const atEnd = s.kind === "repeat" ? scopes(flow).get(`${s.id}:until`) : undefined;
+    const inside = new Set([...(atEnd ?? [])].flatMap((other) => answersOf(flow.steps[other]!).map((a) => a.ref)));
     if (s.kind === "repeat" && s.cond.ref) used.push(s.cond.ref);
     const lost = used.find((ref) => !known.has(ref) && !inside.has(ref));
     if (s.id !== "start" && !reached.has(s.id)) need("No está conectado");
-    else if (lost) need(`Usa ${pretty(lost)}, que ya no está`);
+    else if (lost) need(`Usa ${pretty(lost)}, que aquí no está`);
     else if (s.kind === "agent" && !s.prompt.trim()) need("Di qué tiene que hacer");
     else if (s.kind === "agent" && s.fields.some((f) => f.type === "object" && !f.fields.length)) need(`Di qué lleva ${s.fields.find((f) => f.type === "object" && !f.fields.length)!.name}`);
     else if (s.kind === "check" && !s.command.trim()) need("Falta el comando");

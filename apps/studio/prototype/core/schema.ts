@@ -1,3 +1,4 @@
+import { fieldName } from "./names";
 
 
 export type FieldType = "string" | "number" | "boolean" | "choice" | "object";
@@ -40,7 +41,7 @@ export function schemaBlocks(name: string, fields: Field[]): string[] {
       if (!f.fields.length) type = "string";
       else { type = `${name}${Pascal(f.name)}`; nested.push(...schemaBlocks(type, f.fields)); }
     }
-    return `  ${camel(f.name)}: ${type}${f.list ? "[]" : ""}`;
+    return `  ${fieldName(f.name)}: ${type}${f.list ? "[]" : ""}`;
   });
   return [...nested, `schema ${name} {`, rows.join(",\n"), "}", ""];
 }

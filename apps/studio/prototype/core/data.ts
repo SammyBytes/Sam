@@ -1,9 +1,13 @@
-import { after, bodyOf } from "./graph";
+import { after, bodyOf, scopes } from "./graph";
 import { type DataType, dataType, isYesNo } from "./schema";
 import { type Flow, type Step } from "./types";
 
 /** The cards whose answers a card can read: everything that leads to it. */
-export const sources = (flow: Flow, id: string): Step[] => Object.values(flow.steps).filter((s) => s.id !== id && s.kind !== "end" && after(flow, s.id).has(id));
+export const sources = (flow: Flow, id: string): Step[] => {
+  // a card not joined to the flow yet is offered whatever leads to it
+  const sure = scopes(flow).get(id);
+  return Object.values(flow.steps).filter((s) => s.id !== id && s.kind !== "end" && (sure ? sure.has(s.id) : after(flow, s.id).has(id)));
+};
 
 export type Datum = { ref: string; step: Step; field: string; type: DataType; options: string[] };
 
