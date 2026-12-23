@@ -1,5 +1,0 @@
-.timeline { position: absolute; left: calc(var(--space-12) * 2); bottom: var(--space-4); z-index: 6; min-width: calc(var(--size-card) * 3); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); width: calc(var(--size-card) * 4.5); max-width: calc(100% - var(--space-12) * 3); background: var(--surface-raised); border: var(--size-stroke-hairline) solid var(--border-default); border-radius: var(--radius-surface); box-shadow: var(--shadow-raised); animation: timeline-in var(--duration-base) var(--ease-enter) both; }
-.timeline__bar { flex: 1; min-width: 0; accent-color: var(--accent-signal); cursor: pointer; }
-.timeline__time { min-width: calc(var(--space-6) * 2); text-align: right; font: var(--font-size-xs) / 1 var(--font-code); color: var(--text-secondary); }
-@keyframes timeline-in { from { opacity: 0; transform: translateY(var(--space-2)); } }
-@media (prefers-reduced-motion: reduce) { .timeline { animation: none; } }

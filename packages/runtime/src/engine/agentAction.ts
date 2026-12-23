@@ -21,6 +21,7 @@ import type {
   VcsCapabilityConfig,
 } from "./capabilities";
 import { createWorktreeManager } from "./worktree/worktreeManager";
+import type { SharedTurn, SharedWorktrees } from "./worktree/sharedWorktree";
 import { validateWriteScope } from "./worktree/writeScope";
 import { resolveGithubAppEnv } from "./github/githubAppAuth";
 import { runCheck } from "../builtins/check";
@@ -44,6 +45,8 @@ export interface ExecuteOptions {
   supervisor?: RunnerSupervisor;
   /** Reports a failed HTTP attempt that is about to be retried. */
   onRetry?: (info: RetryInfo) => void;
+  /** The run's shared worktrees, for `vcs { share: run }`. */
+  shared?: SharedWorktrees;
 }
 
 const strategyRegistry = new Map<string, IAgentStrategy>([
@@ -62,6 +65,23 @@ export async function executeRunner(
   schema?: z.ZodTypeAny,
   options?: ExecuteOptions,
   capabilities: CapabilityConfig[] = [],
+): Promise<Result<string, AgentError>> {
+  const held: { turn?: SharedTurn } = {};
+  try {
+    return await runInWorkspace(held, agent, inputPrompt, schema, options, capabilities);
+  } finally {
+    // however the call ended, the next agent must get its turn; a turn already closed ignores this
+    held.turn?.finish(false);
+  }
+}
+
+async function runInWorkspace(
+  held: { turn?: SharedTurn },
+  agent: LocalAgentConfig,
+  inputPrompt: string,
+  schema: z.ZodTypeAny | undefined,
+  options: ExecuteOptions | undefined,
+  capabilities: CapabilityConfig[],
 ): Promise<Result<string, AgentError>> {
   const strategy = strategyRegistry.get(agent.runner);
   if (!strategy) {
@@ -118,10 +138,20 @@ export async function executeRunner(
     }
   }
 
+  // `share: run` takes a turn on the run's one worktree; otherwise the agent gets its own
+  let turn: SharedTurn | undefined;
+  if (vcs?.share === "run" && vcs.mode === "worktree") {
+    if (!options?.shared) {
+      return err({ code: "CAPABILITY_ERROR", agentName: agent.name, capability: vcs.name, message: `vcs '${vcs.name}' uses 'share: run', which needs a runtime.` });
+    }
+    const got = await options.shared.turn(agent.name, agent.workspace, { root: vcs.root, base: vcs.base, writes: Boolean(agent.allowWrites) });
+    if (!got.ok) return got;
+    turn = held.turn = got.value;
+  }
   const worktreeManager = createWorktreeManager(
     agent,
     options?.signal,
-    vcs?.mode === "worktree"
+    vcs?.mode === "worktree" && !turn
       ? { mode: "worktree", root: vcs.root, base: vcs.base }
       : {},
   );
@@ -129,15 +159,15 @@ export async function executeRunner(
   if (!worktreeResult.ok) {
     return worktreeResult;
   }
-  const vcsInfo = worktreeResult.value
-    ? {
-        path: worktreeResult.value.worktreePath,
-        branch: worktreeResult.value.branch,
-      }
+  const session = turn ?? worktreeResult.value ?? undefined;
+  const vcsInfo = session
+    ? { path: session.worktreePath, branch: session.branch }
     : undefined;
-  const effectiveAgent: LocalAgentConfig = worktreeResult.value
-    ? { ...agent, workspace: worktreeResult.value.worktreePath }
-    : agent;
+  const effectiveAgent: LocalAgentConfig = turn
+    ? { ...agent, workspace: turn.workspace }
+    : worktreeResult.value
+      ? { ...agent, workspace: worktreeResult.value.worktreePath }
+      : agent;
 
   const shouldKeep = (
     outcome: "pre-run" | "agent-failure" | "post-agent-failure" | "success",
@@ -156,6 +186,7 @@ export async function executeRunner(
     error: AgentError,
     outcome: "pre-run" | "agent-failure" | "post-agent-failure",
   ): AgentError => {
+    turn?.finish(false);
     const keep = shouldKeep(outcome);
     const disposed = worktreeManager.dispose(keep);
     if (!disposed.ok) return error;
@@ -177,6 +208,7 @@ export async function executeRunner(
     value: T,
     forge?: ForgeSessionInfo,
   ): Result<T, AgentError> => {
+    turn?.finish(true);
     const keep = shouldKeep("success");
     worktreeManager.dispose(keep);
     if (!vcsInfo) return ok(value, { forge });
@@ -338,7 +370,7 @@ export async function executeRunner(
 
   const enforceWriteScope = (): Result<void, AgentError> => {
     if (!effectiveAgent.allowWrites) return ok(undefined);
-    if (!worktreeResult.value) {
+    if (!session) {
       return err({
         code: "WRITE_SCOPE_CHECK_FAILED",
         agentName: agent.name,
@@ -350,7 +382,7 @@ export async function executeRunner(
       effectiveAgent.name,
       effectiveAgent.workspace,
       effectiveAgent.allowPaths ?? "",
-      worktreeResult.value.baseCommit,
+      session.baseCommit,
     );
     return scope.ok ? ok(undefined) : scope;
   };

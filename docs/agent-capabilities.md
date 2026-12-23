@@ -107,6 +107,7 @@ A capability list must contain at least one name and cannot repeat a name.
 | `draft` | `true`, `false` | `false` | Open the pull request as a draft; requires `publish: pr` |
 | `verify` | non-empty list of command strings | none | Runtime commands that must exit `0` before success |
 | `keep` | `always`, `on-success`, `never` | `on-success` | Whether the worktree survives teardown; requires `mode: worktree` |
+| `share` | `run` | unset (one worktree per agent) | One worktree for every agent of the run; requires `mode: worktree`, excludes `keep` and `publish` |
 
 There is no `branch` property: the runtime names the branch
 (`sam/agent-<agent>-<timestamp>-<suffix>`), and the flow receives it as
@@ -170,6 +171,27 @@ never supplies the branch, repository or URL. Defaults are:
 - `commit_message`: `sam: changes from <agentName>`
 - `pr_title`: first line of the commit message
 - `pr_body`: `pr_body`, falling back to `summary`, otherwise empty
+
+#### 3.1.0 One worktree for the run: `share: run`
+
+With `share: run`, every agent that uses the capability works in the same
+worktree, on a branch named `sam/run-<timestamp>-<suffix>`, so a reviewer reads
+what a writer changed before it.
+
+- Agents take turns: two never work in the copy at once.
+- The copy starts from `HEAD` plus the user's uncommitted and untracked work,
+  committed as `sam: starting point`. Sensitive paths are not copied. With
+  `base`, the copy is that commit and nothing else.
+- Each agent with `allow_writes` leaves one commit, `sam: <Agent>`, and
+  `allow_paths` is judged against where that agent started. A failed agent, or
+  one that may not write, leaves nothing.
+- A `check` whose `cwd` is inside the repository runs inside the copy.
+- Installed dependencies (`node_modules`, `.venv`, `venv`, `vendor`, when
+  ignored) are linked into the copy, so checks run without installing. The
+  links lead to the project's own folders: a command that changes a dependency
+  changes it there. Other ignored files, such as build output, are not in the
+  copy.
+- The copy and its branch are kept when the run ends.
 
 #### 3.1.1 Teardown and `keep`
 

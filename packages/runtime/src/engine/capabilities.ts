@@ -17,6 +17,8 @@ interface CapabilityBase {
 export interface VcsCapabilityConfig extends CapabilityBase {
   kind: "vcs";
   mode?: VcsModeKind;
+  /** `run`: one worktree for every agent of the run that uses this capability. */
+  share?: "run";
   base?: string;
   root?: string;
   publish?: VcsPublishKind;

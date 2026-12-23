@@ -7,6 +7,7 @@ import {
   ProviderProtocol,
   SandboxProvider,
   VcsKeep,
+  VcsShare,
   VcsMode,
   VcsProvider,
   VcsPublish,
@@ -74,6 +75,9 @@ export const VCS_PUBLISH_VALUES: readonly string[] = Object.values(VcsPublish);
 /** Values accepted by `vcs { keep: ... }`. */
 export const VCS_KEEP_VALUES: readonly string[] = Object.values(VcsKeep);
 
+/** Values accepted by `vcs { share: ... }`. */
+export const VCS_SHARE_VALUES: readonly string[] = Object.values(VcsShare);
+
 /** Values accepted by `forge { auth: ... }`. */
 export const FORGE_AUTH_VALUES: readonly string[] = Object.values(ForgeAuth);
 
@@ -106,5 +110,6 @@ export const CAPABILITY_PROPERTY_VALUES: Record<string, readonly string[]> = {
   mode: VCS_MODES,
   publish: VCS_PUBLISH_VALUES,
   keep: VCS_KEEP_VALUES,
+  share: VCS_SHARE_VALUES,
   auth: FORGE_AUTH_VALUES,
 };

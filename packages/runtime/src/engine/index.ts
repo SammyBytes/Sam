@@ -12,6 +12,7 @@ import { readWorkspaceFile } from "../builtins/file";
 import { executeAgent } from "./agentAction";
 import type { AgentConfig } from "./agents/agentConfig";
 import type { CapabilityConfig } from "./capabilities";
+import { SharedWorktrees } from "./worktree/sharedWorktree";
 import { parallelExecute } from "./parallelExecutor";
 import type { ProviderConfig } from "./provider/providerConfig";
 import {
@@ -61,6 +62,7 @@ export function createRuntime(
   const usageCollector = runtimeOptions.usage ?? createUsageCollector();
   const recordUsage = (agentName: string, usage: Parameters<UsageCollector["record"]>[1]) =>
     usageCollector.record(agentName, usage);
+  const shared = new SharedWorktrees();
   const ownsRunnerSupervisor = !runtimeOptions.runnerSupervisor;
   const runnerSupervisor =
     runtimeOptions.runnerSupervisor ??
@@ -94,6 +96,7 @@ export function createRuntime(
           recordUsage,
           supervisor: runnerSupervisor,
           onRetry: options?.onRetry,
+          shared,
         },
         capabilityMap,
       );
@@ -158,6 +161,7 @@ export function createRuntime(
           recordUsage,
           supervisor: runnerSupervisor,
           onRetry: options?.onRetry,
+          shared,
         },
         capabilityMap,
       );
@@ -176,6 +180,7 @@ export function createRuntime(
     },
 
     dispose(): void {
+      shared.dispose();
       if (ownsRunnerSupervisor) runnerSupervisor.dispose();
     },
 

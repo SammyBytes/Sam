@@ -1,0 +1,136 @@
+// What the menu needs from the computer. In the app it is the native commands; in a browser, a made-up disk for trying it out.
+import { Channel, invoke } from "@tauri-apps/api/core";
+import { SAMPLE, freeName } from "./projects";
+
+/** An agent that may be installed on this computer. */
+export type Agent = { id: "claude" | "opencode" | "ollama"; installed: boolean; version: string | null; running: boolean | null; models?: string[] };
+
+export type Running = { done: Promise<void>; stop: () => void };
+
+/** An agent's copy of the project: its branch and what it has done. */
+export type Change = { path: string; branch: string; base: string; commits: string[]; files: { path: string; status: string; added: number; removed: number }[];
+  /** On the run's shared copy: who committed which files, in order, and what is not committed yet. */
+  steps: { agent: string; files: string[] }[]; pending: string[] };
+
+export type Backend = {
+  hasHistory: (folder: string) => Promise<boolean>;
+  startHistory: (folder: string) => Promise<void>;
+  changes: (folder: string) => Promise<Change[]>;
+  diff: (folder: string, copy: string, file: string) => Promise<string>;
+  apply: (folder: string, copy: string) => Promise<void>;
+  discard: (folder: string, copy: string) => Promise<void>;
+  /** Saves the flow and runs it for real; `wanted` names the saved key that fills each variable. */
+  runProject: (folder: string, run: { flow: string; sb: string; input: string; wanted: Record<string, string> }, onLine: (line: string) => void) => Running;
+  detectAgents: () => Promise<Agent[]>;
+  saveKey: (name: string, value: string) => Promise<void>;
+  removeKey: (name: string) => Promise<void>;
+  /** Which of these are in the keychain. Values are never given back. */
+  savedKeys: (names: string[]) => Promise<string[]>;
+  demo: boolean;
+  home: () => Promise<string>;
+  defaultFolder: () => Promise<string>;
+  pickFolder: () => Promise<string | null>;
+  folderNames: (parent: string) => Promise<string[]>;
+  /** Returns the path of the new project's folder, which may carry a number if the name was taken. */
+  createProject: (parent: string, name: string) => Promise<string>;
+  exist: (paths: string[]) => Promise<boolean[]>;
+  show: (path: string) => Promise<void>;
+  readFlow: (folder: string) => Promise<string | null>;
+  /** Returns the names of the copies it had to make before writing. */
+  saveFlow: (folder: string, flow: string, sb: string | null, keepOld: boolean) => Promise<string[]>;
+};
+
+const native: Backend = {
+  demo: false,
+  hasHistory: (folder) => invoke<boolean>("project_has_history", { folder }),
+  startHistory: (folder) => invoke<void>("start_project_history", { folder }),
+  changes: (folder) => invoke<Change[]>("agent_changes", { folder }),
+  diff: (folder, copy, file) => invoke<string>("change_diff", { folder, copy, file }),
+  apply: (folder, copy) => invoke<void>("apply_changes", { folder, copy }),
+  discard: (folder, copy) => invoke<void>("discard_changes", { folder, copy }),
+  runProject: (folder, run, onLine) => {
+    const channel = new Channel<string>();
+    channel.onmessage = onLine;
+    const runId = crypto.randomUUID();
+    return {
+      done: invoke<void>("run_project", { runId, folder, ...run, onLine: channel }),
+      stop: () => void invoke("cancel_run", { runId }),
+    };
+  },
+  saveKey: (name, value) => invoke<void>("save_key", { name, value }),
+  removeKey: (name) => invoke<void>("remove_key", { name }),
+  savedKeys: (names) => invoke<string[]>("saved_keys", { names }),
+  detectAgents: () => invoke<Agent[]>("detect_agents"),
+  home: () => invoke<string>("home_folder"),
+  defaultFolder: () => invoke<string>("default_project_folder"),
+  pickFolder: () => invoke<string | null>("pick_folder"),
+  folderNames: (parent) => invoke<string[]>("folder_names", { parent }),
+  createProject: (parent, name) => invoke<string>("new_project", { parent, name }),
+  exist: (paths) => invoke<boolean[]>("folders_exist", { paths }),
+  show: (path) => invoke<void>("show_folder", { path }),
+  readFlow: (folder) => invoke<string | null>("read_project_flow", { folder }),
+  saveFlow: (folder, flow, sb, keepFlow) => invoke<string[]>("save_project_flow", { folder, flow, sb, keepFlow }),
+};
+
+export function demoBackend(): Backend {
+  const disk = new Set(SAMPLE.map((p) => p.id));
+  const namesIn = (parent: string) => [...disk].filter((path) => path.startsWith(`${parent}/`)).map((path) => path.slice(parent.length + 1));
+  const keychain = new Set(["OPENAI_API_KEY", "OPENAI_API_KEY_WORK", "GROQ_API_KEY"]);
+  const started = new Set<string>();
+  // a made-up branch, so the drawing of it can be tried in a browser
+  let pending: Change[] = [];
+  const made: Change[] = [{ path: "/tmp/sam-worktree-demo", branch: `sam/run-${Date.now() + 3_600_000}-demo`, base: "a1b2c3d", commits: ["sam: Corrector"], steps: [{ agent: "Corrector", files: ["src/reports/export.ts", "src/reports/page.tsx"] }], pending: [], files: [{ path: "src/reports/export.ts", status: "A", added: 42, removed: 0 }, { path: "src/reports/page.tsx", status: "M", added: 6, removed: 2 }] }];
+  return {
+    demo: true,
+    hasHistory: async (folder) => started.has(folder),
+    startHistory: async (folder) => void started.add(folder),
+    changes: async () => pending,
+    diff: async () => "@@ -1,2 +1,3 @@\n import { rows } from \"./data\";\n-export const page = () => table(rows);\n+import { toCsv } from \"./export\";\n+export const page = () => [table(rows), button(\"Exportar\", () => toCsv(rows))];",
+    apply: async () => void (pending = []),
+    discard: async () => void (pending = []),
+    // a browser has no agents: it plays each one in the file answering with made-up text
+    runProject: (_folder, run, onLine) => {
+      let stopped = false;
+      // as if the writer had just left these on its branch
+      if (run.sb.includes("vcs Worktree")) pending = made;
+      const say = (event: object) => !stopped && onLine(JSON.stringify(event));
+      const play = async () => {
+        for (const [, name] of run.sb.matchAll(/^agent (\w+) \{/gm)) {
+          say({ type: "step:start", name, prompt: "(demostración)" });
+          await new Promise((r) => setTimeout(r, 600));
+          say({ type: "step:end", name, ok: true, output: "Respuesta de demostración: el navegador no llama a ningún agente." });
+        }
+        say({ type: "run:end", ok: true, result: "Fin de la demostración." });
+      };
+      return { done: play(), stop: () => void (stopped = true) };
+    },
+    saveKey: async (name) => void keychain.add(name),
+    removeKey: async (name) => void keychain.delete(name),
+    savedKeys: async (names) => names.filter((name) => keychain.has(name)),
+    detectAgents: async () => [
+      { id: "claude", installed: true, version: "2.1.4", running: null },
+      { id: "opencode", installed: true, version: "2.4.5", running: null, models: ["ollama/llama3.2:1b", "opencode-go/glm-5.3", "opencode-go/kimi-k3", "opencode-go/minimax-m3", "opencode-go/hy4"] },
+      { id: "ollama", installed: true, version: "0.5.7", running: false, models: ["llama3.2:1b", "qwen3:latest"] },
+    ],
+    home: async () => "/home/demo",
+    defaultFolder: async () => "/home/demo/Projects",
+    pickFolder: async () => "/home/demo/Documents/imported-flow",
+    folderNames: async (parent) => namesIn(parent),
+    createProject: async (parent, name) => {
+      const path = `${parent}/${freeName(name, namesIn(parent))}`;
+      disk.add(path);
+      return path;
+    },
+    exist: async (paths) => paths.map(() => true),
+    show: async (path) => {
+      throw new Error(`A browser cannot open ${path}.`);
+    },
+    readFlow: async (folder) => localStorage.getItem(`sam-demo-disk:${folder}`),
+    saveFlow: async (folder, flow) => {
+      localStorage.setItem(`sam-demo-disk:${folder}`, flow);
+      return [];
+    },
+  };
+}
+
+export const backend: Backend = "__TAURI_INTERNALS__" in globalThis ? native : demoBackend();

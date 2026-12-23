@@ -1,4 +1,0 @@
-.add-edge { position: absolute; pointer-events: all; display: grid; place-items: center; width: var(--size-control-sm); height: var(--size-control-sm); padding: 0; border-radius: var(--radius-full); border: var(--size-stroke-hairline) solid var(--border-strong); background: var(--surface-raised); color: var(--text-secondary); cursor: pointer; transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard); }
-.add-edge[hidden] { display: none; }
-.add-edge:hover { background: var(--text-primary); color: var(--text-inverse); border-color: var(--text-primary); }
-.add-edge:focus-visible { outline: var(--size-stroke-focus) solid var(--focus-ring); outline-offset: var(--size-stroke-hairline); }

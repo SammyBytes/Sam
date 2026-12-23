@@ -5,6 +5,7 @@ import {
   ForgeProvider,
   SandboxProvider,
   VcsKeep,
+  VcsShare,
   VcsMode,
   VcsProvider,
   VcsPublish,
@@ -29,6 +30,7 @@ const CAPABILITY_PROPERTIES: Record<string, Set<string>> = {
     "publish",
     "draft",
     "keep",
+    "share",
     "verify",
   ]),
   [CapabilityKind.FORGE]: new Set(["provider", "auth", "repository"]),
@@ -55,6 +57,7 @@ const VCS_PROVIDERS = new Set<string>(Object.values(VcsProvider));
 const VCS_MODES = new Set<string>(Object.values(VcsMode));
 const VCS_PUBLISH_VALUES = new Set<string>(Object.values(VcsPublish));
 const VCS_KEEP_VALUES = new Set<string>(Object.values(VcsKeep));
+const VCS_SHARE_VALUES = new Set<string>(Object.values(VcsShare));
 const FORGE_PROVIDERS = new Set<string>(Object.values(ForgeProvider));
 const FORGE_AUTH_VALUES = new Set<string>(Object.values(ForgeAuth));
 const SANDBOX_PROVIDERS = new Set<string>(Object.values(SandboxProvider));
@@ -277,6 +280,9 @@ function validateCapability(
           "keep",
           label,
         );
+      }
+      if (byName.has("share")) {
+        assertOneOf(String(byName.get("share")?.value.value), VCS_SHARE_VALUES, "share", label);
       }
       if (
         byName.has("draft") &&

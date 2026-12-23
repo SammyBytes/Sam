@@ -1,0 +1,81 @@
+// A real run: turns `sam`'s events into the same log a rehearsal fills.
+import { createSignal } from "solid-js";
+import { pretty } from "../core/data";
+import { readEvent, type RunEvent } from "../core/events";
+import { show } from "../core/samples";
+import { cardsByBlock, keysNeeded, toSb } from "../core/sb";
+import { type Flow } from "../core/types";
+import { watch } from "./branches";
+import { now_ as current, onStop, put, stopRun, type Entry } from "./rehearsal";
+import { runner } from "./runner";
+import { tr } from "../i18n";
+
+const answerOf = (output: unknown): { label: string; value: string }[] => {
+  if (output === undefined || output === null) return [];
+  if (typeof output === "object" && !Array.isArray(output)) return Object.entries(output).map(([label, value]) => ({ label, value: show(value) }));
+  return [{ label: "respuesta", value: show(output) }];
+};
+
+/** How each event changes the log. Kept apart from the run itself so it can be tested with plain lines. */
+export function follow(flow: Flow) {
+  const cards = cardsByBlock(flow);
+  let serial = 0;
+  return (event: RunEvent, log: { entries: Entry[]; wires: string[]; cost: number }) => {
+    if (event.type === "run:end") {
+      // a failed flow hands back the failed step: that is the error, not a result
+      const failed = !event.ok;
+      const why = event.error || (event.result as { error?: { message?: string } } | undefined)?.error?.message;
+      return { done: true, live: "", result: failed || event.result === undefined ? "" : show(event.result), error: failed ? why || tr("flow-failed") : undefined, cost: event.cost ?? log.cost };
+    }
+    const step = flow.steps[cards[event.name] ?? ""];
+    if (!step) return {};
+    if (event.type === "step:start") {
+      const into = flow.links.filter((l) => l.to === step.id).map((l) => `${l.from}:${l.out}`);
+      const entry: Entry = { key: ++serial, id: step.id, name: step.name, kind: step.kind, state: "running", read: event.prompt || pretty(step.prompt), answer: [] };
+      return { entries: [...log.entries, entry], wires: [...log.wires, ...into], live: into[0] ?? "" };
+    }
+    const last = log.entries.findLastIndex((e) => e.id === step.id && e.state === "running");
+    if (last < 0) return {};
+    const change: Partial<Entry> =
+      event.type === "step:retry"
+        ? { note: tr("retrying", { why: event.reason }) }
+        : { state: "done", note: undefined, answer: step.kind === "check" ? [{ label: tr("field-result"), value: event.ok ? tr("passed") : tr("failed") }] : event.ok ? answerOf(event.output) : [{ label: "error", value: event.error || tr("failed") }] };
+    return { entries: log.entries.map((e, i) => (i === last ? { ...e, ...change } : e)), ...(event.type === "step:end" && event.cost ? { cost: log.cost + event.cost } : {}) };
+  };
+}
+
+/** The confirmation before spending anything. */
+export const [confirming, setConfirming] = createSignal(false);
+
+let cut: (() => void) | undefined;
+
+/** Stops the agents and leaves what they did on screen. */
+export function halt(): void {
+  cut?.();
+  put({ done: true, live: "", error: tr("run-stopped") });
+}
+
+export async function execute(folder: string, flow: Flow, input: string): Promise<void> {
+  const real = runner();
+  if (!real) return;
+  stopRun();
+  put({ on: true, asking: false, real: true, input, done: false, entries: [], wires: [], cost: 0, result: "", error: undefined });
+  const apply = follow(flow);
+  // only a flow that changes files has branches to follow
+  const rest = Object.values(flow.steps).some((s) => s.kind === "agent" && s.writes) ? watch(folder) : undefined;
+  let stopped = false;
+  const run = real.start(folder, { flow: JSON.stringify(flow, null, 2), sb: toSb(flow), input, needed: keysNeeded(flow) }, (line) => {
+    const event = readEvent(line);
+    if (event && !stopped) put(apply(event, current()));
+  });
+  cut = () => { stopped = true; run.stop(); };
+  onStop(cut);
+  try {
+    await run.done;
+    if (!stopped && !current().done) put({ done: true, live: "", error: tr("run-cut") });
+  } catch (error) {
+    if (!stopped) put({ done: true, live: "", error: String(error) });
+  } finally {
+    rest?.();
+  }
+}
