@@ -9,7 +9,7 @@ import { animate } from "./motion";
 const project = new URLSearchParams(location.search).get("project");
 const KEY = project ? `sam-proto-flow:${project}` : "sam-proto-flow";
 
-const fresh = (): Flow => (project ? { ...emptyFlow(), name: project.split("/").pop()! } : emptyFlow());
+const fresh = (): Flow => (project ? { ...emptyFlow(), name: project.split(/[\\/]/).pop()! } : emptyFlow());
 
 const saved = (): Flow => {
   try {
