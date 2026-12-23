@@ -44,12 +44,7 @@ agent Judge {
 }
 
 flow main(note: string) {
-  let lenses = [
-    `newcomer: someone who has never seen Sam. Can they tell where they are, what a project is, what to click first, and recover from a mistake? Note for this round: ${note}`,
-    `daily-user: someone with thirty projects who opens this all day. Speed to switch and find, density, keyboard, what gets in the way the hundredth time. Note for this round: ${note}`,
-    `visual-design: hierarchy, spacing, alignment, type, colour, consistency and polish, with the bar of the best desktop apps. Note for this round: ${note}`,
-    `accessibility-and-states: contrast, hit targets, focus, labels, and the states nobody drew: empty, one item, very long names, errors, missing keys, collapsed. Note for this round: ${note}`
-  ]
+  let lenses = [`newcomer: someone who has never seen Sam. Can they tell where they are, what a project is, what to click first, and recover from a mistake? Note for this round: ${note}`, `daily-user: someone with thirty projects who opens this all day. Speed to switch and find, density, keyboard, what gets in the way the hundredth time. Note for this round: ${note}`, `visual-design: hierarchy, spacing, alignment, type, colour, consistency and polish, with the bar of the best desktop apps. Note for this round: ${note}`, `accessibility-and-states: contrast, hit targets, focus, labels, and the states nobody drew: empty, one item, very long names, errors, missing keys, collapsed. Note for this round: ${note}`]
   let findings = for lens in lenses with { parallel: 4, ordered: true } {
     let res = use Reviewer<Finding>(lens)
     if (!res.ok) {
