@@ -22,7 +22,8 @@ import { TopBar, testing } from "./features/topbar/TopBar";
 import { follow, restore, view } from "./state/camera";
 import { animate } from "./state/motion";
 import { askRun, run, stopRun } from "./state/rehearsal";
-import { confirming } from "./state/execution";
+import { confirming, history } from "./state/execution";
+import { HistoryPanel } from "./features/run/HistoryPanel";
 import { ExecuteAsk } from "./features/run/ExecuteAsk";
 import { RealPanel } from "./features/run/RealPanel";
 import { ReviewPanel } from "./features/run/ReviewPanel";
@@ -69,6 +70,7 @@ export function App() {
       <Show when={!run().on && !reviewing() && open() && selected()} keyed>{(id) => <><Layer close={() => setOpen(false)} /><Inspector id={id} onClose={() => setOpen(false)} onRemove={() => drop(id)} /></>}</Show>
       <Show when={run().asking}><AskRun /></Show>
       <Show when={confirming()}><ExecuteAsk /></Show>
+      <Show when={history() && !run().on}><HistoryPanel /></Show>
       <Show when={testing() && run().real}><RealPanel /></Show>
       <Show when={reviewing() && !run().on}><ReviewPanel /></Show>
       <Show when={testing() && !run().real}><RunPanel onAdd={(id, out) => { stopRun(); setSelected(id); setTimeout(() => addAfter(id, out), 60); }} onChange={askRun} /></Show>

@@ -18,7 +18,7 @@ export type Runner = {
   models: () => Promise<Installed>;
   /** Which of these have no key saved, by provider and profile. */
   lacking: (needed: Needed[]) => Promise<Needed[]>;
-  start: (folder: string, run: { flow: string; sb: string; input: string; needed: Needed[] }, onLine: (line: string) => void) => { done: Promise<void>; stop: () => void };
+  start: (folder: string, run: { name: string; flow: string; sb: string; input: string; needed: Needed[] }, onLine: (line: string) => void) => { done: Promise<void>; stop: () => void };
 };
 
 declare global {

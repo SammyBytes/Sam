@@ -45,7 +45,7 @@ export async function refresh(): Promise<void> {
   setHome(own);
   if (backend.demo) return;
   const ids = projects().map((p) => p.id);
-  const drawings = await Promise.all(ids.map((id, i) => (there[i] ? backend.readFlow(id).catch(() => null) : null)));
+  const drawings = await Promise.all(ids.map((id, i) => (there[i] ? backend.readFlow(id, "").catch(() => null) : null)));
   setProjects((all) => all.map((p) => {
     const i = ids.indexOf(p.id);
     return i < 0 ? p : { ...p, folder: short(p.folder, own), missing: there[i] === false, agents: agentsIn(drawings[i] ?? null) };

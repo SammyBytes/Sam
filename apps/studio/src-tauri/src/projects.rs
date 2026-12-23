@@ -1,9 +1,12 @@
 //! A project is a folder with a flow in it. These commands are all the menu can do with folders.
 
+use serde::Serialize;
 use std::path::{Path, PathBuf};
 
 /// The files of a project. Nothing else in a folder is read or written.
 const FLOW: &str = "flow.json";
+const OTHERS: &str = "flows";
+const MOST_RUNS_KEPT: usize = 50;
 const SB: &str = "main.sb";
 /// First line of every `main.sb` Studio writes: a file without it was written by someone, and is kept.
 const OURS: &str = "// Written by Sam Studio from flow.json: changes made here are lost.\n";
@@ -109,16 +112,36 @@ fn set_aside(file: &Path) -> Result<String, String> {
     Ok(copy.file_name().unwrap_or_default().to_string_lossy().into_owned())
 }
 
+/// A flow's drawing and `.sb`, relative to the project. The first flow has no name of its own and sits at the root.
+fn files_of(name: &str) -> Result<(String, String), String> {
+    if name.is_empty() {
+        Ok((FLOW.to_owned(), SB.to_owned()))
+    } else if plain_name(name) {
+        Ok((format!("{OTHERS}/{name}.json"), format!("{OTHERS}/{name}.sb")))
+    } else {
+        Err("Use letters, numbers, dots, dashes and underscores only.".to_owned())
+    }
+}
+
+/// The `.sb` that runs a flow.
+pub(crate) fn sb_of(name: &str) -> Result<String, String> {
+    Ok(files_of(name)?.1)
+}
+
 /// Saves the drawing, and the `.sb` when there is a complete one. Returns the copies it had to make first.
-fn save(folder: &Path, flow: &str, sb: Option<&str>, keep_flow: bool) -> Result<Vec<String>, String> {
+fn save(folder: &Path, name: &str, flow: &str, sb: Option<&str>, keep_flow: bool) -> Result<Vec<String>, String> {
+    let (drawing_name, sb_name) = files_of(name)?;
     let mut copies = vec![];
-    let drawing = folder.join(FLOW);
+    let drawing = folder.join(&drawing_name);
+    if let Some(parent) = drawing.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("Could not create {}: {e}", parent.display()))?;
+    }
     if keep_flow && drawing.is_file() {
         copies.push(set_aside(&drawing)?);
     }
     replace(&drawing, flow)?;
     if let Some(sb) = sb {
-        let file = folder.join(SB);
+        let file = folder.join(&sb_name);
         if file.is_file() && !std::fs::read_to_string(&file).is_ok_and(|old| old.starts_with(OURS)) {
             copies.push(set_aside(&file)?);
         }
@@ -127,10 +150,10 @@ fn save(folder: &Path, flow: &str, sb: Option<&str>, keep_flow: bool) -> Result<
     Ok(copies)
 }
 
-/// The project's drawing, or `None` when it has none yet.
+/// A flow's drawing, or `None` when it has none yet.
 #[tauri::command]
-pub fn read_project_flow(folder: String) -> Result<Option<String>, String> {
-    let file = project(&folder)?.join(FLOW);
+pub fn read_project_flow(folder: String, name: String) -> Result<Option<String>, String> {
+    let file = project(&folder)?.join(files_of(&name)?.0);
     if !file.is_file() {
         return Ok(None);
     }
@@ -138,8 +161,99 @@ pub fn read_project_flow(folder: String) -> Result<Option<String>, String> {
 }
 
 #[tauri::command]
-pub fn save_project_flow(folder: String, flow: String, sb: Option<String>, keep_flow: bool) -> Result<Vec<String>, String> {
-    save(&project(&folder)?, &flow, sb.as_deref(), keep_flow)
+pub fn save_project_flow(folder: String, name: String, flow: String, sb: Option<String>, keep_flow: bool) -> Result<Vec<String>, String> {
+    save(&project(&folder)?, &name, &flow, sb.as_deref(), keep_flow)
+}
+
+/// One flow of a project: the name of its files and the drawing, which holds the title to show.
+#[derive(Serialize)]
+pub struct Drawn {
+    name: String,
+    flow: String,
+}
+
+/// The drawings in `flows/`: the window shows the ones that are Studio's and leaves the rest alone.
+fn others(folder: &Path) -> Vec<Drawn> {
+    let Ok(entries) = std::fs::read_dir(folder.join(OTHERS)) else { return vec![] };
+    let mut found: Vec<Drawn> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.path();
+            let name = path.file_stem()?.to_str()?.to_owned();
+            if path.extension()? != "json" || !plain_name(&name) {
+                return None;
+            }
+            let flow = std::fs::read_to_string(&path).ok()?;
+            Some(Drawn { name, flow })
+        })
+        .collect();
+    found.sort_by(|a, b| a.name.cmp(&b.name));
+    found
+}
+
+#[tauri::command]
+pub fn list_flows(folder: String) -> Result<Vec<Drawn>, String> {
+    Ok(others(&project(&folder)?))
+}
+
+/// Takes a flow out of the project. Its files are renamed, not deleted.
+fn remove(folder: &Path, name: &str) -> Result<(), String> {
+    if name.is_empty() {
+        return Err("The first flow of a project cannot be removed.".to_owned());
+    }
+    let (drawing, sb) = files_of(name)?;
+    for file in [drawing, sb] {
+        let file = folder.join(file);
+        if file.is_file() {
+            set_aside(&file)?;
+            std::fs::remove_file(&file).map_err(|e| format!("Could not remove {}: {e}", file.display()))?;
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn remove_flow(folder: String, name: String) -> Result<(), String> {
+    remove(&project(&folder)?, &name)
+}
+
+/// Where a flow's past runs are kept: inside the project, and ignored by git on its own.
+fn runs_of(folder: &Path, name: &str) -> Result<PathBuf, String> {
+    files_of(name)?;
+    Ok(folder.join(".sam-studio/runs").join(if name.is_empty() { "main" } else { name }))
+}
+
+fn keep_run(folder: &Path, name: &str, at: u64, record: &str) -> Result<(), String> {
+    let runs = runs_of(folder, name)?;
+    std::fs::create_dir_all(&runs).map_err(|e| format!("Could not create {}: {e}", runs.display()))?;
+    let ignore = folder.join(".sam-studio/.gitignore");
+    if !ignore.exists() {
+        replace(&ignore, "*\n")?;
+    }
+    replace(&runs.join(format!("{at:020}.json")), record)?;
+    for old in saved_runs(&runs).into_iter().skip(MOST_RUNS_KEPT) {
+        let _ = std::fs::remove_file(old);
+    }
+    Ok(())
+}
+
+/// The run files, newest first: their names are the time they ended.
+fn saved_runs(runs: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir(runs) else { return vec![] };
+    let mut files: Vec<PathBuf> = entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "json")).collect();
+    files.sort();
+    files.reverse();
+    files
+}
+
+#[tauri::command]
+pub fn save_run(folder: String, name: String, at: u64, record: String) -> Result<(), String> {
+    keep_run(&project(&folder)?, &name, at, &record)
+}
+
+#[tauri::command]
+pub fn list_runs(folder: String, name: String) -> Result<Vec<String>, String> {
+    Ok(saved_runs(&runs_of(&project(&folder)?, &name)?).iter().filter_map(|file| std::fs::read_to_string(file).ok()).collect())
 }
 
 #[tauri::command]
@@ -175,14 +289,14 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join(SB), "flow Mine() {}").unwrap();
 
-        assert_eq!(save(&folder, "{}", Some("flow A() {}"), false).unwrap(), ["main.sb.bak"]);
+        assert_eq!(save(&folder, "", "{}", Some("flow A() {}"), false).unwrap(), ["main.sb.bak"]);
         assert_eq!(std::fs::read_to_string(folder.join("main.sb.bak")).unwrap(), "flow Mine() {}");
         // what Studio wrote is replaced without more copies, and left alone when the flow is not complete
-        assert!(save(&folder, "{}", Some("flow B() {}"), false).unwrap().is_empty());
-        save(&folder, "{}", None, false).unwrap();
+        assert!(save(&folder, "", "{}", Some("flow B() {}"), false).unwrap().is_empty());
+        save(&folder, "", "{}", None, false).unwrap();
         assert_eq!(std::fs::read_to_string(folder.join(SB)).unwrap(), format!("{OURS}flow B() {{}}"));
         // a drawing that could not be read is kept too
-        assert_eq!(save(&folder, "{}", None, true).unwrap(), ["flow.json.bak"]);
+        assert_eq!(save(&folder, "", "{}", None, true).unwrap(), ["flow.json.bak"]);
         std::fs::remove_dir_all(folder).unwrap();
     }
 
@@ -192,5 +306,30 @@ mod tests {
         for bad in ["", ".hidden", "a/b", "a\\b", "..", "with space"] {
             assert!(!plain_name(bad), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_project_holds_several_flows_and_remembers_their_runs() {
+        let folder = std::env::temp_dir().join(format!("sam-studio-flows-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join(OTHERS)).unwrap();
+        std::fs::write(folder.join("flows/notes.json"), "{\"mine\":1}").unwrap();
+        let drawing = r#"{"steps":{"start":{}},"links":[]}"#;
+        save(&folder, "review", drawing, Some("flow A() {}"), false).unwrap();
+        assert!(folder.join("flows/review.sb").is_file() && !folder.join(FLOW).exists());
+        assert_eq!(others(&folder).iter().map(|d| d.name.clone()).collect::<Vec<_>>(), ["notes", "review"]);
+        assert!(save(&folder, "../x", drawing, None, false).is_err());
+
+        for at in 0..(MOST_RUNS_KEPT as u64 + 3) {
+            keep_run(&folder, "review", at, &at.to_string()).unwrap();
+        }
+        let kept = saved_runs(&runs_of(&folder, "review").unwrap());
+        assert_eq!(kept.len(), MOST_RUNS_KEPT);
+        assert_eq!(std::fs::read_to_string(&kept[0]).unwrap(), (MOST_RUNS_KEPT + 2).to_string());
+        assert_eq!(std::fs::read_to_string(folder.join(".sam-studio/.gitignore")).unwrap(), "*\n");
+
+        remove(&folder, "review").unwrap();
+        assert!(others(&folder).len() == 1 && folder.join("flows/review.json.bak").is_file());
+        assert!(remove(&folder, "").is_err());
+        std::fs::remove_dir_all(folder).unwrap();
     }
 }

@@ -7,7 +7,7 @@ import { showConnections } from "../providers/Connections";
 import { requestMove } from "../providers/move";
 import { fit, focusOn, view } from "../../state/camera";
 import { missingFor } from "../../state/env";
-import { setConfirming } from "../../state/execution";
+import { setConfirming, showHistory } from "../../state/execution";
 import { runner } from "../../state/runner";
 import { place } from "../../state/motion";
 import { run, startRun, stopRun } from "../../state/rehearsal";
@@ -50,6 +50,7 @@ export function TopBar() {
       </Show>
       <Show when={!empty() && offLeft()}><button type="button" class="offstage" onClick={() => focusOn("start")}>{tr("back-input")}</button></Show>
       <Show when={!empty()}><button type="button" class="top__button" title={tr("see-all-key")} onClick={fit}>{tr("see-all")}</button></Show>
+      <Show when={runner() && project && !run().on}><button type="button" class="top__button" onClick={() => { setOpen(false); setSelected(null); void showHistory(project!); }}>{tr("history")}</button></Show>
       <button type="button" class="top__button" data-connections="" data-missing={lacking() > 0 ? "" : undefined} onClick={() => showConnections()}>{lacking() > 0 ? tr("connections-lacking", { n: lacking() }) : tr("connections")}</button>
       <div class="top__more" ref={(el) => (more = el)}>
         <button type="button" class="top__button" aria-label={tr("more")} aria-expanded={menu() ? "true" : "false"} onClick={() => setMenu(!menu())}>⋯</button>

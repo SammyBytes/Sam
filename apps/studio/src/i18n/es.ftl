@@ -503,3 +503,6 @@ field-name-of = Nombre del campo { $name }
 key-delete = Supr
 key-state-saved = ✓ guardada
 move-to-who = Pasar a { $who }
+history = Historial
+history-note = Las últimas 50 ejecuciones de este flujo
+history-empty = Este flujo aún no se ha ejecutado de verdad.

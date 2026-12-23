@@ -1,6 +1,7 @@
 // The editor's words, in Mozilla's Fluent format, in the language chosen in the menu.
 import { FluentBundle, FluentResource, type FluentVariable } from "@fluent/bundle";
 import { language, type Language } from "../menu/i18n";
+export { language };
 import en from "./en.ftl" with { type: "text" };
 import es from "./es.ftl" with { type: "text" };
 
