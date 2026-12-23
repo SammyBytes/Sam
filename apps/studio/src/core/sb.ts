@@ -86,7 +86,9 @@ export function toSb(flow: Flow, options: { mock?: boolean } = {}): string {
       lines.push(`agent ${names.block(a.id)} {`, "  runner: mock,", '  workspace: "."', "}", "");
       continue;
     }
-    lines.push(`agent ${names.block(a.id)} {`, ...who, ...may, ...(a.provider === "claude" ? [`  max_budget_usd: ${a.budget},`] : []), `  timeout: 300`, "}", "");
+    // said up front: an agent that tries to run something is refused, and may then never approve
+    const limits = a.provider === "claude" ? [`  system_prompt: ${JSON.stringify(tr("no-commands"))},`] : [];
+    lines.push(`agent ${names.block(a.id)} {`, ...who, ...limits, ...may, ...(a.provider === "claude" ? [`  max_budget_usd: ${a.budget},`] : []), `  timeout: 300`, "}", "");
   }
   const online = options.mock ? [] : [...new Map(agents.filter((a) => !providerOf(a.provider).local).map((a) => [blockOf(a), { p: providerOf(a.provider), block: blockOf(a), slug: chosen(a) }])).values()];
   lines.unshift(...online.flatMap(({ p, block, slug }) => [

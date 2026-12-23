@@ -11,6 +11,13 @@ use serde::Serialize;
 const BRANCHES: [&str; 2] = ["refs/heads/sam/agent-", "refs/heads/sam/run-"];
 /// `sam` commits what the person had not committed under this subject: the copy's changes start there.
 const CARRIED: &str = "sam: starting point";
+/// Where the steps of a loop leave each other notes (`NOTES` in the editor): theirs, not the project's.
+const NOTES: &str = "PENDIENTE.md";
+
+/// The notes are left out unless the project already had a file of that name.
+fn only_notes(folder: &Path, base: &str, path: &str) -> bool {
+    path == NOTES && git(folder, &["cat-file", "-e", &format!("{base}:{NOTES}")]).is_err()
+}
 /// What a new history leaves out, when the folder does not say itself: secrets first.
 const IGNORED: &str = ".env\n.env.*\n!.env.example\nnode_modules/\n";
 
@@ -137,6 +144,7 @@ fn files_of(copy: &Path, base: &str) -> Result<Vec<File>, String> {
         let added = std::fs::read_to_string(copy.join(&path)).map(|text| text.lines().count()).unwrap_or(0);
         files.push(File { path, status: 'A', added, removed: 0 });
     }
+    files.retain(|f| !only_notes(copy, base, &f.path));
     files.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(files)
 }
@@ -148,9 +156,14 @@ fn list(folder: &Path) -> Result<Vec<Change>, String> {
             let base = start_of(folder, &branch)?;
             let mut pending: Vec<String> = git(&copy, &["diff", "--no-renames", "--name-only", "HEAD"])?.lines().map(str::to_owned).collect();
             pending.extend(untracked(&copy)?);
+            pending.retain(|f| !only_notes(&copy, &base, f));
+            let mut steps = steps_of(folder, &base, &branch)?;
+            for step in &mut steps {
+                step.files.retain(|f| !only_notes(&copy, &base, f));
+            }
             Ok(Change {
                 files: files_of(&copy, &base)?,
-                steps: steps_of(folder, &base, &branch)?,
+                steps,
                 pending,
                 commits: git(folder, &["log", "--format=%s", &format!("{base}..{branch}")])?.lines().map(str::to_owned).collect(),
                 base: base.chars().take(7).collect(),
@@ -215,7 +228,12 @@ fn apply(folder: &Path, copy: &str) -> Result<(), String> {
     let (path, branch) = find(folder, copy)?;
     git(&path, &["add", "-A"])?;
     let base = start_of(folder, &branch)?;
-    let patch = git_bytes(&path, &["diff", "--cached", "--binary", &base])?;
+    let without = format!(":(exclude){NOTES}");
+    let mut args = vec!["diff", "--cached", "--binary", &base, "--", "."];
+    if only_notes(&path, &base, NOTES) {
+        args.push(&without);
+    }
+    let patch = git_bytes(&path, &args)?;
     let top = git(folder, &["rev-parse", "--show-toplevel"])?;
     let mut child = Command::new("git").arg("-C").arg(&top).args(["apply", "--whitespace=nowarn", "-"]).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().map_err(|e| e.to_string())?;
     child.stdin.take().ok_or("No way to hand git the changes.")?.write_all(&patch).map_err(|e| e.to_string())?;
@@ -358,6 +376,7 @@ mod tests {
         std::fs::write(copy.join("b.txt"), "b\n").unwrap();
         commit("sam: Writer");
         std::fs::write(copy.join("c.txt"), "c\n").unwrap();
+        std::fs::write(copy.join(NOTES), "note\n").unwrap();
 
         let found = list(&folder).unwrap();
         assert_eq!(found[0].steps, [Step { agent: "Writer".into(), files: vec!["b.txt".into()] }]);
@@ -365,7 +384,7 @@ mod tests {
         assert_eq!(found[0].files.iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), ["b.txt", "c.txt"]);
         apply(&folder, &found[0].path).unwrap();
         assert_eq!(std::fs::read_to_string(folder.join("a.txt")).unwrap(), "mine\n");
-        assert!(folder.join("b.txt").exists() && folder.join("c.txt").exists());
+        assert!(folder.join("b.txt").exists() && folder.join("c.txt").exists() && !folder.join(NOTES).exists());
         assert!(!copy.exists() && folder.join("node_modules/dep/index.js").exists());
         std::fs::remove_dir_all(folder).unwrap();
     }

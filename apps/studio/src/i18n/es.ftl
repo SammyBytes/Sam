@@ -487,3 +487,5 @@ guide-connections-text = Si usas un proveedor por internet, su clave se guarda e
 guide-next = Siguiente
 guide-back = Atrás
 show-guide = Ver la guía
+no-commands = No puedes ejecutar comandos. Juzga y cambia las cosas solo leyendo y editando archivos. No rechaces un trabajo solo porque no pudiste ejecutarlo: probarlo es un paso aparte del flujo.
+never-passed = Se acabaron las vueltas sin que se aprobara. Los cambios que se hicieron siguen en la copia.
