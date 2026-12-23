@@ -2,10 +2,12 @@
 import { setReviewing } from "../../state/branches";
 import { Branches } from "./Branches";
 import { tr } from "../../i18n";
+import { Layer } from "../../ui/layers";
 
 export function ReviewPanel() {
   return (
     <aside class="bench bench--side bench--run" aria-label={tr("the-branches")}>
+      <Layer close={() => setReviewing(false)} />
       <header class="bench__head">
         <div>
           <b>{tr("branches")}</b>

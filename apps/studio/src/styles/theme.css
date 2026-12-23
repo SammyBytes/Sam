@@ -16,3 +16,18 @@
   --hue-soft: #c3c9d6;
   --hue-text: #8fb8ff;
 }
+
+/* What is over what, from the board up: a panel, the top bar and its menu, the step picker, a menu, a dialog, a note. */
+:root {
+  --layer-panel: 6;
+  --layer-bar: 7;
+  --layer-catch: 8;
+  --layer-picker: 9;
+  --layer-menu: 15;
+  --layer-dialog: 20;
+  --layer-note: 25;
+}
+
+.close { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 9px; color: var(--text-secondary); }
+.close:hover { background: var(--surface-hover); color: var(--text-primary); }
+.sheet > .close { float: right; margin: -6px -8px 0 12px; }

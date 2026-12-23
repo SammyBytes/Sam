@@ -1,6 +1,7 @@
 // The menu's keyboard. Also given to the editor's frame, which would otherwise keep the keys to itself.
+import { closeTop } from "../ui/layers";
 import { focusSearch } from "./search";
-import { LAYOUTS, closeDialog, creating, searching, setCollapsed, setCreating, setLayout, setRowMenu, setSearching, toggleMenu, variant } from "./state";
+import { LAYOUTS, searching, setCollapsed, setCreating, setLayout, setSearching, toggleMenu, variant } from "./state";
 
 export function shortcut(e: KeyboardEvent): void {
   const mod = e.ctrlKey || e.metaKey;
@@ -14,5 +15,8 @@ export function shortcut(e: KeyboardEvent): void {
     e.preventDefault();
     if (variant() === "switcher") setSearching(!searching());
     else { setCollapsed(false); focusSearch(); }
-  } else if (e.key === "Escape") { if (creating()) closeDialog(); setSearching(false); setRowMenu(null); }
+  } else if (e.key === "Escape" && !e.defaultPrevented && !closeTop()) {
+    // nothing of the menu was open: the editor may have something
+    (document.querySelector<HTMLIFrameElement>(".editor-frame")?.contentWindow as (Window & { studioEscape?: () => void }) | null)?.studioEscape?.();
+  }
 }

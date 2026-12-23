@@ -33,6 +33,7 @@ import { flow, list, open, selected, setOpen, setSelected, undo } from "./state/
 import { carried, dragged, palette, panning, setPalette, setToast, toast, wire } from "./state/ui";
 import { Mark } from "./ui/Mark";
 import { tr } from "./i18n";
+import { Layer } from "./ui/layers";
 
 export function App() {
   // the whole path in view when a rehearsal starts and when it ends
@@ -65,7 +66,7 @@ export function App() {
       <Show when={empty() && !palette()}><Starters /></Show>
       <Show when={palette()} keyed>{(spot) => <><Show when={dragged()}>{(id) => <div class="carried" style={{ left: `${carried().x}px`, top: `${carried().y}px`, "--mark": providerOf(id()).color }}><Mark id={id()} />{providerOf(id()).title}<small>{tr("drop-on-agent")}</small></div>}</Show>
       <div data-dragging={dragged() ? "" : undefined} class="catch" onPointerDown={() => setPalette(null)} /><PaletteBox spot={spot} /></>}</Show>
-      <Show when={!run().on && !reviewing() && open() && selected()} keyed>{(id) => <Inspector id={id} onClose={() => setOpen(false)} onRemove={() => drop(id)} />}</Show>
+      <Show when={!run().on && !reviewing() && open() && selected()} keyed>{(id) => <><Layer close={() => setOpen(false)} /><Inspector id={id} onClose={() => setOpen(false)} onRemove={() => drop(id)} /></>}</Show>
       <Show when={run().asking}><AskRun /></Show>
       <Show when={confirming()}><ExecuteAsk /></Show>
       <Show when={testing() && run().real}><RealPanel /></Show>

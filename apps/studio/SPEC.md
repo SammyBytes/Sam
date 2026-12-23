@@ -15,6 +15,12 @@
 - **English and Spanish**, chosen in Settings, for the interface and for the flows made from then on.
 - **First use:** examples that open ready with the agent found on the computer, a guide over them, a Help page.
 
+## What is open over what
+
+One stack (`ui/layers.ts`): Escape closes the last thing opened; a floating menu also closes on a press outside; while
+a dialog is open the board's keys are off; a run that is going is stopped only with its own button. From the bottom
+up: board, side panel, top bar and its menu, step picker, dialog, note (`--layer-*` in `styles/theme.css`).
+
 ## Layout
 
 | Folder in `src/` | Holds |

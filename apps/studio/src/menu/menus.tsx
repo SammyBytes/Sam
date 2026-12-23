@@ -1,5 +1,6 @@
 // The three layouts being compared.
 
+import { Layer } from "../ui/layers";
 import { t } from "./i18n";
 import { For, Show, createSignal } from "solid-js";
 import { bindSearch, focusSearch } from "./search";
@@ -45,12 +46,14 @@ function Found() {
 /** Starting something is one quiet button: the big one lives on Home, where there is room for it. */
 function AddMenu() {
   const [shown, setShown] = createSignal(false);
+  let add: HTMLDivElement | undefined;
   const run = (what: () => void) => { setShown(false); what(); };
   return (
-    <div class="add-menu" onFocusOut={(e) => { if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) setShown(false); }} onKeyDown={(e) => { if (e.key === "Escape") { setShown(false); (e.currentTarget as HTMLElement).querySelector("button")!.focus(); } }}>
+    <div class="add-menu" ref={(el) => (add = el)} onFocusOut={(e) => { if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) setShown(false); }} onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setShown(false); (e.currentTarget as HTMLElement).querySelector("button")!.focus(); } }}>
       <button type="button" class="tool" aria-label={t("new-or-open")} title={t("new-or-open")} aria-haspopup="menu" aria-expanded={shown() ? "true" : "false"} onClick={(e) => { (e.currentTarget as HTMLElement).focus(); setShown(!shown()); }}><Icon name="plus" /></button>
       <Show when={shown()}>
         <ul class="popup popup--add" role="menu">
+          <Layer close={() => setShown(false)} inside={() => add} />
           <li role="none"><button type="button" role="menuitem" onClick={() => run(() => setCreating(true))}>{t("new-project")}<kbd>Ctrl N</kbd></button></li>
           <li role="none"><button type="button" role="menuitem" onClick={() => run(openFolder)}>{t("open-folder")}</button></li>
         </ul>
@@ -118,8 +121,9 @@ export function Rail() {
 export function Switcher() {
   const [text, setText] = createSignal("");
   const open = () => projects().find((p) => p.id === current());
+  let bar: HTMLElement | undefined;
   return (
-    <header class="bar">
+    <header class="bar" ref={(el) => (bar = el)}>
       <button type="button" class="bar__home" aria-label={t("home")} onClick={() => go("home")}><Icon name="home" /></button>
       <button type="button" class="switch" aria-expanded={searching() ? "true" : "false"} title="Ctrl K" onClick={() => { setText(""); setSearching(!searching()); }}>
         <Show when={open()} keyed fallback={<span>{t("all-projects")}</span>}>{(p) => <><Tile project={p} /><b>{p.name}</b></>}</Show>
@@ -131,6 +135,8 @@ export function Switcher() {
       <Item compact icon="help" label={t("help")} to="help" />
       <Show when={searching()}>
         <div class="drop">
+          {/* the button that opens it is left to close it */}
+          <Layer close={() => setSearching(false)} inside={() => bar} />
           <label class="search"><Icon name="search" /><input ref={(el) => setTimeout(() => el.focus())} placeholder={t("find-project")} aria-label={t("find-project")} value={text()} onInput={(e) => setText(e.currentTarget.value)} /></label>
           <div class="drop__list"><Results text={text()} most={8} /></div>
           <Item icon="plus" label={t("new-project")} primary onClick={() => { setSearching(false); setCreating(true); }} />

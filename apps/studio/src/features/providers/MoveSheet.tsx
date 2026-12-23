@@ -6,6 +6,7 @@ import { apply, move, setMove } from "./move";
 import { flow } from "../../state/store";
 import { Mark } from "../../ui/Mark";
 import { tr } from "../../i18n";
+import { Layer } from "../../ui/layers";
 
 export function MoveSheet() {
   return (
@@ -19,6 +20,7 @@ export function MoveSheet() {
         const lost = createMemo(() => (m().to ? losses(flow(), ids(), m().to!) : []));
         return (
           <div class="scrim" onClick={() => setMove(null)}>
+            <Layer close={() => setMove(null)} modal />
             <div class="sheet move" role="dialog" aria-label={tr("change-provider")} onClick={(e) => e.stopPropagation()}>
               <h2>{m().to ? `Pasar a ${providerOf(m().to!).title}` : tr("which-provider")}</h2>
               <Destinations on={m().to} onPick={(to) => setMove({ ids: m().ids, to })} />

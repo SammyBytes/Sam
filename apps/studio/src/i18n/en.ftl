@@ -489,3 +489,6 @@ guide-back = Back
 show-guide = Show the guide
 no-commands = You cannot run commands. Judge and change things by reading and editing files only. Do not reject work just because you could not run it: running tests is a separate step of the flow.
 never-passed = The rounds ran out without approval. The changes made are still in the copy.
+close = Close
+keys-duplicate = Duplicate
+the-rehearsal = The rehearsal

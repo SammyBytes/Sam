@@ -8,6 +8,7 @@ import { missingFor } from "../../state/env";
 import { type Palette, setPalette } from "../../state/ui";
 import { Mark } from "../../ui/Mark";
 import { tr } from "../../i18n";
+import { Layer } from "../../ui/layers";
 
 type Row = { key: string; group: "agent" | "role" | "flow"; title: string; provider?: ProviderId; models: Model[] };
 
@@ -55,6 +56,7 @@ export function PaletteBox(props: { spot: Palette }) {
   const shown = createMemo(() => { const row = found()[active()]; return row?.group === "agent" ? row : of("agent")[0]; });
   return (
     <div class="palette" role="dialog" aria-label={tr("add-a-step")} style={{ left: `${left}px`, top: `${top}px` }} onPointerDown={(e) => e.stopPropagation()}>
+      <Layer close={() => setPalette(null)} modal />
       <input class="palette__search" placeholder={tr("what-next")} ref={(el) => queueMicrotask(() => el.focus())} onInput={(e) => { setQuery(e.currentTarget.value); setActive(0); setPick(0); }} onKeyDown={key} />
       <Show when={of("agent").length > 0}>
         <p class="palette__group">{tr("who-does")}<small>{tr("drag-to-change")}</small></p>

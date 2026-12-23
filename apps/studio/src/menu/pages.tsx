@@ -1,3 +1,4 @@
+import { Layer } from "../ui/layers";
 import { shortcut } from "./shortcuts";
 import { LANGUAGES, language, setLanguage, t } from "./i18n";
 import { For, Show, createEffect, createSignal } from "solid-js";
@@ -226,6 +227,7 @@ export function NewProject() {
   };
   return (
     <div class="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) closeDialog(); }}>
+      <Layer close={closeDialog} modal />
       <form class="dialog" role="dialog" aria-label={t("new-project")} onSubmit={submit}>
         <h2>{t("new-project")}</h2>
         <label>{t("name")}<input ref={(el) => setTimeout(() => el.focus())} placeholder="release-notes" value={name()} onInput={(e) => setName(e.currentTarget.value)} /></label>

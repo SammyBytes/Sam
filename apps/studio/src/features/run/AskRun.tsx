@@ -4,6 +4,7 @@ import { isYesNo } from "../../core/schema";
 import { run, startRun, stopRun } from "../../state/rehearsal";
 import { flow, now } from "../../state/store";
 import { tr } from "../../i18n";
+import { Layer } from "../../ui/layers";
 
 /** The yes-or-no answers a rehearsal has to make up, and which one it starts with. */
 export const questions = () => {
@@ -21,6 +22,7 @@ export function AskRun() {
   const go = () => void startRun(now(), box?.value.trim() || run().input, choices());
   return (
     <div class="scrim" onClick={stopRun}>
+      <Layer close={stopRun} modal />
       <div class="sheet ask" role="dialog" aria-label={tr("rehearse-flow")} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) go(); }}>
         <h2>{tr("rehearse-with")}</h2>
         <textarea rows="3" ref={(el) => { box = el; queueMicrotask(() => { el.focus(); el.select(); }); }} value={untrack(() => run().input)} />

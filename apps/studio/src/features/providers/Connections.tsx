@@ -4,6 +4,7 @@ import { envState, loadEnv, saveEnv } from "../../state/env";
 import { keychain } from "../../state/keys";
 import { Mark } from "../../ui/Mark";
 import { tr } from "../../i18n";
+import { Layer } from "../../ui/layers";
 
 const [open, setOpen] = createSignal<{ only?: ProviderId } | null>(null);
 
@@ -51,6 +52,7 @@ export function Connections(props: { used: ProviderId[] }) {
   };
   return (
     <div class="scrim" onClick={hideConnections}>
+      <Layer close={hideConnections} modal />
       <div class="sheet connections" role="dialog" aria-label={tr("connections")} onClick={(e) => e.stopPropagation()}>
         <h2>{tr("connections")}</h2>
         <For each={shown().map((p) => p.id)}>
