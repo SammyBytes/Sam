@@ -13,5 +13,7 @@ await $`bun run build:bin`.cwd(repoRoot);
 
 const target = join(import.meta.dir, "../src-tauri/binaries");
 mkdirSync(target, { recursive: true });
-copyFileSync(join(repoRoot, "dist/sam"), join(target, `sam-${host}`));
-console.log(`sidecar ready: binaries/sam-${host}`);
+// on Windows the compiled binary, and the sidecar Tauri looks for, end in `.exe`
+const exe = process.platform === "win32" ? ".exe" : "";
+copyFileSync(join(repoRoot, `dist/sam${exe}`), join(target, `sam-${host}${exe}`));
+console.log(`sidecar ready: binaries/sam-${host}${exe}`);
