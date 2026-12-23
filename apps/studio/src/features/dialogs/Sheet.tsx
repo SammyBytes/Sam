@@ -18,7 +18,7 @@ export function Sheet() {
             <Show when={sheet() === "help"} fallback={<><h2>{tr("sheet-drawing")}</h2><pre>{toSb(flow())}</pre></>}>
               <h2>{tr("sheet-keyboard")}</h2>
               <dl>
-                <For each={[["A", tr("keys-add-after")], ["Enter", tr("keys-open")], ["← → ↑ ↓", tr("keys-move")], ["Supr", tr("keys-remove")], ["Ctrl D", tr("keys-duplicate")], ["Ctrl Z / Ctrl Y", tr("keys-undo")], ["F", tr("see-all")], ["T", tr("tidy")], ["R", tr("rehearse")], ["Esc", tr("close")]]}>
+                <For each={[["A", tr("keys-add-after")], ["Enter", tr("keys-open")], ["← → ↑ ↓", tr("keys-move")], [tr("key-delete"), tr("keys-remove")], ["Ctrl D", tr("keys-duplicate")], ["Ctrl Z / Ctrl Y", tr("keys-undo")], ["F", tr("see-all")], ["T", tr("tidy")], ["R", tr("rehearse")], ["Esc", tr("close")]]}>
                   {(row) => <><dt><kbd>{row[0]}</kbd></dt><dd>{row[1]}</dd></>}
                 </For>
               </dl>

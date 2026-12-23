@@ -40,7 +40,7 @@ function Row(props: { id: string; owner: Props; fresh: boolean }) {
     <div class="fieldrow">
       <div class="fieldrow__top">
         <button type="button" class="fieldrow__kind" data-type={f().type} aria-expanded={picking() ? "true" : "false"} title={tr("change-type")} onClick={() => setPicking(!picking())}><i>{KINDS[f().type].icon}</i>{TYPES.find((t) => t.id === f().type)!.label}</button>
-        <input class="fieldrow__name" aria-label={`Nombre del campo ${f().name}`} value={f().name} ref={(el) => { if (untrack(() => props.fresh)) queueMicrotask(() => { el.focus({ preventScroll: true }); el.select(); el.scrollIntoView({ block: "nearest" }); }); }} onChange={(e) => rename(e.currentTarget)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); rename(e.currentTarget); if (option) option.focus(); else e.currentTarget.blur(); } }} />
+        <input class="fieldrow__name" aria-label={tr("field-name-of", { name: f().name })} value={f().name} ref={(el) => { if (untrack(() => props.fresh)) queueMicrotask(() => { el.focus({ preventScroll: true }); el.select(); el.scrollIntoView({ block: "nearest" }); }); }} onChange={(e) => rename(e.currentTarget)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); rename(e.currentTarget); if (option) option.focus(); else e.currentTarget.blur(); } }} />
         <button type="button" class="fieldrow__many" aria-pressed={f().list ? "true" : "false"} title={tr("many-as-list")} onClick={() => set({ list: !f().list })}>{tr("list")}</button>
         <button type="button" class="fieldrow__remove" title={tr("remove")} aria-label={`Quitar ${f().name}`} onClick={() => props.owner.onChange(props.owner.fields.filter((x) => x.id !== props.id))}>×</button>
       </div>

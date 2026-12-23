@@ -9,7 +9,7 @@ h1, h2, p, ul { margin: 0; padding: 0; }
 .shell { display: flex; }
 .shell[data-variant="switcher"] { flex-direction: column; }
 .main { flex: 1; min-width: 0; min-height: 0; overflow: auto; scrollbar-gutter: stable both-edges; }
-.main:has(.editor-frame) { overflow: hidden; scrollbar-gutter: auto; }
+.main:has(.editor-frame:not([hidden])) { overflow: hidden; scrollbar-gutter: auto; }
 .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 .side, .panel { display: flex; flex-direction: column; min-height: 0; background: var(--surface-raised); border-right: 1px solid var(--border-subtle); }
@@ -130,6 +130,7 @@ input::placeholder { color: var(--text-secondary); }
 .starthere { font-style: normal; font-size: 11px; font-weight: 600; color: var(--accent-from); }
 .page__head { flex-wrap: wrap; }
 .editor-frame { display: block; width: 100%; height: 100%; border: 0; }
+.editor-frame[hidden] { display: none; }
 .choice { display: flex; gap: 8px; }
 .provider .lead { font-size: 13px; }
 .choice { flex-wrap: wrap; }

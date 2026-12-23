@@ -13,7 +13,7 @@ export function KeyPaste(props: { id: ProviderId }) {
     <>
       <Show when={need()}>
         <div class="paste">
-          <input type="password" autocomplete="off" placeholder={props.id === "custom" ? tr("paste-server-key") : `Pega tu clave de ${providerOf(props.id).title}`} aria-label={`Clave de ${providerOf(props.id).title}`} onPaste={(e) => { e.preventDefault(); void save(e.clipboardData?.getData("text/plain") ?? ""); }} onKeyDown={(e) => { if (e.key === "Enter") void save(e.currentTarget.value); }} />
+          <input type="password" autocomplete="off" placeholder={props.id === "custom" ? tr("paste-server-key") : tr("paste-key-of", { who: providerOf(props.id).title })} aria-label={`Clave de ${providerOf(props.id).title}`} onPaste={(e) => { e.preventDefault(); void save(e.clipboardData?.getData("text/plain") ?? ""); }} onKeyDown={(e) => { if (e.key === "Enter") void save(e.currentTarget.value); }} />
           <a href={providerOf(props.id).keys} target="_blank" rel="noreferrer">{tr("get-one")}</a>
           <Show when={error()}><p class="help help--warn">{error()}</p></Show>
         </div>

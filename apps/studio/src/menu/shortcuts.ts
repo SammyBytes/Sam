@@ -17,6 +17,6 @@ export function shortcut(e: KeyboardEvent): void {
     else { setCollapsed(false); focusSearch(); }
   } else if (e.key === "Escape" && !e.defaultPrevented && !closeTop()) {
     // nothing of the menu was open: the editor may have something
-    (document.querySelector<HTMLIFrameElement>(".editor-frame")?.contentWindow as (Window & { studioEscape?: () => void }) | null)?.studioEscape?.();
+    (document.querySelector<HTMLIFrameElement>(".editor-frame:not([hidden])")?.contentWindow as (Window & { studioEscape?: () => void }) | null)?.studioEscape?.();
   }
 }

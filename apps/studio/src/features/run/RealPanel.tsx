@@ -12,7 +12,7 @@ import { Close } from "../../ui/Close";
 
 export function RealPanel() {
   const failed = (entry: ReturnType<typeof run>["entries"][number]) => entry.answer[0]?.label === "error";
-  const headline = () => (!run().done ? tr("running") : run().error ? tr("not-finished") : "Terminado");
+  const headline = () => (!run().done ? tr("running") : run().error ? tr("not-finished") : tr("finished"));
   return (
     <aside class="bench bench--side bench--run" aria-label={tr("the-run")}>
       <Layer close={() => { if (run().done) stopRun(); }} />

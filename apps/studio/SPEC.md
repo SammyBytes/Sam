@@ -7,7 +7,7 @@
 - **A step is a card.** Steps are added from a menu and joined by lines; lines never make a circle. Going round is
   what "Repeat" is for, and it has a maximum.
 - **Each provider is its own kind of agent**, with its logo. Local tools offer the models actually installed.
-- **Rehearse** calls no AI. **Run** calls `sam run`, after saying what it can cost.
+- **Dry run** calls no AI. **Run** calls `sam run`, after saying what it can cost.
 - **Agents that change files work on a copy** (`vcs { share: run }`): the steps that share it are framed, and each
   card shows its changes, to apply or discard.
 - **Keys** go to the system keychain. The interface learns only their names; `sam` gets them as environment
