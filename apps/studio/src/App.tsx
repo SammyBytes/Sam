@@ -11,6 +11,7 @@ import { PreferencesPanel } from "./features/preferences/PreferencesPanel";
 import { GuidePanel } from "./features/guide/GuidePanel";
 import { LibraryPanel } from "./features/library/LibraryPanel";
 import { tourSeen } from "./state/guide";
+import { forgetProject, pinProject, recents, rememberProject } from "./state/recents";
 import { forgetFile, autosave, lastFile, maxRuns, rememberFile, startup } from "./state/settings";
 import "./app.css";
 import { DiagnosticsPanel } from "./features/diagnostics/DiagnosticsPanel";
@@ -63,7 +64,10 @@ export function App() {
   createEffect(
     () => session.result()?.path,
     (path) => {
-      if (path && !examplePaths().includes(path)) rememberFile(path);
+      if (path && !examplePaths().includes(path)) {
+        rememberFile(path);
+        rememberProject(path);
+      }
     },
   );
   const problems = () => session.result()?.diagnostics ?? [];
@@ -134,7 +138,11 @@ export function App() {
       <Sidebar
         hasFlow={session.result() !== null}
         busy={run.running()}
-        last={lastFile()}
+        projects={recents()}
+        current={session.result()?.path ?? null}
+        running={workspace.tabs().filter((tab) => tab.run.running()).flatMap((tab) => tab.flow.result()?.path ?? [])}
+        onPin={pinProject}
+        onForget={forgetProject}
         examples={availableExamples(examplePaths())}
         onHome={() => session.close()}
         onNewProject={() => { creator.clearError(); setNewProject(true); }}
