@@ -21,13 +21,13 @@ export function cardsByBlock(flow: Flow): Record<string, string> {
 }
 
 /**
- * The steps that work on one copy of the project: once any agent changes files, every Claude Code agent and
- * every check runs there.
+ * The steps that work on one copy of the project: once any agent changes files, every agent that could
+ * change them, and every check, runs there.
  */
 export function sharing(flow: Flow): Step[] {
   const steps = Object.values(flow.steps);
-  const claude = steps.filter((s) => s.kind === "agent" && s.provider === "claude");
-  return claude.some((s) => s.writes) ? [...claude, ...steps.filter((s) => s.kind === "check")] : [];
+  const writers = steps.filter((s) => s.kind === "agent" && providerOf(s.provider).canWrite);
+  return writers.some((s) => s.writes) ? [...writers, ...steps.filter((s) => s.kind === "check")] : [];
 }
 
 /** A variable the file reads for an HTTP provider, and whose key fills it. Without `profile`, the person's usual one. */
@@ -75,19 +75,19 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
   const text = (prompt: string) => "`" + prompt.replace(/[`\\]/g, "").replace(/\$\{/g, "$ {").replace(/\{([^{}]+\.[^{}]+)\}/g, (_, r: string) => "${" + ref(r) + "}") + "`";
   const lines: string[] = [];
   for (const a of agents.filter((s) => s.fields.length)) lines.push(...schemaBlocks(`${names.block(a.id)}Answer`, a.fields));
-  // once anyone writes, every Claude Code agent works in the run's copy, so each sees what came before
-  const copy = agents.some((a) => a.writes && a.provider === "claude") ? ["  capabilities: [Worktree],"] : [];
+  // once anyone writes, every agent that could works in the run's copy, so each sees what came before
+  const copy = agents.some((a) => a.writes && providerOf(a.provider).canWrite) ? ["  capabilities: [Worktree],"] : [];
   for (const a of agents) {
     const p = providerOf(a.provider);
     const model = JSON.stringify(a.model);
     const who = p.local ? [`  runner: ${p.id},`, ...(a.model === "default" ? [] : [`  model: ${model},`]), `  workspace: ".",`] : [`  provider: ${blockOf(a)},`, `  model: ${model},`];
-    const may = a.provider !== "claude" ? [] : a.writes ? [...copy, `  permission_mode: "acceptEdits",`, `  permissions { allow_writes: true, allow_paths: "${a.writes}" },`] : [...copy, `  permission_mode: "plan",`];
+    const may = !p.canWrite ? [] : a.writes ? [...copy, `  permission_mode: "acceptEdits",`, `  permissions { allow_writes: true, allow_paths: "${a.writes}" },`] : [...copy, `  permission_mode: "plan",`];
     if (options.mock) {
       lines.push(`agent ${names.block(a.id)} {`, "  runner: mock,", '  workspace: "."', "}", "");
       continue;
     }
     // said up front: an agent that tries to run something is refused, and may then never approve
-    const limits = a.provider === "claude" ? [`  system_prompt: ${JSON.stringify(tr("no-commands"))},`] : [];
+    const limits = p.canWrite ? [`  system_prompt: ${JSON.stringify(tr("no-commands"))},`] : [];
     lines.push(`agent ${names.block(a.id)} {`, ...who, ...limits, ...may, ...(a.provider === "claude" ? [`  max_budget_usd: ${a.budget},`] : []), `  timeout: 300`, "}", "");
   }
   const online = options.mock ? [] : [...new Map(agents.filter((a) => !providerOf(a.provider).local).map((a) => [blockOf(a), { p: providerOf(a.provider), block: blockOf(a), slug: chosen(a) }])).values()];

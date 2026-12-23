@@ -151,9 +151,9 @@ export function matchKeys(all: readonly Provider[], saved: readonly string[]): P
 /** Providers that have no key and sign in with one. */
 export const missing = (all: readonly Provider[]) => all.filter((p) => !p.own && !p.profiles.length).length;
 
-export const AGENT_NAMES = { claude: "Claude Code", opencode: "OpenCode", ollama: "Ollama" } as const;
+export const AGENT_NAMES = { claude: "Claude Code", antigravity: "Antigravity", opencode: "OpenCode", ollama: "Ollama" } as const;
 /** Where each one says how to install it. */
-export const AGENT_SITES = { claude: "code.claude.com/docs", opencode: "opencode.ai", ollama: "ollama.com/download" } as const;
+export const AGENT_SITES = { claude: "code.claude.com/docs", antigravity: "antigravity.google", opencode: "opencode.ai", ollama: "ollama.com/download" } as const;
 
 /** The message that says how an agent is: ready, installed but not started, or not there. */
 export const agentState = (agent: { installed: boolean; running: boolean | null }): "agent-ready" | "agent-stopped" | "agent-missing" =>

@@ -64,7 +64,7 @@ export function starter(key: string): Flow {
 /** A ready-made example, done by the agent this computer has. */
 export function example(key: string, agent: string | null): Flow {
   const flow = starter(key);
-  if (agent !== "opencode" && agent !== "ollama") return flow;
+  if (agent !== "antigravity" && agent !== "opencode" && agent !== "ollama") return flow;
   return migrate(flow, Object.values(flow.steps).filter((s) => s.kind === "agent").map((s) => s.id), agent);
 }
 

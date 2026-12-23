@@ -70,9 +70,9 @@ export function memoryOf(flow: Flow, id: string): "writes" | "reads" | null {
   const loop = Object.values(flow.steps).find((s) => s.kind === "repeat" && s.memory && bodyOf(flow, s.id).includes(id));
   const step = flow.steps[id]!;
   if (!loop || step.kind !== "agent") return null;
-  // the notes are a file: only Anthropic can write it, and only an agent on this computer can read it
-  const written = bodyOf(flow, loop.id).some((other) => flow.steps[other]!.kind === "agent" && isJudge(flow.steps[other]!) && flow.steps[other]!.provider === "claude");
-  if (isJudge(step)) return step.provider === "claude" ? "writes" : null;
+  // the notes are a file: only an agent that may change files can write it, and only an agent on this computer can read it
+  const written = bodyOf(flow, loop.id).some((other) => flow.steps[other]!.kind === "agent" && isJudge(flow.steps[other]!) && providerOf(flow.steps[other]!.provider).canWrite);
+  if (isJudge(step)) return providerOf(step.provider).canWrite ? "writes" : null;
   return written && providerOf(step.provider).local ? "reads" : null;
 }
 

@@ -22,7 +22,7 @@ export function PaletteBox(props: { spot: Palette }) {
     const words = query().trim().toLowerCase().split(/\s+/).filter(Boolean);
     const q = words.join(" ");
     const agents = PROVIDERS.flatMap((p): Row[] => {
-      const row: Row = { key: `ai-${p.id}`, group: "agent", title: `Agente ${p.title}`, provider: p.id, models: p.models };
+      const row: Row = { key: `ai-${p.id}`, group: "agent", title: tr("agent-named", { who: p.title }), provider: p.id, models: p.models };
       if (!q || `${row.title} ${p.hint}`.toLowerCase().includes(q)) return [row];
       const matching = p.models.filter((m) => words.every((w) => `${p.title} ${m.id} ${m.short}`.toLowerCase().includes(w)));
       if (matching.length) return [{ ...row, models: matching }];

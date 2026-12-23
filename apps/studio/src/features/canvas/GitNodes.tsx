@@ -1,4 +1,5 @@
 // Git on the board: under each agent that changes files hangs its branch — expected, growing, and finally waiting for a decision.
+import { providerOf } from "../../core/providers";
 import { For, Show, createMemo } from "solid-js";
 import { H, W } from "../../core/geometry";
 import { cardsByBlock } from "../../core/sb";
@@ -67,7 +68,7 @@ function GitNode(props: { id: string }) {
 }
 
 export function GitNodes() {
-  const writers = createMemo(() => Object.values(flow().steps).filter((s) => s.kind === "agent" && s.writes && s.provider === "claude").map((s) => s.id));
+  const writers = createMemo(() => Object.values(flow().steps).filter((s) => s.kind === "agent" && s.writes && providerOf(s.provider).canWrite).map((s) => s.id));
   // only where runs are real: a rehearsal on its own has no git
   return (
     <Show when={runner() && project}>
