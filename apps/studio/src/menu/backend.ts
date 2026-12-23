@@ -22,6 +22,7 @@ export type Backend = {
   runProject: (folder: string, run: { name: string; flow: string; sb: string; input: string; wanted: Record<string, string>; tokenLimit?: number }, onLine: (line: string) => void) => Running;
   detectAgents: () => Promise<Agent[]>;
   quota: () => Promise<string>;
+  antigravityModels: () => Promise<string[]>;
   saveKey: (name: string, value: string) => Promise<void>;
   removeKey: (name: string) => Promise<void>;
   /** Which of these are in the keychain. Values are never given back. */
@@ -68,6 +69,7 @@ const native: Backend = {
   savedKeys: (names) => invoke<string[]>("saved_keys", { names }),
   detectAgents: () => invoke<Agent[]>("detect_agents"),
   quota: () => invoke<string>("agy_quota"),
+  antigravityModels: () => invoke<string[]>("agy_models"),
   home: () => invoke<string>("home_folder"),
   defaultFolder: () => invoke<string>("default_project_folder"),
   pickFolder: () => invoke<string | null>("pick_folder"),
@@ -118,6 +120,7 @@ export function demoBackend(): Backend {
     removeKey: async (name) => void keychain.delete(name),
     savedKeys: async (names) => names.filter((name) => keychain.has(name)),
     quota: async () => "Gemini Models\tWeekly Limit Remaining\t84%\t2026-12-30T18:42:10Z",
+    antigravityModels: async () => ["gemini-4-hydrogen-high", "gemini-4-hydrogen-low", "gemini-helium-medium"],
     detectAgents: async () => [
       { id: "claude", installed: true, version: "2.1.4", running: null },
       { id: "antigravity", installed: true, version: "1.6.3", running: null },

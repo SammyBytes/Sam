@@ -14,7 +14,17 @@ export function keyFor(need: Needed, all = providers()): string {
   return by(need.profile) ?? by(found.main) ?? found.profiles[0]?.var ?? need.base;
 }
 
+// asked once for the whole window, and again if it could not be told
+let antigravity: Promise<string[]> | undefined;
+const antigravityModels = (): Promise<string[]> => (antigravity ??= backend.antigravityModels().catch(() => []).then((found) => {
+  if (!found.length) antigravity = undefined;
+  return found;
+}));
+// ready by the time a project is opened
+void antigravityModels();
+
 window.studioRun = {
+  antigravityModels,
   hasHistory: (folder) => backend.hasHistory(folder),
   changes: (folder) => backend.changes(folder),
   diff: (folder, copy, file) => backend.diff(folder, copy, file),

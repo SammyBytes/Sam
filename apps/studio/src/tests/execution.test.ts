@@ -109,3 +109,10 @@ test("tokens are every kind added up, and the quota is read row by row", () => {
   expect([shortTokens(900), shortTokens(12755), shortTokens(250_000)]).toEqual(["900", "12.8k", "250k"]);
   expect(quotaLines("Gemini Models\tWeekly Limit Remaining\t84%\t2026-12-30T18:42:10Z\nsomething else")).toEqual(["Gemini Models · 84% (Weekly Limit Remaining)"]);
 });
+
+test("Antigravity offers the models agy lists, after the person's own", () => {
+  useInstalled({ antigravity: ["gemini-4-hydrogen-low"] });
+  expect(providerOf("antigravity").models.map((x) => [x.id, x.short, x.label])).toEqual([["default", expect.any(String), expect.any(String)], ["gemini-4-hydrogen-low", "4-hydrogen", "low"]]);
+  expect(runnable("antigravity", "default", { antigravity: ["a"] })).toBe(true);
+  expect(runnable("antigravity", "gone", { antigravity: ["a"] })).toBe(false);
+});

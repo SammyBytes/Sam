@@ -62,17 +62,24 @@ const rank = (name: string) => { const at = GENERAL.findIndex((family) => name.s
 const short = (name: string) => name.split("/").pop()!.replace(/:latest$/, "");
 
 /** The models each local tool says it can run. Claude Code lists none: its names (`sonnet`…) already follow the newest. */
-export type Installed = { ollama?: readonly string[]; opencode?: readonly string[] };
+export type Installed = { antigravity?: readonly string[]; ollama?: readonly string[]; opencode?: readonly string[] };
+
+/** `gemini-4-hydrogen-low`: the model, and how hard it thinks, which `agy` puts in the name. */
+const effortModel = (id: string): Model => {
+  const [, name, level] = /^(.*)-(low|medium|high|xhigh)$/.exec(id) ?? [id, id, ""];
+  return m(id, level || name!, name!.replace(/^gemini-/, ""));
+};
 
 /** Offers exactly what is there, so a new download shows up by itself. Nothing known leaves the list as it was. */
-export function useInstalled({ ollama = [], opencode = [] }: Installed): void {
+export function useInstalled({ antigravity = [], ollama = [], opencode = [] }: Installed): void {
+  if (antigravity.length) providerOf("antigravity").models = [m("default", "in-use", tr("yours")), ...antigravity.map(effortModel)];
   if (ollama.length) providerOf("ollama").models = [...ollama].sort((a, b) => rank(a) - rank(b)).map((name) => m(name, "downloaded", short(name)));
   if (opencode.length) providerOf("opencode").models = [m("default", "in-use", tr("yours")), ...opencode.map((name) => m(name, name.split("/")[0]!, short(name)))];
 }
 
 /** Whether a tool can run this model. `llama3.2` and `llama3.2:latest` are the same download. */
 export function runnable(provider: ProviderId, model: string, have: Installed): boolean {
-  const names = provider === "ollama" || provider === "opencode" ? have[provider] : undefined;
-  if (!names?.length || (provider === "opencode" && model === "default")) return true;
+  const names = provider === "antigravity" || provider === "ollama" || provider === "opencode" ? have[provider] : undefined;
+  if (!names?.length || (provider !== "ollama" && model === "default")) return true;
   return names.includes(model) || names.includes(`${model}:latest`);
 }

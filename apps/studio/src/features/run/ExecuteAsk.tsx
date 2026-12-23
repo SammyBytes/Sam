@@ -24,7 +24,8 @@ export function ExecuteAsk() {
   void runner()!.lacking(keysNeeded(flow)).then(setLacking);
   // a model the tool does not have would fail after starting: say so here
   const [have, setHave] = createSignal<Installed>({});
-  void runner()!.models().then((found) => { useInstalled(found); setHave(found); });
+  void runner()!.models().then((found) => { useInstalled(found); setHave((all) => ({ ...all, ...found })); });
+  void runner()!.antigravityModels().then((antigravity) => { useInstalled({ antigravity }); setHave((all) => ({ ...all, antigravity })); });
   const gone = () => agents.filter((s) => !runnable(s.provider, s.model, have()));
   const absent = () => [...new Set(gone().map((s) => `${s.model} (${providerOf(s.provider).title})`))];
   const swap = () => {
