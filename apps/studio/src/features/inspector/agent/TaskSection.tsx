@@ -21,6 +21,10 @@ export function TaskSection(props: { id: string; rename: (name: string) => void;
         <div onFocusOut={(e) => { if (e.currentTarget.contains(e.relatedTarget as Node | null)) return; const s = now().steps[props.id]; const role = s && isDefaultName(s.name) ? roleFor(s.prompt) : undefined; if (role) props.rename(freeName(now(), role)); }}>
         <Editor value={step().prompt} data={data()} onChange={(prompt) => set({ prompt }, "prompt")} />
         </div>
+        {/* instructions that name no data get none: the agent only sees the words written here */}
+        <Show when={step().prompt.trim() && !/\{[^{}]+\.[^{}]+\}/.test(step().prompt) && data().length > 0}>
+          <p class="help help--warn" role="note">{tr("no-data-in-prompt")}</p>
+        </Show>
         <Show when={providerOf(step().provider).canWrite} fallback={<p class="help">{tr("only-answers-note")}</p>}>
         <div class="may" data-warn={wantsToChange(step()) ? "" : undefined}>
           <div class="seg" role="group" aria-label={tr("may-do")}>

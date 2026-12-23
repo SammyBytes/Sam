@@ -40,8 +40,9 @@ void Promise.all([load(), models]).catch((error: unknown) => console.error(error
   // branches left waiting from before show on the board at once
   if (project) void look(project);
   void loadEnv();
-  // the first example a person opens comes with the guide
-  if (new URLSearchParams(location.search).has("example") && !tourSeen()) setTimeout(() => void startTour(), 900);
+  // the first project or example a person opens comes with the guide
+  const opened = new URLSearchParams(location.search);
+  if ((opened.has("example") || opened.has("project")) && !tourSeen()) setTimeout(() => void startTour(), 900);
   // opened inside a project of the menu: the whole flow in view, whatever the room is
   if (new URLSearchParams(location.search).has("project")) setTimeout(() => list().length > 1 && fit(), 120);
 });
