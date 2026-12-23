@@ -5,6 +5,7 @@ import { rename as renameStep } from "../../core/graph";
 import { KIND } from "../../core/presets";
 import { change, flow, now } from "../../state/store";
 import { KeyPaste } from "../providers/KeyPaste";
+import { ProfilePick } from "../providers/ProfilePick";
 import { Mark } from "../../ui/Mark";
 import { AgentPanel } from "./agent/AgentPanel";
 import { CheckPanel } from "./CheckPanel";
@@ -53,7 +54,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
           <Show when={step().kind === "end"}><EndPanel id={props.id} /></Show>
         </div>
         {/* what it takes to use it for real comes after what it does */}
-        <Show when={step().kind === "agent"}><footer class="bench__key"><KeyPaste id={step().provider} /></footer></Show>
+        <Show when={step().kind === "agent"}><footer class="bench__key"><ProfilePick id={props.id} /><KeyPaste id={step().provider} /></footer></Show>
       </aside>
     </Show>
   );

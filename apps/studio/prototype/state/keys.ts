@@ -2,6 +2,8 @@
 export type Keys = {
   saved: (names: string[]) => Promise<string[]>;
   save: (name: string, value: string) => Promise<void>;
+  /** The person's profiles for a provider (by its id), and the usual one. */
+  profiles: (provider: string) => { names: string[]; usual?: string };
 };
 
 declare global {

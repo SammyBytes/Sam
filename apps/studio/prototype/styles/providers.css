@@ -40,3 +40,7 @@
 .move__lost p { margin: 0; font-size: 12.5px; color: var(--text-secondary); }
 .move__lost b { color: var(--text-primary); }
 .move__lost small { color: var(--text-tertiary); }
+.profiles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 12px; color: var(--text-secondary); }
+.profiles button { padding: 3px 10px; border-radius: 99px; border: 1px solid var(--border-strong); color: var(--text-primary); }
+.profiles button[aria-pressed="true"] { border-color: var(--accent-from); background: color-mix(in srgb, var(--accent-from) 18%, transparent); }
+.profiles small { flex-basis: 100%; color: var(--status-warn); }

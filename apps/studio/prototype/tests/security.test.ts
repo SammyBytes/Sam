@@ -51,4 +51,14 @@ describe("a flow file names a key, never holds it", () => {
       expect(keys.length).toBe(p.env.some((v) => v.name.endsWith("_API_KEY")) ? 1 : 0);
     }
   });
+  test("a chosen profile gets its own block and variable, and only for its provider", () => {
+    const made = insert(emptyFlow(), "review", { x: 200, y: 0 }, { id: "start", out: "next" });
+    const step = made.flow.steps[made.id]!;
+    const withStep = (extra: object) => toSb({ ...made.flow, steps: { ...made.flow.steps, [made.id]: { ...step, provider: "openai", model: "gpt-5", ...extra } as typeof step } });
+    const chosen = withStep({ profile: { of: "openai", name: "Casa Ñoño" } });
+    expect(chosen).toContain("provider OpenAI_CASA_NONO {");
+    expect(chosen).toContain('api_key: env("OPENAI_API_KEY_CASA_NONO")');
+    expect(chosen).toContain("provider: OpenAI_CASA_NONO,");
+    expect(withStep({ profile: { of: "groq", name: "Work" } })).toContain('api_key: env("OPENAI_API_KEY")');
+  });
 });

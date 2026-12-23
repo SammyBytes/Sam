@@ -2,6 +2,7 @@ import { dataFor, isJudge } from "./data";
 import { meet, next, outputs } from "./graph";
 import { providerOf } from "./providers";
 import { fieldName, namesOf } from "./names";
+import { profileSlug } from "./profiles";
 import { NOTES, memoryOf } from "./rules";
 import { schemaBlocks } from "./schema";
 import { type Flow, type Step } from "./types";
@@ -10,7 +11,10 @@ import { type Flow, type Step } from "./types";
 export function toSb(flow: Flow, options: { mock?: boolean } = {}): string {
   const steps = Object.values(flow.steps);
   // an agent still called like its provider would clash with the `provider` block of the same name
-  const names = namesOf(flow, steps.filter((x) => x.kind === "agent").flatMap((x) => providerOf(x.provider).block || []));
+  // a chosen profile is its own `provider` block, with its own variable
+  const chosen = (s: Step) => (s.profile && s.profile.of === s.provider && !providerOf(s.provider).local ? profileSlug(s.profile.name) : "");
+  const blockOf = (s: Step) => [providerOf(s.provider).block, chosen(s)].filter(Boolean).join("_");
+  const names = namesOf(flow, steps.filter((x) => x.kind === "agent").flatMap((x) => blockOf(x) || []));
   const input = names.input;
   // a repetition with memory gives its steps the instructions, and the permission, that carry the notes over
   const agents = steps.filter((s) => s.kind === "agent").map((s) => {
@@ -36,7 +40,7 @@ export function toSb(flow: Flow, options: { mock?: boolean } = {}): string {
   for (const a of agents) {
     const p = providerOf(a.provider);
     const model = JSON.stringify(a.model);
-    const who = p.local ? [`  runner: ${p.id},`, `  model: ${model},`, `  workspace: ".",`] : [`  provider: ${p.block},`, `  model: ${model},`];
+    const who = p.local ? [`  runner: ${p.id},`, `  model: ${model},`, `  workspace: ".",`] : [`  provider: ${blockOf(a)},`, `  model: ${model},`];
     const may = a.provider !== "claude" ? [] : a.writes ? [`  capabilities: [Worktree],`, `  permission_mode: "acceptEdits",`, `  permissions { allow_writes: true, allow_paths: "${a.writes}" },`] : [`  permission_mode: "plan",`];
     if (options.mock) {
       lines.push(`agent ${names.block(a.id)} {`, "  runner: mock,", '  workspace: "."', "}", "");
@@ -44,10 +48,10 @@ export function toSb(flow: Flow, options: { mock?: boolean } = {}): string {
     }
     lines.push(`agent ${names.block(a.id)} {`, ...who, ...may, ...(a.provider === "claude" ? [`  max_budget_usd: ${a.budget},`] : []), `  timeout: 300`, "}", "");
   }
-  const online = options.mock ? [] : [...new Set(agents.map((a) => a.provider))].map(providerOf).filter((p) => !p.local);
-  lines.unshift(...online.flatMap((p) => [
-    `provider ${p.block} {`,
-    ['  protocol: "openai-compatible"', ...(p.url ? [`  base_url: "${p.url}"`] : []), ...p.env.filter((v) => /_(BASE_URL|API_KEY)$/.test(v.name)).map((v) => `  ${v.name.endsWith("_URL") ? "base_url" : "api_key"}: env("${v.name}")`), ...(p.strict ? ["  strict_schema: true"] : [])].join(",\n"),
+  const online = options.mock ? [] : [...new Map(agents.filter((a) => !providerOf(a.provider).local).map((a) => [blockOf(a), { p: providerOf(a.provider), block: blockOf(a), slug: chosen(a) }])).values()];
+  lines.unshift(...online.flatMap(({ p, block, slug }) => [
+    `provider ${block} {`,
+    ['  protocol: "openai-compatible"', ...(p.url ? [`  base_url: "${p.url}"`] : []), ...p.env.filter((v) => /_(BASE_URL|API_KEY)$/.test(v.name)).map((v) => `  ${v.name.endsWith("_URL") ? "base_url" : "api_key"}: env("${slug && v.name.endsWith("_API_KEY") ? `${v.name}_${slug}` : v.name}")`), ...(p.strict ? ["  strict_schema: true"] : [])].join(",\n"),
     "}", "",
   ]));
   for (const c of checks) lines.push(`check ${names.block(c.id)} {`, `  run: "${c.command.replace(/"/g, "'")}",`, '  cwd: ".",', '  timeout: 120s', "}", "");

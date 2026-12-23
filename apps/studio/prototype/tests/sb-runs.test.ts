@@ -154,3 +154,14 @@ describe("a flow with nothing left to fill in runs", () => {
     expect(await check(flows)).toBeGreaterThan(30);
   }, 300_000);
 });
+
+describe("an agent with a chosen key profile", () => {
+  test("is still a flow sam accepts, alone or next to one with the usual key", async () => {
+    const first = filled(insert(emptyFlow(), "review", { x: 200, y: 0 }, { id: "start", out: "next" }).flow);
+    const two = filled(insert(first, "summary", { x: 400, y: 0 }, { id: Object.keys(first.steps).at(-1)!, out: "next" }).flow);
+    const [one, other] = Object.values(two.steps).filter((s) => s.kind === "agent");
+    const on = (s: typeof one, extra: object) => ({ ...s!, provider: "openai" as const, model: "gpt-5", ...extra });
+    const flow = { ...two, steps: { ...two.steps, [one!.id]: on(one, { profile: { of: "openai", name: "Work" } }), [other!.id]: on(other, {}) } };
+    expect(await accepted(flow)).toBeNull();
+  }, 30_000);
+});

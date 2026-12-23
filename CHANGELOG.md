@@ -8,6 +8,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Studio: an agent can use one of your key profiles; the flow remembers only the profile's name.
 - Studio: the keychain only accepts the providers' own variables and values shaped like a key; security tests cover it.
 - Studio: agents and providers are shown with their own logos and colours, in the menu and on the keys page.
 - Studio: API keys are kept in the system keychain, with one or more named profiles per provider. The window can save and remove them, never read them back.

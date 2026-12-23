@@ -1,3 +1,4 @@
+import { profileSlug } from "../core/profiles";
 // The rules behind the menu, with made-up projects. No interface here.
 
 export type Project = {
@@ -103,7 +104,7 @@ export const PROVIDERS: Provider[] = [
 export function profileVar(env: string, name: string, taken: readonly Profile[]): string {
   const used = new Set(taken.map((p) => p.var));
   if (!used.has(env)) return env;
-  const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, "_").slice(0, 40).replace(/^_+|_+$/g, "") || "2";
+  const slug = profileSlug(name);
   let next = `${env}_${slug}`;
   for (let n = 2; used.has(next); n++) next = `${env}_${slug}_${n}`;
   return next;
