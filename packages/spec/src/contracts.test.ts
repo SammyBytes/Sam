@@ -11,6 +11,7 @@ import {
   SandboxProvider,
   VcsKeep,
   VcsMode,
+  RUNNER_PROFILES,
   VcsProvider,
   VcsPublish,
 } from "./index";
@@ -118,4 +119,14 @@ describe("capability prerequisites", () => {
       expect(Object.isFrozen(CAPABILITY_REQUIRES[kind])).toBe(true);
     }
   });
+});
+
+test("every runner says what it can guarantee, and can only write with a mode it has", () => {
+  expect(Object.keys(RUNNER_PROFILES).sort()).toEqual(Object.values(AgentRunner).sort());
+  for (const profile of Object.values(RUNNER_PROFILES)) {
+    expect(profile.writeModes.filter((mode) => !profile.permissionModes.includes(mode))).toEqual([]);
+    expect(profile.properties.filter((name) => profile.refused.includes(name))).toEqual([]);
+    // a runner that cannot be held to permissions cannot have a write mode
+    if (!profile.properties.includes("permissions")) expect(profile.writeModes).toEqual([]);
+  }
 });

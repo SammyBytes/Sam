@@ -1,4 +1,4 @@
-import { AgentRunner } from "@sam-lang/spec";
+import { RUNNER_PROFILES, type AgentRunnerKind } from "@sam-lang/spec";
 import type { AgentNode, AgentPropertyNode } from "../../parser/ast";
 import { formatStringOrEnv } from "../helper";
 import {
@@ -121,7 +121,7 @@ export function generateAgent(
       configFields.push(`permissionMode: ${JSON.stringify(permissionMode)}`);
     }
 
-    if (runner === AgentRunner.CLAUDE) {
+    if (RUNNER_PROFILES[runner as AgentRunnerKind]?.properties.includes("permissions")) {
       if (allowWrites !== undefined) {
         configFields.push(`allowWrites: ${allowWrites}`);
       }
