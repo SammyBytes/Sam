@@ -49,6 +49,9 @@ describe("keys of a provider", () => {
   test("two names never share a variable", () => {
     expect(profileVar(env, "a b", [{ name: "x", var: env }, { name: "a-b", var: `${env}_A_B` }])).toBe(`${env}_A_B_2`);
   });
+  test("a very long name still gives a variable the keychain takes", () => {
+    expect(profileVar(env, "x".repeat(300), [{ name: "a", var: env }]).length).toBeLessThanOrEqual(80);
+  });
   test("only names and variables are remembered", () => {
     const all = readProfiles(JSON.stringify({ OpenAI: { main: "Work", profiles: [{ name: "Work", var: env, value: "secret" }, { name: "Bad", var: "PATH" }] } }));
     expect(writeProfiles(all)).not.toContain("secret");

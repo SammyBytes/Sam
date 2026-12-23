@@ -8,6 +8,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Studio: the keychain only accepts the providers' own variables and values shaped like a key; security tests cover it.
 - Studio: agents and providers are shown with their own logos and colours, in the menu and on the keys page.
 - Studio: API keys are kept in the system keychain, with one or more named profiles per provider. The window can save and remove them, never read them back.
 - Studio: it looks for Claude Code, OpenCode and Ollama on the computer and shows which are ready, without reading keys or sending anything.
