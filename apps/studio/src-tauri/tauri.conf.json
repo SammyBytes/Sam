@@ -42,11 +42,6 @@
     ],
     "externalBin": [
       "binaries/sam"
-    ],
-    "resources": {
-      "../../../examples/studio_tour.sb": "examples/studio_tour.sb",
-      "../../../examples/studio_live.sb": "examples/studio_live.sb",
-      "../../../examples/full_pipeline.sb": "examples/full_pipeline.sb"
-    }
+    ]
   }
 }

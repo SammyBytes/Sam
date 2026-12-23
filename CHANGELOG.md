@@ -6,6 +6,10 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Removed
+
+- Studio: the earlier interface (and its native commands); the new design is the whole app.
+
 ### Added
 
 - Studio: three examples that open as ready projects, built with the agent found on the computer; a guide over the first one; a Help page.

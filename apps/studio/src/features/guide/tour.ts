@@ -1,55 +1,43 @@
+// A walk through the editor over the person's own flow, told with what is installed on their computer.
 import "driver.js/dist/driver.css";
-import type { Before } from "../../domain/guide";
-import { TOUR } from "../../domain/guide";
-import { markTourSeen } from "../../state/guide";
-import "./guide.css";
+import "../../styles/guide.css";
+import { tr } from "../../i18n";
 
-/** What the app does for the tour: the tour never reaches into the app, it only asks. */
-export type TourActions = Record<Before, () => Promise<void> | void> & {
-  /** The tour ended (finished or closed): put back what it changed, such as editing being on. */
-  finish: () => void;
-};
+const SEEN = "sam-guide-seen";
+export const tourSeen = (): boolean => localStorage.getItem(SEEN) === "1";
 
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** The agent the example was built with: the menu says which one it found. */
+const found = () => new URLSearchParams(location.search).get("agent");
 
-/** The scrim colour of the design tokens, so the tour dims the app the way dialogs do. */
-const token = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-
-/** Plays the guided tour over the app with Driver.js (loaded only when someone asks for it). */
-export async function startTour(actions: TourActions): Promise<void> {
+export async function startTour(): Promise<void> {
   const { driver } = await import("driver.js");
-  await actions[TOUR[0]!.before ?? "flow"]();
-  await pause(150);
+  const agent = found();
+  const who = agent === "claude" ? "guide-run-claude" : agent === "opencode" || agent === "ollama" ? "guide-run-local" : agent === "none" ? "guide-run-none" : "guide-run";
+  const step = (element: string | undefined, id: string, text = `${id}-text`) => ({ element, popover: { title: tr(id), description: tr(text, { name: agent === "ollama" ? "Ollama" : "OpenCode" }) } });
+  // a part that is not on screen (no writer, no frame) is not talked about
+  const steps = [
+    step(".world .card[data-agent]", "guide-cards"),
+    step(".shared", "guide-together"),
+    step(".gitnode__box", "guide-branch"),
+    step(".top__run:not(.top__execute)", "guide-rehearse"),
+    step(".top__execute", "guide-run", who),
+    step("[data-connections]", "guide-connections"),
+  ].filter((s) => s.element && document.querySelector(s.element));
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const tour = driver({
-    steps: TOUR.map((step) => ({
-      element: step.target ? `[data-tour="${step.target}"]` : undefined,
-      popover: { title: step.title, description: step.body, side: step.side },
-    })),
+  driver({
+    steps,
     popoverClass: "sam-guide",
     showProgress: true,
-    progressText: "{{current}} of {{total}}",
-    nextBtnText: "Next",
-    prevBtnText: "Back",
-    doneBtnText: "Done",
+    progressText: "{{current}} / {{total}}",
+    nextBtnText: tr("guide-next"),
+    prevBtnText: tr("guide-back"),
+    doneBtnText: tr("done"),
     animate: !reduced,
     smoothScroll: !reduced,
-    overlayColor: token("--surface-scrim") || "rgba(8, 10, 14, 0.55)",
-    overlayOpacity: 1,
+    overlayColor: getComputedStyle(document.documentElement).getPropertyValue("--surface-base").trim(),
+    overlayOpacity: 0.75,
     stagePadding: 8,
-    stageRadius: 12,
-    onNextClick: async () => {
-      const next = TOUR[(tour.getActiveIndex() ?? 0) + 1];
-      if (next?.before) {
-        await actions[next.before]();
-        await pause(250);
-      }
-      tour.moveNext();
-    },
-    onDestroyed: () => {
-      markTourSeen();
-      actions.finish();
-    },
-  });
-  tour.drive();
+    stageRadius: 14,
+    onDestroyed: () => localStorage.setItem(SEEN, "1"),
+  }).drive();
 }

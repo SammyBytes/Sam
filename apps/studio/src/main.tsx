@@ -1,10 +1,45 @@
-import { render } from "@solidjs/web";
-import { App } from "./App";
+// Entry point of the flow editor: fonts, design tokens, styles and the app.
+
+import { animateLeaving } from "./ui/leave";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "./tokens/tokens.css";
+import "./styles/theme.css";
 import "./styles/base.css";
+import "./styles/canvas.css";
+import "./styles/chrome.css";
+import "./styles/starters.css";
+import "./styles/palette.css";
+import "./styles/inspector.css";
+import "./styles/schema.css";
+import "./styles/providers.css";
+import "./styles/run.css";
+import "./styles/sheets.css";
+// registers the keyboard shortcuts
+import "./features/keyboard";
+import { render } from "@solidjs/web";
+import { App } from "./app";
+import { fit } from "./state/camera";
+import { loadEnv } from "./state/env";
+import { list, load, project } from "./state/store";
+import { look } from "./state/branches";
+import { startTour, tourSeen } from "./features/guide/tour";
+import { useInstalled } from "./core/providers";
+import { runner } from "./state/runner";
 
-// The browser's own menu ("Back", "Reload") has no place in a desktop app.
-if (process.env.NODE_ENV === "production") {
-  document.addEventListener("contextmenu", (event) => event.preventDefault());
-}
+const root = document.getElementById("root")!;
+animateLeaving(root);
 
-render(() => <App />, document.getElementById("root")!);
+// the models really there, before anything offers one
+const models = runner()?.models().then(useInstalled);
+// a project's flow is read from its folder before anything shows
+void Promise.all([load(), models]).catch((error: unknown) => console.error(error)).then(() => {
+  render(() => <App />, root);
+  // branches left waiting from before show on the board at once
+  if (project) void look(project);
+  void loadEnv();
+  // the first example a person opens comes with the guide
+  if (new URLSearchParams(location.search).has("example") && !tourSeen()) setTimeout(() => void startTour(), 900);
+  // opened inside a project of the menu: the whole flow in view, whatever the room is
+  if (new URLSearchParams(location.search).has("project")) setTimeout(() => list().length > 1 && fit(), 120);
+});
