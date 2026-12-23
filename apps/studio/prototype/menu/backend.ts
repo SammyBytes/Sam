@@ -12,6 +12,9 @@ export type Backend = {
   createProject: (parent: string, name: string) => Promise<string>;
   exist: (paths: string[]) => Promise<boolean[]>;
   show: (path: string) => Promise<void>;
+  readFlow: (folder: string) => Promise<string | null>;
+  /** Returns the names of the copies it had to make before writing. */
+  saveFlow: (folder: string, flow: string, sb: string | null, keepOld: boolean) => Promise<string[]>;
 };
 
 const native: Backend = {
@@ -23,6 +26,8 @@ const native: Backend = {
   createProject: (parent, name) => invoke<string>("new_project", { parent, name }),
   exist: (paths) => invoke<boolean[]>("folders_exist", { paths }),
   show: (path) => invoke<void>("show_folder", { path }),
+  readFlow: (folder) => invoke<string | null>("read_project_flow", { folder }),
+  saveFlow: (folder, flow, sb, keepFlow) => invoke<string[]>("save_project_flow", { folder, flow, sb, keepFlow }),
 };
 
 export function demoBackend(): Backend {
@@ -42,6 +47,11 @@ export function demoBackend(): Backend {
     exist: async (paths) => paths.map(() => true),
     show: async (path) => {
       throw new Error(`A browser cannot open ${path}.`);
+    },
+    readFlow: async (folder) => localStorage.getItem(`sam-demo-disk:${folder}`),
+    saveFlow: async (folder, flow) => {
+      localStorage.setItem(`sam-demo-disk:${folder}`, flow);
+      return [];
     },
   };
 }

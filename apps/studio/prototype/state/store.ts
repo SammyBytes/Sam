@@ -2,7 +2,9 @@ import { createMemo, createSignal } from "solid-js";
 import { problems } from "../core/rules";
 import { upgrade } from "../core/compose";
 import { emptyFlow } from "../core/presets";
+import { toSb } from "../core/sb";
 import { type Flow } from "../core/types";
+import { disk } from "./disk";
 import { animate } from "./motion";
 
 // opened from a project of the menu prototype: each project keeps its own flow
@@ -11,15 +13,16 @@ const KEY = project ? `sam-proto-flow:${project}` : "sam-proto-flow";
 
 const fresh = (): Flow => (project ? { ...emptyFlow(), name: project.split(/[\\/]/).pop()! } : emptyFlow());
 
-const saved = (): Flow => {
+const read = (text: string | null): Flow | null => {
   try {
-    const raw = localStorage.getItem(KEY);
-    const flow = raw ? (JSON.parse(raw) as Flow) : null;
-    return flow?.steps?.start ? upgrade(flow) : fresh();
+    const flow = JSON.parse(text ?? "null") as Flow | null;
+    return flow?.steps?.start && Array.isArray(flow.links) ? upgrade(flow) : null;
   } catch {
-    return fresh();
+    return null;
   }
 };
+
+const saved = (): Flow => read(localStorage.getItem(KEY)) ?? fresh();
 
 export let current = saved();
 
@@ -72,7 +75,38 @@ export const [open, setOpen] = createSignal(false);
 export const [hint, setHint] = createSignal<string | null>(null);
 
 let saving: ReturnType<typeof setTimeout> | undefined;
-const write = () => { clearTimeout(saving); saving = undefined; localStorage.setItem(KEY, JSON.stringify(current)); };
+// in a project, the folder is where the flow lives; on its own, the browser keeps it
+const folder = project ? disk() : undefined;
+/** The drawing in the folder could not be read: it is set aside before the first write over it. */
+let unreadable = false;
+
+const write = () => {
+  clearTimeout(saving);
+  saving = undefined;
+  if (!folder) return localStorage.setItem(KEY, JSON.stringify(current));
+  // the `.sb` is only written when it would run; until then the last complete one stays
+  const complete = Object.values(current.steps).some((s) => s.kind === "agent") && problems(current).length === 0;
+  folder.save(project!, JSON.stringify(current, null, 2), complete ? toSb(current) : null, unreadable);
+  unreadable = false;
+};
+
+/** Reads the project's flow; call before the first render. */
+export async function load(): Promise<void> {
+  if (!folder) return;
+  const text = await folder.load(project!);
+  const found = read(text);
+  unreadable = text !== null && !found;
+  if (found) {
+    current = found;
+    setFlow(found);
+    return;
+  }
+  // a flow drawn before projects had folders moves into its own
+  const draft = read(localStorage.getItem(KEY));
+  current = draft ?? fresh();
+  setFlow(current);
+  if (draft && text === null) write();
+}
 /** Saved once the changes pause: a drag changes the flow on every movement of the pointer. */
 function persist(): void {
   clearTimeout(saving);

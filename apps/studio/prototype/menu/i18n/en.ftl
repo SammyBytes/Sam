@@ -96,3 +96,5 @@ first-run-leave = Back to the sample projects
 first-run-note = For this prototype only: the app as someone sees it with no projects yet.
 missing-folder = The folder { $path } is not there any more.
 missing-short = Folder not found
+kept-copy = Kept a copy of what was there: { $names }
+not-saved = Your changes could not be saved. { $why }

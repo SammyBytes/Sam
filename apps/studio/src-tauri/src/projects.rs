@@ -2,6 +2,12 @@
 
 use std::path::{Path, PathBuf};
 
+/// The files of a project. Nothing else in a folder is read or written.
+const FLOW: &str = "flow.json";
+const SB: &str = "main.sb";
+/// First line of every `main.sb` Studio writes: a file without it was written by someone, and is kept.
+const OURS: &str = "// Written by Sam Studio from flow.json: changes made here are lost.\n";
+
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::DialogExt;
 
@@ -68,7 +74,72 @@ pub async fn new_project(app: AppHandle, parent: String, name: String) -> Result
     if !printed.ok {
         return Err(if printed.stderr.is_empty() { printed.stdout } else { printed.stderr });
     }
+    // the file `sam init` just made is ours to replace
+    let starter = target.join(SB);
+    if let Ok(text) = std::fs::read_to_string(&starter) {
+        replace(&starter, &format!("{OURS}{text}"))?;
+    }
     Ok(target.to_string_lossy().into_owned())
+}
+
+fn project(path: &str) -> Result<PathBuf, String> {
+    let folder = absolute(path)?;
+    if folder.is_dir() { Ok(folder) } else { Err(format!("{path} is not there any more.")) }
+}
+
+/// Writes a file all or nothing: a crash leaves the old one, never half of the new one.
+fn replace(file: &Path, text: &str) -> Result<(), String> {
+    let temp = file.with_extension("studio-save");
+    let failed = |e: std::io::Error| format!("Could not save {}: {e}", file.display());
+    std::fs::write(&temp, text).map_err(failed)?;
+    std::fs::rename(&temp, file).map_err(|e| {
+        let _ = std::fs::remove_file(&temp);
+        failed(e)
+    })
+}
+
+/// Copies `file` next to itself as `.bak`, `.bak2`…, never over an earlier copy. Returns the copy's name.
+fn set_aside(file: &Path) -> Result<String, String> {
+    let name = file.file_name().unwrap_or_default().to_string_lossy();
+    let copy = (1..)
+        .map(|n| file.with_file_name(if n == 1 { format!("{name}.bak") } else { format!("{name}.bak{n}") }))
+        .find(|copy| !copy.exists())
+        .ok_or("No free name for a copy.")?;
+    std::fs::copy(file, &copy).map_err(|e| format!("Could not keep a copy of {}: {e}", file.display()))?;
+    Ok(copy.file_name().unwrap_or_default().to_string_lossy().into_owned())
+}
+
+/// Saves the drawing, and the `.sb` when there is a complete one. Returns the copies it had to make first.
+fn save(folder: &Path, flow: &str, sb: Option<&str>, keep_flow: bool) -> Result<Vec<String>, String> {
+    let mut copies = vec![];
+    let drawing = folder.join(FLOW);
+    if keep_flow && drawing.is_file() {
+        copies.push(set_aside(&drawing)?);
+    }
+    replace(&drawing, flow)?;
+    if let Some(sb) = sb {
+        let file = folder.join(SB);
+        if file.is_file() && !std::fs::read_to_string(&file).is_ok_and(|old| old.starts_with(OURS)) {
+            copies.push(set_aside(&file)?);
+        }
+        replace(&file, &format!("{OURS}{sb}"))?;
+    }
+    Ok(copies)
+}
+
+/// The project's drawing, or `None` when it has none yet.
+#[tauri::command]
+pub fn read_project_flow(folder: String) -> Result<Option<String>, String> {
+    let file = project(&folder)?.join(FLOW);
+    if !file.is_file() {
+        return Ok(None);
+    }
+    std::fs::read_to_string(&file).map(Some).map_err(|e| format!("Could not read {}: {e}", file.display()))
+}
+
+#[tauri::command]
+pub fn save_project_flow(folder: String, flow: String, sb: Option<String>, keep_flow: bool) -> Result<Vec<String>, String> {
+    save(&project(&folder)?, &flow, sb.as_deref(), keep_flow)
 }
 
 #[tauri::command]
@@ -96,6 +167,23 @@ mod tests {
         let taken = ["Demo".to_owned(), "demo-2".to_owned()];
         assert_eq!(free_name(&[], "demo"), "demo");
         assert_eq!(free_name(&taken, "demo"), "demo-3");
+    }
+
+    #[test]
+    fn a_file_written_by_hand_is_copied_before_it_is_replaced() {
+        let folder = std::env::temp_dir().join(format!("sam-studio-save-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join(SB), "flow Mine() {}").unwrap();
+
+        assert_eq!(save(&folder, "{}", Some("flow A() {}"), false).unwrap(), ["main.sb.bak"]);
+        assert_eq!(std::fs::read_to_string(folder.join("main.sb.bak")).unwrap(), "flow Mine() {}");
+        // what Studio wrote is replaced without more copies, and left alone when the flow is not complete
+        assert!(save(&folder, "{}", Some("flow B() {}"), false).unwrap().is_empty());
+        save(&folder, "{}", None, false).unwrap();
+        assert_eq!(std::fs::read_to_string(folder.join(SB)).unwrap(), format!("{OURS}flow B() {{}}"));
+        // a drawing that could not be read is kept too
+        assert_eq!(save(&folder, "{}", None, true).unwrap(), ["flow.json.bak"]);
+        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]
