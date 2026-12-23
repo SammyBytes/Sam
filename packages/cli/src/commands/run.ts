@@ -90,6 +90,10 @@ export default defineCommand({
       type: "boolean",
       description: "Print planned agent and check calls without executing them",
     },
+    tokenLimit: {
+      type: "string",
+      description: "Start no further agent once the run has used this many tokens",
+    },
     events: {
       type: "boolean",
       description:
@@ -121,6 +125,10 @@ export default defineCommand({
     const sourcePath = resolve(args.file);
 
     const dryRunOutcomes = readDryRunOutcomes(args);
+    const tokenLimit = args.tokenLimit === undefined ? undefined : Number(args.tokenLimit);
+    if (tokenLimit !== undefined && !(Number.isInteger(tokenLimit) && tokenLimit > 0)) {
+      failUsage("--token-limit needs a whole number of tokens above zero.");
+    }
 
     let source: string;
     try {
@@ -192,6 +200,7 @@ export default defineCommand({
         dryRun: args.dryRun,
         dryRunOutcomes,
         events: tap,
+        tokenLimit,
       });
     } catch (error) {
       tap?.emit({

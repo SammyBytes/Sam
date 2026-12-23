@@ -136,3 +136,8 @@ host such as a visual editor can show progress live.
 
 - Changing the shape of `reportResult`, the JSON envelope or the exit codes is
   breaking for scripts.
+
+## Token limit
+
+`--token-limit <n>` (or `--tokenLimit`) starts no further agent once the run has used `n` tokens, counting every kind
+`--report` adds up. The call that crosses it finishes. A refused agent fails with `TOKEN_LIMIT_REACHED` (exit `9`).
