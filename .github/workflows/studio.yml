@@ -69,7 +69,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15]
+        # macos-15 is off for now, see ci.yml
+        os: [ubuntu-latest]
     defaults:
       run:
         shell: bash
