@@ -1,8 +1,9 @@
+import { shortcut } from "./shortcuts";
 import { LANGUAGES, language, setLanguage, t } from "./i18n";
 import { For, Show, createSignal } from "solid-js";
 import { Icon, Tile, when } from "./parts";
 import { addProfile, freeName, matching, nameProblem, type Profile } from "./projects";
-import { create, current, openFolder, openProject, projects, providers, say, setCreating, setProviders, takenIn } from "./state";
+import { create, current, openFolder, openProject, projects, providers, say, setCreating, setProviders, takenIn, LAYOUTS, setLayout, variant } from "./state";
 
 const EXAMPLES = ["example-tour", "example-live", "example-gate"];
 
@@ -80,7 +81,7 @@ export function Home() {
 export function ProjectPage() {
   return (
     <Show when={current()} keyed>
-      {(id) => <iframe class="editor-frame" title={t("flow-editor")} src={`editor.html?project=${encodeURIComponent(id)}`} />}
+      {(id) => <iframe class="editor-frame" onLoad={(e) => e.currentTarget.contentWindow?.addEventListener("keydown", (key) => { if ((key.ctrlKey || key.metaKey) && key.shiftKey && key.code.startsWith("Digit")) shortcut(key); })} title={t("flow-editor")} src={`editor.html?project=${encodeURIComponent(id)}`} />}
     </Show>
   );
 }
@@ -188,6 +189,17 @@ export function Settings() {
           <For each={LANGUAGES}>{([id, label]) => <button type="button" class="button" lang={id} aria-pressed={language() === id ? "true" : "false"} onClick={() => setLanguage(id)}>{label}</button>}</For>
         </div>
         <p class="lead">{t("language-note")}</p>
+      </section>
+      <section class="provider">
+        <h2>{t("layout")}</h2>
+        <div class="choice" role="group" aria-label={t("layout")}>
+          <For each={LAYOUTS}>{(id, i) => <button type="button" class="button" aria-pressed={variant() === id ? "true" : "false"} aria-keyshortcuts={`Control+Shift+${i() + 1}`} onClick={() => setLayout(id)}>{t(`layout-${id}`)}<kbd>Ctrl Shift {i() + 1}</kbd></button>}</For>
+        </div>
+      </section>
+      <section class="provider">
+        <h2>{t("first-run")}</h2>
+        <div class="choice"><button type="button" class="button" onClick={() => (location.search = location.search.includes("empty") ? "" : "empty")}>{t(location.search.includes("empty") ? "first-run-leave" : "first-run-see")}</button></div>
+        <p class="lead">{t("first-run-note")}</p>
       </section>
     </div>
   );

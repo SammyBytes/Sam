@@ -1,7 +1,7 @@
 Sam Studio is a desktop app where an end user composes flows of AI agents. This prototype explores ONLY its menu:
 how to start a project, get back to one, and reach API keys, settings and help. A project is a folder. The flow canvas
-is a placeholder on purpose, and the small dashed "A · B · C" control only switches between the variants being compared;
-judge neither. Texts are in English. Made-up data; nothing is saved.
+is a placeholder on purpose, and Ctrl+Shift+1/2/3 (or Settings) switches between the layouts
+being compared; judge neither. Texts are in English. Made-up data; nothing is saved.
 
 Variants: A (screenshots a*) a full sidebar with pinned and recent projects, collapsible. B (b*) an icon rail plus a
 projects panel. C (c*) no sidebar: a project switcher in a top bar.

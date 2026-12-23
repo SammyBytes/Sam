@@ -8,8 +8,10 @@ export type Page = "home" | "project" | "keys" | "settings" | "help";
 /** `/menu?empty` shows the app as someone sees it the first time. */
 const FIRST_RUN = new URLSearchParams(location.search).has("empty");
 
-const fromHash = location.hash.slice(1) as Variant;
-export const [variant, setVariant] = createSignal<Variant>(["sidebar", "rail", "switcher"].includes(fromHash) ? fromHash : "sidebar");
+export const LAYOUTS: Variant[] = ["sidebar", "rail", "switcher"];
+const LAYOUT_KEY = "sam-proto-layout";
+const kept = localStorage.getItem(LAYOUT_KEY) as Variant;
+export const [variant, setVariant] = createSignal<Variant>(LAYOUTS.includes(kept) ? kept : "sidebar");
 export const [page, setPage] = createSignal<Page>("home");
 export const [projects, setProjects] = createSignal<Project[]>(FIRST_RUN ? [] : SAMPLE);
 export const [current, setCurrent] = createSignal<string | null>(null);
@@ -32,6 +34,13 @@ export function say(text: string, undo?: () => void): void {
   clearTimeout(timer);
   setToast({ text, undo });
   timer = setTimeout(() => setToast(null), 5000);
+}
+
+export function setLayout(next: Variant): void {
+  localStorage.setItem(LAYOUT_KEY, next);
+  setVariant(next);
+  setCollapsed(false);
+  setSearching(false);
 }
 
 export function go(to: Page): void {

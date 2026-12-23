@@ -5,5 +5,5 @@
 ["click",".side .row__open"],["wait",300],["shot","a4-project-open"],
 ["click",".side .foot .item"],["wait",300],["shot","a5-api-keys"],["click",".profile .link:last-child"],["wait",300],["shot","a5b-remove-key"],
 ["click",".side__head > .tool"],["wait",500],["shot","a6-collapsed"],
-["click",".compare button:nth-child(2)"],["click",".rail .item[aria-label=Home]"],["wait",500],["shot","b1-rail"],
-["click",".compare button:nth-child(3)"],["wait",300],["shot","c1-switcher-closed"],["click",".switch"],["wait",400],["shot","c2-switcher-open"]]
+["eval","dispatchEvent(new KeyboardEvent('keydown',{key:'2',code:'Digit2',ctrlKey:true,shiftKey:true}));1"],["click",".rail .item[aria-label=Home]"],["wait",500],["shot","b1-rail"],
+["eval","dispatchEvent(new KeyboardEvent('keydown',{key:'3',code:'Digit3',ctrlKey:true,shiftKey:true}));1"],["wait",300],["shot","c1-switcher-closed"],["click",".switch"],["wait",400],["shot","c2-switcher-open"]]
