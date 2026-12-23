@@ -3,6 +3,7 @@ import {
   AgentRunner,
   CLAUDE_PERMISSION_MODES,
   type AgentRunnerKind,
+  RUNNER_PROFILES,
   type ClaudePermissionMode,
 } from "@sam-lang/spec";
 import type {
@@ -330,7 +331,7 @@ function validateAgentProperties(
   validateExecutionTarget(agentToken, present);
   validateCapabilityCompatibility(agentToken, properties);
   validatePromptExclusivity(agentToken, present);
-  validateClaudeRunnerProperties(agentToken, properties);
+  validateRunnerGuarantees(agentToken, properties);
   validateRunnerSpecificProperties(agentToken, properties);
 }
 
@@ -352,30 +353,29 @@ function validateCapabilityCompatibility(
   }
 }
 
-// Properties that the claude runner cannot honor. Claude Code has no
-// temperature, max-tokens or HTTP-style retry control, and Sam does not retry
-// process runs, so accepting these would silently do nothing.
-// `timeout` is not listed: the process executor enforces it for every runner.
-const CLAUDE_UNSUPPORTED_PROPERTIES = new Set([
-  "temperature",
-  "max_tokens",
-  "retries",
-]);
+function runnerOf(properties: AgentPropertyNode[]): AgentRunnerKind | undefined {
+  const runner = properties.find((prop) => prop.name === "runner");
+  const name = runner ? String(runner.value.value) : undefined;
+  return name !== undefined && name in RUNNER_PROFILES ? (name as AgentRunnerKind) : undefined;
+}
 
-function validateClaudeRunnerProperties(
+/** Holds an agent to what its runner can guarantee; see `RUNNER_PROFILES`. */
+function validateRunnerGuarantees(
   agentToken: Token,
   properties: AgentPropertyNode[],
 ): void {
-  const runner = properties.find((prop) => prop.name === "runner");
-  if (!runner || String(runner.value.value) !== AgentRunner.CLAUDE) return;
+  const runner = runnerOf(properties);
+  if (!runner) return;
+  const profile = RUNNER_PROFILES[runner];
 
   for (const prop of properties) {
-    if (CLAUDE_UNSUPPORTED_PROPERTIES.has(prop.name)) {
+    if (profile.refused.includes(prop.name)) {
       syntaxError(
-        `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): '${prop.name}' is not supported by runner 'claude'. Remove it, or use a 'provider' for HTTP models.`,
+        `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): '${prop.name}' is not supported by runner '${runner}'. Remove it, or use a 'provider' for HTTP models.`,
       );
     }
   }
+  if (!profile.properties.includes("permissions")) return;
 
   const permissions = readPermissions(properties);
   const permissionMode = properties.find(
@@ -385,7 +385,13 @@ function validateClaudeRunnerProperties(
     ? String(permissionMode.value.value)
     : undefined;
 
-  if (mode && WRITE_PERMISSION_MODES.has(mode) && !permissions.allowWrites) {
+  if (mode && !profile.permissionModes.includes(mode)) {
+    syntaxError(
+      `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): runner '${runner}' does not have permission_mode '${mode}'. Expected one of: ${profile.permissionModes.join(", ")}.`,
+    );
+  }
+
+  if (mode && profile.writeModes.includes(mode) && !permissions.allowWrites) {
     syntaxError(
       `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): permission_mode '${mode}' can write to the workspace. Add 'permissions { allow_writes: true }' to acknowledge it, or use 'permission_mode: "plan"'.`,
     );
@@ -446,38 +452,22 @@ function splitCommaList(value: string): string[] {
     .filter(Boolean);
 }
 
-/** Permission modes that can modify the workspace. */
-const WRITE_PERMISSION_MODES = new Set([
-  "acceptEdits",
-  "bypassPermissions",
-]);
+/** Properties some runner acts on, and only there. */
+const RUNNER_SPECIFIC = new Set(Object.values(RUNNER_PROFILES).flatMap((profile) => profile.properties));
 
-/** Properties only the `claude` runner understands. */
-const CLAUDE_ONLY_PROPERTIES = new Set([
-  "permission_mode",
-  "max_turns",
-  "fallback_model",
-  "allowed_tools",
-  "disallowed_tools",
-  "max_budget_usd",
-  "bare",
-  "permissions",
-]);
-
-/** Rejects Claude-only properties on agents that are not the `claude` runner. */
+/** Rejects them on agents whose runner does not, and on HTTP agents. */
 function validateRunnerSpecificProperties(
   agentToken: Token,
   properties: AgentPropertyNode[],
 ): void {
-  const runner = properties.find((prop) => prop.name === "runner");
-  const isClaude =
-    runner !== undefined && String(runner.value.value) === AgentRunner.CLAUDE;
-  if (isClaude) return;
+  const runner = runnerOf(properties);
+  const own = runner ? RUNNER_PROFILES[runner].properties : [];
 
   for (const prop of properties) {
-    if (CLAUDE_ONLY_PROPERTIES.has(prop.name)) {
+    if (RUNNER_SPECIFIC.has(prop.name) && !own.includes(prop.name)) {
+      const who = Object.entries(RUNNER_PROFILES).filter(([, profile]) => profile.properties.includes(prop.name)).map(([name]) => `'${name}'`);
       syntaxError(
-        `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): '${prop.name}' is only supported by runner 'claude'.`,
+        `ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): '${prop.name}' is only supported by runner ${who.join(" or ")}.`,
       );
     }
   }
