@@ -511,4 +511,3 @@ token-limit = Stop after (thousands of tokens)
 token-limit-none = No limit
 tokens-used = { $n } tokens
 quota-no-cap = Antigravity uses your account quota and has no spending cap: you can set a token limit below.
-model-level = Reasoning

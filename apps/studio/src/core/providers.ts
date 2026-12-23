@@ -83,13 +83,23 @@ export const atLevel = (models: readonly Model[], short: string, level = "medium
   return own.find((x) => x.level === level) ?? own.find((x) => x.level === "medium") ?? own[0] ?? models.find((x) => x.short === short)!;
 };
 
+/** A model's name and what sets this one apart from others of that name: how hard it thinks, or its size. */
+export const parts = (x: Model): { name: string; tag?: string } => {
+  if (x.level) return { name: x.short, tag: x.level };
+  const at = x.short.lastIndexOf(":");
+  return at > 0 ? { name: x.short.slice(0, at), tag: x.short.slice(at + 1) } : { name: x.short };
+};
+
+/** Whether two of them go by one name, so their tags have to tell them apart. */
+export const repeated = (models: readonly Model[]): boolean => new Set(models.map((x) => parts(x).name)).size < models.length;
+
 /** Each model once: its levels are chosen apart, they are not different models. */
 export const oneEach = (models: readonly Model[]): Model[] =>
   [...new Set(models.map((x) => x.short))].map((short) => atLevel(models, short));
 
 /** Offers exactly what is there, so a new download shows up by itself. Nothing known leaves the list as it was. */
 export function useInstalled({ antigravity = [], ollama = [], opencode = [] }: Installed): void {
-  if (antigravity.length) providerOf("antigravity").models = [m("default", "in-use", tr("yours")), ...antigravity.map(effortModel)];
+  if (antigravity.length) providerOf("antigravity").models = [m("default", "in-use", tr("yours")), ...antigravity.map(effortModel).sort((a, b) => a.short.localeCompare(b.short) || LEVELS.indexOf(a.level ?? "") - LEVELS.indexOf(b.level ?? ""))];
   if (ollama.length) providerOf("ollama").models = [...ollama].sort((a, b) => rank(a) - rank(b)).map((name) => m(name, "downloaded", short(name)));
   if (opencode.length) providerOf("opencode").models = [m("default", "in-use", tr("yours")), ...opencode.map((name) => m(name, name.split("/")[0]!, short(name)))];
 }

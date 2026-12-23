@@ -8,7 +8,7 @@ import { starter } from "../core/compose";
 import { sharing } from "../core/sb";
 import { cardsByBlock, keysNeeded, toSb } from "../core/sb";
 import { follow } from "../state/execution";
-import { providerOf, runnable, useInstalled, atLevel, levelsOf, oneEach } from "../core/providers";
+import { providerOf, runnable, useInstalled, atLevel, levelsOf, oneEach, parts, repeated } from "../core/providers";
 import { type Flow, type Step } from "../core/types";
 import { setLanguage } from "../menu/i18n";
 
@@ -120,7 +120,14 @@ test("Antigravity offers the models agy lists, after the person's own", () => {
 test("each Antigravity model is offered once, and its levels apart", () => {
   useInstalled({ antigravity: ["gemini-helium-high", "gemini-helium-low", "gemini-helium-medium", "gemini-4-hydrogen-xhigh"] });
   const all = providerOf("antigravity").models;
-  expect(oneEach(all).map((x) => x.id)).toEqual(["default", "gemini-helium-medium", "gemini-4-hydrogen-xhigh"]);
+  expect(oneEach(all).map((x) => x.id)).toEqual(["default", "gemini-4-hydrogen-xhigh", "gemini-helium-medium"]);
   expect(levelsOf(all, "helium").map((x) => x.level)).toEqual(["low", "medium", "high"]);
   expect(atLevel(all, "helium", "xhigh").id).toBe("gemini-helium-medium");
+});
+
+test("models that share a name are told apart by their tag", () => {
+  useInstalled({ ollama: ["llama3.2:1b", "llama3.2:3b"], antigravity: ["gemini-helium-high", "gemini-helium-low"] });
+  expect(providerOf("antigravity").models.slice(1).map(parts)).toEqual([{ name: "helium", tag: "low" }, { name: "helium", tag: "high" }]);
+  expect(providerOf("ollama").models.map((x) => parts(x).tag)).toEqual(["1b", "3b"]);
+  expect(repeated(providerOf("ollama").models)).toBe(true);
 });

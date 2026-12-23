@@ -1,5 +1,5 @@
 import { For, Show, createSignal } from "solid-js";
-import { type ProviderId, atLevel, levelsOf, oneEach, providerOf } from "../../core/providers";
+import { type Model, type ProviderId, parts, providerOf, repeated } from "../../core/providers";
 import { tr } from "../../i18n";
 import { Layer } from "../../ui/layers";
 
@@ -18,34 +18,22 @@ export function OtherModel(props: { provider: ProviderId; onPick: (model: string
 export function Models(props: { provider: ProviderId; model: string; onPick: (model: string) => void }) {
   const p = () => providerOf(props.provider);
   const known = () => p().models.some((m) => m.id === props.model);
-  const chosen = () => p().models.find((m) => m.id === props.model);
   return (
-    <Show when={!p().models.some((m) => m.level)} fallback={
-      <div class="leveled">
-        <div class="models models--row" role="radiogroup" aria-label={tr("model")}>
-          <For each={oneEach(p().models)}>{(m) => <button type="button" role="radio" aria-checked={chosen()?.short === m.short ? "true" : "false"} onClick={() => props.onPick(atLevel(p().models, m.short, chosen()?.level).id)}><b>{m.short}</b><Show when={!m.level}><small>{m.label}</small></Show></button>}</For>
-          <Show when={!known()}><button type="button" role="radio" aria-checked="true"><b>{tr("yours")}</b><small>{props.model}</small></button></Show>
-          <OtherModel provider={props.provider} onPick={props.onPick} />
-        </div>
-        <Show when={chosen()?.level}>
-          <div class="levels" role="radiogroup" aria-label={tr("model-level")}>
-            <span>{tr("model-level")}</span>
-            <For each={levelsOf(p().models, chosen()!.short)}>{(m) => <button type="button" role="radio" class="tag" aria-checked={props.model === m.id ? "true" : "false"} onClick={() => props.onPick(m.id)}>{m.level}</button>}</For>
-          </div>
-        </Show>
-      </div>
-    }>
-    <Show when={p().models.length > 4} fallback={
+    <Show when={p().models.length > 4 || repeated(p().models)} fallback={
       <div class="models models--row" role="radiogroup" aria-label={tr("model")}>
-        <For each={p().models}>{(m) => <button type="button" role="radio" aria-checked={props.model === m.id ? "true" : "false"} onClick={() => props.onPick(m.id)}><b>{m.short}</b><small>{m.label}</small></button>}</For>
+        <For each={p().models}>{(m) => <button type="button" role="radio" aria-checked={props.model === m.id ? "true" : "false"} onClick={() => props.onPick(m.id)}><b><ModelName model={m} /></b><small>{m.label}</small></button>}</For>
         <Show when={!known()}><button type="button" role="radio" aria-checked="true"><b>{tr("yours")}</b><small>{props.model}</small></button></Show>
         <OtherModel provider={props.provider} onPick={props.onPick} />
       </div>
     }>
       <ModelMenu provider={props.provider} model={props.model} onPick={props.onPick} />
     </Show>
-    </Show>
   );
+}
+
+/** `llama3.2` with `1b` beside it, `helium` with `high`. */
+export function ModelName(props: { model: Model }) {
+  return <>{parts(props.model).name}<Show when={parts(props.model).tag}>{(tag) => <em class="tag">{tag()}</em>}</Show></>;
 }
 
 const groupOf = (id: string) => (id.includes("/") ? id.split("/")[0]! : "");
@@ -56,7 +44,7 @@ function ModelMenu(props: { provider: ProviderId; model: string; onPick: (model:
   const [text, setText] = createSignal("");
   const all = () => providerOf(props.provider).models;
   const current = () => all().find((m) => m.id === props.model);
-  const title = (m: { id: string; label: string; short: string }) => (m.id === "default" ? tr("model-in-use") : m.short);
+  const title = (m: Model) => (m.id === "default" ? tr("model-in-use") : <ModelName model={m} />);
   const found = () => all().filter((m) => m.id.toLowerCase().includes(text().trim().toLowerCase()));
   const groups = () => [...new Set(found().map((m) => groupOf(m.id)))];
   const typed = () => text().trim().replace(/["\\\s]/g, "");
@@ -84,7 +72,7 @@ function ModelMenu(props: { provider: ProviderId; model: string; onPick: (model:
       <button type="button" class="picker__trigger" ref={(el) => (trigger = el)} aria-haspopup="listbox" aria-expanded={open() ? "true" : "false"} onClick={() => (open() ? close() : setOpen(true))}>
         <span>
           <b>{current() ? title(current()!) : props.model}</b>
-          <small>{current() ? (current()!.id === "default" ? tr("your-opencode") : groupOf(props.model) || current()!.label) : tr("typed-by-you")}</small>
+          <small>{current() ? (current()!.id === "default" && props.provider === "opencode" ? tr("your-opencode") : groupOf(props.model) || (current()!.level ? providerOf(props.provider).title : current()!.label)) : tr("typed-by-you")}</small>
         </span>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
