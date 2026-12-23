@@ -1,0 +1,213 @@
+import { shortcut } from "./shortcuts";
+import { LANGUAGES, language, setLanguage, t } from "./i18n";
+import { For, Show, createSignal } from "solid-js";
+import { Icon, Tile, when } from "./parts";
+import { addProfile, freeName, matching, nameProblem, type Profile } from "./projects";
+import { closeDialog, create, current, openFolder, openProject, projects, providers, say, setCreating, setProviders, takenIn, LAYOUTS, setLayout, variant } from "./state";
+
+const EXAMPLES = ["example-tour", "example-live", "example-gate"];
+
+function Start() {
+  return (
+    <>
+      <button type="button" class="button button--primary" onClick={() => setCreating(true)}><Icon name="plus" />{t("new-project")}</button>
+      <button type="button" class="button" onClick={openFolder}><Icon name="folder" />{t("open-folder")}</button>
+    </>
+  );
+}
+
+function Examples(props: { first?: boolean }) {
+  return (
+    <>
+      <h2>{t("examples")}</h2>
+      <div class="cards">
+        <For each={EXAMPLES}>
+          {(id, i) => (
+            <button type="button" class="pcard" onClick={() => say(t("no-example", { name: t(id) }))}>
+              <Show when={props.first && i() === 0}><em class="starthere">{t("start-here")}</em></Show>
+              <b>{t(id)}</b><small>{t(`${id}-note`)}</small>
+            </button>
+          )}
+        </For>
+      </div>
+    </>
+  );
+}
+
+export function Home() {
+  const [text, setText] = createSignal("");
+  const found = () => matching(projects(), text());
+  return (
+    <div class="page">
+      <Show
+        when={projects().length}
+        fallback={
+          <>
+            <div class="welcome">
+              <h1>{t("first-title")}</h1>
+              <p>{t("first-lead")}</p>
+              <div><Start /></div>
+            </div>
+            <Examples first />
+          </>
+        }
+      >
+        <header class="page__head">
+          <h1>{t("your-projects")}</h1>
+          <label class="search"><Icon name="search" /><input placeholder={t("search-by")} aria-label={t("search-projects")} value={text()} onInput={(e) => setText(e.currentTarget.value)} /></label>
+          <Start />
+        </header>
+        <Show when={found().length} fallback={<p class="none">{t("no-match", { text: text() })}</p>}>
+          <div class="cards">
+            <For each={found()}>
+              {(p) => (
+                <button type="button" class="pcard" onClick={() => openProject(p.id)}>
+                  <Tile project={p} />
+                  <b>{p.name}</b>
+                  <small>{p.folder} · {t("agents", { count: p.agents })}</small>
+                  <small>{p.running ? t("running") : t("opened", { when: when(p.minutesAgo) })}</small>
+                </button>
+              )}
+            </For>
+          </div>
+        </Show>
+        <Examples />
+      </Show>
+    </div>
+  );
+}
+
+// shown once its fonts and first layout are in place, so it does not rearrange itself in view
+function ready(frame: HTMLIFrameElement): void {
+  const inside = frame.contentWindow!;
+  inside.addEventListener("keydown", (key) => { if ((key.ctrlKey || key.metaKey) && key.shiftKey && key.code.startsWith("Digit")) shortcut(key); });
+  void inside.document.fonts.ready.then(() => setTimeout(() => (frame.dataset.ready = ""), 120));
+}
+
+/** The flow editor of the project, with its own page so its layout and shortcuts stay its own. */
+export function ProjectPage() {
+  return (
+    <Show when={current()} keyed>
+      {(id) => <iframe class="editor-frame" onLoad={(e) => ready(e.currentTarget)} title={t("flow-editor")} src={`editor.html?project=${encodeURIComponent(id)}`} />}
+    </Show>
+  );
+}
+
+export function Keys() {
+  const [main, setMain] = createSignal<Record<string, string>>({ OpenAI: "Personal", Groq: "Personal" });
+  // what is being asked: a key to add (`OpenAI`), one to replace (`OpenAI/Work`) or to remove (`-OpenAI/Work`)
+  const [asking, setAsking] = createSignal<string | null>(null);
+  const defaultOf = (name: string, profiles: Profile[]) => (profiles.some((x) => x.name === main()[name]) ? main()[name] : profiles[0]?.name);
+  const remove = (provider: string, profile: string) => {
+    setProviders((all) => all.map((p) => (p.name === provider ? { ...p, profiles: p.profiles.filter((x) => x.name !== profile) } : p)));
+    setAsking(null);
+    say(t("key-removed", { provider, profile }));
+  };
+  // `replacing` names the profile whose key changes; otherwise a new one is added
+  const save = (e: SubmitEvent, provider: string, replacing: boolean) => {
+    e.preventDefault();
+    if (!replacing) {
+      const typed = (e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>("input[name=profile]")?.value;
+      const next = addProfile(providers().find((p) => p.name === provider)!.profiles, typed);
+      if (!next) return say(t("key-exists", { name: typed!.trim() }));
+      setProviders((all) => all.map((p) => (p.name === provider ? { ...p, profiles: next } : p)));
+    }
+    setAsking(null);
+    say(t("key-saved"));
+  };
+  const form = (provider: string, named: boolean, replacing = false) => (
+    <form class="add" onSubmit={(e) => save(e, provider, replacing)}>
+      <Show when={named}><input name="profile" placeholder={t("profile-name")} aria-label={t("profile-name")} required /></Show>
+      <input type="password" placeholder={t("provider-key", { provider })} aria-label={t("provider-key", { provider })} autocomplete="off" required ref={(el) => setTimeout(() => !named && el.focus(), 0)} />
+      <button type="submit" class="button button--primary">{t("save")}</button>
+      <button type="button" class="button" onClick={() => setAsking(null)}>{t("cancel")}</button>
+    </form>
+  );
+  return (
+    <div class="page page--narrow">
+      <header class="page__head"><h1>{t("keys")}</h1></header>
+      <p class="lead">{t("keys-lead")}</p>
+      <For each={providers()} keyed={false}>
+        {(p) => (
+          <section class="provider" style={{ "--tile": `var(--hue-${p().hue})` }}>
+            <h2><i />{p().name}<small>{t(p().own ? "own-sign-in" : p().profiles.length ? "ready" : "missing")}</small></h2>
+            <Show when={!p().own}>
+              <For each={p().profiles}>
+                {(profile) => (
+                  <>
+                    <div class="profile">
+                      <label>
+                        <Show when={p().profiles.length > 1}><input type="radio" name={p().name} checked={defaultOf(p().name, p().profiles) === profile.name} onChange={() => setMain({ ...main(), [p().name]: profile.name })} /></Show>
+                        <b>{profile.name}</b><code>••••••••••••</code>
+                      </label>
+                      <Show when={p().profiles.length > 1 && defaultOf(p().name, p().profiles) === profile.name}><em>{t("default")}</em></Show>
+                      <button type="button" class="link profile__first" aria-label={t("replace-label", { provider: p().name, profile: profile.name })} onClick={() => setAsking(`${p().name}/${profile.name}`)}>{t("replace")}</button>
+                      <button type="button" class="link" aria-label={t("remove-label", { provider: p().name, profile: profile.name })} onClick={() => setAsking(`-${p().name}/${profile.name}`)}>{t("remove")}</button>
+                    </div>
+                    <Show when={asking() === `${p().name}/${profile.name}`}>{form(p().name, false, true)}</Show>
+                    <Show when={asking() === `-${p().name}/${profile.name}`}>
+                      <div class="add"><span>{t("remove-ask", { provider: p().name, profile: profile.name })}</span><button type="button" class="button button--danger" onClick={() => remove(p().name, profile.name)}>{t("remove-key")}</button><button type="button" class="button" onClick={() => setAsking(null)}>{t("keep")}</button></div>
+                    </Show>
+                  </>
+                )}
+              </For>
+              <Show when={asking() === p().name} fallback={<button type="button" class="link" onClick={() => setAsking(p().name)}>{t(p().profiles.length ? "add-profile" : "add-key")}</button>}>
+                {form(p().name, p().profiles.length > 0)}
+              </Show>
+            </Show>
+          </section>
+        )}
+      </For>
+    </div>
+  );
+}
+
+export function NewProject() {
+  const [name, setName] = createSignal("");
+  const [folder, setFolder] = createSignal("~/Projects");
+  const problem = () => (name() ? nameProblem(name().trim()) : null);
+  const final = () => freeName(name().trim(), takenIn(folder()));
+  const [places, setPlaces] = createSignal(["~/Projects", "~/Work"]);
+  const choose = () => { const picked = "~/Documents"; setPlaces((all) => (all.includes(picked) ? all : [...all, picked])); setFolder(picked); say(t("chose-folder")); };
+  return (
+    <div class="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) closeDialog(); }}>
+      <form class="dialog" role="dialog" aria-label={t("new-project")} onSubmit={(e) => { e.preventDefault(); const n = name().trim(); if (!nameProblem(n)) create(n, folder()); }}>
+        <h2>{t("new-project")}</h2>
+        <label>{t("name")}<input ref={(el) => setTimeout(() => el.focus())} placeholder="release-notes" value={name()} onInput={(e) => setName(e.currentTarget.value)} /></label>
+        <div class="where">{t("location")}
+          <span><For each={places()}>{(f) => <button type="button" class="button" aria-pressed={folder() === f ? "true" : "false"} onClick={() => setFolder(f)}>{f}</button>}</For><button type="button" class="button" onClick={choose}>{t("choose-folder")}</button></span>
+        </div>
+        <p class="hint" data-warn={problem() || (name() && final() !== name().trim()) ? "" : undefined}>
+          {problem() ? t(problem()!) : !name() ? t("project-is") : final() !== name().trim() ? t("will-rename", { wanted: name().trim(), name: final() }) : t("creates", { path: `${folder()}/${final()}` })}
+        </p>
+        <footer><button type="button" class="button" onClick={() => closeDialog()}>{t("cancel")}</button><button type="submit" class="button button--primary" disabled={!name().trim() || !!problem()}>{t("create")}</button></footer>
+      </form>
+    </div>
+  );
+}
+
+export function Settings() {
+  return (
+    <div class="page page--narrow">
+      <header class="page__head"><h1>{t("settings")}</h1></header>
+      <section class="provider">
+        <h2>{t("language")}</h2>
+        <div class="choice" role="group" aria-label={t("language")}>
+          <For each={LANGUAGES}>{([id, label]) => <button type="button" class="button" lang={id} aria-pressed={language() === id ? "true" : "false"} onClick={() => setLanguage(id)}>{label}</button>}</For>
+        </div>
+        <p class="lead">{t("language-note")}</p>
+      </section>
+      <section class="provider">
+        <h2>{t("layout")}</h2>
+        <div class="choice" role="group" aria-label={t("layout")}>
+          <For each={LAYOUTS}>{(id, i) => <button type="button" class="button" aria-pressed={variant() === id ? "true" : "false"} aria-keyshortcuts={`Control+Shift+${i() + 1}`} onClick={() => setLayout(id)}>{t(`layout-${id}`)}<kbd>Ctrl Shift {i() + 1}</kbd></button>}</For>
+        </div>
+      </section>
+      <section class="provider">
+        <h2>{t("first-run")}</h2>
+        <div class="choice"><button type="button" class="button" onClick={() => (location.search = location.search.includes("empty") ? "" : "empty")}>{t(location.search.includes("empty") ? "first-run-leave" : "first-run-see")}</button></div>
+        <p class="lead">{t("first-run-note")}</p>
+      </section>
+    </div>
+  );
+}

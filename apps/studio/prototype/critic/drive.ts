@@ -11,7 +11,7 @@ const send=(method:string,params:any={})=>new Promise<any>(r=>{const i=++id;pend
 const run=async(expression:string)=>(await send("Runtime.evaluate",{expression,awaitPromise:true,returnByValue:true})).result.value;
 await send("Runtime.enable"); await send("Page.enable");
 await send("Emulation.setDeviceMetricsOverride",{width:+W,height:+H,deviceScaleFactor:1,mobile:false});
-await send("Page.navigate",{url:"http://localhost:1430"}); await Bun.sleep(1800);
+await send("Page.navigate",{url:process.env.URL??"http://localhost:1430"}); await Bun.sleep(1800);
 // the selector travels as an argument, never as part of the code that runs
 const root=(await send("Runtime.evaluate",{expression:"document"})).result.objectId;
 const at=async(sel:string)=>JSON.parse((await send("Runtime.callFunctionOn",{objectId:root,returnByValue:true,arguments:[{value:sel}],functionDeclaration:'function(s){const e=this.querySelector(s); if(!e) return "null"; const r=e.getBoundingClientRect(); return JSON.stringify([r.x+r.width/2,r.y+r.height/2])}'})).result.value);
