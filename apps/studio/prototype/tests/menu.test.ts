@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { SAMPLE, addProfile, ago, freeName, initials, matching, readStored, recent, short, toProject, toStored } from "../menu/projects";
+import { SAMPLE, addProfile, agentState, ago, freeName, initials, matching, readStored, recent, short, toProject, toStored } from "../menu/projects";
 import { demoBackend } from "../menu/backend";
 
 const MENU = join(import.meta.dir, "../menu");
@@ -78,4 +78,8 @@ describe("projects on disk", () => {
     expect(await disk.createProject("/home/demo/Projects", "pr-review")).toBe("/home/demo/Projects/pr-review-2");
     expect(await disk.createProject("/home/demo/Projects", "pr-review")).toBe("/home/demo/Projects/pr-review-3");
   });
+});
+
+test("says whether an agent is ready, not started or missing", () => {
+  expect([{ installed: true, running: null }, { installed: true, running: false }, { installed: false, running: false }].map(agentState)).toEqual(["agent-ready", "agent-stopped", "agent-missing"]);
 });

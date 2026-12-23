@@ -159,3 +159,14 @@ input::placeholder { color: var(--text-secondary); }
 .editor-frame[data-ready] { opacity: 1; }
 ::view-transition { pointer-events: none; }
 .row[data-missing] { opacity: 0.55; }
+
+.found { flex: none; display: grid; gap: 4px; padding: 8px 10px; border-radius: 9px; text-align: left; font-size: 12px; color: var(--text-secondary); }
+.found:hover { background: var(--surface-hover); }
+.found__one { display: flex; align-items: center; gap: 8px; color: var(--text-primary); }
+.found__one i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--status-ok); }
+.found__one[data-state="agent-stopped"] i { background: var(--status-warn); }
+.found__one[data-state="agent-missing"] i { background: var(--border-strong); }
+.found__one[data-state="agent-missing"] { color: var(--text-secondary); }
+.found__one em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--text-secondary); }
+.found__one code { font: 11px var(--font-code); color: var(--text-secondary); }
+.provider h2 .link { margin-left: auto; font-weight: 400; font-size: 12px; }

@@ -3,8 +3,8 @@ import { LANGUAGES, language, setLanguage, t } from "./i18n";
 import { For, Show, createEffect, createSignal } from "solid-js";
 import { backend } from "./backend";
 import { Icon, Tile, when } from "./parts";
-import { addProfile, freeName, matching, nameProblem, short, type Profile } from "./projects";
-import { closeDialog, create, current, openFolder, openProject, projects, providers, setCreating, setProviders, LAYOUTS, setLayout, variant, home, say } from "./state";
+import { AGENT_NAMES, AGENT_SITES, agentState, addProfile, freeName, matching, nameProblem, short, type Profile } from "./projects";
+import { agents, detect, closeDialog, create, current, openFolder, openProject, projects, providers, setCreating, setProviders, LAYOUTS, setLayout, variant, home, say } from "./state";
 
 function Start() {
   return (
@@ -104,6 +104,17 @@ export function Keys() {
     <div class="page page--narrow">
       <header class="page__head"><h1>{t("keys")}</h1></header>
       <p class="lead">{t("keys-lead")}</p>
+      <section class="provider">
+        <h2>{t("agents-here")}<button type="button" class="link" onClick={detect}>{t("agents-again")}</button></h2>
+        <Show when={agents()} fallback={<p class="lead">{t("agents-looking")}</p>}>
+          <For each={agents()}>{(a) => (
+            <div class="found__one" data-state={agentState(a)}>
+              <i /><b>{AGENT_NAMES[a.id]}</b><code>{a.version ?? ""}</code>
+              <em>{agentState(a) === "agent-missing" ? t("agent-install", { site: AGENT_SITES[a.id] }) : t(agentState(a))}</em>
+            </div>
+          )}</For>
+        </Show>
+      </section>
       <For each={providers()} keyed={false}>
         {(p) => (
           <section class="provider" style={{ "--tile": `var(--hue-${p().hue})` }}>

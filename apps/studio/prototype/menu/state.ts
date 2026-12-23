@@ -1,7 +1,7 @@
 import { t } from "./i18n";
 import { createSignal } from "solid-js";
 import { smooth } from "./motion";
-import { backend } from "./backend";
+import { backend, type Agent } from "./backend";
 import { agentsIn } from "./disk";
 import { SAMPLE, readStored, short, toProject, toStored, type Project, type Provider } from "./projects";
 
@@ -21,6 +21,12 @@ const KEY = "sam-studio-projects";
 const remembered = (): Project[] => (backend.demo ? (FIRST_RUN ? [] : SAMPLE) : readStored(localStorage.getItem(KEY)).map((s) => toProject(s, "")));
 export const [projects, setProjects] = createSignal<Project[]>(remembered());
 export const [home, setHome] = createSignal("");
+/** `undefined` until the computer has been looked at. */
+export const [agents, setDetected] = createSignal<Agent[]>();
+
+export function detect(): void {
+  backend.detectAgents().then(setDetected, () => setDetected([]));
+}
 
 function keep(list: Project[]): void {
   if (!backend.demo) localStorage.setItem(KEY, JSON.stringify(list.map(toStored)));
@@ -33,6 +39,7 @@ export function setAgents(id: string, agents: number | undefined): void {
 
 /** Once on screen: shorten the paths, mark the projects whose folder is gone and count each one's agents. */
 export async function refresh(): Promise<void> {
+  detect();
   const [own, there] = await Promise.all([backend.home(), backend.exist(projects().map((p) => p.id))]);
   setHome(own);
   if (backend.demo) return;

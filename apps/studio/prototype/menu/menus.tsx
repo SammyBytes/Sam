@@ -1,11 +1,11 @@
 // The three layouts being compared.
 
 import { t } from "./i18n";
-import { Show, createSignal } from "solid-js";
+import { For, Show, createSignal } from "solid-js";
 import { bindSearch, focusSearch } from "./search";
 import { Group, Icon, Results, Tile, type PATHS } from "./parts";
-import { matching, missing, pinned, recent } from "./projects";
-import { toggleMenu, collapsed, current, go, openFolder, openProject, page, projects, providers, searching, setCollapsed, setCreating, setSearching, type Page } from "./state";
+import { AGENT_NAMES, agentState, matching, missing, pinned, recent } from "./projects";
+import { agents, toggleMenu, collapsed, current, go, openFolder, openProject, page, projects, providers, searching, setCollapsed, setCreating, setSearching, type Page } from "./state";
 
 const missingKeys = () => missing(providers());
 
@@ -26,6 +26,18 @@ function Foot(props: { compact?: boolean }) {
       <Item compact={props.compact} icon="gear" label={t("settings")} to="settings" />
       <Item compact={props.compact} icon="help" label={t("help")} to="help" />
     </div>
+  );
+}
+
+/** What this computer already has, at a glance. */
+function Found() {
+  return (
+    <Show when={agents()?.length}>
+      <button type="button" class="found" title={t("agents-here-title")} onClick={() => go("keys")}>
+        <span>{t("agents-here")}</span>
+        <For each={agents()}>{(a) => <span class="found__one" data-state={agentState(a)}><i />{AGENT_NAMES[a.id]}<em>{t(agentState(a))}</em></span>}</For>
+      </button>
+    </Show>
   );
 }
 
@@ -69,6 +81,7 @@ export function Sidebar() {
         </Show>
       </div>
       <Show when={projects().length > 1}><button type="button" class="link" data-hidden={collapsed() || text() ? "" : undefined} onClick={() => go("home")}>{t("view-all", { count: projects().length })}</button></Show>
+      <Show when={!collapsed()}><Found /></Show>
       <Foot compact={collapsed()} />
     </nav>
   );

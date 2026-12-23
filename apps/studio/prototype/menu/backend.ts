@@ -2,7 +2,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { SAMPLE, freeName } from "./projects";
 
+/** An agent that may be installed on this computer. */
+export type Agent = { id: "claude" | "opencode" | "ollama"; installed: boolean; version: string | null; running: boolean | null };
+
 export type Backend = {
+  detectAgents: () => Promise<Agent[]>;
   demo: boolean;
   home: () => Promise<string>;
   defaultFolder: () => Promise<string>;
@@ -19,6 +23,7 @@ export type Backend = {
 
 const native: Backend = {
   demo: false,
+  detectAgents: () => invoke<Agent[]>("detect_agents"),
   home: () => invoke<string>("home_folder"),
   defaultFolder: () => invoke<string>("default_project_folder"),
   pickFolder: () => invoke<string | null>("pick_folder"),
@@ -35,6 +40,11 @@ export function demoBackend(): Backend {
   const namesIn = (parent: string) => [...disk].filter((path) => path.startsWith(`${parent}/`)).map((path) => path.slice(parent.length + 1));
   return {
     demo: true,
+    detectAgents: async () => [
+      { id: "claude", installed: true, version: "2.1.4", running: null },
+      { id: "opencode", installed: false, version: null, running: null },
+      { id: "ollama", installed: true, version: "0.5.7", running: false },
+    ],
     home: async () => "/home/demo",
     defaultFolder: async () => "/home/demo/Projects",
     pickFolder: async () => "/home/demo/Documents/imported-flow",
