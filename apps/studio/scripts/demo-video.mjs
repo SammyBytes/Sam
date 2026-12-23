@@ -1,9 +1,8 @@
 // Records the Sam Studio demo video (4:5, for WhatsApp and LinkedIn), captions in Spanish.
-// The app is the real one in the browser demo host, so the run on screen is simulated.
+// It films the new design while it is still a prototype: sample projects, rehearsal with made-up answers.
 //
 //   bun run dev                                   # in another terminal
-//   sam plan examples/studio_live.sb --json --full > plan.json
-//   PLAYWRIGHT_CORE=/path/to/playwright-core/index.mjs bun scripts/demo-video.mjs plan.json out.mp4
+//   PLAYWRIGHT_CORE=/path/to/playwright-core/index.mjs bun scripts/demo-video.mjs out.mp4
 //
 // Needs ffmpeg and Chromium (CHROMIUM, default /usr/bin/chromium); playwright-core is not a repo dependency.
 import { spawn } from "node:child_process";
@@ -11,8 +10,8 @@ import { once } from "node:events";
 import { readFileSync } from "node:fs";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_CORE ?? "playwright-core");
-const [planFile, outFile] = process.argv.slice(2);
-if (!planFile || !outFile) throw new Error("usage: demo-video.mjs <plan.json> <out.mp4>");
+const [outFile] = process.argv.slice(2);
+if (!outFile) throw new Error("usage: demo-video.mjs <out.mp4>");
 const executablePath = process.env.CHROMIUM ?? "/usr/bin/chromium";
 const SIZE = 1200; // the app window, in CSS pixels; captured at twice that
 const FPS = 30;
@@ -21,7 +20,7 @@ const FPS = 30;
 
 const browser = await chromium.launch({ executablePath, args: ["--force-device-scale-factor=2"] });
 const context = await browser.newContext({ viewport: null, colorScheme: "dark" });
-await context.addInitScript((plan) => localStorage.setItem("sam-demo-plan", plan), readFileSync(planFile, "utf8"));
+await context.addInitScript(() => localStorage.setItem("sam-proto-language", "es"));
 const page = await context.newPage();
 const cdp = await context.newCDPSession(page);
 await cdp.send("Emulation.setDeviceMetricsOverride", { width: SIZE, height: SIZE, deviceScaleFactor: 2, mobile: false });
@@ -69,87 +68,90 @@ async function click(locator, ms) {
   clicks.push({ t: now(), x, y });
   await page.mouse.click(x, y);
 }
-const button = (name) => page.getByRole("button", { name, exact: true });
-/** The graph opens too close to fit; two steps out shows all of it. */
-async function zoomOut() {
-  for (let i = 0; i < 2; i++) {
-    await page.locator('button[aria-label*="oom out" i], button[title*="oom out" i]').first().click();
-    await wait(500);
-  }
-}
-
 await page.goto(process.env.STUDIO_URL ?? "http://localhost:1420/");
-await page.getByText("A live run").last().waitFor();
-await wait(800);
+await page.locator('[aria-label*="pr-review"]').first().waitFor();
+await wait(1000);
 await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: SIZE * 2, maxHeight: SIZE * 2 });
 await wait(400);
 
-// Start screen: open an example.
+// Home: the projects.
 look(600, 600, 1200, 0);
-say("Tus automatizaciones de IA,\nahora se ven");
+say("Tus automatizaciones de IA,\ntodas en un sitio");
 cursor.push({ t: now(), ...mouse });
 rec();
-await wait(1300);
-look(712, 700, 760);
-await click(page.getByText("A live run").last(), 900);
-await wait(250);
-cut();
-await wait(900);
-await zoomOut();
+await wait(1400);
+look(712, 330, 980, 1600);
+await wait(1700);
+await click(page.locator('[aria-label*="pr-review"]').first(), 800);
+await page.waitForFunction(() => document.querySelector("iframe"));
+const editor = page.frameLocator("iframe");
+const button = (name) => editor.getByRole("button", { name }).first();
 
-// The whole flow.
-const GRAPH = { cx: 712, cy: 622, w: 860 };
-look(GRAPH.cx, GRAPH.cy, GRAPH.w, 0);
-say("Todo el flujo,\nde un vistazo");
+// Templates.
+say("Empieza con un flujo\nque ya funciona");
+look(735, 610, 940);
+const template = editor.getByText("Revisar y corregir", { exact: true });
+await template.waitFor();
+await wait(1500);
+await click(template, 800);
+await wait(400);
+cut();
+await wait(600);
+await click(page.locator('[aria-label*="legar"], [aria-label*="ontraer"], [aria-label*="ollapse"]').first(), 300);
+await wait(700);
+await click(button("Ver todo"), 300);
+await move(900, 900, 300);
+await wait(1200);
+
+// The graph.
+const reviewer = editor.getByText("Revisor", { exact: true }).first();
+look(600, 610, 1200, 0);
+say("Cada agente es un paso.\nVes todo el camino");
 rec();
+await wait(900);
+look(420, 620, 780, 1400);
+await wait(1800);
+
+// One step.
+say("Toca un paso\ny ajústalo");
+await click(reviewer, 800);
+look(890, 300, 620, 1000);
 await wait(2300);
-
-// One card and what it does.
-say("Toca un paso y mira\nquién lo hace");
-const critic = await center(page.getByText("Critic", { exact: true }));
-look(critic.x, critic.y, 460);
-await click(page.getByText("Critic", { exact: true }), 900);
-await wait(900);
-look(930, 300, 560, 1000);
-await wait(2500);
-await click(page.locator('button[aria-label*="lose" i]').last(), 700);
-await wait(300);
-
-// Orientation.
-look(600, 600, 1200);
-say("Vertical u horizontal:\ncomo prefieras");
+look(890, 520, 620, 1400);
+await wait(1800);
+await click(button("Cerrar"), 700);
 await wait(500);
-await click(button("Read left to right"), 800);
-look(712, 612, 990);
+
+// Adding one.
+say("Añade otro agente,\ndel proveedor que quieras");
+await click(button("Ver todo"), 600);
+await wait(700);
+await click(button("Añadir después de Corrector"), 800);
+await wait(400);
+look(890, 680, 640, 900);
+await wait(2600);
+await page.keyboard.press("Escape");
+await wait(400);
+
+// Rehearsal.
+say("Ensáyalo antes\nde usarlo de verdad");
+look(850, 200, 700);
+await click(button("Ensayar"), 900);
+await wait(500);
+look(895, 260, 610, 900);
+await move(660, 700, 700);
+await editor.getByText("Ver el otro camino").waitFor({ timeout: 20000 });
+say("Sigue cada decisión,\npaso a paso");
+await wait(2800);
+await click(editor.getByText("Ver el otro camino"), 700);
+say("Y prueba también\nel otro camino");
+look(895, 300, 610, 700);
+await move(660, 700, 600);
+await wait(2600);
+look(520, 600, 760, 1100);
+await wait(1700);
+look(895, 880, 610, 1100);
 await wait(2200);
-look(600, 600, 1200);
-await click(button("Read top to bottom"), 500);
-await wait(500);
-cut();
-await wait(1200);
-await zoomOut();
-
-// The run.
-say("Escribe qué quieres\ny dale a Run");
-look(940, 260, 600, 0);
-rec();
-await wait(300);
-const input = page.getByPlaceholder("Input for the flow");
-await click(input, 600);
-await input.pressSequentially("Explica qué es Sam", { delay: 55 });
-await wait(300);
-await click(button("Run"), 600);
-say("Cada paso se enciende\nmientras trabaja");
-look(712, 600, 620, 1100);
-await move(1050, 900, 900);
-await page.getByText("Done", { exact: true }).waitFor({ timeout: 20000 });
-await wait(500);
-say("Tokens y costo,\nsiempre a la vista");
-const done = await center(page.getByText("Done", { exact: true }));
-look(done.x + 90, done.y + 150, 480);
-await wait(2400);
-look(600, 600, 1200);
-await wait(1200);
 cut();
 
 await cdp.send("Page.stopScreencast");
@@ -224,7 +226,7 @@ await stage.evaluate(async () => {
     g.stroke();
     g.fillStyle = "#6f7585";
     g.font = "400 26px G";
-    g.fillText("Sam Studio · demostración con ejecución simulada", 540, 1312);
+    g.fillText("Diseño nuevo, en desarrollo · datos de ejemplo", 540, 1312);
 
     if (end > 0) {
       g.globalAlpha = end;
