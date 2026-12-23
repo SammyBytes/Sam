@@ -8,7 +8,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
-- `vcs { share: run }`: the agents and checks of a run work in one git worktree, so each sees what the earlier ones did, with one commit per writing agent.
+- `vcs { share: run }`: the agents and checks of a run work in one git worktree, so each sees what the earlier ones did, with one commit per writing agent. Installed dependencies are linked into it, and Studio frames the steps that work together on the board.
 - Studio: before a run that changes files, the project gets a git history if it has none. Each agent's branch is drawn on the board and in the panel as it works, with its files and their diffs, to apply, open or discard.
 - Studio: a searchable model menu in the app's own style, grouped by where each model comes from, replaces the long row of buttons.
 - Studio: Ollama and OpenCode agents offer the models actually there and say before running if one is missing; Claude Code offers its self-updating names; Ollama answers in the exact format asked.

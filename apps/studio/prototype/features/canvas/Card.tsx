@@ -5,6 +5,7 @@ import { bodyOf } from "../../core/graph";
 import { KIND } from "../../core/presets";
 import { providerOf } from "../../core/providers";
 import { memoryOf } from "../../core/rules";
+import { sharing } from "../../core/sb";
 import { Outputs, Tools } from "./Outputs";
 import { Words, answered, missing, skipped, summary } from "./shared";
 import { place } from "../../state/motion";
@@ -17,6 +18,7 @@ import { Mark } from "../../ui/Mark";
 export function Card(props: { id: string }) {
   const step = createMemo(() => flow().steps[props.id]!);
   const pills = () => (step().kind === "check" ? [{ name: "ok" }] : step().fields);
+  const together = createMemo(() => { const members = sharing(flow()); return members.length > 1 && members.some((s) => s.id === props.id); });
   const todo = () => (!run().on ? missing().get(props.id) : undefined);
   /** How many answer names fit on the card. */
   const shown = () => (memoryOf(flow(), props.id) === "reads" ? 0 : (pills()[0]?.name.length ?? 0) + (pills()[1]?.name.length ?? 0) > 15 ? 1 : 2);
@@ -45,6 +47,7 @@ export function Card(props: { id: string }) {
           <header class="card__head">
             <Show when={step().kind === "agent"} fallback={<span class="card__icon"><Icon d={step().icon || KIND[step().kind].icon} /></span>}><Mark id={step().provider} /></Show>
             <span class="card__names"><span class="card__name">{step().name}</span><Show when={step().kind === "agent"}><span class="card__who">{step().name.includes(providerOf(step().provider).title) ? "" : `${providerOf(step().provider).title} · `}{providerOf(step().provider).models.find((m) => m.id === step().model)?.short ?? step().model}</span></Show></span>
+            <Show when={together()}><span class="card__shared" title="Trabaja en la copia compartida">⎇</span></Show>
           </header>
           <p class="card__summary" data-missing={todo() ? "" : undefined}><Show when={todo()} fallback={<Words text={summary(props.id)} />}>⚠ {todo()}</Show></p>
           <div class="card__pills">

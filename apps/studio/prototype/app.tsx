@@ -27,6 +27,7 @@ import { ExecuteAsk } from "./features/run/ExecuteAsk";
 import { RealPanel } from "./features/run/RealPanel";
 import { ReviewPanel } from "./features/run/ReviewPanel";
 import { GitNodes } from "./features/canvas/GitNodes";
+import { SharedFrame } from "./features/canvas/SharedFrame";
 import { reviewing } from "./state/branches";
 import { flow, list, open, selected, setOpen, setSelected, undo } from "./state/store";
 import { carried, dragged, palette, panning, setPalette, setToast, toast, wire } from "./state/ui";
@@ -52,6 +53,7 @@ export function App() {
         style={{ "background-position": `${view().x}px ${view().y}px`, "background-size": `${24 * view().z}px ${24 * view().z}px` }}
       >
         <div class="world" data-hidden={empty() && !palette() ? "" : undefined} style={{ transform: `translate(${view().x}px, ${view().y}px) scale(${view().z})` }}>
+          <SharedFrame />
           <For each={loops()}>{(id) => <Loop id={id} />}</For>
           <Wires />
           <For each={cards()}>{(id) => <Card id={id} />}</For>

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -81,6 +81,29 @@ describe("a worktree shared by a run", () => {
     expect(readFileSync(path.join(after.workspace, "a.txt"), "utf8")).toBe("one\n");
     expect(existsSync(path.join(after.workspace, "junk.txt"))).toBe(false);
     after.finish(true);
+  });
+
+  test("the installed dependencies are there, and the project's own packages are the copy's", async () => {
+    const folder = repo();
+    const put = (file: string, text: string) => {
+      mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
+      writeFileSync(path.join(folder, file), text);
+    };
+    put(".gitignore", "node_modules/\n");
+    put("packages/lib/index.js", "module.exports = 'old';\n");
+    git(folder, "add", "-A");
+    git(folder, "commit", "-qm", "lib");
+    put("node_modules/dep/index.js", "module.exports = 'dep';\n");
+    mkdirSync(path.join(folder, "node_modules/@own"), { recursive: true });
+    symlinkSync("../../packages/lib", path.join(folder, "node_modules/@own/lib"), "junction");
+
+    const got = await turn(shared(), "A", folder);
+    writeFileSync(path.join(got.workspace, "packages/lib/index.js"), "module.exports = 'new';\n");
+    const run = await runCheck({ command: `bun -e "console.log(require('dep'), require('@own/lib'))"`, cwd: got.workspace, timeoutMs: 20_000 });
+    expect(run.output_tail).toContain("dep new");
+    got.finish(true);
+    expect(git(got.worktreePath, "status", "--porcelain")).toBe("");
+    expect(git(got.worktreePath, "show", "--name-only", "--format=", "HEAD")).toBe("packages/lib/index.js");
   });
 
   test("agents take turns", async () => {

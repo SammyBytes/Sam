@@ -6,7 +6,7 @@
  * from where that agent started. The user's working copy is never written to. The worktree and its branch are
  * left in place when the run ends: they are the result.
  */
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readlinkSync, realpathSync, symlinkSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readlinkSync, realpathSync, statSync, symlinkSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -62,6 +62,51 @@ export function inSharedCopy(cwd: string): string {
   const folder = existsSync(cwd) ? realpathSync(cwd) : cwd;
   const found = [...live].flatMap((copies) => [...copies.values()]).filter((copy) => folder === copy.repoRoot || folder.startsWith(copy.repoRoot + path.sep));
   return found.length === 1 ? path.join(found[0]!.worktreePath, path.relative(found[0]!.repoRoot, folder)) : cwd;
+}
+
+/** Installed dependencies: ignored by git, and too slow or impossible to install again for every run. */
+const INSTALLED = new Set(["node_modules", ".venv", "venv", "vendor"]);
+
+function link(target: string, at: string): void {
+  if (process.platform !== "win32") symlinkSync(target, at);
+  // Windows lets anyone make a junction to a folder, but not a link to a file
+  else if (statSync(target).isDirectory()) symlinkSync(target, at, "junction");
+  else copyFileSync(target, at);
+}
+
+/**
+ * A real folder holding a link to each installed package: ignore rules such as `node_modules/` still match it,
+ * and nothing new lands in the project's own. The project's packages that are linked there (a monorepo) are
+ * pointed at the copy, so what the agents changed is what gets used.
+ */
+function mirror(from: string, to: string, repoRoot: string, worktreePath: string): void {
+  mkdirSync(to, { recursive: true });
+  for (const entry of readdirSync(from, { withFileTypes: true })) {
+    const source = path.join(from, entry.name);
+    const at = path.join(to, entry.name);
+    try {
+      if (existsSync(at)) continue;
+      if (entry.isSymbolicLink()) {
+        const target = realpathSync(source);
+        const inside = path.relative(repoRoot, target);
+        const ours = !inside.startsWith("..") && !path.isAbsolute(inside) && !inside.split(path.sep).some((part) => INSTALLED.has(part));
+        link(ours ? path.join(worktreePath, inside) : target, at);
+      } else if (entry.isDirectory() && entry.name.startsWith("@")) mirror(source, at, repoRoot, worktreePath);
+      else link(source, at);
+    } catch {
+      // a broken link in the project's own folder is left out
+    }
+  }
+}
+
+function linkInstalled(repoRoot: string, worktreePath: string): void {
+  const ignored = git(repoRoot, ["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"]);
+  if (!ignored.ok) return;
+  for (const folder of new TextDecoder().decode(ignored.out).split("\0")) {
+    if (!folder.endsWith("/") || !INSTALLED.has(path.basename(folder))) continue;
+    // only next to code the copy actually has
+    if (existsSync(path.join(worktreePath, path.dirname(folder)))) mirror(path.join(repoRoot, folder), path.join(worktreePath, folder), repoRoot, worktreePath);
+  }
 }
 
 /** Brings tracked and untracked work that is not committed yet into the copy, as its first commit. */
@@ -167,6 +212,7 @@ export class SharedWorktrees {
         git(repoRoot, ["branch", "-D", branch]);
         return failed(why);
       }
+      linkInstalled(repoRoot, worktreePath);
       copy = { repoRoot, worktreePath, branch };
       this.copies.set(repoRoot, copy);
       live.add(this.copies);

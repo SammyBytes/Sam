@@ -186,8 +186,25 @@ fn find(folder: &Path, copy: &str) -> Result<(PathBuf, String), String> {
     worktrees(folder)?.into_iter().find(|(path, _)| path == Path::new(copy)).ok_or_else(|| "That copy is no longer there.".to_owned())
 }
 
+/// Takes away the links to the installed dependencies first, so removing the copy cannot reach through one.
+fn unlink(folder: &Path) {
+    let Ok(entries) = std::fs::read_dir(folder) else { return };
+    for entry in entries.flatten() {
+        let Ok(kind) = entry.file_type() else { continue };
+        if kind.is_symlink() {
+            // a Windows junction goes with remove_dir, every other link with remove_file
+            let _ = std::fs::remove_file(entry.path()).or_else(|_| std::fs::remove_dir(entry.path()));
+        } else if kind.is_dir() {
+            unlink(&entry.path());
+        }
+    }
+}
+
 fn discard(folder: &Path, copy: &str) -> Result<(), String> {
     let (path, branch) = find(folder, copy)?;
+    if branch.starts_with("sam/run-") {
+        unlink(&path);
+    }
     git(folder, &["worktree", "remove", "--force", &path.to_string_lossy()])?;
     git(folder, &["branch", "-D", &branch])?;
     Ok(())
@@ -332,6 +349,12 @@ mod tests {
         std::fs::write(folder.join("a.txt"), "mine\n").unwrap();
         std::fs::write(copy.join("a.txt"), "mine\n").unwrap();
         commit(CARRIED);
+        // as `sam` links the installed dependencies
+        std::fs::create_dir_all(folder.join("node_modules/dep")).unwrap();
+        std::fs::write(folder.join("node_modules/dep/index.js"), "x").unwrap();
+        std::fs::create_dir_all(copy.join("node_modules")).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(folder.join("node_modules/dep"), copy.join("node_modules/dep")).unwrap();
         std::fs::write(copy.join("b.txt"), "b\n").unwrap();
         commit("sam: Writer");
         std::fs::write(copy.join("c.txt"), "c\n").unwrap();
@@ -343,6 +366,7 @@ mod tests {
         apply(&folder, &found[0].path).unwrap();
         assert_eq!(std::fs::read_to_string(folder.join("a.txt")).unwrap(), "mine\n");
         assert!(folder.join("b.txt").exists() && folder.join("c.txt").exists());
+        assert!(!copy.exists() && folder.join("node_modules/dep/index.js").exists());
         std::fs::remove_dir_all(folder).unwrap();
     }
 

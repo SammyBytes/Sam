@@ -4,6 +4,8 @@ import { insert } from "../core/compose";
 import { readEvent, spendingCap } from "../core/events";
 import { emptyFlow } from "../core/presets";
 import { filesBy, merge, readBranch } from "../state/branches";
+import { starter } from "../core/compose";
+import { sharing } from "../core/sb";
 import { cardsByBlock, keysNeeded, toSb } from "../core/sb";
 import { follow } from "../state/execution";
 import { providerOf, runnable, useInstalled } from "../core/providers";
@@ -88,4 +90,11 @@ test("on the run's one branch, each agent is shown what it committed, and the on
   expect(filesBy(change, "Writer", false).map((f) => f.path)).toEqual(["a"]);
   expect(filesBy(change, "Fixer", true).map((f) => f.path)).toEqual(["b", "c"]);
   expect(merge([], [change], 0)[0]!.agent).toBe("Writer y Fixer");
+});
+
+test("once one agent writes, every Claude Code agent and check works together", () => {
+  const flow = starter("fix");
+  expect(sharing(flow).map((s) => s.name)).toEqual(["Revisor", "Corrector"]);
+  const reads = { ...flow, steps: Object.fromEntries(Object.entries(flow.steps).map(([id, s]) => [id, { ...s, writes: "" }])) };
+  expect(sharing(reads)).toEqual([]);
 });

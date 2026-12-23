@@ -19,6 +19,16 @@ export function cardsByBlock(flow: Flow): Record<string, string> {
   return Object.fromEntries(Object.values(flow.steps).filter((s) => s.kind === "agent" || s.kind === "check").map((s) => [names.block(s.id), s.id]));
 }
 
+/**
+ * The steps that work on one copy of the project: once any agent changes files, every Claude Code agent and
+ * every check runs there.
+ */
+export function sharing(flow: Flow): Step[] {
+  const steps = Object.values(flow.steps);
+  const claude = steps.filter((s) => s.kind === "agent" && s.provider === "claude");
+  return claude.some((s) => s.writes) ? [...claude, ...steps.filter((s) => s.kind === "check")] : [];
+}
+
 /** A variable the file reads for an HTTP provider, and whose key fills it. Without `profile`, the person's usual one. */
 export type Needed = { variable: string; provider: ProviderId; base: string; profile?: string };
 

@@ -186,8 +186,12 @@ what a writer changed before it.
   `allow_paths` is judged against where that agent started. A failed agent, or
   one that may not write, leaves nothing.
 - A `check` whose `cwd` is inside the repository runs inside the copy.
-- The copy and its branch are kept when the run ends. Ignored folders such as
-  `node_modules` are not in it, so a check that needs them installs them.
+- Installed dependencies (`node_modules`, `.venv`, `venv`, `vendor`, when
+  ignored) are linked into the copy, so checks run without installing. The
+  links lead to the project's own folders: a command that changes a dependency
+  changes it there. Other ignored files, such as build output, are not in the
+  copy.
+- The copy and its branch are kept when the run ends.
 
 #### 3.1.1 Teardown and `keep`
 
