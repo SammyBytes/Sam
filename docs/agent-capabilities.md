@@ -565,3 +565,27 @@ These items are not implemented today:
 - Additional forge operations: reviews, comments, issue reads, CI status.
 - Generic capability lifecycle hooks; the current runtime handles `vcs` and
   `forge` directly.
+
+## Token limits and fallbacks
+
+Any agent can have a limit of its own, and say what happens when it is used up:
+
+```sam
+agent Writer { runner: claude, workspace: ".", token_limit: 40000, fallback: Backup }
+agent Backup { runner: antigravity, workspace: ".", token_limit: 20000 }
+```
+
+- `token_limit`: tokens (every kind) the agent may use in one run.
+- `fallback`: the agent that takes its calls from then on. It does the same job: same input and schema, and the
+  original's `system_prompt` unless it declares one.
+- `on_token_limit`: `"stop"` (default) refuses the call; `"warn"` makes it anyway and says so every time. When a chain
+  of fallbacks is used up, the last agent's choice applies. An agent with a `fallback` cannot also `"warn"`.
+
+A flow sees a refused call as any failed one (`ok: false`, `TOKEN_LIMIT_REACHED`) and can decide what to do.
+
+Checked when compiling: a fallback exists, has its own `token_limit`, the chain ends, and it gets no more freedom than
+the agent it replaces (writing and paths, tools, workspace, capabilities). `opencode` can only replace `opencode`, and an
+HTTP agent only an HTTP agent.
+
+Spend is only known when a call ends, so the call that crosses a limit finishes. The same spend always gives the same
+decision. `--token-limit` for the whole run is checked first.

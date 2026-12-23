@@ -17,6 +17,7 @@ import type {
   TypeAnnotation,
 } from "../ast";
 import type { LoopContext, ValidationContext } from "./context";
+import { validateFallbacks } from "./fallbacks";
 
 const PRIMITIVE_TYPES = new Set(["string", "number", "boolean"]);
 
@@ -498,6 +499,7 @@ export function validateProgram(program: ProgramNode): void {
   for (const agent of agents) {
     validateAgentCapabilities(agent, capabilities);
   }
+  validateFallbacks(agents);
 
   for (const agent of agents) {
     const providerProp = agent.properties.find(

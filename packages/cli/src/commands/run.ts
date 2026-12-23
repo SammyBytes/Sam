@@ -94,6 +94,10 @@ export default defineCommand({
       type: "string",
       description: "Start no further agent once the run has used this many tokens",
     },
+    onTokenLimit: {
+      type: "string",
+      description: "At --token-limit: stop (default) or warn and go on",
+    },
     events: {
       type: "boolean",
       description:
@@ -128,6 +132,10 @@ export default defineCommand({
     const tokenLimit = args.tokenLimit === undefined ? undefined : Number(args.tokenLimit);
     if (tokenLimit !== undefined && !(Number.isInteger(tokenLimit) && tokenLimit > 0)) {
       failUsage("--token-limit needs a whole number of tokens above zero.");
+    }
+    const onTokenLimit = args.onTokenLimit;
+    if (onTokenLimit !== undefined && (tokenLimit === undefined || (onTokenLimit !== "stop" && onTokenLimit !== "warn"))) {
+      failUsage("--on-token-limit is 'stop' or 'warn', and goes with --token-limit.");
     }
 
     let source: string;
@@ -201,6 +209,7 @@ export default defineCommand({
         dryRunOutcomes,
         events: tap,
         tokenLimit,
+        onTokenLimit: onTokenLimit as "stop" | "warn" | undefined,
       });
     } catch (error) {
       tap?.emit({

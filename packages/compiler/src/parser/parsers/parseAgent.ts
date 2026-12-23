@@ -45,6 +45,9 @@ const AGENT_PROPERTY_VALIDATORS: Record<string, AgentPropertyValidator> = {
   bare: validateBoolean,
   permissions: validatePermissionsBlock,
   capabilities: validateCapabilityList,
+  token_limit: validatePositiveInteger,
+  fallback: validateAgentRef,
+  on_token_limit: validateOnTokenLimit,
 };
 
 /** Every property name accepted inside an `agent` declaration. */
@@ -333,6 +336,32 @@ function validateAgentProperties(
   validatePromptExclusivity(agentToken, present);
   validateRunnerGuarantees(agentToken, properties);
   validateRunnerSpecificProperties(agentToken, properties);
+  validateTokenLimit(agentToken, properties);
+}
+
+/** What an agent may say happens at its limit; what `fallback` points to is checked with the whole program. */
+function validateTokenLimit(agentToken: Token, properties: AgentPropertyNode[]): void {
+  const has = (name: string) => properties.some((prop) => prop.name === name);
+  const fail = (why: string): never => syntaxError(`ValidationError in agent '${agentToken.value}' (line ${agentToken.line}): ${why}`);
+  for (const name of ["fallback", "on_token_limit"]) {
+    if (has(name) && !has("token_limit")) fail(`'${name}' needs a 'token_limit'.`);
+  }
+  const onLimit = properties.find((prop) => prop.name === "on_token_limit");
+  if (has("fallback") && onLimit?.value.value === "warn") {
+    fail(`'on_token_limit: "warn"' keeps this agent going, so its 'fallback' would never take over. Keep one of the two.`);
+  }
+}
+
+function validateAgentRef(value: AgentPropertyType, token: Token): void {
+  if (value.type !== "Identifier") {
+    syntaxError(`ValidationError in agent '${token.value}' (line ${token.line}): 'fallback' must be the name of another agent (e.g., fallback: Backup).`);
+  }
+}
+
+function validateOnTokenLimit(value: AgentPropertyType, token: Token): void {
+  if (value.type !== "StringLiteral" || (value.value !== "stop" && value.value !== "warn")) {
+    syntaxError(`ValidationError in agent '${token.value}' (line ${token.line}): 'on_token_limit' must be "stop" or "warn".`);
+  }
 }
 
 /** Rejects capability combinations that would give ambiguous ownership. */

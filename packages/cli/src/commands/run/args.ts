@@ -23,11 +23,11 @@ export function extractFlowArgs(rawArgs: string[], fileArg: string): string[] {
     if (token.startsWith("--flow=") || token.startsWith("-f=")) {
       continue;
     }
-    if (token === "--token-limit" || token === "--tokenLimit") {
+    if (token === "--token-limit" || token === "--tokenLimit" || token === "--on-token-limit" || token === "--onTokenLimit") {
       i++;
       continue;
     }
-    if (token.startsWith("--token-limit=") || token.startsWith("--tokenLimit=")) {
+    if (/^--(on-token-limit|onTokenLimit|token-limit|tokenLimit)=/.test(token)) {
       continue;
     }
     if (token === "--report" || token.startsWith("--report=")) {

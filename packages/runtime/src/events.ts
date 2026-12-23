@@ -1,3 +1,4 @@
+import type { TokenNotice } from "./engine/tokenBudget";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { CheckResult, CheckSpec } from "./builtins/check";
 import type { Runtime } from "./types";
@@ -89,6 +90,8 @@ export type RuntimeEventBody =
       worker?: number;
     }
   | { type: "mark"; node: string; phase: MarkPhase; worker?: number }
+  /** A token limit: close, reached, handed over to another agent, or gone past. */
+  | ({ type: "notice" } & TokenNotice)
   | {
       type: "run:end";
       ok: boolean;

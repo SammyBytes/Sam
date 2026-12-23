@@ -12,6 +12,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Agents can have a `token_limit`, hand over to a `fallback` agent, or `warn` and go on (`on_token_limit`). Runs take
+  `--on-token-limit stop|warn`. Every limit reached is announced.
 - `sam run --token-limit <n>`: no further agent starts once the run has used that many tokens.
 - Studio: tokens per step and per run, a token limit for a run, and the Antigravity quota left.
 - Studio: Antigravity agents, which can propose or change files.
