@@ -13,4 +13,5 @@ tauri-build = "=2.8.1"
 tauri = "=2.13.1"
 tauri-plugin-shell = "=2.6.0"
 tauri-plugin-dialog = "=2.9.0"
+keyring = "=4.2.0"
 serde = { version = "=1.0.230", features = ["derive"] }

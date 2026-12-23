@@ -1,6 +1,7 @@
 import { For, Show, createSignal, onSettled } from "solid-js";
 import { PROVIDERS, type ProviderId, type Var, providerOf } from "../../core/providers";
 import { envState, loadEnv, saveEnv } from "../../state/env";
+import { keychain } from "../../state/keys";
 import { Mark } from "../../ui/Mark";
 
 const [open, setOpen] = createSignal<{ only?: ProviderId } | null>(null);
@@ -61,7 +62,7 @@ export function Connections(props: { used: ProviderId[] }) {
             </section>
           )}
         </For>
-        <details class="help"><summary>Dónde se guardan</summary>En <code>{envState().file || ".env"}</code>, solo en tu equipo, con los nombres {shown().flatMap((p) => p.env.map((v) => v.name)).join(", ") || "que hagan falta"}. La pantalla no vuelve a ver los valores.</details>
+        <details class="help"><summary>Dónde se guardan</summary>En {keychain() ? "el llavero de tu sistema" : <code>{envState().file || ".env"}</code>}, solo en tu equipo, con los nombres {shown().flatMap((p) => p.env.map((v) => v.name)).join(", ") || "que hagan falta"}. La pantalla no vuelve a ver los valores.</details>
         <footer>
           <Show when={!all()}><button type="button" class="top__button" onClick={() => setAll(true)}>Ver todos los proveedores</button></Show>
           <button type="button" class="top__run" onClick={hideConnections}>Listo</button>

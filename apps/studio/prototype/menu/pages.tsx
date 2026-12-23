@@ -3,8 +3,8 @@ import { LANGUAGES, language, setLanguage, t } from "./i18n";
 import { For, Show, createEffect, createSignal } from "solid-js";
 import { backend } from "./backend";
 import { Icon, Tile, when } from "./parts";
-import { AGENT_NAMES, AGENT_SITES, agentState, addProfile, freeName, matching, nameProblem, short, type Profile } from "./projects";
-import { agents, detect, closeDialog, create, current, openFolder, openProject, projects, providers, setCreating, setProviders, LAYOUTS, setLayout, variant, home, say } from "./state";
+import { AGENT_NAMES, AGENT_SITES, agentState, addProfile, freeName, matching, nameProblem, short, type Profile, type Provider } from "./projects";
+import { agents, detect, closeDialog, create, current, openFolder, openProject, projects, providers, setCreating, keepProfiles, LAYOUTS, setLayout, variant, home, say } from "./state";
 
 function Start() {
   return (
@@ -71,28 +71,40 @@ export function ProjectPage() {
 }
 
 export function Keys() {
-  const [main, setMain] = createSignal<Record<string, string>>({ OpenAI: "Personal", Groq: "Personal" });
   // what is being asked: a key to add (`OpenAI`), one to replace (`OpenAI/Work`) or to remove (`-OpenAI/Work`)
   const [asking, setAsking] = createSignal<string | null>(null);
-  const defaultOf = (name: string, profiles: Profile[]) => (profiles.some((x) => x.name === main()[name]) ? main()[name] : profiles[0]?.name);
-  const remove = (provider: string, profile: string) => {
-    setProviders((all) => all.map((p) => (p.name === provider ? { ...p, profiles: p.profiles.filter((x) => x.name !== profile) } : p)));
-    setAsking(null);
-    say(t("key-removed", { provider, profile }));
-  };
-  // `replacing` names the profile whose key changes; otherwise a new one is added
-  const save = (e: SubmitEvent, provider: string, replacing: boolean) => {
-    e.preventDefault();
-    if (!replacing) {
-      const typed = (e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>("input[name=profile]")?.value;
-      const next = addProfile(providers().find((p) => p.name === provider)!.profiles, typed);
-      if (!next) return say(t("key-exists", { name: typed!.trim() }));
-      setProviders((all) => all.map((p) => (p.name === provider ? { ...p, profiles: next } : p)));
+  const defaultOf = (p: Provider) => (p.profiles.some((x) => x.name === p.main) ? p.main : p.profiles[0]?.name);
+  const change = (name: string, to: (p: Provider) => Provider) => keepProfiles(providers().map((p) => (p.name === name ? to(p) : p)));
+  const remove = async (provider: string, profile: Profile) => {
+    try {
+      await backend.removeKey(profile.var);
+    } catch (error) {
+      return say(String(error));
     }
+    change(provider, (p) => ({ ...p, profiles: p.profiles.filter((x) => x.name !== profile.name) }));
+    setAsking(null);
+    say(t("key-removed", { provider, profile: profile.name }));
+  };
+  // `replacing` is the profile whose key changes; otherwise a new one is added
+  const save = async (e: SubmitEvent, provider: string, replacing?: Profile) => {
+    e.preventDefault();
+    const fields = e.currentTarget as HTMLFormElement;
+    const value = fields.querySelector<HTMLInputElement>("input[type=password]")!.value.trim();
+    const typed = fields.querySelector<HTMLInputElement>("input[name=profile]")?.value;
+    const found = providers().find((p) => p.name === provider)!;
+    const next = replacing ? found.profiles : addProfile(found.profiles, typed, found.env!);
+    if (!next) return say(t("key-exists", { name: typed!.trim() }));
+    if (!value) return;
+    try {
+      await backend.saveKey(replacing?.var ?? next.at(-1)!.var, value);
+    } catch (error) {
+      return say(String(error));
+    }
+    change(provider, (p) => ({ ...p, profiles: next }));
     setAsking(null);
     say(t("key-saved"));
   };
-  const form = (provider: string, named: boolean, replacing = false) => (
+  const form = (provider: string, named: boolean, replacing?: Profile) => (
     <form class="add" onSubmit={(e) => save(e, provider, replacing)}>
       <Show when={named}><input name="profile" placeholder={t("profile-name")} aria-label={t("profile-name")} required /></Show>
       <input type="password" placeholder={t("provider-key", { provider })} aria-label={t("provider-key", { provider })} autocomplete="off" required ref={(el) => setTimeout(() => !named && el.focus(), 0)} />
@@ -125,16 +137,16 @@ export function Keys() {
                   <>
                     <div class="profile">
                       <label>
-                        <Show when={p().profiles.length > 1}><input type="radio" name={p().name} checked={defaultOf(p().name, p().profiles) === profile.name} onChange={() => setMain({ ...main(), [p().name]: profile.name })} /></Show>
+                        <Show when={p().profiles.length > 1}><input type="radio" name={p().name} checked={defaultOf(p()) === profile.name} onChange={() => change(p().name, (x) => ({ ...x, main: profile.name }))} /></Show>
                         <b>{profile.name}</b><code>••••••••••••</code>
                       </label>
-                      <Show when={p().profiles.length > 1 && defaultOf(p().name, p().profiles) === profile.name}><em>{t("default")}</em></Show>
+                      <Show when={p().profiles.length > 1 && defaultOf(p()) === profile.name}><em>{t("default")}</em></Show>
                       <button type="button" class="link profile__first" aria-label={t("replace-label", { provider: p().name, profile: profile.name })} onClick={() => setAsking(`${p().name}/${profile.name}`)}>{t("replace")}</button>
                       <button type="button" class="link" aria-label={t("remove-label", { provider: p().name, profile: profile.name })} onClick={() => setAsking(`-${p().name}/${profile.name}`)}>{t("remove")}</button>
                     </div>
-                    <Show when={asking() === `${p().name}/${profile.name}`}>{form(p().name, false, true)}</Show>
+                    <Show when={asking() === `${p().name}/${profile.name}`}>{form(p().name, false, profile)}</Show>
                     <Show when={asking() === `-${p().name}/${profile.name}`}>
-                      <div class="add"><span>{t("remove-ask", { provider: p().name, profile: profile.name })}</span><button type="button" class="button button--danger" onClick={() => remove(p().name, profile.name)}>{t("remove-key")}</button><button type="button" class="button" onClick={() => setAsking(null)}>{t("keep")}</button></div>
+                      <div class="add"><span>{t("remove-ask", { provider: p().name, profile: profile.name })}</span><button type="button" class="button button--danger" onClick={() => remove(p().name, profile)}>{t("remove-key")}</button><button type="button" class="button" onClick={() => setAsking(null)}>{t("keep")}</button></div>
                     </Show>
                   </>
                 )}

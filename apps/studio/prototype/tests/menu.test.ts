@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { SAMPLE, addProfile, agentState, ago, freeName, initials, matching, readStored, recent, short, toProject, toStored } from "../menu/projects";
+import { SAMPLE, addProfile, agentState, matchKeys, profileVar, readProfiles, writeProfiles, ago, freeName, initials, matching, readStored, recent, short, toProject, toStored } from "../menu/projects";
 import { demoBackend } from "../menu/backend";
 
 const MENU = join(import.meta.dir, "../menu");
@@ -37,12 +37,32 @@ describe("the tile of a project", () => {
 });
 
 describe("keys of a provider", () => {
-  test("the first one needs no name and is kept", () => {
-    expect(addProfile([], undefined)).toEqual([{ name: "Personal", saved: true }]);
+  const env = "OPENAI_API_KEY";
+  test("the first one needs no name and uses the provider's variable", () => {
+    expect(addProfile([], undefined, env)).toEqual([{ name: "Personal", var: env }]);
   });
   test("a name that exists is refused, not overwritten", () => {
-    expect(addProfile([{ name: "Work", saved: true }], " work ")).toBeNull();
-    expect(addProfile([{ name: "Work", saved: true }], "Home")).toHaveLength(2);
+    const work = addProfile([], "Work", env)!;
+    expect(addProfile(work, " work ", env)).toBeNull();
+    expect(addProfile(work, "Casa Ñoño", env)!.at(-1)!.var).toBe("OPENAI_API_KEY_CASA_NONO");
+  });
+  test("two names never share a variable", () => {
+    expect(profileVar(env, "a b", [{ name: "x", var: env }, { name: "a-b", var: `${env}_A_B` }])).toBe(`${env}_A_B_2`);
+  });
+  test("only names and variables are remembered", () => {
+    const all = readProfiles(JSON.stringify({ OpenAI: { main: "Work", profiles: [{ name: "Work", var: env, value: "secret" }, { name: "Bad", var: "PATH" }] } }));
+    expect(writeProfiles(all)).not.toContain("secret");
+    expect(all[0]).toMatchObject({ main: "Work", profiles: [{ name: "Work", var: env }] });
+    expect(readProfiles("not json")[0]!.profiles).toEqual([]);
+  });
+  test("the keychain decides what there is", () => {
+    const [openai] = matchKeys(readProfiles(JSON.stringify({ OpenAI: { profiles: [{ name: "Gone", var: `${env}_GONE` }] } })), [env]);
+    expect(openai!.profiles).toEqual([{ name: "Personal", var: env }]);
+  });
+  test("the browser's stand-in gives no values back either", async () => {
+    const disk = demoBackend();
+    await disk.saveKey("GROQ_API_KEY", "value");
+    expect(await disk.savedKeys(["GROQ_API_KEY", "OTHER_API_KEY"])).toEqual(["GROQ_API_KEY"]);
   });
 });
 

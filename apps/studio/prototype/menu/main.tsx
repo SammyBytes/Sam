@@ -4,6 +4,7 @@ import "../../src/tokens/tokens.css";
 import "../styles/theme.css";
 import "./style.css";
 import "./disk";
+import "./keys";
 import { Show } from "solid-js";
 import { render } from "@solidjs/web";
 import { Rail, Sidebar, Switcher } from "./menus";

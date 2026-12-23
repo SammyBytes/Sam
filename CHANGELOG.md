@@ -8,6 +8,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Studio: API keys are kept in the system keychain, with one or more named profiles per provider. The window can save and remove them, never read them back.
 - Studio: it looks for Claude Code, OpenCode and Ollama on the computer and shows which are ready, without reading keys or sending anything.
 - Studio: a project keeps its flow in its folder (`flow.json`, and `main.sb` once the flow is complete). A `main.sb` written by hand is copied to `.bak` before it is replaced.
 - Studio: projects are real folders. New project creates one (adding `-2`, `-3`… if the name is taken), Open folder adds an existing one, and the menu can show it in the file manager. The made-up projects are gone from the app.

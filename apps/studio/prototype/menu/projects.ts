@@ -87,14 +87,64 @@ export const pinned = (all: readonly Project[]) => all.filter((p) => p.pinned);
 export const recent = (all: readonly Project[], most = 8) => all.filter((p) => !p.pinned).sort((a, b) => b.openedAt - a.openedAt).slice(0, most);
 export const matching = (all: readonly Project[], text: string) => all.filter((p) => `${p.folder}/${p.name}`.toLowerCase().includes(text.trim().toLowerCase())).sort((a, b) => b.openedAt - a.openedAt);
 
-export type Profile = { name: string; saved: boolean };
-export type Provider = { name: string; hue: string; own?: boolean; profiles: Profile[] };
+export type Profile = { name: string; var: string };
+/** `env` is the variable of the first profile; `main` names the profile new agents use. */
+export type Provider = { name: string; hue: string; env?: string; own?: boolean; main?: string; profiles: Profile[] };
 
-/** Saves a key under a profile. The first key of a provider needs no name; a new name never takes the place of another. */
-export function addProfile(profiles: readonly Profile[], typed: string | undefined): Profile[] | null {
+export const PROVIDERS: Provider[] = [
+  { name: "OpenAI", hue: "ok", env: "OPENAI_API_KEY", profiles: [] },
+  { name: "Groq", hue: "object", env: "GROQ_API_KEY", profiles: [] },
+  { name: "OpenRouter", hue: "choice", env: "OPENROUTER_API_KEY", profiles: [] },
+  { name: "Claude Code", hue: "decide", own: true, profiles: [] },
+  { name: "OpenCode", hue: "each", own: true, profiles: [] },
+];
+
+/** The first profile uses the provider's own variable; the others add their name: `OPENAI_API_KEY_WORK`. */
+export function profileVar(env: string, name: string, taken: readonly Profile[]): string {
+  const used = new Set(taken.map((p) => p.var));
+  if (!used.has(env)) return env;
+  const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "2";
+  let next = `${env}_${slug}`;
+  for (let n = 2; used.has(next); n++) next = `${env}_${slug}_${n}`;
+  return next;
+}
+
+/** The profiles after adding one, or `null` if the name is taken. The first one needs no name. */
+export function addProfile(profiles: readonly Profile[], typed: string | undefined, env: string): Profile[] | null {
   const name = typed?.trim() || "Personal";
   if (profiles.some((p) => p.name.toLowerCase() === name.toLowerCase())) return null;
-  return [...profiles, { name, saved: true }];
+  return [...profiles, { name, var: profileVar(env, name, profiles) }];
+}
+
+/** Names and variables of the profiles: what is remembered. Never a key. */
+export function readProfiles(text: string | null): Provider[] {
+  let stored: Record<string, { main?: unknown; profiles?: unknown }> = {};
+  try {
+    stored = JSON.parse(text ?? "{}") ?? {};
+  } catch {
+    // unreadable: start over; the keys are still in the keychain
+  }
+  return PROVIDERS.map((p) => {
+    const list = stored[p.name]?.profiles;
+    const main = stored[p.name]?.main;
+    const profiles = p.env && Array.isArray(list) ? list.filter((x): x is Profile => typeof x?.name === "string" && typeof x.var === "string" && x.var.startsWith(p.env!)) : [];
+    return { ...p, ...(typeof main === "string" ? { main } : {}), profiles };
+  });
+}
+
+export const writeProfiles = (all: readonly Provider[]): string => JSON.stringify(Object.fromEntries(all.filter((p) => !p.own).map((p) => [p.name, { main: p.main, profiles: p.profiles.map((x) => ({ name: x.name, var: x.var })) }])));
+
+/** What the keychain has decides: a profile without its key goes, a key without a profile (saved from a flow) gets one. */
+export function matchKeys(all: readonly Provider[], saved: readonly string[]): Provider[] {
+  return all.map((p) => {
+    if (!p.env) return p;
+    const profiles = p.profiles.filter((x) => saved.includes(x.var));
+    if (saved.includes(p.env) && !profiles.some((x) => x.var === p.env)) {
+      const name = ["Personal", "Personal 2", "Personal 3"].find((n) => !profiles.some((x) => x.name === n)) ?? p.env;
+      profiles.unshift({ name, var: p.env });
+    }
+    return { ...p, profiles };
+  });
 }
 
 /** Providers that have no key and sign in with one. */

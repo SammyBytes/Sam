@@ -3,7 +3,7 @@ import { createSignal } from "solid-js";
 import { smooth } from "./motion";
 import { backend, type Agent } from "./backend";
 import { agentsIn } from "./disk";
-import { SAMPLE, readStored, short, toProject, toStored, type Project, type Provider } from "./projects";
+import { SAMPLE, matchKeys, readProfiles, writeProfiles, readStored, short, toProject, toStored, type Project, type Provider } from "./projects";
 
 export type Variant = "sidebar" | "rail" | "switcher";
 export type Page = "home" | "project" | "keys" | "settings" | "help";
@@ -40,6 +40,7 @@ export function setAgents(id: string, agents: number | undefined): void {
 /** Once on screen: shorten the paths, mark the projects whose folder is gone and count each one's agents. */
 export async function refresh(): Promise<void> {
   detect();
+  checkKeys().catch((error) => say(String(error)));
   const [own, there] = await Promise.all([backend.home(), backend.exist(projects().map((p) => p.id))]);
   setHome(own);
   if (backend.demo) return;
@@ -57,13 +58,23 @@ export const [searching, setSearching] = createSignal(false);
 export const [rowMenu, setRowMenu] = createSignal<{ id: string; x: number; y: number; back: HTMLElement } | null>(null);
 export const [toast, setToast] = createSignal<{ text: string; undo?: () => void } | null>(null);
 
-export const [providers, setProviders] = createSignal<Provider[]>([
-  { name: "OpenAI", hue: "ok", profiles: backend.demo ? [{ name: "Personal", saved: true }, { name: "Work", saved: true }] : [] },
-  { name: "Groq", hue: "object", profiles: backend.demo ? [{ name: "Personal", saved: true }] : [] },
-  { name: "OpenRouter", hue: "choice", profiles: [] },
-  { name: "Claude Code", hue: "decide", own: true, profiles: [] },
-  { name: "OpenCode", hue: "each", own: true, profiles: [] },
-]);
+const PROFILES = "sam-studio-profiles";
+const DEMO_PROFILES = JSON.stringify({ OpenAI: { profiles: [{ name: "Personal", var: "OPENAI_API_KEY" }, { name: "Work", var: "OPENAI_API_KEY_WORK" }] }, Groq: { profiles: [{ name: "Personal", var: "GROQ_API_KEY" }] } });
+export const [providers, setProviders] = createSignal<Provider[]>(readProfiles(backend.demo ? DEMO_PROFILES : localStorage.getItem(PROFILES)));
+
+export function keepProfiles(next: Provider[]): void {
+  if (!backend.demo) localStorage.setItem(PROFILES, writeProfiles(next));
+  setProviders(next);
+}
+
+/** Asks the keychain what there is, for every profile and for the variables asked about. */
+export async function checkKeys(extra: string[] = []): Promise<string[]> {
+  const all = providers();
+  const names = [...new Set([...all.flatMap((p) => (p.env ? [p.env, ...p.profiles.map((x) => x.var)] : [])), ...extra])];
+  const saved = await backend.savedKeys(names);
+  keepProfiles(matchKeys(all, saved));
+  return saved;
+}
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 /** The sidebar widens by itself (CSS); the rail's panel would otherwise push the page in one jump. */

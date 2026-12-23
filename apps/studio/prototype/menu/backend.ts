@@ -7,6 +7,10 @@ export type Agent = { id: "claude" | "opencode" | "ollama"; installed: boolean; 
 
 export type Backend = {
   detectAgents: () => Promise<Agent[]>;
+  saveKey: (name: string, value: string) => Promise<void>;
+  removeKey: (name: string) => Promise<void>;
+  /** Which of these are in the keychain. Values are never given back. */
+  savedKeys: (names: string[]) => Promise<string[]>;
   demo: boolean;
   home: () => Promise<string>;
   defaultFolder: () => Promise<string>;
@@ -23,6 +27,9 @@ export type Backend = {
 
 const native: Backend = {
   demo: false,
+  saveKey: (name, value) => invoke<void>("save_key", { name, value }),
+  removeKey: (name) => invoke<void>("remove_key", { name }),
+  savedKeys: (names) => invoke<string[]>("saved_keys", { names }),
   detectAgents: () => invoke<Agent[]>("detect_agents"),
   home: () => invoke<string>("home_folder"),
   defaultFolder: () => invoke<string>("default_project_folder"),
@@ -38,8 +45,12 @@ const native: Backend = {
 export function demoBackend(): Backend {
   const disk = new Set(SAMPLE.map((p) => p.id));
   const namesIn = (parent: string) => [...disk].filter((path) => path.startsWith(`${parent}/`)).map((path) => path.slice(parent.length + 1));
+  const keychain = new Set(["OPENAI_API_KEY", "OPENAI_API_KEY_WORK", "GROQ_API_KEY"]);
   return {
     demo: true,
+    saveKey: async (name) => void keychain.add(name),
+    removeKey: async (name) => void keychain.delete(name),
+    savedKeys: async (names) => names.filter((name) => keychain.has(name)),
     detectAgents: async () => [
       { id: "claude", installed: true, version: "2.1.4", running: null },
       { id: "opencode", installed: false, version: null, running: null },

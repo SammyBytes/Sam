@@ -1,7 +1,8 @@
 import { createSignal } from "solid-js";
+import { keychain } from "./keys";
 import { PROVIDERS, type ProviderId, providerOf } from "../core/providers";
 
-export type Where = "env" | "file";
+export type Where = "env" | "file" | "keychain";
 
 const [found, setFound] = createSignal<{ file: string; set: Record<string, Where> }>({ file: "", set: {} });
 
@@ -13,12 +14,28 @@ const names = () => PROVIDERS.flatMap((p) => p.env.map((v) => v.name));
 const served = (res: Response) => res.ok && (res.headers.get("content-type") ?? "").includes("application/json");
 
 export async function loadEnv(): Promise<void> {
+  const keys = keychain();
+  if (keys) {
+    const saved = await keys.saved(names()).catch(() => []);
+    setFound({ file: "", set: Object.fromEntries(saved.map((name) => [name, "keychain" as const])) });
+    return;
+  }
   const res = await fetch(`/api/env?names=${names().join(",")}`).catch(() => null);
   if (res && served(res)) setFound(await res.json());
 }
 
-/** Saves one variable to the `.env` file; returns what went wrong, if anything did. */
+/** Saves one variable (to the keychain in the app, to `.env` on its own); returns what went wrong, if anything did. */
 export async function saveEnv(name: string, value: string): Promise<string> {
+  const keys = keychain();
+  if (keys) {
+    try {
+      await keys.save(name, value);
+    } catch (error) {
+      return String(error);
+    }
+    await loadEnv();
+    return "";
+  }
   const res = await fetch("/api/env", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, value }) }).catch(() => null);
   if (res && !res.ok) return await res.text();
   if (!res || !served(res)) return "Esta versión de prueba no guarda claves.";
