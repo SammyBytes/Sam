@@ -68,12 +68,15 @@ export class AntigravityStrategy implements IAgentStrategy {
   extractUsage(rawStdout: string): RunnerUsage | undefined {
     const usage = envelope(rawStdout)?.usage;
     if (!usage) return undefined;
+    // `agy` counts the cached tokens inside the input and the thinking inside the output; Sam keeps them apart
+    const cached = usage.cache_read_tokens ?? 0;
+    const thinking = usage.thinking_tokens ?? 0;
     return {
-      inputTokens: usage.input_tokens ?? 0,
-      outputTokens: usage.output_tokens ?? 0,
-      cacheReadTokens: usage.cache_read_tokens ?? 0,
+      inputTokens: Math.max(0, (usage.input_tokens ?? 0) - cached),
+      outputTokens: Math.max(0, (usage.output_tokens ?? 0) - thinking),
+      cacheReadTokens: cached,
       cacheWriteTokens: 0,
-      reasoningTokens: usage.thinking_tokens ?? 0,
+      reasoningTokens: thinking,
       costUsd: null,
       source: "reported",
     };
