@@ -30,7 +30,7 @@ const key = (prefix: string): Var => ({ name: `${prefix}_API_KEY`, label: "Clave
 
 export const PROVIDERS: Provider[] = [
   { id: "claude", title: "Anthropic", hint: "Puede cambiar tus archivos", color: "#e8956a", local: true, block: "", keys: "https://console.anthropic.com/settings/keys",
-    models: [m("sonnet", "equilibrado", "Sonnet"), m("haiku", "rápido", "Haiku"), m("opus", "el mejor", "Opus"), m("fable", "el más potente", "Fable")], env: [{ ...key("ANTHROPIC"), optional: true }] },
+    models: [m("sonnet", "equilibrado", "Sonnet"), m("haiku", "rápido", "Haiku"), m("opus", "el mejor", "Opus"), m("fable", "potente", "Fable")], env: [{ ...key("ANTHROPIC"), optional: true }] },
   { id: "opencode", title: "OpenCode", hint: "En tu equipo, solo responde", color: "#53c4e0", local: true, block: "", models: [m("default", "el que ya usas", "el tuyo")], env: [] },
   { id: "openai", title: "OpenAI", hint: "Los GPT, por internet", color: "#4cc38a", local: false, block: "OpenAI", strict: true, url: "https://api.openai.com/v1", keys: "https://platform.openai.com/api-keys",
     models: [m("gpt-5-mini", "rápido", "5 mini"), m("gpt-5", "el mejor", "GPT-5"), m("gpt-4.1", "anterior", "4.1")], env: [key("OPENAI")] },

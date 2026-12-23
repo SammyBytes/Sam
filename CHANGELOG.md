@@ -8,6 +8,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Studio: a searchable model menu in the app's own style, grouped by where each model comes from, replaces the long row of buttons.
 - Studio: Ollama and OpenCode agents offer the models actually there and say before running if one is missing; Claude Code offers its self-updating names; Ollama answers in the exact format asked.
 - Studio: **Ejecutar** runs a project's flow with real agents, showing each step as it happens, with a confirmation of what it can cost and a stop button. Saved keys reach `sam` without passing through the window.
 - Studio: an agent can use one of your key profiles; the flow remembers only the profile's name.
