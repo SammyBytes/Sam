@@ -4,6 +4,7 @@ import { t } from "./i18n";
 import { For, Show, createSignal } from "solid-js";
 import { bindSearch, focusSearch } from "./search";
 import { Group, Icon, Results, Tile, type PATHS } from "./parts";
+import { AgentMark } from "./AgentMark";
 import { AGENT_NAMES, agentState, matching, missing, pinned, recent } from "./projects";
 import { agents, toggleMenu, collapsed, current, go, openFolder, openProject, page, projects, providers, searching, setCollapsed, setCreating, setSearching, type Page } from "./state";
 
@@ -35,7 +36,7 @@ function Found() {
     <Show when={agents()?.length}>
       <button type="button" class="found" title={t("agents-here-title")} onClick={() => go("keys")}>
         <span>{t("agents-here")}</span>
-        <For each={agents()}>{(a) => <span class="found__one" data-state={agentState(a)}><i />{AGENT_NAMES[a.id]}<em>{t(agentState(a))}</em></span>}</For>
+        <For each={agents()}>{(a) => <span class="found__one" data-state={agentState(a)}><AgentMark id={a.id} />{AGENT_NAMES[a.id]}<em>{t(agentState(a))}</em></span>}</For>
       </button>
     </Show>
   );

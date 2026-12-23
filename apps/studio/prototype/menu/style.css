@@ -160,13 +160,21 @@ input::placeholder { color: var(--text-secondary); }
 ::view-transition { pointer-events: none; }
 .row[data-missing] { opacity: 0.55; }
 
-.found { flex: none; display: grid; gap: 4px; padding: 8px 10px; border-radius: 9px; text-align: left; font-size: 12px; color: var(--text-secondary); }
+.found { flex: none; display: grid; gap: 6px; padding: 10px; border-radius: 12px; border: 1px solid var(--border-strong); background: color-mix(in srgb, var(--text-primary) 3%, transparent); text-align: left; font-size: 12px; color: var(--text-secondary); }
 .found:hover { background: var(--surface-hover); }
 .found__one { display: flex; align-items: center; gap: 8px; color: var(--text-primary); }
-.found__one i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--status-ok); }
-.found__one[data-state="agent-stopped"] i { background: var(--status-warn); }
-.found__one[data-state="agent-missing"] i { background: var(--border-strong); }
-.found__one[data-state="agent-missing"] { color: var(--text-secondary); }
-.found__one em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--text-secondary); }
-.found__one code { font: 11px var(--font-code); color: var(--text-secondary); }
+/* each agent in its own colour; grey until it is installed */
+.provider .found__one code { font: 11px var(--font-code); color: var(--text-secondary); }
 .provider h2 .link { margin-left: auto; font-weight: 400; font-size: 12px; }
+.agentmark { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: color-mix(in srgb, var(--brand) 14%, transparent); border: 1px solid color-mix(in srgb, var(--brand) 40%, transparent); color: var(--brand); }
+.agentmark svg { width: 14px; height: 14px; fill: currentColor; }
+[data-state="agent-missing"] > .agentmark { filter: grayscale(1); opacity: 0.45; }
+.found__one[data-state="agent-missing"] { color: var(--text-secondary); }
+.provider .found__one { padding: 3px 0; }
+.provider .found__one[data-state="agent-ready"] em { color: var(--status-ok); }
+.provider .found__one[data-state="agent-stopped"] em { color: var(--status-warn); }
+.provider .found__one em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--text-secondary); }
+.found em { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 99px; font-style: normal; font-size: 11px; color: var(--text-secondary); }
+.found em::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.found [data-state="agent-ready"] em { color: var(--status-ok); background: color-mix(in srgb, var(--status-ok) 13%, transparent); }
+.found [data-state="agent-stopped"] em { color: var(--status-warn); background: color-mix(in srgb, var(--status-warn) 13%, transparent); }

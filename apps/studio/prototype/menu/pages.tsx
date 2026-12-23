@@ -1,6 +1,7 @@
 import { shortcut } from "./shortcuts";
 import { LANGUAGES, language, setLanguage, t } from "./i18n";
 import { For, Show, createEffect, createSignal } from "solid-js";
+import { AgentMark, brandOf } from "./AgentMark";
 import { backend } from "./backend";
 import { Icon, Tile, when } from "./parts";
 import { AGENT_NAMES, AGENT_SITES, agentState, addProfile, freeName, matching, nameProblem, short, type Profile, type Provider } from "./projects";
@@ -121,7 +122,7 @@ export function Keys() {
         <Show when={agents()} fallback={<p class="lead">{t("agents-looking")}</p>}>
           <For each={agents()}>{(a) => (
             <div class="found__one" data-state={agentState(a)}>
-              <i /><b>{AGENT_NAMES[a.id]}</b><code>{a.version ?? ""}</code>
+              <AgentMark id={a.id} /><b>{AGENT_NAMES[a.id]}</b><code>{a.version ?? ""}</code>
               <em>{agentState(a) === "agent-missing" ? t("agent-install", { site: AGENT_SITES[a.id] }) : t(agentState(a))}</em>
             </div>
           )}</For>
@@ -130,7 +131,7 @@ export function Keys() {
       <For each={providers()} keyed={false}>
         {(p) => (
           <section class="provider" style={{ "--tile": `var(--hue-${p().hue})` }}>
-            <h2><i />{p().name}<small>{t(p().own ? "own-sign-in" : p().profiles.length ? "ready" : "missing")}</small></h2>
+            <h2><AgentMark id={brandOf(p().name)} />{p().name}<small>{t(p().own ? "own-sign-in" : p().profiles.length ? "ready" : "missing")}</small></h2>
             <Show when={!p().own}>
               <For each={p().profiles}>
                 {(profile) => (
