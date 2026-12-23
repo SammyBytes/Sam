@@ -46,7 +46,7 @@ const bounds = (ids: string[]) => {
   return { left: Math.min(...all.map((r) => r.x)), right: Math.max(...all.map((r) => r.x + r.w)) + 110, top: Math.min(...all.map((r) => r.y)) - 16, bottom: Math.max(...all.map((r) => r.y + r.h)) + 16 };
 };
 
-/** The size work happens at: never shrunk below what can be read, only "Ver todo" goes further out. */
+/** The size work happens at: never shrunk below what can be read, only tr("see-all") goes further out. */
 const working = () => Math.max(0.9, Math.min(1, camera.z));
 
 export function frameAll(side = open(), focus?: string, zoomOut = false): void {

@@ -1,4 +1,5 @@
 import { fieldName } from "./names";
+import { tr } from "../i18n";
 
 
 export type FieldType = "string" | "number" | "boolean" | "choice" | "object";
@@ -20,7 +21,7 @@ export const dataType = (f: Field): DataType => (f.list ? "array" : f.type);
 export const isYesNo = (f: Field): boolean => f.type === "boolean" && !f.list;
 
 export const TYPES: { id: FieldType; label: string }[] = [
-  { id: "string", label: "Texto" }, { id: "number", label: "Número" }, { id: "boolean", label: "Sí/No" }, { id: "choice", label: "Opciones" }, { id: "object", label: "Objeto" },
+  { id: "string", get label() { return tr("type-text"); } }, { id: "number", get label() { return tr("type-number"); } }, { id: "boolean", get label() { return tr("type-yesno"); } }, { id: "choice", get label() { return tr("type-choice"); } }, { id: "object", get label() { return tr("type-object"); } },
 ];
 
 export const cleanName = (name: string): string => name.trim().replace(/\s+/g, " ").replace(/[.{}:[\]|]/g, "");

@@ -5,6 +5,9 @@ import { losses, migrate } from "../core/migrate";
 import { PROVIDERS } from "../core/providers";
 import { toSb } from "../core/sb";
 import type { Flow } from "../core/types";
+import { setLanguage } from "../menu/i18n";
+
+setLanguage("es");
 
 const agents = (flow: Flow) => Object.values(flow.steps).filter((s) => s.kind === "agent").map((s) => s.id);
 /** What the person designed, apart from who does it. */

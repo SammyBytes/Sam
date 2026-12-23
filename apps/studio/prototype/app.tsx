@@ -32,6 +32,7 @@ import { reviewing } from "./state/branches";
 import { flow, list, open, selected, setOpen, setSelected, undo } from "./state/store";
 import { carried, dragged, palette, panning, setPalette, setToast, toast, wire } from "./state/ui";
 import { Mark } from "./ui/Mark";
+import { tr } from "./i18n";
 
 export function App() {
   // the whole path in view when a rehearsal starts and when it ends
@@ -62,7 +63,7 @@ export function App() {
       </div>
       <TopBar />
       <Show when={empty() && !palette()}><Starters /></Show>
-      <Show when={palette()} keyed>{(spot) => <><Show when={dragged()}>{(id) => <div class="carried" style={{ left: `${carried().x}px`, top: `${carried().y}px`, "--mark": providerOf(id()).color }}><Mark id={id()} />{providerOf(id()).title}<small>suéltalo sobre un agente</small></div>}</Show>
+      <Show when={palette()} keyed>{(spot) => <><Show when={dragged()}>{(id) => <div class="carried" style={{ left: `${carried().x}px`, top: `${carried().y}px`, "--mark": providerOf(id()).color }}><Mark id={id()} />{providerOf(id()).title}<small>{tr("drop-on-agent")}</small></div>}</Show>
       <div data-dragging={dragged() ? "" : undefined} class="catch" onPointerDown={() => setPalette(null)} /><PaletteBox spot={spot} /></>}</Show>
       <Show when={!run().on && !reviewing() && open() && selected()} keyed>{(id) => <Inspector id={id} onClose={() => setOpen(false)} onRemove={() => drop(id)} />}</Show>
       <Show when={run().asking}><AskRun /></Show>
@@ -70,7 +71,7 @@ export function App() {
       <Show when={testing() && run().real}><RealPanel /></Show>
       <Show when={reviewing() && !run().on}><ReviewPanel /></Show>
       <Show when={testing() && !run().real}><RunPanel onAdd={(id, out) => { stopRun(); setSelected(id); setTimeout(() => addAfter(id, out), 60); }} onChange={askRun} /></Show>
-      <Show when={toast()} keyed>{(t) => <div class="toast" data-side={open() || testing() ? "" : undefined} role="status">{t.text}<Show when={t.undo}><button type="button" onClick={() => { undo(); setToast(null); }}>Deshacer</button></Show></div>}</Show>
+      <Show when={toast()} keyed>{(t) => <div class="toast" data-side={open() || testing() ? "" : undefined} role="status">{t.text}<Show when={t.undo}><button type="button" onClick={() => { undo(); setToast(null); }}>{tr("undo")}</button></Show></div>}</Show>
       <Show when={connections()}><Connections used={usedProviders(flow())} /></Show>
       <Sheet />
       <MoveSheet />

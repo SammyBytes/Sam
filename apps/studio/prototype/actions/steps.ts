@@ -7,6 +7,7 @@ import { type Step } from "../core/types";
 import { fit, focusOn, makeSpace } from "../state/camera";
 import { change, now, setOpen, setSelected } from "../state/store";
 import { type Palette, say, setAsking, setPalette } from "../state/ui";
+import { tr } from "../i18n";
 
 export function choose(key: string, spot: Palette, extra: Partial<Step> = {}): void {
   let made = "";
@@ -26,7 +27,7 @@ export function duplicate(id: string): void {
   const copy = { ...s, id: uid(), name, x: s.x + 32, y: s.y + H + 32, fields: s.fields.map(copyField) };
   change((f) => add(f, copy));
   setSelected(copy.id);
-  say("Duplicado. Arrastra desde un punto para conectarlo.", true);
+  say(tr("duplicated"), true);
 }
 
 export function drop(id: string, keep?: "yes" | "no" | "none"): void {
@@ -38,7 +39,7 @@ export function drop(id: string, keep?: "yes" | "no" | "none"): void {
   setAsking(null);
   setSelected(null);
   setOpen(false);
-  say(inside ? `Quitado: ${step.name} y lo que repetía` : `Quitado: ${step.name}`, true);
+  say(inside ? tr("removed-with", { name: step.name }) : tr("removed-one", { name: step.name }), true);
 }
 
 export function begin(key: string): void {

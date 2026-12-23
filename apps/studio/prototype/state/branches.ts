@@ -1,6 +1,7 @@
 // The agents' copies of the project, followed while a run goes so their branches can be drawn growing.
 import { createSignal } from "solid-js";
 import { runner, type Change } from "./runner";
+import { tr } from "../i18n";
 
 export type Branch = Change & {
   /** The agent's name in the flow file. */
@@ -40,7 +41,7 @@ export function merge(drawn: readonly Branch[], found: readonly Change[], since:
     .filter((c) => !settled.some((b) => b.branch === c.branch))
     .map((c) => {
       const { agent, at, run } = readBranch(c.branch);
-      return { ...c, agent: run ? [...new Set(c.steps.map((s) => s.agent))].join(" y ") || "Esta ejecución" : agent, fresh: at >= since };
+      return { ...c, agent: run ? [...new Set(c.steps.map((s) => s.agent))].join(" y ") || tr("this-run") : agent, fresh: at >= since };
     });
   // an old copy where nothing was done is noise
   return [...settled, ...live.filter((b) => b.fresh || b.files.length)].sort((a, b) => readBranch(a.branch).at - readBranch(b.branch).at);

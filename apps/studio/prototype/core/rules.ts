@@ -3,6 +3,7 @@ import { after, bodyOf, patch, renameItem, scopes } from "./graph";
 import { type ProviderId, providerOf } from "./providers";
 import { isYesNo } from "./schema";
 import { type Flow, type Step } from "./types";
+import { tr } from "../i18n";
 
 /** Points a new step at the data it most likely wants, taking the nearest step that has one of the right type. */
 export function prefill(flow: Flow, id: string): Flow {
@@ -47,16 +48,16 @@ export function problems(flow: Flow): { id: string; text: string; short: string 
     const inside = new Set([...(atEnd ?? [])].flatMap((other) => answersOf(flow.steps[other]!).map((a) => a.ref)));
     if (s.kind === "repeat" && s.cond.ref) used.push(s.cond.ref);
     const lost = used.find((ref) => !known.has(ref) && !inside.has(ref));
-    if (s.id !== "start" && !reached.has(s.id)) need("No está conectado");
-    else if (lost) need(`Usa ${pretty(lost)}, que aquí no está`);
-    else if (s.kind === "agent" && !s.prompt.trim()) need("Di qué tiene que hacer");
-    else if (s.kind === "agent" && s.fields.some((f) => f.type === "object" && !f.fields.length)) need(`Di qué lleva ${s.fields.find((f) => f.type === "object" && !f.fields.length)!.name}`);
-    else if (s.kind === "check" && !s.command.trim()) need("Falta el comando");
-    else if (s.kind === "if" && !s.cond.ref) need("Elige el dato a mirar");
-    else if (s.kind === "if" && !["true", "false"].includes(s.cond.op) && !s.cond.value.trim()) need("Falta el valor");
-    else if (s.kind === "each" && !s.list) need("Elige la lista");
-    else if ((s.kind === "each" || s.kind === "repeat") && !bodyOf(flow, s.id).length) need("Pon qué se repite dentro");
-    else if (s.kind === "repeat" && !s.cond.ref) need("Di cuándo parar");
+    if (s.id !== "start" && !reached.has(s.id)) need(tr("rule-unconnected"));
+    else if (lost) need(tr("rule-uses", { what: pretty(lost) }));
+    else if (s.kind === "agent" && !s.prompt.trim()) need(tr("rule-say-what"));
+    else if (s.kind === "agent" && s.fields.some((f) => f.type === "object" && !f.fields.length)) need(tr("rule-inside-field", { name: s.fields.find((f) => f.type === "object" && !f.fields.length)!.name }));
+    else if (s.kind === "check" && !s.command.trim()) need(tr("rule-command"));
+    else if (s.kind === "if" && !s.cond.ref) need(tr("rule-data"));
+    else if (s.kind === "if" && !["true", "false"].includes(s.cond.op) && !s.cond.value.trim()) need(tr("rule-value"));
+    else if (s.kind === "each" && !s.list) need(tr("rule-list"));
+    else if ((s.kind === "each" || s.kind === "repeat") && !bodyOf(flow, s.id).length) need(tr("rule-inside"));
+    else if (s.kind === "repeat" && !s.cond.ref) need(tr("rule-stop"));
   }
   return out;
 }
@@ -79,7 +80,7 @@ export function memoryOf(flow: Flow, id: string): "writes" | "reads" | null {
 export const wantsToChange = (s: Step): boolean => s.kind === "agent" && !s.writes && !isJudge(s) && /\b(corrige|corregir|arregla\w*|implementa\w*|modifica\w*|refactoriza\w*)\b/i.test(s.prompt);
 
 /** A name for a plain agent, from the first thing it is asked to do. */
-const ROLES: Record<string, string> = { corrige: "Corrector", arregla: "Corrector", resume: "Resumidor", revisa: "Revisor", escribe: "Redactor", traduce: "Traductor", investiga: "Investigador", busca: "Investigador", implementa: "Programador", programa: "Programador", prueba: "Probador", explica: "Explicador" };
+const ROLES: Record<string, string> = { corrige: tr("role-fixer"), arregla: tr("role-fixer"), resume: tr("role-summary"), revisa: tr("role-reviewer"), escribe: "Redactor", traduce: "Traductor", investiga: "Investigador", busca: "Investigador", implementa: "Programador", programa: "Programador", prueba: "Probador", explica: "Explicador" };
 
 export const roleFor = (prompt: string): string | undefined => ROLES[prompt.trim().split(/[^\p{L}]+/u)[0]!.toLowerCase()];
 

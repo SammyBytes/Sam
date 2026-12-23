@@ -12,6 +12,7 @@ import { run } from "../../state/rehearsal";
 import { flow, hint, now, selected, setSelected } from "../../state/store";
 import { wire } from "../../state/ui";
 import { Icon } from "../../ui/Icon";
+import { tr } from "../../i18n";
 
 export function Loop(props: { id: string }) {
   const step = createMemo(() => flow().steps[props.id]!);
@@ -48,10 +49,10 @@ export function Loop(props: { id: string }) {
             <path d={`M ${box().w - 70} 0 C ${box().w - 70} 14, ${box().w - 82} 14, ${box().w - 96} 14 L 52 14 C 40 14, 36 10, 36 2`} />
             <path d="M 31 7 L 36 0 L 41 7" />
           </svg>
-          <span class="loop__again">{step().kind === "each" ? `siguiente ${step().item}` : bodyOf(flow(), step().id).some((id) => memoryOf(flow(), id) === "reads") ? "vuelve, con las notas del revisor" : "vuelve a empezar"}</span>
+          <span class="loop__again">{step().kind === "each" ? `siguiente ${step().item}` : bodyOf(flow(), step().id).some((id) => memoryOf(flow(), id) === "reads") ? tr("loop-back-notes") : tr("loop-back")}</span>
         </Show>
         <Show when={empty()}>
-          <button type="button" class="loop__slot" style={{ width: `${W}px`, height: `${H}px`, left: `${place(props.id).x - box().x}px`, top: `${place(props.id).y - box().y}px` }} onPointerDown={(e) => e.stopPropagation()} onClick={() => addAfter(now().steps[props.id]!.id, "body")}>+ Añadir lo que se repite</button>
+          <button type="button" class="loop__slot" style={{ width: `${W}px`, height: `${H}px`, left: `${place(props.id).x - box().x}px`, top: `${place(props.id).y - box().y}px` }} onPointerDown={(e) => e.stopPropagation()} onClick={() => addAfter(now().steps[props.id]!.id, "body")}>{tr("loop-add")}</button>
         </Show>
         <span class="port port--in port--box" style={{ top: `${place(props.id).y + H / 2 - box().y - 5}px` }} />
         <Outputs id={props.id} />

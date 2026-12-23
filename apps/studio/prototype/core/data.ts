@@ -1,6 +1,7 @@
 import { after, bodyOf, scopes } from "./graph";
 import { type DataType, dataType, isYesNo } from "./schema";
 import { type Flow, type Step } from "./types";
+import { tr } from "../i18n";
 
 /** The cards whose answers a card can read: everything that leads to it. */
 export const sources = (flow: Flow, id: string): Step[] => {
@@ -15,7 +16,7 @@ export function dataFor(flow: Flow, id: string): Datum[] {
   return sources(flow, id).flatMap((step) => {
     const own: { name: string; type: DataType; options?: string[] }[] =
       step.kind === "check" ? [{ name: "ok", type: "boolean" }]
-      : step.kind === "each" ? [bodyOf(flow, step.id).includes(id) ? { name: step.item, type: "string" } : { name: "resultados", type: "array" }]
+      : step.kind === "each" ? [bodyOf(flow, step.id).includes(id) ? { name: step.item, type: "string" } : { name: tr("field-results"), type: "array" }]
       : step.kind === "repeat" ? (bodyOf(flow, step.id).includes(id) ? [] : [{ name: "resultado", type: "string" }])
       : step.kind === "agent" && step.fields.length === 0 ? [{ name: "respuesta", type: "string" }]
       : step.fields.map((f) => ({ name: f.name, type: dataType(f), options: f.options }));
@@ -26,26 +27,26 @@ export function dataFor(flow: Flow, id: string): Datum[] {
 /** `Revisor.aprobado` as the person reads it. */
 export const pretty = (ref: string): string => {
   const [step = "", field = ""] = ref.split(".");
-  if (step === "Entrada" && field === "texto") return "lo que llega";
-  if (/^Para cada/.test(step)) return field === "resultados" ? "lo hecho en cada uno" : field;
-  if (/^Repetir/.test(step) && field === "resultado") return "el último trabajo";
-  if (field === "respuesta") return `lo que hizo ${step}`;
-  return `${field} de ${step}`;
+  if (step === tr("kind-start") && field === tr("field-text")) return tr("lo-arriving");
+  if (step.startsWith(tr("kind-each"))) return field === tr("field-results") ? tr("lo-done-each") : field;
+  if (step.startsWith(tr("kind-repeat")) && field === tr("field-result")) return tr("lo-last-work");
+  if (field === tr("field-answer")) return tr("did-what", { step });
+  return tr("field-of", { field, step });
 };
 
 /** A yes/no answer said as what somebody does: "Revisor aprueba". */
 export const says = (ref: string, yes = true): string => {
   const [step = "", field = ""] = ref.split(".");
-  if (field === "aprobado") return `${step} ${yes ? "aprueba" : "no aprueba"}`;
-  if (field === "ok") return `${step} ${yes ? "pasa" : "falla"}`;
-  return `${step} dice ${yes ? "sí" : "no"} a «${field}»`;
+  if (field === tr("field-approved")) return tr(yes ? "approves" : "disapproves", { step });
+  if (field === "ok") return tr(yes ? "passes" : "fails", { step });
+  return tr("says-to", { step, answer: tr(yes ? "yes" : "no"), field });
 };
 
 export function conditionText(s: Step): string {
-  if (!s.cond.ref) return "¿Qué dato miramos?";
-  if (s.cond.op === "true" || s.cond.op === "false") return `Si ${says(s.cond.ref, s.cond.op === "true")}`;
-  const op = { "==": "es", "!=": "no es", ">": "es mayor que", "<": "es menor que" }[s.cond.op];
-  return `Si ${pretty(s.cond.ref)} ${op} ${s.cond.value || "…"}`;
+  if (!s.cond.ref) return tr("which-data");
+  if (s.cond.op === "true" || s.cond.op === "false") return tr("if-says", { what: says(s.cond.ref, s.cond.op === "true") });
+  const op = { "==": tr("is"), "!=": tr("op-not"), ">": tr("is-greater"), "<": tr("is-less") }[s.cond.op];
+  return tr("if-compare", { ref: pretty(s.cond.ref), op, value: s.cond.value || "…" });
 }
 
 /** The yes/no answers a step gives, which can end a repetition. */

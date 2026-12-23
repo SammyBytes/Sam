@@ -14,6 +14,7 @@ import { flow, hint, selected, setSelected } from "../../state/store";
 import { wire } from "../../state/ui";
 import { Icon } from "../../ui/Icon";
 import { Mark } from "../../ui/Mark";
+import { tr } from "../../i18n";
 
 export function Card(props: { id: string }) {
   const step = createMemo(() => flow().steps[props.id]!);
@@ -47,11 +48,11 @@ export function Card(props: { id: string }) {
           <header class="card__head">
             <Show when={step().kind === "agent"} fallback={<span class="card__icon"><Icon d={step().icon || KIND[step().kind].icon} /></span>}><Mark id={step().provider} /></Show>
             <span class="card__names"><span class="card__name">{step().name}</span><Show when={step().kind === "agent"}><span class="card__who">{step().name.includes(providerOf(step().provider).title) ? "" : `${providerOf(step().provider).title} · `}{providerOf(step().provider).models.find((m) => m.id === step().model)?.short ?? step().model}</span></Show></span>
-            <Show when={together()}><span class="card__shared" title="Trabaja en la copia compartida">⎇</span></Show>
+            <Show when={together()}><span class="card__shared" title={tr("shared-copy-title")}>⎇</span></Show>
           </header>
           <p class="card__summary" data-missing={todo() ? "" : undefined}><Show when={todo()} fallback={<Words text={summary(props.id)} />}>⚠ {todo()}</Show></p>
           <div class="card__pills">
-            <Show when={answered(props.id)} fallback={<><Show when={pills().length > 0}><span class="answers">{step().kind === "start" ? "trae" : "responde"}</span></Show><For each={pills().slice(0, shown())}>{(f) => <span class="pill">{f.name}</span>}</For><Show when={pills().length > shown()}><span class="pill">+{pills().length - shown()}</span></Show><Show when={memoryOf(flow(), props.id) === "reads"}><span class="pill pill--memory">lee las notas</span></Show><Show when={step().writes}><span class="pill pill--writes" title={`Puede cambiar archivos: ${step().writes}`}>✎ cambia archivos</span></Show></>}>
+            <Show when={answered(props.id)} fallback={<><Show when={pills().length > 0}><span class="answers">{step().kind === "start" ? tr("brings") : tr("answers")}</span></Show><For each={pills().slice(0, shown())}>{(f) => <span class="pill">{f.name}</span>}</For><Show when={pills().length > shown()}><span class="pill">+{pills().length - shown()}</span></Show><Show when={memoryOf(flow(), props.id) === "reads"}><span class="pill pill--memory">{tr("reads-notes")}</span></Show><Show when={step().writes}><span class="pill pill--writes" title={tr("may-change", { what: step().writes! })}>{tr("changes-files-mark")}</span></Show></>}>
               <span class="badge" data-good={answered(props.id)!.good ? "" : undefined}>{answered(props.id)!.badge}</span>
             </Show>
           </div>

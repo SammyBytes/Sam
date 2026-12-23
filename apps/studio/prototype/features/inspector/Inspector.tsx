@@ -15,6 +15,7 @@ import { EndPanel } from "./EndPanel";
 import { RepeatPanel } from "./RepeatPanel";
 import { useStep } from "./shared";
 import { StartPanel } from "./StartPanel";
+import { tr } from "../../i18n";
 
 export function Inspector(props: { id: string; onClose: () => void; onRemove: () => void }) {
   const { step } = useStep(() => props.id);
@@ -36,13 +37,13 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
         <header class="bench__head">
           <Show when={step().kind === "agent"} fallback={<span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={step().icon || KIND[step().kind].icon} /></svg></span>}><Mark id={step().provider} /></Show>
           <label class="bench__title">
-            <input aria-label="Nombre del paso" title="Clic para cambiar el nombre" placeholder="¿Cómo lo llamas?" size={Math.max(6, step().name.length + 1)} value={step().name} readonly={step().kind === "start"} onChange={(e) => rename(e.currentTarget.value)} />
+            <input aria-label={tr("step-name")} title={tr("step-rename")} placeholder={tr("step-name-ask")} size={Math.max(6, step().name.length + 1)} value={step().name} readonly={step().kind === "start"} onChange={(e) => rename(e.currentTarget.value)} />
             <Show when={step().kind !== "start"}><svg class="icon bench__pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg></Show>
           </label>
-          <Show when={clash() && step().kind !== "agent"}><small>Ya existe «{clash()}»</small></Show>
+          <Show when={clash() && step().kind !== "agent"}><small>{tr("name-taken", { name: clash()! })}</small></Show>
           <span class="bench__space" />
-          <Show when={step().kind !== "start"}><button type="button" class="bench__remove" onClick={props.onRemove}>Quitar</button></Show>
-          <button type="button" class="bench__close" aria-label="Cerrar" onClick={props.onClose}>Listo</button>
+          <Show when={step().kind !== "start"}><button type="button" class="bench__remove" onClick={props.onRemove}>{tr("remove")}</button></Show>
+          <button type="button" class="bench__close" aria-label="Cerrar" onClick={props.onClose}>{tr("done")}</button>
         </header>
         <div class="bench__body">
           <Show when={step().kind === "start"}><StartPanel /></Show>

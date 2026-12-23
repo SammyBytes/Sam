@@ -4,6 +4,7 @@ import { change, now } from "../../../state/store";
 import { Shape } from "../../schema/Shape";
 import { ShapeCode } from "../../schema/ShapeCode";
 import { useStep } from "../shared";
+import { tr } from "../../../i18n";
 
 export function AnswerSection(props: { id: string; onFocus: () => void }) {
   const { step, set } = useStep(() => props.id);
@@ -17,7 +18,7 @@ export function AnswerSection(props: { id: string; onFocus: () => void }) {
   };
   return (
       <section class="answers-to">
-        <h3>Qué responde</h3>
+        <h3>{tr("answers-what")}</h3>
         <Shape fields={step().fields} onChange={(fields) => set({ fields }, "fields")} onRenames={renamed} onFocus={props.onFocus} />
         <ShapeCode name={step().name} fields={step().fields} />
       </section>

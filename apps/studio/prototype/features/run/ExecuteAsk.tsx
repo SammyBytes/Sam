@@ -8,6 +8,7 @@ import { run } from "../../state/rehearsal";
 import { runner } from "../../state/runner";
 import { change, now, project } from "../../state/store";
 import { Mark } from "../../ui/Mark";
+import { tr } from "../../i18n";
 
 export function ExecuteAsk() {
   // read once: the sheet is made when it opens
@@ -42,29 +43,29 @@ export function ExecuteAsk() {
   };
   return (
     <div class="scrim" onClick={() => setConfirming(false)}>
-      <div class="sheet ask" role="dialog" aria-label="Ejecutar el flujo" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) go(); }}>
-        <h2>Ejecutar de verdad</h2>
-        <label>Texto de entrada<textarea rows={3} value={input()} onInput={(e) => setInput(e.currentTarget.value)} /></label>
+      <div class="sheet ask" role="dialog" aria-label={tr("run-flow")} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) go(); }}>
+        <h2>{tr("run-real")}</h2>
+        <label>{tr("input-text")}<textarea rows={3} value={input()} onInput={(e) => setInput(e.currentTarget.value)} /></label>
         <ul class="ask__who">
           <For each={agents}>{(a) => <li><Mark id={a.provider} /><b>{a.name}</b><span>{providerOf(a.provider).title} · {a.model}</span></li>}</For>
         </ul>
         <p class="ask__cost">
-          <Show when={cap.usd > 0}>Claude: como mucho <b>{cap.usd.toFixed(2)} USD</b>{cap.open ? " por cada elemento de la lista" : ""}. </Show>
-          <Show when={paid.length}>{paid.map((p) => providerOf(p).title).join(", ")}: cobra por uso y aquí no tiene tope. </Show>
-          <Show when={agents.every((a) => a.provider === "ollama")}>Todo corre en tu equipo: no cuesta nada. </Show>
+          <Show when={cap.usd > 0}>{tr("claude-at-most")} <b>{cap.usd.toFixed(2)} USD</b>{cap.open ? tr("per-item") : ""}. </Show>
+          <Show when={paid.length}>{tr("no-cap", { who: paid.map((p) => providerOf(p).title).join(", ") })} </Show>
+          <Show when={agents.every((a) => a.provider === "ollama")}>{tr("runs-free")} </Show>
         </p>
-        <Show when={lacking().length}><p class="ask__lacks">Falta la clave de {[...new Set(lacking().map((n) => providerOf(n.provider).title))].join(", ")}. Añádela en «API keys».</p></Show>
+        <Show when={lacking().length}><p class="ask__lacks">{tr("key-lacking", { who: [...new Set(lacking().map((n) => providerOf(n.provider).title))].join(", ") })}</p></Show>
         <Show when={absent().length}>
-          <p class="ask__lacks">No está disponible: {absent().join(", ")}. <button type="button" class="ask__swap" onClick={swap}>Usar uno que sí tienes</button></p>
+          <p class="ask__lacks">{tr("unavailable", { what: absent().join(", ") })} <button type="button" class="ask__swap" onClick={swap}>{tr("use-available")}</button></p>
         </Show>
         <Show when={writes.length}>
-          <Show when={history()} fallback={<p class="ask__lacks">{writes.map((a) => a.name).join(", ")} cambia archivos, y para eso el proyecto necesita un historial (git). <button type="button" class="ask__swap" onClick={prepare}>Preparar el proyecto</button> {trouble()}</p>}>
-            <p class="ask__cost">{writes.map((a) => a.name).join(", ")} trabaja sobre una copia: tus archivos no cambian hasta que apliques lo que proponga.</p>
+          <Show when={history()} fallback={<p class="ask__lacks">{tr("needs-history", { who: writes.map((a) => a.name).join(", ") })} <button type="button" class="ask__swap" onClick={prepare}>{tr("prepare-project")}</button> {trouble()}</p>}>
+            <p class="ask__cost">{tr("works-on-copy", { who: writes.map((a) => a.name).join(", ") })}</p>
           </Show>
         </Show>
         <footer>
-          <button type="button" class="top__button" onClick={() => setConfirming(false)}>Cancelar</button>
-          <button type="button" class="top__run" disabled={lacking().length > 0 || absent().length > 0 || !history()} onClick={go}>Ejecutar <kbd>Ctrl Enter</kbd></button>
+          <button type="button" class="top__button" onClick={() => setConfirming(false)}>{tr("cancel")}</button>
+          <button type="button" class="top__run" disabled={lacking().length > 0 || absent().length > 0 || !history()} onClick={go}>{tr("run")} <kbd>Ctrl Enter</kbd></button>
         </footer>
       </div>
     </div>

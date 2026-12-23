@@ -5,6 +5,7 @@ import { memoryOf } from "../core/rules";
 import { SAMPLE, defaultFor, sample, show } from "../core/samples";
 import { field, isYesNo } from "../core/schema";
 import { type Flow, type Step } from "../core/types";
+import { tr } from "../i18n";
 
 export type Entry = { key: number; id: string; name: string; kind: Step["kind"]; turn?: string; state: "running" | "done"; read?: string; answer: { label: string; value: string }[]; note?: string };
 
@@ -77,19 +78,19 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
       await wait(600);
       const ok = yesNo(`${step.name}.ok`, round);
       values[`${step.name}.ok`] = ok;
-      settle(key, { answer: [{ label: "resultado", value: ok ? "pasó" : "falló" }] });
+      settle(key, { answer: [{ label: tr("field-result"), value: ok ? tr("passed") : tr("failed") }] });
     } else if (step.kind === "if") {
       const key = log(step, { read: conditionText(step) });
       await wait(520);
       const c = step.cond;
       const v = values[c.ref];
       const natural = c.op === "false" ? !v : c.op === "==" ? show(v) === c.value : c.op === "!=" ? show(v) !== c.value : c.op === ">" ? Number(v) > Number(c.value) : c.op === "<" ? Number(v) < Number(c.value) : Boolean(v);
-      // "Ver el otro camino" turns this decision over, whatever it compares
+      // tr("see-other-way") turns this decision over, whatever it compares
       const yes = choices[`flip:${step.id}`] ? !natural : natural;
-      settle(key, { answer: [{ label: "camino", value: yes ? "sí" : "no" }], note: choices[`flip:${step.id}`] ? "lo forzaste para verlo" : c.op === "true" || c.op === "false" ? `porque ${says(c.ref, Boolean(v))}` : `porque ${pretty(c.ref)} es ${show(v)}` });
+      settle(key, { answer: [{ label: tr("camino"), value: yes ? tr("yes") : tr("no") }], note: choices[`flip:${step.id}`] ? tr("forced") : c.op === "true" || c.op === "false" ? tr("because", { what: says(c.ref, Boolean(v)) }) : tr("because-is", { what: pretty(c.ref), value: show(v) }) });
       return follow(step.id, yes ? "yes" : "no", round);
     } else if (step.kind === "each" || step.kind === "repeat") {
-      const items = step.kind === "each" ? ((values[step.list] as string[] | undefined) ?? []) : Array.from({ length: step.rounds }, (_, i) => `vuelta ${i + 1}`);
+      const items = step.kind === "each" ? ((values[step.list] as string[] | undefined) ?? []) : Array.from({ length: step.rounds }, (_, i) => tr("round-n", { n: i + 1 }));
       const key = log(step);
       let turns = 0;
       const produced: string[] = [];
@@ -100,8 +101,8 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
       for (const [i, item] of items.entries()) {
         if (!alive()) return;
         values[`${step.name}.${step.item}`] = item;
-        settle(key, { state: "running", note: `${i + 1} de ${items.length}` });
-        turn = `${step.kind === "repeat" ? "Vuelta" : "Elemento"} ${i + 1}`;
+        settle(key, { state: "running", note: tr("n-of", { n: i + 1, total: items.length }) });
+        turn = tr(step.kind === "repeat" ? "turn-round" : "turn-item", { n: i + 1 });
         await follow(step.id, "body", i);
         turn = undefined;
         turns++;
@@ -111,10 +112,10 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
         if (step.kind === "repeat" && values[step.cond.ref] === true) break;
       }
       const stopped = step.kind === "repeat" && values[step.cond.ref] === true;
-      values[`${step.name}.resultados`] = produced;
-      values[`${step.name}.resultado`] = latest;
+      values[`${step.name}.${tr("field-results")}`] = produced;
+      values[`${step.name}.${tr("field-result")}`] = latest;
       if (produced.length) last = step.kind === "each" ? show(produced) : latest;
-      if (alive()) settle(key, { note: undefined, answer: [{ label: step.kind === "each" ? "elementos" : "vueltas", value: step.kind === "each" ? String(turns) : stopped ? `Salió bien en la vuelta ${turns}` : `No salió bien en ${turns} vueltas` }] });
+      if (alive()) settle(key, { note: undefined, answer: [{ label: step.kind === "each" ? tr("elements") : tr("rounds"), value: step.kind === "each" ? String(turns) : stopped ? tr("good-at", { n: turns }) : tr("never-good", { n: turns }) }] });
     } else if (step.kind === "end") {
       const value = values[step.result];
       last = value === undefined ? last : show(value);

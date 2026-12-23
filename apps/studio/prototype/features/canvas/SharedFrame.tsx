@@ -7,6 +7,7 @@ import { place } from "../../state/motion";
 import { run } from "../../state/rehearsal";
 import { runner } from "../../state/runner";
 import { flow, project } from "../../state/store";
+import { tr } from "../../i18n";
 
 const PAD = 26;
 const HEAD = 46;
@@ -14,7 +15,7 @@ const HEAD = 46;
 const HANGING = { empty: 100, full: 200 };
 
 /** The names as a sentence: «A, B y C». */
-const listed = (names: string[]) => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} y ${names.at(-1)}`);
+const listed = (names: string[]) => (names.length < 2 ? (names[0] ?? "") : tr("and-list", { first: names.slice(0, -1).join(", "), last: names.at(-1)! }));
 
 export function SharedFrame() {
   const members = createMemo(() => sharing(flow()));
@@ -39,7 +40,7 @@ export function SharedFrame() {
   return (
     <Show when={runner() && project && members().length > 1}>
       <div class="shared" data-state={run().on && !run().done ? "working" : undefined} style={{ transform: `translate(${box().left}px, ${box().top}px)`, width: `${box().width}px`, height: `${box().height}px` }}>
-        <p class="shared__head"><b>⎇ Trabajan juntos</b><span>{listed(agents())} ven los mismos archivos, en una copia aparte de tu proyecto</span></p>
+        <p class="shared__head"><b>{tr("together")}</b><span>{tr("same-files", { names: listed(agents()) })}</span></p>
       </div>
     </Show>
   );

@@ -8,6 +8,7 @@ import { fit } from "../state/camera";
 import { run, stopRun } from "../state/rehearsal";
 import { change, list, now, open, redo, selected, setOpen, setSelected, undo } from "../state/store";
 import { asking, menu, palette, say, setAsking, setMenu, setPalette, setSheet, sheet } from "../state/ui";
+import { tr } from "../i18n";
 
 function nearest(dir: string): void {
   const at = now().steps[selected() ?? "start"]!;
@@ -43,7 +44,7 @@ window.addEventListener("keydown", (e) => {
   const id = selected();
   const mod = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
-  if (mod && key === "z") { e.preventDefault(); if (e.shiftKey ? !redo() : !undo()) say("Nada que deshacer."); }
+  if (mod && key === "z") { e.preventDefault(); if (e.shiftKey ? !redo() : !undo()) say(tr("nothing-to-undo")); }
   else if (mod && key === "y") { e.preventDefault(); redo(); }
   else if (mod && key === "d" && id) { e.preventDefault(); duplicate(id); }
   else if (mod) return;

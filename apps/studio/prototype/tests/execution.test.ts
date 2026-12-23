@@ -10,6 +10,9 @@ import { cardsByBlock, keysNeeded, toSb } from "../core/sb";
 import { follow } from "../state/execution";
 import { providerOf, runnable, useInstalled } from "../core/providers";
 import { type Flow, type Step } from "../core/types";
+import { setLanguage } from "../menu/i18n";
+
+setLanguage("es");
 
 const one = (extra: Partial<Step> = {}): { flow: Flow; id: string } => {
   const made = insert(emptyFlow(), "review", { x: 200, y: 0 }, { id: "start", out: "next" });

@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 
 
 export type ProviderId = "claude" | "opencode" | "openai" | "openrouter" | "groq" | "ollama" | "custom";
@@ -5,7 +6,7 @@ export type ProviderId = "claude" | "opencode" | "openai" | "openrouter" | "groq
 /** A variable Sam reads with env("NAME"). `usual` is the value most people want. */
 export type Var = { name: string; label: string; secret?: boolean; optional?: boolean; usual?: string };
 
-export type Model = { id: string; label: string; short: string };
+export type Model = { id: string; label: string; short: string; tier?: string };
 
 export type Provider = {
   id: ProviderId; title: string; hint: string;
@@ -24,31 +25,33 @@ export type Provider = {
   strict?: boolean;
 };
 
-const m = (id: string, label: string, short = id): Model => ({ id, label, short });
+/** How much of a model it is, said in the chosen language; `plain` keeps the words given. */
+const m = (id: string, tier: string, short = id): Model => ({ id, tier, get label() { return TIERS.has(tier) ? tr(`tier-${tier}`) : tier; }, short });
+const TIERS = new Set(["balanced", "fast", "best", "strong", "previous", "google", "light", "mine", "downloaded", "in-use", "your-model"]);
 
-const key = (prefix: string): Var => ({ name: `${prefix}_API_KEY`, label: "Clave", secret: true });
+const key = (prefix: string): Var => ({ name: `${prefix}_API_KEY`, get label() { return tr("key"); }, secret: true });
 
 export const PROVIDERS: Provider[] = [
-  { id: "claude", title: "Anthropic", hint: "Puede cambiar tus archivos", color: "#e8956a", local: true, block: "", keys: "https://console.anthropic.com/settings/keys",
-    models: [m("sonnet", "equilibrado", "Sonnet"), m("haiku", "rápido", "Haiku"), m("opus", "el mejor", "Opus"), m("fable", "potente", "Fable")], env: [{ ...key("ANTHROPIC"), optional: true }] },
-  { id: "opencode", title: "OpenCode", hint: "En tu equipo, solo responde", color: "#53c4e0", local: true, block: "", models: [m("default", "el que ya usas", "el tuyo")], env: [] },
-  { id: "openai", title: "OpenAI", hint: "Los GPT, por internet", color: "#4cc38a", local: false, block: "OpenAI", strict: true, url: "https://api.openai.com/v1", keys: "https://platform.openai.com/api-keys",
-    models: [m("gpt-5-mini", "rápido", "5 mini"), m("gpt-5", "el mejor", "GPT-5"), m("gpt-4.1", "anterior", "4.1")], env: [key("OPENAI")] },
-  { id: "openrouter", title: "OpenRouter", hint: "Muchos modelos, una clave", color: "#9d8df8", local: false, block: "OpenRouter", url: "https://openrouter.ai/api/v1", keys: "https://openrouter.ai/keys",
-    models: [m("anthropic/claude-sonnet-5-5", "equilibrado", "Sonnet"), m("openai/gpt-5", "el mejor", "GPT-5"), m("google/gemini-2.5-pro", "de Google", "Gemini")], env: [key("OPENROUTER")] },
-  { id: "groq", title: "Groq", hint: "Contesta muy rápido", color: "#f2766b", local: false, block: "Groq", strict: true, url: "https://api.groq.com/openai/v1", keys: "https://console.groq.com/keys",
-    models: [m("openai/gpt-oss-20b", "rápido", "20b"), m("openai/gpt-oss-120b", "el mejor", "120b")], env: [key("GROQ")] },
-  { id: "ollama", title: "Ollama", hint: "Gratis, en tu equipo", color: "#d9dbe3", local: false, block: "Ollama", url: "http://localhost:11434/v1",
+  { id: "claude", title: "Anthropic", get hint() { return tr("may-change-files"); }, color: "#e8956a", local: true, block: "", keys: "https://console.anthropic.com/settings/keys",
+    models: [m("sonnet", "balanced", "Sonnet"), m("haiku", "fast", "Haiku"), m("opus", "best", "Opus"), m("fable", "strong", "Fable")], env: [{ ...key("ANTHROPIC"), optional: true }] },
+  { id: "opencode", title: "OpenCode", get hint() { return tr("local-only-answers"); }, color: "#53c4e0", local: true, block: "", models: [m("default", "in-use", tr("yours"))], env: [] },
+  { id: "openai", title: "OpenAI", get hint() { return tr("gpt-online"); }, color: "#4cc38a", local: false, block: "OpenAI", strict: true, url: "https://api.openai.com/v1", keys: "https://platform.openai.com/api-keys",
+    models: [m("gpt-5-mini", "fast", "5 mini"), m("gpt-5", "best", "GPT-5"), m("gpt-4.1", "previous", "4.1")], env: [key("OPENAI")] },
+  { id: "openrouter", title: "OpenRouter", get hint() { return tr("many-models"); }, color: "#9d8df8", local: false, block: "OpenRouter", url: "https://openrouter.ai/api/v1", keys: "https://openrouter.ai/keys",
+    models: [m("anthropic/claude-sonnet-5-5", "balanced", "Sonnet"), m("openai/gpt-5", "best", "GPT-5"), m("google/gemini-2.5-pro", "google", "Gemini")], env: [key("OPENROUTER")] },
+  { id: "groq", title: "Groq", get hint() { return tr("very-fast"); }, color: "#f2766b", local: false, block: "Groq", strict: true, url: "https://api.groq.com/openai/v1", keys: "https://console.groq.com/keys",
+    models: [m("openai/gpt-oss-20b", "fast", "20b"), m("openai/gpt-oss-120b", "best", "120b")], env: [key("GROQ")] },
+  { id: "ollama", title: "Ollama", get hint() { return tr("free-local"); }, color: "#d9dbe3", local: false, block: "Ollama", url: "http://localhost:11434/v1",
     strict: true,
-    models: [m("llama3.2", "ligero", "Llama"), m("qwen3", "equilibrado", "Qwen"), m("gpt-oss:20b", "el mejor", "gpt-oss")], env: [] },
-  { id: "custom", title: "Propio", hint: "Tu servidor, tipo OpenAI", glyph: "M5 4h14v6H5zM5 14h14v6H5zM8 7h.01M8 17h.01", color: "#b0a99f", local: false, block: "Custom",
-    models: [m("mi-modelo", "tu modelo", "tu modelo")], env: [key("CUSTOM_OPENAI"), { name: "CUSTOM_OPENAI_BASE_URL", label: "Dirección del servidor", usual: "http://localhost:8080/v1" }] },
+    models: [m("llama3.2", "light", "Llama"), m("qwen3", "balanced", "Qwen"), m("gpt-oss:20b", "best", "gpt-oss")], env: [] },
+  { id: "custom", get title() { return tr("own-server"); }, get hint() { return tr("own-server-hint"); }, glyph: "M5 4h14v6H5zM5 14h14v6H5zM8 7h.01M8 17h.01", color: "#b0a99f", local: false, block: "Custom",
+    models: [m("mi-modelo", "your-model", tr("tier-your-model"))], env: [key("CUSTOM_OPENAI"), { name: "CUSTOM_OPENAI_BASE_URL", get label() { return tr("server-address"); }, usual: "http://localhost:8080/v1" }] },
 ];
 
 export const providerOf = (id: ProviderId): Provider => PROVIDERS.find((p) => p.id === id) ?? PROVIDERS[0]!;
 
 /** The names a new agent gets before it has one of its own. */
-export const isDefaultName = (name: string): boolean => [...PROVIDERS.map((p) => p.title), "Claude", "Otro servidor", "Tu servidor"].some((t) => new RegExp(`^(Agente )?${t}( \\d+)?$`).test(name));
+export const isDefaultName = (name: string): boolean => [...PROVIDERS.map((p) => p.title), "Claude", tr("other-server"), "Propio", "Own", "Tu servidor", "Your server"].some((t) => new RegExp(`^(Agente )?${t}( agent)?( \\d+)?$`).test(name));
 
 /** Families that answer a general instruction well. */
 const GENERAL = ["llama", "qwen", "gemma", "mistral", "phi", "gpt-oss"];
@@ -60,8 +63,8 @@ export type Installed = { ollama?: readonly string[]; opencode?: readonly string
 
 /** Offers exactly what is there, so a new download shows up by itself. Nothing known leaves the list as it was. */
 export function useInstalled({ ollama = [], opencode = [] }: Installed): void {
-  if (ollama.length) providerOf("ollama").models = [...ollama].sort((a, b) => rank(a) - rank(b)).map((name) => m(name, "descargado", short(name)));
-  if (opencode.length) providerOf("opencode").models = [m("default", "el que ya usas", "el tuyo"), ...opencode.map((name) => m(name, name.split("/")[0]!, short(name)))];
+  if (ollama.length) providerOf("ollama").models = [...ollama].sort((a, b) => rank(a) - rank(b)).map((name) => m(name, "downloaded", short(name)));
+  if (opencode.length) providerOf("opencode").models = [m("default", "in-use", tr("yours")), ...opencode.map((name) => m(name, name.split("/")[0]!, short(name)))];
 }
 
 /** Whether a tool can run this model. `llama3.2` and `llama3.2:latest` are the same download. */

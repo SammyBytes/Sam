@@ -8,6 +8,7 @@ import { type Flow } from "../core/types";
 import { watch } from "./branches";
 import { now_ as current, onStop, put, stopRun, type Entry } from "./rehearsal";
 import { runner } from "./runner";
+import { tr } from "../i18n";
 
 const answerOf = (output: unknown): { label: string; value: string }[] => {
   if (output === undefined || output === null) return [];
@@ -24,7 +25,7 @@ export function follow(flow: Flow) {
       // a failed flow hands back the failed step: that is the error, not a result
       const failed = !event.ok;
       const why = event.error || (event.result as { error?: { message?: string } } | undefined)?.error?.message;
-      return { done: true, live: "", result: failed || event.result === undefined ? "" : show(event.result), error: failed ? why || "El flujo no terminó bien." : undefined, cost: event.cost ?? log.cost };
+      return { done: true, live: "", result: failed || event.result === undefined ? "" : show(event.result), error: failed ? why || tr("flow-failed") : undefined, cost: event.cost ?? log.cost };
     }
     const step = flow.steps[cards[event.name] ?? ""];
     if (!step) return {};
@@ -37,8 +38,8 @@ export function follow(flow: Flow) {
     if (last < 0) return {};
     const change: Partial<Entry> =
       event.type === "step:retry"
-        ? { note: `Reintentando: ${event.reason}` }
-        : { state: "done", note: undefined, answer: step.kind === "check" ? [{ label: "resultado", value: event.ok ? "pasó" : "falló" }] : event.ok ? answerOf(event.output) : [{ label: "error", value: event.error || "falló" }] };
+        ? { note: tr("retrying", { why: event.reason }) }
+        : { state: "done", note: undefined, answer: step.kind === "check" ? [{ label: tr("field-result"), value: event.ok ? tr("passed") : tr("failed") }] : event.ok ? answerOf(event.output) : [{ label: "error", value: event.error || tr("failed") }] };
     return { entries: log.entries.map((e, i) => (i === last ? { ...e, ...change } : e)), ...(event.type === "step:end" && event.cost ? { cost: log.cost + event.cost } : {}) };
   };
 }
@@ -51,7 +52,7 @@ let cut: (() => void) | undefined;
 /** Stops the agents and leaves what they did on screen. */
 export function halt(): void {
   cut?.();
-  put({ done: true, live: "", error: "La paraste. Lo que ya se hizo, hecho está." });
+  put({ done: true, live: "", error: tr("run-stopped") });
 }
 
 export async function execute(folder: string, flow: Flow, input: string): Promise<void> {
@@ -71,7 +72,7 @@ export async function execute(folder: string, flow: Flow, input: string): Promis
   onStop(cut);
   try {
     await run.done;
-    if (!stopped && !current().done) put({ done: true, live: "", error: "La ejecución se cortó antes de terminar." });
+    if (!stopped && !current().done) put({ done: true, live: "", error: tr("run-cut") });
   } catch (error) {
     if (!stopped) put({ done: true, live: "", error: String(error) });
   } finally {

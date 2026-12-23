@@ -4,6 +4,7 @@ import { cameraNow, focusOn, makeSpace } from "../state/camera";
 import { run } from "../state/rehearsal";
 import { now, open, setOpen, setSelected } from "../state/store";
 import { say, setPalette } from "../state/ui";
+import { tr } from "../i18n";
 
 export const world = (x: number, y: number) => { const c = cameraNow(); return { x: (x - c.x) / c.z, y: (y - c.y) / c.z }; };
 
@@ -23,7 +24,7 @@ export function addAfter(id: string, out?: string, screen?: { x: number; y: numb
   const step = now().steps[id];
   if (!step) return;
   const all = outputs(step.kind).filter((o) => o.id !== "body" || out === "body");
-  if (!all.length) return say("El resultado es el final del flujo.");
+  if (!all.length) return say(tr("end-is-end"));
   const chosen = out ?? (all.find((o) => !next(now(), id, o.id)) ?? all.at(-1))!.id;
   const at = placeAfter(now(), id, chosen);
   const c = cameraNow();

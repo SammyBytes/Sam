@@ -8,6 +8,7 @@ import { cameraNow, look } from "../state/camera";
 import { animate, drag } from "../state/motion";
 import { change, now, setOpen, setSelected } from "../state/store";
 import { type From, say, setCarried, setDragged, setPalette, setPanning, setWire } from "../state/ui";
+import { tr } from "../i18n";
 
 /** Picks a kind of agent up with the pointer; dropped on a step, that step changes hands. */
 export function dragAgent(e: PointerEvent, to: ProviderId): void {
@@ -81,7 +82,7 @@ export function wireStart(event: PointerEvent, from: From): void {
     const over = cardAt(e.clientX, e.clientY);
     if (over && over !== from.id) {
       if (canConnect(now(), from.id, over)) change((f) => prefill(connect(f, from.id, from.out, over), over));
-      else say("Eso haría un círculo. Para repetir usa «Repetir», que siempre tiene un máximo.");
+      else say(tr("no-circle"));
     } else {
       const at = world(e.clientX, e.clientY);
       setPalette({ from, at: { x: at.x, y: at.y - H / 2 }, screen: { x: e.clientX, y: e.clientY } });

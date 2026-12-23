@@ -5,6 +5,7 @@ import { Destinations } from "./Destinations";
 import { apply, move, setMove } from "./move";
 import { flow } from "../../state/store";
 import { Mark } from "../../ui/Mark";
+import { tr } from "../../i18n";
 
 export function MoveSheet() {
   return (
@@ -18,13 +19,13 @@ export function MoveSheet() {
         const lost = createMemo(() => (m().to ? losses(flow(), ids(), m().to!) : []));
         return (
           <div class="scrim" onClick={() => setMove(null)}>
-            <div class="sheet move" role="dialog" aria-label="Cambiar de proveedor" onClick={(e) => e.stopPropagation()}>
-              <h2>{m().to ? `Pasar a ${providerOf(m().to!).title}` : "¿A qué proveedor?"}</h2>
+            <div class="sheet move" role="dialog" aria-label={tr("change-provider")} onClick={(e) => e.stopPropagation()}>
+              <h2>{m().to ? `Pasar a ${providerOf(m().to!).title}` : tr("which-provider")}</h2>
               <Destinations on={m().to} onPick={(to) => setMove({ ids: m().ids, to })} />
               <Show when={siblings().length > 1}>
-                <div class="seg" role="group" aria-label="Cuáles">
-                  <button type="button" aria-pressed={every() ? "false" : "true"} onClick={() => setEvery(false)}>Solo {flow().steps[m().ids[0]!]?.name}</button>
-                  <button type="button" aria-pressed={every() ? "true" : "false"} onClick={() => setEvery(true)}>Los {siblings().length} de {providerOf(flow().steps[m().ids[0]!]!.provider).title}</button>
+                <div class="seg" role="group" aria-label={tr("which-ones")}>
+                  <button type="button" aria-pressed={every() ? "false" : "true"} onClick={() => setEvery(false)}>{tr("only-one", { name: flow().steps[m().ids[0]!]?.name ?? "" })}</button>
+                  <button type="button" aria-pressed={every() ? "true" : "false"} onClick={() => setEvery(true)}>{tr("all-of", { n: siblings().length, who: providerOf(flow().steps[m().ids[0]!]!.provider).title })}</button>
                 </div>
               </Show>
               <Show when={m().to}>
@@ -35,10 +36,10 @@ export function MoveSheet() {
                         {(id) => <Show when={flow().steps[id]}>{(s) => <li><Mark id={s().provider} /><b>{s().name}</b><span>{modelName(s().provider, s().model)}</span><i>→</i><Mark id={to()} /><span>{modelName(to(), modelFor(s(), to()))}</span></li>}</Show>}
                       </For>
                     </ul>
-                    <p class="move__keep">✓ Se quedan igual las instrucciones, lo que responde, las conexiones y las decisiones.</p>
+                    <p class="move__keep">{tr("kept-on-move")}</p>
                     <Show when={lost().length > 0}>
                       <section class="move__lost">
-                        <h3>No se puede llevar a {providerOf(to()).title}</h3>
+                        <h3>{tr("cannot-move", { who: providerOf(to()).title })}</h3>
                         <For each={lost()}>{(l) => <p><b>{l.what}</b> <small>{l.who.join(", ")}</small><br />{l.why}</p>}</For>
                       </section>
                     </Show>
@@ -46,8 +47,8 @@ export function MoveSheet() {
                 )}
               </Show>
               <footer>
-                <button type="button" class="top__button" onClick={() => setMove(null)}>Cancelar</button>
-                <button type="button" class="top__run" disabled={!m().to || !ids().length} onClick={() => apply(ids(), m().to!)}>{lost().length ? "Cambiar de todos modos" : "Cambiar"}</button>
+                <button type="button" class="top__button" onClick={() => setMove(null)}>{tr("cancel")}</button>
+                <button type="button" class="top__run" disabled={!m().to || !ids().length} onClick={() => apply(ids(), m().to!)}>{lost().length ? tr("change-anyway") : "Cambiar"}</button>
               </footer>
             </div>
           </div>

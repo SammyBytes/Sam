@@ -1,6 +1,7 @@
 import { createSignal } from "solid-js";
 import { keychain } from "./keys";
 import { PROVIDERS, type ProviderId, providerOf } from "../core/providers";
+import { tr } from "../i18n";
 
 export type Where = "env" | "file" | "keychain";
 
@@ -38,7 +39,7 @@ export async function saveEnv(name: string, value: string): Promise<string> {
   }
   const res = await fetch("/api/env", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, value }) }).catch(() => null);
   if (res && !res.ok) return await res.text();
-  if (!res || !served(res)) return "Esta versión de prueba no guarda claves.";
+  if (!res || !served(res)) return tr("test-run-keys");
   await loadEnv();
   return "";
 }

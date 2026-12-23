@@ -14,10 +14,11 @@ import { run, startRun, stopRun } from "../../state/rehearsal";
 import { change, flow, issues, list, now, redo, setOpen, setSelected, undo, project } from "../../state/store";
 import { menu, say, setMenu, setSheet } from "../../state/ui";
 import { Icon } from "../../ui/Icon";
+import { tr } from "../../i18n";
 
 export const testing = () => run().on && !run().asking;
 
-/** Rehearses at once with the last text and answers; "Cambiar datos" changes them. */
+/** Rehearses at once with the last text and answers; tr("change-data") changes them. */
 export function play(): void {
   const first = problems(now())[0];
   if (first) { select(first.id, true); return say(first.text); }
@@ -34,33 +35,33 @@ export function TopBar() {
   return (
     <header class="top">
       <span class="top__brand">Sam Studio</span>
-      <input class="top__name" aria-label="Nombre del flujo" value={flow().name} onInput={(e) => { const name = e.currentTarget.value; change((f) => ({ ...f, name }), "name"); }} />
+      <input class="top__name" aria-label={tr("flow-name")} value={flow().name} onInput={(e) => { const name = e.currentTarget.value; change((f) => ({ ...f, name }), "name"); }} />
       <span class="top__space" />
       <Show when={!run().on && !empty() && issues().length > 0}>
-        <button type="button" class="top__todo" onClick={() => { const p = issues()[0]!; select(p.id, true); say(p.text); }}>{issues().length === 1 ? "Falta 1 cosa" : `Faltan ${issues().length} cosas`}</button>
+        <button type="button" class="top__todo" onClick={() => { const p = issues()[0]!; select(p.id, true); say(p.text); }}>{tr("things-missing", { n: issues().length })}</button>
       </Show>
       <Show when={!run().on && !empty()}>
-        <button type="button" class="top__button" title="Deshacer (Ctrl Z)" aria-label="Deshacer" onClick={() => { if (!undo()) say("Nada que deshacer."); }}><Icon d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6" /></button>
-        <button type="button" class="top__button" title="Rehacer (Ctrl Y)" aria-label="Rehacer" onClick={() => { redo(); }}><Icon d="M15 7l5 5-5 5M20 12H10a6 6 0 00-6 6" /></button>
+        <button type="button" class="top__button" title={tr("undo-key")} aria-label={tr("undo")} onClick={() => { if (!undo()) say(tr("nothing-to-undo")); }}><Icon d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6" /></button>
+        <button type="button" class="top__button" title={tr("redo-key")} aria-label={tr("redo")} onClick={() => { redo(); }}><Icon d="M15 7l5 5-5 5M20 12H10a6 6 0 00-6 6" /></button>
         
       </Show>
-      <Show when={!empty() && offLeft()}><button type="button" class="offstage" onClick={() => focusOn("start")}>← Entrada</button></Show>
-      <Show when={!empty()}><button type="button" class="top__button" title="Ver todo (F)" onClick={fit}>Ver todo</button></Show>
-      <button type="button" class="top__button" data-connections="" data-missing={lacking() > 0 ? "" : undefined} onClick={() => showConnections()}>{lacking() > 0 ? `Conexiones · falta${lacking() > 1 ? "n" : ""} ${lacking()}` : "Conexiones"}</button>
+      <Show when={!empty() && offLeft()}><button type="button" class="offstage" onClick={() => focusOn("start")}>{tr("back-input")}</button></Show>
+      <Show when={!empty()}><button type="button" class="top__button" title={tr("see-all-key")} onClick={fit}>{tr("see-all")}</button></Show>
+      <button type="button" class="top__button" data-connections="" data-missing={lacking() > 0 ? "" : undefined} onClick={() => showConnections()}>{lacking() > 0 ? tr("connections-lacking", { n: lacking() }) : tr("connections")}</button>
       <div class="top__more">
-        <button type="button" class="top__button" aria-label="Más" aria-expanded={menu() ? "true" : "false"} onClick={() => setMenu(!menu())}>⋯</button>
+        <button type="button" class="top__button" aria-label={tr("more")} aria-expanded={menu() ? "true" : "false"} onClick={() => setMenu(!menu())}>⋯</button>
         <Show when={menu()}>
           <ul onClick={() => setMenu(false)}>
-            <li><button type="button" onClick={() => setSheet("help")}>Atajos de teclado</button></li>
-            <li><button type="button" onClick={() => requestMove(list().filter((id) => flow().steps[id]?.kind === "agent"), null)}>Cambiar de proveedor todo el flujo…</button></li>
-            <li><button type="button" onClick={() => { change(tidy); setTimeout(fit, 30); }}>Ordenar el flujo</button></li>
-            <li><button type="button" onClick={() => setSheet("code")}>Ver el código (para expertos)</button></li>
-            <li><button type="button" onClick={() => { stopRun(); change(() => emptyFlow()); setSelected(null); setOpen(false); setTimeout(fit, 30); say("Flujo nuevo.", true); }}>Empezar de cero</button></li>
+            <li><button type="button" onClick={() => setSheet("help")}>{tr("shortcuts")}</button></li>
+            <li><button type="button" onClick={() => requestMove(list().filter((id) => flow().steps[id]?.kind === "agent"), null)}>{tr("move-all")}</button></li>
+            <li><button type="button" onClick={() => { change(tidy); setTimeout(fit, 30); }}>{tr("tidy")}</button></li>
+            <li><button type="button" onClick={() => setSheet("code")}>{tr("see-flow-code")}</button></li>
+            <li><button type="button" onClick={() => { stopRun(); change(() => emptyFlow()); setSelected(null); setOpen(false); setTimeout(fit, 30); say(tr("new-flow"), true); }}>{tr("start-over")}</button></li>
           </ul>
         </Show>
       </div>
-      <Show when={!testing()} fallback={<button type="button" class="top__run" onClick={stopRun}>Seguir editando</button>}><button type="button" class="top__run" data-quiet={issues().length > 0 || lacking() > 0 ? "" : undefined} disabled={empty()} onClick={play}><Icon d="M8 5.5v13l10.5-6.5z" />Ensayar</button></Show>
-      <Show when={runner() && project && (!testing() || run().real)}><button type="button" class="top__button top__execute" title={issues().length ? "Falta completar algo" : "Ejecutar con los agentes de verdad"} disabled={empty() || issues().length > 0} onClick={() => setConfirming(true)}>Ejecutar</button></Show>
+      <Show when={!testing()} fallback={<button type="button" class="top__run" onClick={stopRun}>{tr("keep-editing")}</button>}><button type="button" class="top__run" data-quiet={issues().length > 0 || lacking() > 0 ? "" : undefined} disabled={empty()} onClick={play}><Icon d="M8 5.5v13l10.5-6.5z" />{tr("rehearse")}</button></Show>
+      <Show when={runner() && project && (!testing() || run().real)}><button type="button" class="top__button top__execute" title={issues().length ? tr("something-missing") : tr("run-real-title")} disabled={empty() || issues().length > 0} onClick={() => setConfirming(true)}>{tr("run")}</button></Show>
     </header>
   );
 }

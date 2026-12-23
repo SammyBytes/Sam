@@ -1,4 +1,5 @@
 import { type Flow, type Kind, type Link, type Step } from "./types";
+import { tr } from "../i18n";
 
 let serial = 0;
 
@@ -6,9 +7,9 @@ export const uid = () => `n${Date.now().toString(36)}${(serial++).toString(36)}`
 
 /** The outputs a card has, top to bottom. */
 export const outputs = (kind: Kind): { id: string; label: string }[] =>
-  kind === "if" ? [{ id: "yes", label: "Sí" }, { id: "no", label: "No" }]
-  : kind === "each" ? [{ id: "body", label: "Dentro" }, { id: "next", label: "Después" }]
-  : kind === "repeat" ? [{ id: "body", label: "Dentro" }, { id: "next", label: "Después" }]
+  kind === "if" ? [{ id: "yes", get label() { return tr("yes-up"); } }, { id: "no", get label() { return tr("no-up"); } }]
+  : kind === "each" ? [{ id: "body", get label() { return tr("out-inside"); } }, { id: "next", get label() { return tr("out-after"); } }]
+  : kind === "repeat" ? [{ id: "body", get label() { return tr("out-inside"); } }, { id: "next", get label() { return tr("out-after"); } }]
   : kind === "end" ? [] : [{ id: "next", label: "" }];
 
 export function freeName(flow: Flow, base: string): string {
@@ -36,7 +37,7 @@ export function after(flow: Flow, id: string): ReadonlySet<string> {
   return found;
 }
 
-/** A line is allowed when it does not make a circle: going round is what "Repetir" is for, and it has a maximum. */
+/** A line is allowed when it does not make a circle: going round is what tr("kind-repeat") is for, and it has a maximum. */
 export const canConnect = (flow: Flow, from: string, to: string): boolean => from !== to && to !== "start" && !after(flow, to).has(from);
 
 export function connect(flow: Flow, from: string, out: string, to: string): Flow {

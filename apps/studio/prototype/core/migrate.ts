@@ -2,15 +2,16 @@ import { freeName, patch, rename } from "./graph";
 import { type ProviderId, isDefaultName, providerOf } from "./providers";
 import { memoryOf } from "./rules";
 import { type Flow, type Step } from "./types";
+import { tr } from "../i18n";
 
 /** Which model of the destination plays the same part: quick stays quick, the best stays the best. */
-const LIKE: Record<string, string[]> = { "equilibrado": ["equilibrado", "el mejor"], "rápido": ["rápido", "ligero"], "ligero": ["ligero", "rápido"], "el mejor": ["el mejor"] };
+const LIKE: Record<string, string[]> = { balanced: ["balanced", "best"], fast: ["fast", "light"], light: ["light", "fast"], best: ["best"] };
 
 export function modelFor(step: Step, to: ProviderId): string {
   if (step.was?.[to]) return step.was[to]!;
   const tier = providerOf(step.provider).models.find((m) => m.id === step.model)?.label ?? "";
   const models = providerOf(to).models;
-  return ((LIKE[tier] ?? []).map((t) => models.find((m) => m.label === t)).find(Boolean) ?? models[0]!).id;
+  return ((LIKE[tier] ?? []).map((t) => models.find((m) => m.tier === t)).find(Boolean) ?? models[0]!).id;
 }
 
 export const modelName = (provider: ProviderId, id: string): string => providerOf(provider).models.find((m) => m.id === id)?.short ?? id;
@@ -25,11 +26,11 @@ export function losses(flow: Flow, ids: string[], to: ProviderId): Loss[] {
     const s = flow.steps[id];
     if (!s || s.provider === to) continue;
     const from = providerOf(s.provider);
-    if (s.writes && to !== "claude") add("Cambiar archivos", `Con ${title} solo responde: propone, no toca tu proyecto.`, s.name);
-    if (from.local && !providerOf(to).local) add("Leer tu proyecto", `${title} va por internet: solo verá el texto que le llegue.`, s.name);
-    if (s.provider === "claude" && to !== "claude") add("Tope de gasto por llamada", "Solo Anthropic lo aplica. Aquí no habrá tope.", s.name);
-    if (memoryOf(flow, id) && to !== "claude") add("Notas entre vueltas", "Se guardan en un archivo que este agente no podrá usar: cada vuelta empieza sin ellas.", s.name);
-    if (!from.models.some((m) => m.id === s.model)) add(`Tu modelo «${s.model}»`, `Es de ${from.title}. Usará ${modelName(to, modelFor(s, to))}.`, s.name);
+    if (s.writes && to !== "claude") add(tr("move-change-files"), tr("move-only-answers", { who: title }), s.name);
+    if (from.local && !providerOf(to).local) add(tr("move-read-project"), tr("move-online", { who: title }), s.name);
+    if (s.provider === "claude" && to !== "claude") add(tr("move-spend-cap"), tr("move-spend-cap-note"), s.name);
+    if (memoryOf(flow, id) && to !== "claude") add(tr("move-notes"), tr("move-notes-note"), s.name);
+    if (!from.models.some((m) => m.id === s.model)) add(tr("move-model", { model: s.model }), tr("move-model-why", { from: from.title, to: modelName(to, modelFor(s, to)) }), s.name);
   }
   return [...found.values()];
 }

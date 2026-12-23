@@ -1,6 +1,7 @@
 import { For, Show, createSignal, untrack } from "solid-js";
 import { type Field, type FieldType, TYPES, cleanName, field } from "../../core/schema";
 import { KINDS, Kinds } from "./Kinds";
+import { tr } from "../../i18n";
 
 const free = (fields: Field[], name: string, but = ""): string => {
   const used = new Set(fields.filter((f) => f.id !== but).map((f) => f.name));
@@ -38,18 +39,18 @@ function Row(props: { id: string; owner: Props; fresh: boolean }) {
   return (
     <div class="fieldrow">
       <div class="fieldrow__top">
-        <button type="button" class="fieldrow__kind" data-type={f().type} aria-expanded={picking() ? "true" : "false"} title="Cambiar el tipo" onClick={() => setPicking(!picking())}><i>{KINDS[f().type].icon}</i>{TYPES.find((t) => t.id === f().type)!.label}</button>
+        <button type="button" class="fieldrow__kind" data-type={f().type} aria-expanded={picking() ? "true" : "false"} title={tr("change-type")} onClick={() => setPicking(!picking())}><i>{KINDS[f().type].icon}</i>{TYPES.find((t) => t.id === f().type)!.label}</button>
         <input class="fieldrow__name" aria-label={`Nombre del campo ${f().name}`} value={f().name} ref={(el) => { if (untrack(() => props.fresh)) queueMicrotask(() => { el.focus({ preventScroll: true }); el.select(); el.scrollIntoView({ block: "nearest" }); }); }} onChange={(e) => rename(e.currentTarget)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); rename(e.currentTarget); if (option) option.focus(); else e.currentTarget.blur(); } }} />
-        <button type="button" class="fieldrow__many" aria-pressed={f().list ? "true" : "false"} title="Contesta varios, como una lista" onClick={() => set({ list: !f().list })}>lista</button>
-        <button type="button" class="fieldrow__remove" title="Quitar" aria-label={`Quitar ${f().name}`} onClick={() => props.owner.onChange(props.owner.fields.filter((x) => x.id !== props.id))}>×</button>
+        <button type="button" class="fieldrow__many" aria-pressed={f().list ? "true" : "false"} title={tr("many-as-list")} onClick={() => set({ list: !f().list })}>{tr("list")}</button>
+        <button type="button" class="fieldrow__remove" title={tr("remove")} aria-label={`Quitar ${f().name}`} onClick={() => props.owner.onChange(props.owner.fields.filter((x) => x.id !== props.id))}>×</button>
       </div>
       <Show when={picking()}>
         <Kinds small on={f().type} onPick={(type) => { set({ type }); setPicking(false); }} />
       </Show>
       <Show when={f().type === "choice"}>
         <div class="fieldrow__inside fieldrow__options">
-          <For each={f().options}>{(o) => <button type="button" title="Quitar opción" onClick={() => set({ options: f().options.filter((x) => x !== o) })}>{o}<span>×</span></button>}</For>
-          <input ref={(el) => (option = el)} placeholder={f().options.length ? "otra opción ↵" : "escribe una opción y Enter"} aria-label={`Nueva opción de ${f().name}`} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addOption(e.currentTarget); } }} onChange={(e) => addOption(e.currentTarget)} />
+          <For each={f().options}>{(o) => <button type="button" title={tr("remove-option")} onClick={() => set({ options: f().options.filter((x) => x !== o) })}>{o}<span>×</span></button>}</For>
+          <input ref={(el) => (option = el)} placeholder={f().options.length ? tr("another-option-ph") : tr("write-option-ph")} aria-label={tr("new-option", { name: f().name })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addOption(e.currentTarget); } }} onChange={(e) => addOption(e.currentTarget)} />
         </div>
       </Show>
       <Show when={f().type === "object"}>
@@ -61,7 +62,7 @@ function Row(props: { id: string; owner: Props; fresh: boolean }) {
   );
 }
 
-const example = (): Field[] => [field("aprobado", "boolean"), field("prioridad", "choice", { options: ["alta", "media", "baja"] }), field("hallazgos", "object", { list: true, fields: [field("titulo", "string"), field("horas", "number")] })];
+const example = (): Field[] => [field(tr("field-approved"), "boolean"), field(tr("name-priority"), "choice", { options: [tr("level-high"), tr("level-mid"), tr("level-low")] }), field(tr("name-findings"), "object", { list: true, fields: [field(tr("name-title"), "string"), field(tr("name-hours"), "number")] })];
 
 export function Shape(props: Props) {
   const [fresh, setFresh] = createSignal("");
@@ -73,9 +74,9 @@ export function Shape(props: Props) {
   return (
     <div class="fields" onClick={() => props.onFocus?.()}>
       <For each={props.fields.map((f) => f.id)}>{(id) => <Row id={id} owner={props} fresh={untrack(fresh) === id} />}</For>
-      <p class="fields__add">{props.nested ? (props.fields.length ? "Añadir dentro" : "¿Qué lleva dentro? Pulsa un tipo") : props.fields.length ? "Añadir otro campo" : "Pulsa el tipo de lo que quieres que conteste"}</p>
+      <p class="fields__add">{props.nested ? (props.fields.length ? tr("add-inside-field") : tr("what-inside")) : props.fields.length ? tr("add-field") : tr("press-type")}</p>
       <Kinds small={props.nested} onPick={add} />
-      <Show when={!props.nested && props.fields.length === 0}><button type="button" class="link" onClick={() => props.onChange(example())}>o empieza con un ejemplo</button></Show>
+      <Show when={!props.nested && props.fields.length === 0}><button type="button" class="link" onClick={() => props.onChange(example())}>{tr("or-example")}</button></Show>
     </div>
   );
 }

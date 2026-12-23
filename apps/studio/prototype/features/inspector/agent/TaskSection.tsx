@@ -8,25 +8,26 @@ import { roleFor, wantsToChange } from "../../../core/rules";
 import { change, now } from "../../../state/store";
 import { Editor } from "../../editor/PromptEditor";
 import { useStep } from "../shared";
+import { tr } from "../../../i18n";
 
 export function TaskSection(props: { id: string; rename: (name: string) => void; onClick: () => void }) {
   const { step, data, set } = useStep(() => props.id);
   return (
       <section class="does" onClick={props.onClick} ref={(el) => setTimeout(() => { if (!untrack(() => step().prompt.trim())) el.querySelector<HTMLElement>(".editor__box")?.focus({ preventScroll: true }); }, 60)}>
-        <h3>Qué hace</h3>
+        <h3>{tr("prompt-label")}</h3>
         <Show when={!step().prompt.trim()}>
-          <div class="roles"><span>Empezar como</span><For each={[["review", "Revisor"], ["summary", "Resumidor"], ["plan", "Planificador"]]}>{(r) => <button type="button" onClick={() => change((f) => asRole(f, props.id, r[0]!))}>{r[1]}</button>}</For></div>
+          <div class="roles"><span>{tr("start-as")}</span><For each={[["review", tr("role-reviewer")], ["summary", tr("role-summary")], ["plan", tr("role-planner")]]}>{(r) => <button type="button" onClick={() => change((f) => asRole(f, props.id, r[0]!))}>{r[1]}</button>}</For></div>
         </Show>
         <div onFocusOut={(e) => { if (e.currentTarget.contains(e.relatedTarget as Node | null)) return; const s = now().steps[props.id]; const role = s && isDefaultName(s.name) ? roleFor(s.prompt) : undefined; if (role) props.rename(freeName(now(), role)); }}>
         <Editor value={step().prompt} data={data()} onChange={(prompt) => set({ prompt }, "prompt")} />
         </div>
-        <Show when={step().provider === "claude"} fallback={<p class="help">Solo responde: para cambiar archivos, usa un agente Anthropic.</p>}>
+        <Show when={step().provider === "claude"} fallback={<p class="help">{tr("only-answers-note")}</p>}>
         <div class="may" data-warn={wantsToChange(step()) ? "" : undefined}>
-          <div class="seg" role="group" aria-label="Qué puede hacer con tu proyecto">
-            <button type="button" aria-pressed={step().writes ? "false" : "true"} onClick={() => set({ writes: "" })}>Solo propone</button>
-            <button type="button" aria-pressed={step().writes ? "true" : "false"} onClick={() => set({ writes: "**" })}>Cambia archivos</button>
+          <div class="seg" role="group" aria-label={tr("may-do")}>
+            <button type="button" aria-pressed={step().writes ? "false" : "true"} onClick={() => set({ writes: "" })}>{tr("only-proposes")}</button>
+            <button type="button" aria-pressed={step().writes ? "true" : "false"} onClick={() => set({ writes: "**" })}>{tr("changes-files")}</button>
           </div>
-          <p>{step().writes ? "Trabaja en una copia: tu proyecto no se toca hasta que tú lo aceptes." : wantsToChange(step()) ? "Si quieres que haga el cambio, elige «Cambia archivos»." : "Lee y responde. No toca tu proyecto."}</p>
+          <p>{step().writes ? tr("may-copy-note") : wantsToChange(step()) ? tr("may-choose-note") : tr("may-read-note")}</p>
         </div>
         </Show>
       </section>

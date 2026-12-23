@@ -2,11 +2,12 @@ import { dataFor } from "./data";
 import { add } from "./edit";
 import { makeRoom, placeAfter } from "./geometry";
 import { freeName, patch } from "./graph";
-import { KIND, emptyFlow, makeStep, presets } from "./presets";
+import { KIND, emptyFlow, makeStep, presets, inputRef } from "./presets";
 import { type ProviderId, isDefaultName } from "./providers";
 import { prefill } from "./rules";
 import { type Field, copyField } from "./schema";
 import { type Flow, type Step } from "./types";
+import { tr } from "../i18n";
 
 type From = { id: string; out: string };
 
@@ -23,19 +24,19 @@ export function insert(flow: Flow, key: string, at: { x: number; y: number }, fr
     out = made.flow;
     return made.id;
   };
-  if (step.kind === "each") inside("Ejecutor", `Haz esto: {${step.name}.${out.steps[step.id]!.item}}`, { id: step.id, out: "body" }, "ai-claude", { writes: "**" });
+  if (step.kind === "each") inside(tr("role-doer"), tr("prompt-do", { ref: `${step.name}.${out.steps[step.id]!.item}` }), { id: step.id, out: "body" }, "ai-claude", { writes: "**" });
   if (step.kind === "repeat") {
     const source = from && flow.steps[from.id]!.kind === "agent" ? dataFor(out, step.id).find((d) => d.step.id === from.id && d.type !== "boolean")?.ref : undefined;
-    const author = inside("Autor", `Haz lo que se pide: {${source ?? "Entrada.texto"}}`, { id: step.id, out: "body" }, "ai-claude", { writes: "**" });
-    inside("Revisor", "", { id: author, out: "next" }, "review");
+    const author = inside(tr("role-author"), tr("prompt-author", { ref: source ?? inputRef() }), { id: step.id, out: "body" }, "ai-claude", { writes: "**" });
+    inside(tr("role-reviewer"), "", { id: author, out: "next" }, "review");
   }
   return { flow: makeRoom(out), id: step.id };
 }
 
 export const STARTERS: { key: string; title: string; hint: string; icon: string }[] = [
-  { key: "fix", title: "Revisar y corregir", hint: "Si no está bien, otro agente lo arregla", icon: KIND.if.icon },
-  { key: "plan", title: "Planificar y hacer", hint: "Parte la tarea y hace cada paso", icon: KIND.each.icon },
-  { key: "loop", title: "Repetir hasta aprobar", hint: "Hace, revisa y vuelve, con un máximo", icon: KIND.repeat.icon },
+  { key: "fix", get title() { return tr("starter-fix"); }, get hint() { return tr("starter-fix-hint"); }, icon: KIND.if.icon },
+  { key: "plan", get title() { return tr("starter-plan"); }, get hint() { return tr("starter-plan-hint"); }, icon: KIND.each.icon },
+  { key: "loop", get title() { return tr("starter-loop"); }, get hint() { return tr("starter-loop-hint"); }, icon: KIND.repeat.icon },
 ];
 
 export function starter(key: string): Flow {
@@ -49,12 +50,12 @@ export function starter(key: string): Flow {
   if (key === "fix") {
     const review = put("review", start);
     const decide = put("if", { id: review, out: "next" });
-    put("end", { id: decide, out: "yes" }, { result: "Entrada.texto" });
-    put("ai-claude", { id: decide, out: "no" }, { name: "Corrector", writes: "**", prompt: "Corrige estos problemas: {Revisor.problemas}" });
+    put("end", { id: decide, out: "yes" }, { result: inputRef() });
+    put("ai-claude", { id: decide, out: "no" }, { get name() { return tr("role-fixer"); }, writes: "**", prompt: tr("prompt-fix", { ref: `${tr("role-reviewer")}.${tr("field-problems")}` }) });
   } else if (key === "plan") {
     const plan = put("plan", start);
     const each = put("each", { id: plan, out: "next" });
-    put("summary", { id: each, out: "next" }, { prompt: `Resume lo que se hizo: {${flow.steps[each]!.name}.resultados}` });
+    put("summary", { id: each, out: "next" }, { prompt: tr("prompt-digest", { ref: `${flow.steps[each]!.name}.${tr("field-results")}` }) });
   } else put("repeat", start);
   return { ...flow, name: STARTERS.find((s) => s.key === key)!.title };
 }

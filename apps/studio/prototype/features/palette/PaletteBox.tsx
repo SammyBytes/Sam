@@ -7,6 +7,7 @@ import { OtherModel } from "../providers/Models";
 import { missingFor } from "../../state/env";
 import { type Palette, setPalette } from "../../state/ui";
 import { Mark } from "../../ui/Mark";
+import { tr } from "../../i18n";
 
 type Row = { key: string; group: "agent" | "role" | "flow"; title: string; provider?: ProviderId; models: Model[] };
 
@@ -25,7 +26,7 @@ export function PaletteBox(props: { spot: Palette }) {
       const matching = p.models.filter((m) => words.every((w) => `${p.title} ${m.id} ${m.short}`.toLowerCase().includes(w)));
       if (matching.length) return [{ ...row, models: matching }];
       // "openrouter llama-70b": the second word is a model nobody listed
-      return words.length === 2 && p.title.toLowerCase().startsWith(words[0]!) ? [{ ...row, models: [{ id: words[1]!, short: words[1]!, label: "el tuyo" }] }] : [];
+      return words.length === 2 && p.title.toLowerCase().startsWith(words[0]!) ? [{ ...row, models: [{ id: words[1]!, short: words[1]!, get label() { return tr("yours"); } }] }] : [];
     });
     const rest = presets().filter((p) => !p.key.startsWith("ai-") && (q ? `${p.title} ${p.hint}`.toLowerCase().includes(q) : p.kind !== "check" && !ROLES.includes(p.key)));
     return [...agents, ...rest.map((p): Row => ({ key: p.key, group: p.kind === "agent" ? "role" : "flow", title: p.title, models: [] }))];
@@ -53,10 +54,10 @@ export function PaletteBox(props: { spot: Palette }) {
   /** The agent whose models are shown: the one in view, or the first. */
   const shown = createMemo(() => { const row = found()[active()]; return row?.group === "agent" ? row : of("agent")[0]; });
   return (
-    <div class="palette" role="dialog" aria-label="Añadir un paso" style={{ left: `${left}px`, top: `${top}px` }} onPointerDown={(e) => e.stopPropagation()}>
-      <input class="palette__search" placeholder="¿Qué pasa después?" ref={(el) => queueMicrotask(() => el.focus())} onInput={(e) => { setQuery(e.currentTarget.value); setActive(0); setPick(0); }} onKeyDown={key} />
+    <div class="palette" role="dialog" aria-label={tr("add-a-step")} style={{ left: `${left}px`, top: `${top}px` }} onPointerDown={(e) => e.stopPropagation()}>
+      <input class="palette__search" placeholder={tr("what-next")} ref={(el) => queueMicrotask(() => el.focus())} onInput={(e) => { setQuery(e.currentTarget.value); setActive(0); setPick(0); }} onKeyDown={key} />
       <Show when={of("agent").length > 0}>
-        <p class="palette__group">¿Quién lo hace?<small>arrastra una tarjeta sobre un nodo para cambiarlo</small></p>
+        <p class="palette__group">{tr("who-does")}<small>{tr("drag-to-change")}</small></p>
         <div class="agents">
           <For each={of("agent")}>
             {(row) => {
@@ -65,7 +66,7 @@ export function PaletteBox(props: { spot: Palette }) {
                 <button type="button" tabindex="-1" class="agentcard" data-provider={p.id} data-active={shown()?.key === row.key ? "" : undefined} style={{ "--mark": p.color }} onPointerMove={() => move(index(row))} onPointerDown={(e) => dragAgent(e, p.id)} onClick={() => add(row, row.models[0]?.id)}>
                   <Mark id={p.id} />
                   <span><b>{row.title}</b><small>{p.hint}</small></span>
-                  <Show when={!p.local && missingFor(p.id).length > 0}><em title="Falta su clave">clave</em></Show>
+                  <Show when={!p.local && missingFor(p.id).length > 0}><em title={tr("missing-key")}>{tr("key-tag")}</em></Show>
                 </button>
               );
             }}
@@ -82,12 +83,12 @@ export function PaletteBox(props: { spot: Palette }) {
       </Show>
       <For each={of("role")}>{(row) => <button type="button" tabindex="-1" class="role" data-active={active() === index(row) ? "" : undefined} onClick={() => add(row)}>{row.title}</button>}</For>
       <Show when={of("flow").length > 0}>
-        <p class="palette__group">Cómo sigue</p>
+        <p class="palette__group">{tr("how-continues")}</p>
         <div class="steps">
           <For each={of("flow")}>{(row) => <button type="button" tabindex="-1" data-kind={presets().find((p) => p.key === row.key)!.kind} data-active={active() === index(row) ? "" : undefined} onPointerMove={() => move(index(row))} onClick={() => add(row)}><span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={icon(row.key)} /></svg></span>{row.title}</button>}</For>
         </div>
       </Show>
-      <Show when={found().length === 0}><p class="palette__none">Nada con ese nombre.</p></Show>
+      <Show when={found().length === 0}><p class="palette__none">{tr("nothing-named")}</p></Show>
     </div>
   );
 }

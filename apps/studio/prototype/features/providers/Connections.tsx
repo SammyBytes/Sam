@@ -3,6 +3,7 @@ import { PROVIDERS, type ProviderId, type Var, providerOf } from "../../core/pro
 import { envState, loadEnv, saveEnv } from "../../state/env";
 import { keychain } from "../../state/keys";
 import { Mark } from "../../ui/Mark";
+import { tr } from "../../i18n";
 
 const [open, setOpen] = createSignal<{ only?: ProviderId } | null>(null);
 
@@ -30,10 +31,10 @@ function Row(props: { item: Var; title: string; keys?: string }) {
         <span class="var__state" data-state={where() ? "ok" : props.item.optional ? "optional" : "missing"}>{where() ? "✓ guardada" : props.item.optional ? "opcional" : "falta"}</span>
       </div>
       <div class="var__write">
-        <input type={props.item.secret ? "password" : "text"} autocomplete="off" spellcheck={false} aria-label={props.item.label} placeholder={where() ? "pega otra para cambiarla" : ask()} value={value()} onInput={(e) => { setValue(e.currentTarget.value); setError(""); }} onPaste={(e) => { e.preventDefault(); void save(e.clipboardData?.getData("text/plain") ?? ""); }} onKeyDown={(e) => { if (e.key === "Enter") void save(value()); }} />
-        <Show when={value()}><button type="button" onClick={() => void save(value())}>Guardar</button></Show>
-        <Show when={!value() && !where() && props.item.usual}><button type="button" onClick={() => void save(props.item.usual!)}>Usar {props.item.usual}</button></Show>
-        <Show when={!value() && !where() && props.item.secret}><a href={props.keys} target="_blank" rel="noreferrer">Consigue una</a></Show>
+        <input type={props.item.secret ? "password" : "text"} autocomplete="off" spellcheck={false} aria-label={props.item.label} placeholder={where() ? tr("paste-another") : ask()} value={value()} onInput={(e) => { setValue(e.currentTarget.value); setError(""); }} onPaste={(e) => { e.preventDefault(); void save(e.clipboardData?.getData("text/plain") ?? ""); }} onKeyDown={(e) => { if (e.key === "Enter") void save(value()); }} />
+        <Show when={value()}><button type="button" onClick={() => void save(value())}>{tr("save")}</button></Show>
+        <Show when={!value() && !where() && props.item.usual}><button type="button" onClick={() => void save(props.item.usual!)}>{tr("use-value", { value: props.item.usual! })}</button></Show>
+        <Show when={!value() && !where() && props.item.secret}><a href={props.keys} target="_blank" rel="noreferrer">{tr("get-one")}</a></Show>
       </div>
       <Show when={error()}><p class="help help--warn">{error()}</p></Show>
     </div>
@@ -50,22 +51,22 @@ export function Connections(props: { used: ProviderId[] }) {
   };
   return (
     <div class="scrim" onClick={hideConnections}>
-      <div class="sheet connections" role="dialog" aria-label="Conexiones" onClick={(e) => e.stopPropagation()}>
-        <h2>Conexiones</h2>
+      <div class="sheet connections" role="dialog" aria-label={tr("connections")} onClick={(e) => e.stopPropagation()}>
+        <h2>{tr("connections")}</h2>
         <For each={shown().map((p) => p.id)}>
           {(id) => (
             <section>
               <h3><Mark id={id} />{providerOf(id).title}</h3>
-              <Show when={id === "claude"}><p class="help">Ya funciona con tu sesión de Claude Code. Solo pega una clave si quieres pagar por uso.</p></Show>
-              <Show when={providerOf(id).env.length === 0}><p class="help">No necesita nada{id === "ollama" ? ": ten Ollama encendido" : ""}.</p></Show>
+              <Show when={id === "claude"}><p class="help">{tr("claude-session-note")}</p></Show>
+              <Show when={providerOf(id).env.length === 0}><p class="help">{tr(id === "ollama" ? "needs-ollama" : "needs-nothing")}</p></Show>
               <For each={providerOf(id).env}>{(item) => <Row item={item} title={providerOf(id).title} keys={providerOf(id).keys} />}</For>
             </section>
           )}
         </For>
-        <details class="help"><summary>Dónde se guardan</summary>En {keychain() ? "el llavero de tu sistema" : <code>{envState().file || ".env"}</code>}, solo en tu equipo, con los nombres {shown().flatMap((p) => p.env.map((v) => v.name)).join(", ") || "que hagan falta"}. La pantalla no vuelve a ver los valores.</details>
+        <details class="help"><summary>{tr("where-kept")}</summary><Show when={keychain()} fallback={<code>{tr("in-file", { file: envState().file || ".env" })}</code>}>{tr("in-keychain")}</Show>{tr("kept-note", { names: shown().flatMap((p) => p.env.map((v) => v.name)).join(", ") || tr("as-needed") })}</details>
         <footer>
-          <Show when={!all()}><button type="button" class="top__button" onClick={() => setAll(true)}>Ver todos los proveedores</button></Show>
-          <button type="button" class="top__run" onClick={hideConnections}>Listo</button>
+          <Show when={!all()}><button type="button" class="top__button" onClick={() => setAll(true)}>{tr("all-providers")}</button></Show>
+          <button type="button" class="top__run" onClick={hideConnections}>{tr("done")}</button>
         </footer>
       </div>
     </div>

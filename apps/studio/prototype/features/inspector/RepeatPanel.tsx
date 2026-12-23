@@ -6,6 +6,7 @@ import { bodyOf } from "../../core/graph";
 import type { Condition } from "../../core/types";
 import { flow, now } from "../../state/store";
 import { useStep } from "./shared";
+import { tr } from "../../i18n";
 
 export function RepeatPanel(props: { id: string }) {
   const { step, set } = useStep(() => props.id);
@@ -15,26 +16,26 @@ export function RepeatPanel(props: { id: string }) {
     <>
       <section class="say">
         <p class="say__line">
-          Repite hasta que
-          <Show when={stoppers().length > 0} fallback={<em>(pon dentro un agente que responda sí o no)</em>}>
-            <span class="choose" role="radiogroup" aria-label="Cuándo parar">
+          {tr("repeat-until")}
+          <Show when={stoppers().length > 0} fallback={<em>{tr("repeat-needs-judge")}</em>}>
+            <span class="choose" role="radiogroup" aria-label={tr("repeat-when")}>
               <For each={stoppers()}>{(a) => <button type="button" role="radio" aria-checked={step().cond.ref === a.ref ? "true" : "false"} onClick={() => cond({ ref: a.ref, op: "true" })}>{says(a.ref)}</button>}</For>
             </span>
             ,
           </Show>
-          como máximo
+          {tr("at-most")}
           <span class="stepper">
-            <button type="button" aria-label="Menos" onClick={() => set({ rounds: Math.max(1, now().steps[props.id]!.rounds - 1) })}>−</button>
+            <button type="button" aria-label={tr("less")} onClick={() => set({ rounds: Math.max(1, now().steps[props.id]!.rounds - 1) })}>−</button>
             <b>{step().rounds}</b>
-            <button type="button" aria-label="Más" onClick={() => set({ rounds: Math.min(20, now().steps[props.id]!.rounds + 1) })}>+</button>
+            <button type="button" aria-label={tr("more")} onClick={() => set({ rounds: Math.min(20, now().steps[props.id]!.rounds + 1) })}>+</button>
           </span>
-          veces.
+          {tr("times")}
         </p>
         <label class="switch">
           <input type="checkbox" checked={step().memory} onChange={(e) => set({ memory: e.currentTarget.checked })} />
-          <span>La siguiente vuelta recuerda lo que faltó</span>
+          <span>{tr("repeat-remembers")}</span>
         </label>
-        <p class="help">El revisor lo anota en una copia aparte del proyecto y los demás lo leen. Cada vuelta cuesta, por eso hay un máximo.</p>
+        <p class="help">{tr("repeat-note")}</p>
       </section>
     </>
   );

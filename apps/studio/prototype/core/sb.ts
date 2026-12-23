@@ -6,6 +6,7 @@ import { profileSlug } from "./profiles";
 import { NOTES, memoryOf } from "./rules";
 import { schemaBlocks } from "./schema";
 import { type Flow, type Step } from "./types";
+import { tr } from "../i18n";
 
 // a chosen profile is its own `provider` block, with its own variable
 const chosen = (s: Step) => (s.profile && s.profile.of === s.provider && !providerOf(s.provider).local ? profileSlug(s.profile.name) : "");
@@ -56,8 +57,8 @@ export function toSb(flow: Flow, options: { mock?: boolean } = {}): string {
   // a repetition with memory gives its steps the instructions, and the permission, that carry the notes over
   const agents = steps.filter((s) => s.kind === "agent").map((s) => {
     const memory = memoryOf(flow, s.id);
-    if (memory === "writes") return { ...s, writes: s.writes || NOTES, prompt: `${s.prompt}\nApunta en ${NOTES} lo que falte.` };
-    return memory === "reads" ? { ...s, prompt: `Lee ${NOTES} si existe.\n${s.prompt}` } : s;
+    if (memory === "writes") return { ...s, writes: s.writes || NOTES, prompt: `${s.prompt}\n${tr("note-write", { file: NOTES })}` };
+    return memory === "reads" ? { ...s, prompt: `${tr("note-read", { file: NOTES })}\n${s.prompt}` } : s;
   });
   const checks = steps.filter((s) => s.kind === "check");
   const ref = (name: string): string => {
@@ -142,7 +143,7 @@ export function toSb(flow: Flow, options: { mock?: boolean } = {}): string {
     if (on) walk(next(flow, id, "next"), pad, stop);
   };
   walk(next(flow, "start", "next"), "  ");
-  // without a "Resultado" step the flow hands back the last thing made in its main line
+  // without a tr("kind-end") step the flow hands back the last thing made in its main line
   let tail = next(flow, "start", "next");
   while (tail && next(flow, tail, "next")) tail = next(flow, tail, "next");
   if (!tail || flow.steps[tail]!.kind !== "end") {

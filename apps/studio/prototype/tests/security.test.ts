@@ -6,6 +6,9 @@ import { PROVIDERS } from "../core/providers";
 import { toSb } from "../core/sb";
 import { insert } from "../core/compose";
 import { emptyFlow } from "../core/presets";
+import { setLanguage } from "../menu/i18n";
+
+setLanguage("es");
 
 const APP = join(import.meta.dir, "../..");
 const read = (path: string) => readFileSync(join(APP, path), "utf8");

@@ -1,13 +1,14 @@
 import { For, Show, createSignal } from "solid-js";
 import { type ProviderId, providerOf } from "../../core/providers";
+import { tr } from "../../i18n";
 
 /** Any model by its name, for the ones nobody listed. */
 export function OtherModel(props: { provider: ProviderId; onPick: (model: string) => void }) {
   const [typing, setTyping] = createSignal(false);
   const send = (raw: string) => { const v = raw.trim().replace(/["\\\s]/g, ""); setTyping(false); if (v) props.onPick(v); };
   return (
-    <Show when={typing()} fallback={<button type="button" class="other" onClick={() => setTyping(true)}><b>Otro…</b><small>el que quieras</small></button>}>
-      <input class="other__name mono" aria-label={`Nombre del modelo de ${providerOf(props.provider).title}`} placeholder="nombre del modelo ↵" ref={(el) => queueMicrotask(() => el.focus())} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") send(e.currentTarget.value); else if (e.key === "Escape") setTyping(false); }} onBlur={(e) => { if (!e.currentTarget.value.trim()) setTyping(false); }} />
+    <Show when={typing()} fallback={<button type="button" class="other" onClick={() => setTyping(true)}><b>{tr("other-model")}</b><small>{tr("whichever")}</small></button>}>
+      <input class="other__name mono" aria-label={tr("model-name-of", { who: providerOf(props.provider).title })} placeholder={tr("model-name-ph")} ref={(el) => queueMicrotask(() => el.focus())} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") send(e.currentTarget.value); else if (e.key === "Escape") setTyping(false); }} onBlur={(e) => { if (!e.currentTarget.value.trim()) setTyping(false); }} />
     </Show>
   );
 }
@@ -20,7 +21,7 @@ export function Models(props: { provider: ProviderId; model: string; onPick: (mo
     <Show when={p().models.length > 4} fallback={
       <div class="models models--row" role="radiogroup" aria-label="Modelo">
         <For each={p().models}>{(m) => <button type="button" role="radio" aria-checked={props.model === m.id ? "true" : "false"} onClick={() => props.onPick(m.id)}><b>{m.short}</b><small>{m.label}</small></button>}</For>
-        <Show when={!known()}><button type="button" role="radio" aria-checked="true"><b>el tuyo</b><small>{props.model}</small></button></Show>
+        <Show when={!known()}><button type="button" role="radio" aria-checked="true"><b>{tr("yours")}</b><small>{props.model}</small></button></Show>
         <OtherModel provider={props.provider} onPick={props.onPick} />
       </div>
     }>
@@ -37,7 +38,7 @@ function ModelMenu(props: { provider: ProviderId; model: string; onPick: (model:
   const [text, setText] = createSignal("");
   const all = () => providerOf(props.provider).models;
   const current = () => all().find((m) => m.id === props.model);
-  const title = (m: { id: string; label: string; short: string }) => (m.id === "default" ? "El que ya usas" : m.short);
+  const title = (m: { id: string; label: string; short: string }) => (m.id === "default" ? tr("model-in-use") : m.short);
   const found = () => all().filter((m) => m.id.toLowerCase().includes(text().trim().toLowerCase()));
   const groups = () => [...new Set(found().map((m) => groupOf(m.id)))];
   const typed = () => text().trim().replace(/["\\\s]/g, "");
@@ -65,13 +66,13 @@ function ModelMenu(props: { provider: ProviderId; model: string; onPick: (model:
       <button type="button" class="picker__trigger" ref={(el) => (trigger = el)} aria-haspopup="listbox" aria-expanded={open() ? "true" : "false"} onClick={() => (open() ? close() : setOpen(true))}>
         <span>
           <b>{current() ? title(current()!) : props.model}</b>
-          <small>{current() ? (current()!.id === "default" ? "el de tu OpenCode" : groupOf(props.model) || current()!.label) : "escrito por ti"}</small>
+          <small>{current() ? (current()!.id === "default" ? tr("your-opencode") : groupOf(props.model) || current()!.label) : tr("typed-by-you")}</small>
         </span>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       <Show when={open()}>
         <div class="picker__menu">
-          <input class="picker__search" aria-label="Buscar un modelo" placeholder="Buscar o escribir un modelo…" value={text()} onInput={(e) => setText(e.currentTarget.value)} ref={(el) => queueMicrotask(() => el.focus())} />
+          <input class="picker__search" aria-label={tr("find-model")} placeholder={tr("find-model-ph")} value={text()} onInput={(e) => setText(e.currentTarget.value)} ref={(el) => queueMicrotask(() => el.focus())} />
           <div class="picker__list" role="listbox" aria-label="Modelo" ref={(el) => (list = el)}>
             <For each={groups()}>
               {(group) => (
@@ -89,7 +90,7 @@ function ModelMenu(props: { provider: ProviderId; model: string; onPick: (model:
               )}
             </For>
             <Show when={typed() && !all().some((m) => m.id === typed())}>
-              <button type="button" role="option" class="picker__own" aria-selected="false" onClick={() => pick(typed())}><span>Usar «{typed()}»</span></button>
+              <button type="button" role="option" class="picker__own" aria-selected="false" onClick={() => pick(typed())}><span>{tr("use-typed", { model: typed() })}</span></button>
             </Show>
           </div>
         </div>

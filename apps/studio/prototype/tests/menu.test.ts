@@ -3,6 +3,9 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { SAMPLE, addProfile, agentState, matchKeys, profileVar, readProfiles, writeProfiles, ago, freeName, initials, matching, readStored, recent, short, toProject, toStored } from "../menu/projects";
 import { demoBackend } from "../menu/backend";
+import { setLanguage } from "../menu/i18n";
+
+setLanguage("en");
 
 const MENU = join(import.meta.dir, "../menu");
 

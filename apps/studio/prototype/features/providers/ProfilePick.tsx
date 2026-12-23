@@ -2,6 +2,7 @@
 import { For, Show } from "solid-js";
 import { change, flow } from "../../state/store";
 import { keychain } from "../../state/keys";
+import { tr } from "../../i18n";
 
 export function ProfilePick(props: { id: string }) {
   const step = () => flow().steps[props.id]!;
@@ -15,11 +16,11 @@ export function ProfilePick(props: { id: string }) {
     });
   return (
     <Show when={own().names.length > 1 || absent()}>
-      <div class="profiles" role="group" aria-label="Clave que usa">
-        <span>Clave</span>
-        <button type="button" aria-pressed={picked() ? "false" : "true"} onClick={() => pick("")}>La habitual{own().usual ? ` (${own().usual})` : ""}</button>
+      <div class="profiles" role="group" aria-label={tr("key-used")}>
+        <span>{tr("key")}</span>
+        <button type="button" aria-pressed={picked() ? "false" : "true"} onClick={() => pick("")}>{tr("usual-key")}{own().usual ? ` (${own().usual})` : ""}</button>
         <For each={own().names}>{(name) => <button type="button" aria-pressed={picked() === name ? "true" : "false"} onClick={() => pick(name)}>{name}</button>}</For>
-        <Show when={absent()}><small>«{picked()}» no está en este equipo: se usará la habitual.</small></Show>
+        <Show when={absent()}><small>{tr("key-absent", { name: picked()! })}</small></Show>
       </div>
     </Show>
   );

@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "..");
-/** Which folders each folder may import from. `core` is pure: no interface, no browser state. */
-const RULES: Record<string, string[]> = { core: ["core"], ui: ["ui", "core"], state: ["state", "core"], actions: ["actions", "state", "core", "features"], server: ["server"] };
+/** Which folders each folder may import from. `core` is pure: no interface, no browser state; it only asks `i18n` for words. */
+const RULES: Record<string, string[]> = { core: ["core", "i18n"], ui: ["ui", "core", "i18n"], state: ["state", "core", "i18n"], actions: ["actions", "state", "core", "features", "i18n"], server: ["server"] };
 
 test("folders only import what their layer allows", () => {
   const wrong: string[] = [];

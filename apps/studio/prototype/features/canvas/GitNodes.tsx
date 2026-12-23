@@ -8,6 +8,7 @@ import { place } from "../../state/motion";
 import { run } from "../../state/rehearsal";
 import { runner } from "../../state/runner";
 import { flow, project } from "../../state/store";
+import { tr } from "../../i18n";
 
 /** How far below its card a branch hangs. */
 const DROP = 46;
@@ -38,25 +39,25 @@ function GitNode(props: { id: string }) {
         <circle cx="42" cy={DROP - 4} r="3.5" />
       </svg>
       <div class="gitnode__box" style={{ "margin-top": `${DROP}px` }}>
-        <Show when={branch()} fallback={<p class="gitnode__title"><b>⎇ Rama aparte</b><small>se crea al ejecutar</small></p>}>
+        <Show when={branch()} fallback={<p class="gitnode__title"><b>{tr("git-own-branch")}</b><small>{tr("git-on-run")}</small></p>}>
           <button type="button" class="gitnode__title" title={branch()!.branch} onClick={open}>
-            <b>⎇ {readBranch(branch()!.branch).run ? "Copia de la ejecución" : branch()!.branch.replace("sam/agent-", "").replace(/-\d{10,}-/, " · ")}</b>
+            <b>⎇ {readBranch(branch()!.branch).run ? tr("git-run-copy") : branch()!.branch.replace("sam/agent-", "").replace(/-\d{10,}-/, " · ")}</b>
             <small>
-              {state() === "working" ? "trabajando…" : state() === "applied" ? "aplicada a tu proyecto" : state() === "discarded" ? "descartada" : files().length ? "cambios sin aplicar" : "no cambió nada"}
-              {mine().length > 1 ? ` · y ${mine().length - 1} más` : ""}
+              {state() === "working" ? tr("git-working") : state() === "applied" ? tr("git-applied") : state() === "discarded" ? "descartada" : files().length ? tr("git-unapplied") : tr("git-nothing")}
+              {mine().length > 1 ? tr("and-more", { n: mine().length - 1 }) : ""}
             </small>
           </button>
           <Show when={files().length}>
             <ul>
               <For each={files().slice(0, SHOWN)}>{(f) => <li><i data-status={f.status}>{f.status}</i><span>{f.path.split("/").pop()}</span><em class="more">+{f.added}</em><em class="less">−{f.removed}</em></li>}</For>
             </ul>
-            <p class="gitnode__sum">{files().length} {files().length === 1 ? "archivo" : "archivos"} <em class="more">+{total("added")}</em> <em class="less">−{total("removed")}</em></p>
+            <p class="gitnode__sum">{tr("file-count", { n: files().length })} <em class="more">+{total("added")}</em> <em class="less">−{total("removed")}</em></p>
           </Show>
           <Show when={state() === "waiting" && decides()}>
             <div class="gitnode__actions">
-              <Show when={branch()!.files.length}><button type="button" data-main onClick={() => void decide(project!, "apply", branch()!)}>Aplicar</button></Show>
-              <Show when={!(run().on && run().real)}><button type="button" onClick={open}>Ver</button></Show>
-              <button type="button" onClick={() => void decide(project!, "discard", branch()!)}>Descartar</button>
+              <Show when={branch()!.files.length}><button type="button" data-main onClick={() => void decide(project!, "apply", branch()!)}>{tr("apply")}</button></Show>
+              <Show when={!(run().on && run().real)}><button type="button" onClick={open}>{tr("view")}</button></Show>
+              <button type="button" onClick={() => void decide(project!, "discard", branch()!)}>{tr("discard")}</button>
             </div>
           </Show>
         </Show>

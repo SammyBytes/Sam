@@ -4,6 +4,7 @@ import { curve, entry, exit, feeding } from "./shared";
 import { run } from "../../state/rehearsal";
 import { flow, selected } from "../../state/store";
 import { wire } from "../../state/ui";
+import { tr } from "../../i18n";
 
 export function Wires() {
   // the line into a loop's inside is not drawn: being inside the box already says it
@@ -22,7 +23,7 @@ export function Wires() {
               <path class="wire__line" d={d()} />
               <path class="wire__flow" d={d()} pathLength="100" />
               <foreignObject x={mid().x - 14} y={mid().y - 14} width="28" height="28" class="wire__tools">
-                <button type="button" class="wire__add" aria-label="Añadir un paso aquí" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => insertOn(from, out, to, { x: e.clientX, y: e.clientY })}>+</button>
+                <button type="button" class="wire__add" aria-label={tr("add-here")} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => insertOn(from, out, to, { x: e.clientX, y: e.clientY })}>+</button>
               </foreignObject>
             </g>
           );

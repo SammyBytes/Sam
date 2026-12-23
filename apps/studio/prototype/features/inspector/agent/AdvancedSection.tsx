@@ -2,6 +2,7 @@
 
 import { createSignal, Show } from "solid-js";
 import { useStep } from "../shared";
+import { tr } from "../../../i18n";
 
 export function AdvancedSection(props: { id: string }) {
   const { step, set } = useStep(() => props.id);
@@ -10,10 +11,10 @@ export function AdvancedSection(props: { id: string }) {
       <Show when={step().provider === "claude"}>
         <section class="more">
           <button type="button" class="fold" aria-expanded={more() ? "true" : "false"} onClick={() => setMore(!more())}>
-            <span>Ajustes avanzados</span>
+            <span>{tr("advanced")}</span>
           </button>
           <Show when={more()}>
-            <label>Gasto máximo cada vez (USD)<input type="number" min="0.05" step="0.05" value={step().budget} onInput={(e) => set({ budget: Number(e.currentTarget.value) || 0.05 }, "budget")} /></label>
+            <label>{tr("budget-label")}<input type="number" min="0.05" step="0.05" value={step().budget} onInput={(e) => set({ budget: Number(e.currentTarget.value) || 0.05 }, "budget")} /></label>
           </Show>
         </section>
       </Show>

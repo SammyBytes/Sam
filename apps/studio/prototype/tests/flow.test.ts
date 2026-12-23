@@ -6,6 +6,9 @@ import { after, canConnect, next, rename } from "../core/graph";
 import { emptyFlow } from "../core/presets";
 import { memoryOf, problems } from "../core/rules";
 import type { Flow } from "../core/types";
+import { setLanguage } from "../menu/i18n";
+
+setLanguage("es");
 
 const add = (flow: Flow, key: string, after = "start") => insert(flow, key, { x: 0, y: 0 }, { id: after, out: "next" });
 const named = (flow: Flow, name: string) => Object.values(flow.steps).find((s) => s.name === name)!;

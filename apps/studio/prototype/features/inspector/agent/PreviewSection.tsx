@@ -4,13 +4,14 @@ import { For, Show } from "solid-js";
 import { preview } from "../../../core/samples";
 import { run } from "../../../state/rehearsal";
 import { flow } from "../../../state/store";
+import { tr } from "../../../i18n";
 
 export function PreviewSection(props: { id: string }) {
   const rows = () => preview(flow(), props.id, run().input);
   return (
       <Show when={rows().length > 0}>
         <section class="preview">
-          <h3>Contestaría, por ejemplo</h3>
+          <h3>{tr("preview-answer")}</h3>
           <div class="mirror">
             <For each={rows()}>
               {(r) => (

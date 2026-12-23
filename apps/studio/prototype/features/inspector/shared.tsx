@@ -6,6 +6,7 @@ import { patch } from "../../core/graph";
 import type { DataType } from "../../core/schema";
 import type { Step } from "../../core/types";
 import { change, flow, setHint } from "../../state/store";
+import { tr } from "../../i18n";
 
 export function useStep(id: () => string) {
   const step = createMemo(() => flow().steps[id()]!);
@@ -19,7 +20,7 @@ export function Chips(props: { data: ReturnType<typeof dataFor>; pick: (ref: str
   const shown = () => props.data.filter((d) => !props.only || d.type === props.only);
   return (
       <div class="chips">
-        <For each={shown()} fallback={<p class="empty">{props.only === "array" ? "Ningún paso anterior devuelve una lista. Añade a un agente un campo de tipo «lista»." : "Conecta este paso después de otro para usar sus datos."}</p>}>
+        <For each={shown()} fallback={<p class="empty">{props.only === "array" ? tr("no-list-yet") : tr("connect-for-data")}</p>}>
           {(d) => (
             <button type="button" class="chip" data-type={d.type} data-on={props.chosen === d.ref ? "" : undefined} onPointerEnter={() => setHint(d.step.id)} onPointerLeave={() => setHint(null)} onClick={() => props.pick(d.ref)}>
               {pretty(d.ref)}

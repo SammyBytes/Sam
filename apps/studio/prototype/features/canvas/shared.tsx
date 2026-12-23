@@ -5,6 +5,7 @@ import { after } from "../../core/graph";
 import { place } from "../../state/motion";
 import { run } from "../../state/rehearsal";
 import { flow, issues, selected } from "../../state/store";
+import { tr } from "../../i18n";
 
 export const boxOf = (id: string) => (flow().steps[id] ? rect(flow(), id, place) : { x: 0, y: 0, w: 0, h: 0 });
 
@@ -37,11 +38,11 @@ const TOKEN = /(\{[^{}]+\.[^{}]+\})/;
 
 export function summary(id: string): string {
   const s = flow().steps[id]!;
-  if (s.kind === "agent") return s.prompt.replace(/\s+/g, " ").trim() || "¿Qué tiene que hacer?";
-  if (s.kind === "check") return s.command || "¿Qué comando?";
+  if (s.kind === "agent") return s.prompt.replace(/\s+/g, " ").trim() || tr("what-to-do");
+  if (s.kind === "check") return s.command || tr("which-command");
   if (s.kind === "if") return conditionText(s);
-  if (s.kind === "end") return s.result ? `Entrega {${s.result}}` : "Entrega lo último que se respondió";
-  return `Ejemplo: «${run().input}»`;
+  if (s.kind === "end") return s.result ? tr("gives", { what: `{${s.result}}` }) : tr("gives-last");
+  return tr("example", { input: run().input });
 }
 
 /** Text with its data as pills. */
@@ -53,18 +54,18 @@ export function Words(props: { text: string }) {
 export function rule(id: string): string {
   const s = flow().steps[id];
   if (!s) return "";
-  if (s.kind === "repeat") return s.cond.ref ? `hasta que ${says(s.cond.ref)} · máx. ${s.rounds}` : `máximo ${s.rounds} veces`;
-  return s.list ? `una vez por cada ${s.item}` : "elige de qué lista";
+  if (s.kind === "repeat") return s.cond.ref ? tr("rule-until", { what: says(s.cond.ref), n: s.rounds }) : tr("rule-times", { n: s.rounds });
+  return s.list ? tr("rule-each", { item: s.item }) : tr("choose-which-list");
 }
 
 export const answered = (id: string) => {
   const mine = run().entries.filter((e) => e.id === id).at(-1);
   if (!mine) return undefined;
-  if (mine.state === "running") return { state: mine.state, note: mine.note, badge: mine.kind === "if" ? "Decidiendo…" : "Trabajando…", good: true };
-  const approved = mine.answer.find((a) => a.label === "aprobado");
-  const no = mine.answer.find((a) => a.value === "no" || a.value === "falló");
+  if (mine.state === "running") return { state: mine.state, note: mine.note, badge: mine.kind === "if" ? tr("deciding") : tr("working"), good: true };
+  const approved = mine.answer.find((a) => a.label === tr("field-approved"));
+  const no = mine.answer.find((a) => a.value === tr("no") || a.value === tr("failed"));
   const list = mine.answer.find((a) => a.value.startsWith("• "));
   const count = list ? ` · ${list.value.split("\n").length} ${list.label}` : "";
-  const badge = mine.kind === "if" ? `Fue por «${mine.answer[0]?.value}»` : approved ? (approved.value === "sí" ? "Aprobado" : `No aprobado${count}`) : no ? `${no.label}: ${no.value}${count}` : mine.turn ? `Listo · ${mine.turn.toLowerCase()}` : "Listo";
+  const badge = mine.kind === "if" ? tr("went-by", { way: mine.answer[0]?.value ?? "" }) : approved ? (approved.value === tr("yes") ? tr("approved-up") : `${tr("not-approved-up")}${count}`) : no ? `${no.label}: ${no.value}${count}` : mine.turn ? tr("done-turn", { turn: mine.turn.toLowerCase() }) : tr("done");
   return { state: mine.state, note: mine.note, badge, good: !no };
 };

@@ -21,10 +21,13 @@ const [language, setSignal] = createSignal<Language>(stored === "es" ? "es" : "e
 export { language };
 
 export function setLanguage(next: Language): void {
-  localStorage.setItem(KEY, next);
-  document.documentElement.lang = next;
+  if (typeof localStorage !== "undefined") localStorage.setItem(KEY, next);
+  if (typeof document !== "undefined") document.documentElement.lang = next;
   setSignal(next);
 }
+
+// the editor is a frame of its own: it hears the choice made in the menu around it
+if (typeof window !== "undefined") window.addEventListener("storage", (e) => { if (e.key === KEY) setSignal(e.newValue === "es" ? "es" : "en"); });
 
 /** The text of a message in the chosen language; what reads it in the page changes when the language does. */
 export function t(id: string, args?: Record<string, FluentVariable>): string {

@@ -15,6 +15,9 @@ import { problems } from "../core/rules";
 import { toSb } from "../core/sb";
 import { field } from "../core/schema";
 import type { Flow } from "../core/types";
+import { setLanguage } from "../menu/i18n";
+
+setLanguage("es");
 
 const CLI = join(import.meta.dir, "../../../../packages/cli/src/cli.ts");
 const dir = mkdtempSync(join(tmpdir(), "sam-studio-sb-"));

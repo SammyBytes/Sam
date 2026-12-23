@@ -2,6 +2,7 @@ import { For } from "solid-js";
 import { addAfter } from "../../actions/navigate";
 import { begin } from "../../actions/steps";
 import { STARTERS } from "../../core/compose";
+import { tr } from "../../i18n";
 
 /** Each starting flow drawn small, with the colour of each kind of step: [x, y, width, height, kind]. */
 const SHAPES: Record<string, { boxes: [number, number, number, number, string][]; wires: string }> = {
@@ -14,8 +15,8 @@ const SHAPES: Record<string, { boxes: [number, number, number, number, string][]
 export function Starters() {
   return (
     <div class="starters">
-      <h1>¿Qué quieres que hagan tus agentes?</h1>
-      <p>Empieza con uno que ya funciona y cámbialo</p>
+      <h1>{tr("starters-title")}</h1>
+      <p>{tr("starters-sub")}</p>
       <div>
         <For each={STARTERS}>
           {(s) => (
@@ -30,7 +31,7 @@ export function Starters() {
           )}
         </For>
       </div>
-      <button type="button" class="starters__blank" onClick={() => addAfter("start")}>o empieza desde cero</button>
+      <button type="button" class="starters__blank" onClick={() => addAfter("start")}>{tr("from-scratch")}</button>
     </div>
   );
 }
