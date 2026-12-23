@@ -29,8 +29,14 @@ export function ExecuteAsk() {
     setConfirming(false);
     queueMicrotask(() => setConfirming(true));
   };
+  // changes are made in a copy that git keeps apart: say it before anything is spent
+  const writes = agents.filter((a) => a.provider === "claude" && a.writes);
+  const [history, setHistory] = createSignal(true);
+  const [trouble, setTrouble] = createSignal("");
+  if (writes.length) void runner()!.hasHistory(project!).then(setHistory);
+  const prepare = () => void runner()!.startHistory(project!).then(() => setHistory(true), (error) => setTrouble(String(error)));
   const go = () => {
-    if (lacking().length || absent().length) return;
+    if (lacking().length || absent().length || !history()) return;
     setConfirming(false);
     void execute(project!, now(), input());
   };
@@ -51,9 +57,14 @@ export function ExecuteAsk() {
         <Show when={absent().length}>
           <p class="ask__lacks">No está disponible: {absent().join(", ")}. <button type="button" class="ask__swap" onClick={swap}>Usar uno que sí tienes</button></p>
         </Show>
+        <Show when={writes.length}>
+          <Show when={history()} fallback={<p class="ask__lacks">{writes.map((a) => a.name).join(", ")} cambia archivos, y para eso el proyecto necesita un historial (git). <button type="button" class="ask__swap" onClick={prepare}>Preparar el proyecto</button> {trouble()}</p>}>
+            <p class="ask__cost">{writes.map((a) => a.name).join(", ")} trabaja sobre una copia: tus archivos no cambian hasta que apliques lo que proponga.</p>
+          </Show>
+        </Show>
         <footer>
           <button type="button" class="top__button" onClick={() => setConfirming(false)}>Cancelar</button>
-          <button type="button" class="top__run" disabled={lacking().length > 0 || absent().length > 0} onClick={go}>Ejecutar <kbd>Ctrl Enter</kbd></button>
+          <button type="button" class="top__run" disabled={lacking().length > 0 || absent().length > 0 || !history()} onClick={go}>Ejecutar <kbd>Ctrl Enter</kbd></button>
         </footer>
       </div>
     </div>

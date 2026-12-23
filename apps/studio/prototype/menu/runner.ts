@@ -13,6 +13,13 @@ export function keyFor(need: Needed, all = providers()): string {
 }
 
 window.studioRun = {
+  hasHistory: (folder) => backend.hasHistory(folder),
+  startHistory: (folder) => backend.startHistory(folder),
+  changes: (folder) => backend.changes(folder),
+  diff: (folder, copy, file) => backend.diff(folder, copy, file),
+  apply: (folder, copy) => backend.apply(folder, copy),
+  discard: (folder, copy) => backend.discard(folder, copy),
+  show: (path) => backend.show(path),
   // looked at again each time: a model may have been downloaded since
   models: async () => {
     const found = await backend.detectAgents().catch(() => []);

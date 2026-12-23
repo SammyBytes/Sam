@@ -5,6 +5,7 @@ import { readEvent, type RunEvent } from "../core/events";
 import { show } from "../core/samples";
 import { cardsByBlock, keysNeeded, toSb } from "../core/sb";
 import { type Flow } from "../core/types";
+import { watch } from "./branches";
 import { now_ as current, onStop, put, stopRun, type Entry } from "./rehearsal";
 import { runner } from "./runner";
 
@@ -59,6 +60,8 @@ export async function execute(folder: string, flow: Flow, input: string): Promis
   stopRun();
   put({ on: true, asking: false, real: true, input, done: false, entries: [], wires: [], cost: 0, result: "", error: undefined });
   const apply = follow(flow);
+  // only a flow that changes files has branches to follow
+  const rest = Object.values(flow.steps).some((s) => s.kind === "agent" && s.writes) ? watch(folder) : undefined;
   let stopped = false;
   const run = real.start(folder, { flow: JSON.stringify(flow, null, 2), sb: toSb(flow), input, needed: keysNeeded(flow) }, (line) => {
     const event = readEvent(line);
@@ -71,5 +74,7 @@ export async function execute(folder: string, flow: Flow, input: string): Promis
     if (!stopped && !current().done) put({ done: true, live: "", error: "La ejecución se cortó antes de terminar." });
   } catch (error) {
     if (!stopped) put({ done: true, live: "", error: String(error) });
+  } finally {
+    rest?.();
   }
 }

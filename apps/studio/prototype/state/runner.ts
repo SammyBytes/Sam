@@ -2,7 +2,16 @@
 import { type Installed } from "../core/providers";
 import { type Needed } from "../core/sb";
 
+export type Change = { path: string; branch: string; base: string; commits: string[]; files: { path: string; status: string; added: number; removed: number }[] };
+
 export type Runner = {
+  hasHistory: (folder: string) => Promise<boolean>;
+  startHistory: (folder: string) => Promise<void>;
+  changes: (folder: string) => Promise<Change[]>;
+  diff: (folder: string, copy: string, file: string) => Promise<string>;
+  apply: (folder: string, copy: string) => Promise<void>;
+  discard: (folder: string, copy: string) => Promise<void>;
+  show: (path: string) => Promise<void>;
   /** The models the local tools can run; empty if it cannot be told. */
   models: () => Promise<Installed>;
   /** Which of these have no key saved, by provider and profile. */

@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { insert } from "../core/compose";
 import { readEvent, spendingCap } from "../core/events";
 import { emptyFlow } from "../core/presets";
+import { merge, readBranch } from "../state/branches";
 import { cardsByBlock, keysNeeded, toSb } from "../core/sb";
 import { follow } from "../state/execution";
 import { providerOf, runnable, useInstalled } from "../core/providers";
@@ -63,4 +64,19 @@ test("OpenCode's usual model is not written as if it were a model's name", () =>
   const sb = toSb(one({ provider: "opencode", model: "default" }).flow);
   expect(sb).toContain("runner: opencode");
   expect(sb).not.toContain("default");
+});
+
+describe("the branches of a run", () => {
+  const change = (branch: string, files = 0) => ({ path: `/tmp/${branch}`, branch, base: "abc1234", commits: [], files: Array.from({ length: files }, () => ({ path: "a", status: "M", added: 1, removed: 0 })) });
+  test("say whose they are", () => {
+    expect(readBranch("sam/agent-Agente_Claude-1700000000000-ab12cd")).toEqual({ agent: "Agente_Claude", at: 1700000000000 });
+  });
+  test("an old copy shows only if it holds something, a new one from the start", () => {
+    const got = merge([], [change("sam/agent-A-50-x"), change("sam/agent-B-60-x", 1), change("sam/agent-C-200-x")], 100);
+    expect(got.map((b) => [b.agent, b.fresh])).toEqual([["B", false], ["C", true]]);
+  });
+  test("what was applied stays drawn after git has forgotten it", () => {
+    const [drawn] = merge([], [change("sam/agent-A-200-x", 1)], 100);
+    expect(merge([{ ...drawn!, fate: "applied" }], [], 100)).toHaveLength(1);
+  });
 });
