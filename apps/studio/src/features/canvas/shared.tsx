@@ -62,6 +62,8 @@ export const answered = (id: string) => {
   const mine = run().entries.filter((e) => e.id === id).at(-1);
   if (!mine) return undefined;
   if (mine.state === "running") return { state: mine.state, note: mine.note, badge: mine.kind === "if" ? tr("deciding") : tr("working"), good: true };
+  // a step that failed answers only its error: it is not done
+  if (mine.answer[0]?.label === "error") return { state: mine.state, note: mine.note, badge: tr("failed-up"), good: false };
   const approved = mine.answer.find((a) => a.label === tr("field-approved"));
   const no = mine.answer.find((a) => a.value === tr("no") || a.value === tr("failed"));
   const list = mine.answer.find((a) => a.value.startsWith("• "));
