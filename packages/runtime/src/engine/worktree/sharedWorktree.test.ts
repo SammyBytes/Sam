@@ -15,6 +15,8 @@ function repo(): string {
   const folder = realpathSync(mkdtempSync(path.join(os.tmpdir(), "sam-shared-")));
   made.push(folder);
   git(folder, "init", "-q");
+  // Git for Windows would otherwise check the copy out with other line endings
+  git(folder, "config", "core.autocrlf", "false");
   writeFileSync(path.join(folder, "a.txt"), "one\n");
   git(folder, "add", "-A");
   git(folder, "commit", "-qm", "first");
@@ -91,6 +93,7 @@ describe("a worktree shared by a run", () => {
     };
     put(".gitignore", "node_modules/\n");
     put("packages/lib/index.js", "module.exports = 'old';\n");
+    put("show.js", "console.log(require('dep'), require('@own/lib'));\n");
     git(folder, "add", "-A");
     git(folder, "commit", "-qm", "lib");
     put("node_modules/dep/index.js", "module.exports = 'dep';\n");
@@ -99,7 +102,7 @@ describe("a worktree shared by a run", () => {
 
     const got = await turn(shared(), "A", folder);
     writeFileSync(path.join(got.workspace, "packages/lib/index.js"), "module.exports = 'new';\n");
-    const run = await runCheck({ command: `bun -e "console.log(require('dep'), require('@own/lib'))"`, cwd: got.workspace, timeoutMs: 20_000 });
+    const run = await runCheck({ command: "bun show.js", cwd: got.workspace, timeoutMs: 20_000 });
     expect(run.output_tail).toContain("dep new");
     got.finish(true);
     expect(git(got.worktreePath, "status", "--porcelain")).toBe("");
