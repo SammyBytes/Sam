@@ -1,5 +1,6 @@
 // What the agents are doing and answered, as it happens.
 import { For, Show } from "solid-js";
+import { shortTokens } from "../../core/events";
 import { KIND } from "../../core/presets";
 import { Branches } from "./Branches";
 import { halt, setConfirming } from "../../state/execution";
@@ -19,7 +20,7 @@ export function RealPanel() {
       <header class="bench__head">
         <div>
           <b>{headline()}</b>
-          <small>{tr("real-agents")}{run().cost ? ` · ${run().cost.toFixed(3)} USD` : ""}</small>
+          <small>{tr("real-agents")}{run().cost ? ` · ${run().cost.toFixed(3)} USD` : ""}{run().tokens ? ` · ${tr("tokens-used", { n: shortTokens(run().tokens!) })}` : ""}</small>
         </div>
         <span class="bench__space" />
         <Show when={run().done}><Close label={tr("close")} onClick={stopRun} /></Show>
@@ -35,6 +36,7 @@ export function RealPanel() {
                     <span class="log__head">
                       <Show when={entry().kind === "agent" && flow().steps[entry().id]} fallback={<span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={KIND[entry().kind].icon} /></svg></span>}><Mark id={flow().steps[entry().id]!.provider} /></Show>
                       <b>{entry().name}</b>
+                      <Show when={entry().tokens}><small>{tr("tokens-used", { n: shortTokens(entry().tokens!) })}</small></Show>
                       <span class="log__verdict" data-tone={entry().state === "running" ? undefined : failed(entry()) ? "warn" : "good"}>{entry().state === "running" ? entry().note ?? tr("working") : failed(entry()) ? tr("failed-up") : tr("done")}</span>
                     </span>
                     <Show when={entry().answer.length}><span class="log__told">{entry().answer.map((a) => (entry().answer.length === 1 ? a.value : `${a.label}: ${a.value}`)).join("\n")}</span></Show>

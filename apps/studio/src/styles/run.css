@@ -1,5 +1,7 @@
 .ask { width: min(520px, 92vw); }
 .ask textarea { width: 100%; background: var(--surface-base); border: 1px solid var(--surface-active); border-radius: 12px; padding: 12px; font-size: 14px; line-height: 1.55; resize: vertical; }
+.ask input { display: block; width: 100%; margin-top: 4px; background: var(--surface-base); border: 1px solid var(--surface-active); border-radius: 10px; padding: 8px 12px; }
+.ask label:has(input) { display: block; margin-top: 12px; }
 .ask footer { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
 .ask footer .help { flex: 1; }
 .ask kbd { background: rgba(255, 255, 255, 0.18); border: 0; color: inherit; margin-left: 6px; }

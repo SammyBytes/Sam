@@ -1,7 +1,7 @@
 // A real run, told with the lines sam prints: what the person sees and what is asked of the keychain.
 import { describe, expect, test } from "bun:test";
 import { insert } from "../core/compose";
-import { readEvent, spendingCap } from "../core/events";
+import { quotaLines, readEvent, shortTokens, spendingCap } from "../core/events";
 import { emptyFlow } from "../core/presets";
 import { filesBy, merge, readBranch } from "../state/branches";
 import { starter } from "../core/compose";
@@ -100,4 +100,12 @@ test("once one agent writes, every Claude Code agent and check works together", 
   expect(sharing(flow).map((s) => s.name)).toEqual(["Revisor", "Corrector"]);
   const reads = { ...flow, steps: Object.fromEntries(Object.entries(flow.steps).map(([id, s]) => [id, { ...s, writes: "" }])) };
   expect(sharing(reads)).toEqual([]);
+});
+
+test("tokens are every kind added up, and the quota is read row by row", () => {
+  const usage = '{"inputTokens":10,"outputTokens":2,"cacheReadTokens":5,"cacheWriteTokens":1,"reasoningTokens":3}';
+  expect(readEvent(`{"type":"step:end","name":"A","ok":true,"usage":${usage}}`)).toMatchObject({ tokens: 21 });
+  expect(readEvent(`{"type":"run:end","ok":true,"usage":{"totals":${usage}}}`)).toMatchObject({ tokens: 21 });
+  expect([shortTokens(900), shortTokens(12755), shortTokens(250_000)]).toEqual(["900", "12.8k", "250k"]);
+  expect(quotaLines("Gemini Models\tWeekly Limit Remaining\t84%\t2026-12-30T18:42:10Z\nsomething else")).toEqual(["Gemini Models · 84% (Weekly Limit Remaining)"]);
 });

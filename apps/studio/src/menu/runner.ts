@@ -21,6 +21,7 @@ window.studioRun = {
   apply: (folder, copy) => backend.apply(folder, copy),
   discard: (folder, copy) => backend.discard(folder, copy),
   show: (path) => backend.show(path),
+  quota: () => backend.quota().catch(() => ""),
   // looked at again each time: a model may have been downloaded since
   models: async () => {
     const found = await backend.detectAgents().catch(() => []);

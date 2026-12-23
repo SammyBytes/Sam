@@ -5,8 +5,8 @@ import { type Flow } from "./types";
 export type RunEvent =
   | { type: "step:start"; name: string; prompt: string }
   | { type: "step:retry"; name: string; reason: string }
-  | { type: "step:end"; name: string; ok: boolean; output: unknown; error: string; cost: number | null }
-  | { type: "run:end"; ok: boolean; result: unknown; error: string; cost: number | null };
+  | { type: "step:end"; name: string; ok: boolean; output: unknown; error: string; cost: number | null; tokens?: number }
+  | { type: "run:end"; ok: boolean; result: unknown; error: string; cost: number | null; tokens?: number };
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -16,6 +16,16 @@ const costOf = (v: unknown): number | null => {
   const totals = isObj(v) && isObj(v.totals) ? v.totals : v;
   return isObj(totals) && typeof totals.costUsd === "number" ? totals.costUsd : null;
 };
+
+/** Every kind of token the report keeps apart, added up as `sam run --report` does. */
+const tokensOf = (v: unknown): number => {
+  const totals = isObj(v) && isObj(v.totals) ? v.totals : v;
+  if (!isObj(totals)) return 0;
+  return ["inputTokens", "outputTokens", "cacheReadTokens", "cacheWriteTokens", "reasoningTokens"].reduce((sum, key) => sum + (typeof totals[key] === "number" ? (totals[key] as number) : 0), 0);
+};
+
+/** Left out when nothing was spent. */
+const spent = (v: unknown): { tokens?: number } => (tokensOf(v) ? { tokens: tokensOf(v) } : {});
 
 export function readEvent(line: string): RunEvent | null {
   let e: unknown;
@@ -28,9 +38,9 @@ export function readEvent(line: string): RunEvent | null {
   const name = str(e.name);
   if (e.type === "step:start" && name) return { type: e.type, name, prompt: str(e.prompt) };
   if (e.type === "step:retry" && name) return { type: e.type, name, reason: str(e.reason) };
-  if (e.type === "step:end" && name) return { type: e.type, name, ok: e.ok === true, output: e.output, error: why(e.error), cost: costOf(e.usage) };
+  if (e.type === "step:end" && name) return { type: e.type, name, ok: e.ok === true, output: e.output, error: why(e.error), cost: costOf(e.usage), ...spent(e.usage) };
   if (e.type === "run:end") {
-    return { type: e.type, ok: e.ok === true, result: e.result, error: why(e.error), cost: costOf(e.usage) };
+    return { type: e.type, ok: e.ok === true, result: e.result, error: why(e.error), cost: costOf(e.usage), ...spent(e.usage) };
   }
   return null;
 }
@@ -51,3 +61,10 @@ export function spendingCap(flow: Flow): { usd: number; open: boolean } {
   }
   return { usd: Math.round(usd * 100) / 100, open };
 }
+
+/** `12755` as `12.8k`. */
+export const shortTokens = (tokens: number): string => (tokens < 1000 ? String(tokens) : `${(tokens / 1000).toFixed(tokens < 100_000 ? 1 : 0)}k`);
+
+/** The rows of `agy usage` (model, limit, left, when it resets), each as one line to read. */
+export const quotaLines = (text: string): string[] =>
+  text.split("\n").map((line) => line.split("\t").map((cell) => cell.trim())).filter((cells) => cells.length >= 3 && /%$/.test(cells[2]!)).map((cells) => `${cells[0]} · ${cells[2]} (${cells[1]})`);

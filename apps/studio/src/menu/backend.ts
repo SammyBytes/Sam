@@ -19,8 +19,9 @@ export type Backend = {
   apply: (folder: string, copy: string) => Promise<void>;
   discard: (folder: string, copy: string) => Promise<void>;
   /** Saves the flow and runs it for real; `wanted` names the saved key that fills each variable. */
-  runProject: (folder: string, run: { name: string; flow: string; sb: string; input: string; wanted: Record<string, string> }, onLine: (line: string) => void) => Running;
+  runProject: (folder: string, run: { name: string; flow: string; sb: string; input: string; wanted: Record<string, string>; tokenLimit?: number }, onLine: (line: string) => void) => Running;
   detectAgents: () => Promise<Agent[]>;
+  quota: () => Promise<string>;
   saveKey: (name: string, value: string) => Promise<void>;
   removeKey: (name: string) => Promise<void>;
   /** Which of these are in the keychain. Values are never given back. */
@@ -66,6 +67,7 @@ const native: Backend = {
   removeKey: (name) => invoke<void>("remove_key", { name }),
   savedKeys: (names) => invoke<string[]>("saved_keys", { names }),
   detectAgents: () => invoke<Agent[]>("detect_agents"),
+  quota: () => invoke<string>("agy_quota"),
   home: () => invoke<string>("home_folder"),
   defaultFolder: () => invoke<string>("default_project_folder"),
   pickFolder: () => invoke<string | null>("pick_folder"),
@@ -106,7 +108,7 @@ export function demoBackend(): Backend {
         for (const [, name] of run.sb.matchAll(/^agent (\w+) \{/gm)) {
           say({ type: "step:start", name, prompt: "(demostración)" });
           await new Promise((r) => setTimeout(r, 600));
-          say({ type: "step:end", name, ok: true, output: "Respuesta de demostración: el navegador no llama a ningún agente." });
+          say({ type: "step:end", name, ok: true, output: "Respuesta de demostración: el navegador no llama a ningún agente.", usage: { inputTokens: 12000, outputTokens: 350 } });
         }
         say({ type: "run:end", ok: true, result: "Fin de la demostración." });
       };
@@ -115,6 +117,7 @@ export function demoBackend(): Backend {
     saveKey: async (name) => void keychain.add(name),
     removeKey: async (name) => void keychain.delete(name),
     savedKeys: async (names) => names.filter((name) => keychain.has(name)),
+    quota: async () => "Gemini Models\tWeekly Limit Remaining\t84%\t2026-12-30T18:42:10Z",
     detectAgents: async () => [
       { id: "claude", installed: true, version: "2.1.4", running: null },
       { id: "antigravity", installed: true, version: "1.6.3", running: null },

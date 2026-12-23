@@ -7,9 +7,9 @@ import { field, isYesNo } from "../core/schema";
 import { type Flow, type Step } from "../core/types";
 import { tr } from "../i18n";
 
-export type Entry = { key: number; id: string; name: string; kind: Step["kind"]; turn?: string; state: "running" | "done"; read?: string; answer: { label: string; value: string }[]; note?: string };
+export type Entry = { key: number; id: string; name: string; kind: Step["kind"]; turn?: string; state: "running" | "done"; read?: string; answer: { label: string; value: string }[]; note?: string; tokens?: number };
 
-export type Run = { on: boolean; asking: boolean; input: string; choices: Record<string, boolean | number>; entries: Entry[]; wires: string[]; live: string; cost: number; done: boolean; result: string; skipped: string[];
+export type Run = { on: boolean; asking: boolean; input: string; choices: Record<string, boolean | number>; entries: Entry[]; wires: string[]; live: string; cost: number; tokens?: number; done: boolean; result: string; skipped: string[];
   /** A run with real agents: nothing is made up, and it can fail. */
   real?: boolean; error?: string };
 

@@ -107,6 +107,12 @@ pub async fn detect_agents() -> Result<Vec<Found>, String> {
     tauri::async_runtime::spawn_blocking(look).await.map_err(|e| e.to_string())
 }
 
+/// The account's Antigravity quota, as `agy usage` prints it.
+#[tauri::command]
+pub async fn agy_quota() -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(|| find("agy", &folders()).and_then(|program| ask(&program, "usage")).unwrap_or_default()).await.map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
