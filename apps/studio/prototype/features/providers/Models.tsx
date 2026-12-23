@@ -12,14 +12,30 @@ export function OtherModel(props: { provider: ProviderId; onPick: (model: string
   );
 }
 
-/** The models as buttons side by side: one click to switch. */
+/** The models as buttons side by side: one click to switch. A long list, as a tool with many has, goes in a drop-down. */
 export function Models(props: { provider: ProviderId; model: string; onPick: (model: string) => void }) {
   const p = () => providerOf(props.provider);
   const known = () => p().models.some((m) => m.id === props.model);
+  /** By where they come from: `opencode-go/…`, `ollama/…`. */
+  const groups = () => [...new Set(p().models.map((m) => (m.id.includes("/") ? m.id.split("/")[0]! : "")))];
+  const inGroup = (group: string) => p().models.filter((m) => (m.id.includes("/") ? m.id.split("/")[0] : "") === group);
+  const option = (m: { id: string; label: string; short: string }) => <option value={m.id} selected={props.model === m.id}>{m.id === "default" ? m.label : m.short}</option>;
   return (
     <div class="models" role="radiogroup" aria-label="Modelo">
-      <For each={p().models}>{(m) => <button type="button" role="radio" aria-checked={props.model === m.id ? "true" : "false"} onClick={() => props.onPick(m.id)}><b>{m.label}</b><small>{m.short}</small></button>}</For>
-      <Show when={!known()}><button type="button" role="radio" aria-checked="true"><b>el tuyo</b><small>{props.model}</small></button></Show>
+      <Show
+        when={p().models.length > 4}
+        fallback={
+          <>
+            <For each={p().models}>{(m) => <button type="button" role="radio" aria-checked={props.model === m.id ? "true" : "false"} onClick={() => props.onPick(m.id)}><b>{m.label}</b><small>{m.short}</small></button>}</For>
+            <Show when={!known()}><button type="button" role="radio" aria-checked="true"><b>el tuyo</b><small>{props.model}</small></button></Show>
+          </>
+        }
+      >
+        <select class="models__list" aria-label="Modelo" onChange={(e) => props.onPick(e.currentTarget.value)}>
+          <Show when={!known()}><option value={props.model} selected>{props.model} (no está)</option></Show>
+          <For each={groups()}>{(group) => (group ? <optgroup label={group}><For each={inGroup(group)}>{option}</For></optgroup> : <For each={inGroup(group)}>{option}</For>)}</For>
+        </select>
+      </Show>
       <OtherModel provider={props.provider} onPick={props.onPick} />
     </div>
   );

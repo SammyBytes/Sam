@@ -3,7 +3,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import { SAMPLE, freeName } from "./projects";
 
 /** An agent that may be installed on this computer. */
-export type Agent = { id: "claude" | "opencode" | "ollama"; installed: boolean; version: string | null; running: boolean | null };
+export type Agent = { id: "claude" | "opencode" | "ollama"; installed: boolean; version: string | null; running: boolean | null; models?: string[] };
 
 export type Running = { done: Promise<void>; stop: () => void };
 
@@ -80,8 +80,8 @@ export function demoBackend(): Backend {
     savedKeys: async (names) => names.filter((name) => keychain.has(name)),
     detectAgents: async () => [
       { id: "claude", installed: true, version: "2.1.4", running: null },
-      { id: "opencode", installed: false, version: null, running: null },
-      { id: "ollama", installed: true, version: "0.5.7", running: false },
+      { id: "opencode", installed: true, version: "2.4.5", running: null, models: ["ollama/llama3.2:1b", "opencode-go/glm-5.3", "opencode-go/kimi-k3", "opencode-go/minimax-m3", "opencode-go/hy4"] },
+      { id: "ollama", installed: true, version: "0.5.7", running: false, models: ["llama3.2:1b", "qwen3:latest"] },
     ],
     home: async () => "/home/demo",
     defaultFolder: async () => "/home/demo/Projects",

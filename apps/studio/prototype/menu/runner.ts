@@ -13,6 +13,11 @@ export function keyFor(need: Needed, all = providers()): string {
 }
 
 window.studioRun = {
+  // looked at again each time: a model may have been downloaded since
+  models: async () => {
+    const found = await backend.detectAgents().catch(() => []);
+    return Object.fromEntries(found.map((a) => [a.id, a.models ?? []]));
+  },
   lacking: async (needed) => {
     // Claude Code signs in by itself: its key is optional
     const must = needed.filter((n) => n.base !== "ANTHROPIC_API_KEY");

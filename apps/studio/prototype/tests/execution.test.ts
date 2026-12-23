@@ -3,8 +3,9 @@ import { describe, expect, test } from "bun:test";
 import { insert } from "../core/compose";
 import { readEvent, spendingCap } from "../core/events";
 import { emptyFlow } from "../core/presets";
-import { cardsByBlock, keysNeeded } from "../core/sb";
+import { cardsByBlock, keysNeeded, toSb } from "../core/sb";
 import { follow } from "../state/execution";
+import { providerOf, runnable, useInstalled } from "../core/providers";
 import { type Flow, type Step } from "../core/types";
 
 const one = (extra: Partial<Step> = {}): { flow: Flow; id: string } => {
@@ -46,4 +47,20 @@ test("a failed run shows why, not the failed step as if it were the result", () 
   const { flow } = one();
   const got = follow(flow)({ type: "run:end", ok: false, result: { ok: false, error: { message: "failed schema validation" } }, error: "", cost: null }, { entries: [], wires: [], cost: 0 });
   expect(got).toMatchObject({ done: true, result: "", error: "failed schema validation" });
+});
+
+test("local tools offer what they really have, and say what they cannot run", () => {
+  useInstalled({ ollama: ["someone/commit-writer:mini", "llama3.2:1b"], opencode: ["opencode-go/kimi-k3"] });
+  expect(providerOf("ollama").models.map((m) => m.id)).toEqual(["llama3.2:1b", "someone/commit-writer:mini"]);
+  expect(providerOf("opencode").models.map((m) => m.id)).toEqual(["default", "opencode-go/kimi-k3"]);
+  const have = { ollama: ["llama3.2:1b", "qwen3:latest"], opencode: ["opencode-go/kimi-k3"] };
+  expect([runnable("ollama", "llama3.2", have), runnable("ollama", "qwen3", have), runnable("opencode", "default", have), runnable("opencode", "x/y", have)]).toEqual([false, true, true, false]);
+  // Claude Code lists nothing, and a tool that could not be asked blocks nothing
+  expect(runnable("claude", "sonnet", have) && runnable("ollama", "anything", {})).toBe(true);
+});
+
+test("OpenCode's usual model is not written as if it were a model's name", () => {
+  const sb = toSb(one({ provider: "opencode", model: "default" }).flow);
+  expect(sb).toContain("runner: opencode");
+  expect(sb).not.toContain("default");
 });

@@ -13,3 +13,4 @@
 .ask__cost { font-size: 12px; color: var(--text-secondary); }
 .ask__lacks, .log__error { font-size: 12px; color: var(--status-warn); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ask__who li > :not(span:last-child) { margin: 0; }
+.ask__swap { text-decoration: underline; color: var(--text-primary); }

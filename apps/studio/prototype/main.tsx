@@ -22,12 +22,16 @@ import { App } from "./app";
 import { fit } from "./state/camera";
 import { loadEnv } from "./state/env";
 import { list, load } from "./state/store";
+import { useInstalled } from "./core/providers";
+import { runner } from "./state/runner";
 
 const root = document.getElementById("root")!;
 animateLeaving(root);
 
+// the models really there, before anything offers one
+const models = runner()?.models().then(useInstalled);
 // a project's flow is read from its folder before anything shows
-void load().catch((error: unknown) => console.error(error)).then(() => {
+void Promise.all([load(), models]).catch((error: unknown) => console.error(error)).then(() => {
   render(() => <App />, root);
   void loadEnv();
   // opened inside a project of the menu: the whole flow in view, whatever the room is

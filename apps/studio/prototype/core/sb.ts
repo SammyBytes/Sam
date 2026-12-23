@@ -67,7 +67,7 @@ export function toSb(flow: Flow, options: { mock?: boolean } = {}): string {
   for (const a of agents) {
     const p = providerOf(a.provider);
     const model = JSON.stringify(a.model);
-    const who = p.local ? [`  runner: ${p.id},`, `  model: ${model},`, `  workspace: ".",`] : [`  provider: ${blockOf(a)},`, `  model: ${model},`];
+    const who = p.local ? [`  runner: ${p.id},`, ...(a.model === "default" ? [] : [`  model: ${model},`]), `  workspace: ".",`] : [`  provider: ${blockOf(a)},`, `  model: ${model},`];
     const may = a.provider !== "claude" ? [] : a.writes ? [`  capabilities: [Worktree],`, `  permission_mode: "acceptEdits",`, `  permissions { allow_writes: true, allow_paths: "${a.writes}" },`] : [`  permission_mode: "plan",`];
     if (options.mock) {
       lines.push(`agent ${names.block(a.id)} {`, "  runner: mock,", '  workspace: "."', "}", "");

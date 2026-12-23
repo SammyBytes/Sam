@@ -44,3 +44,4 @@
 .profiles button { padding: 3px 10px; border-radius: 99px; border: 1px solid var(--border-strong); color: var(--text-primary); }
 .profiles button[aria-pressed="true"] { border-color: var(--accent-from); background: color-mix(in srgb, var(--accent-from) 18%, transparent); }
 .profiles small { flex-basis: 100%; color: var(--status-warn); }
+.models__list { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface-raised); color: var(--text-primary); font: inherit; font-size: 13px; }
