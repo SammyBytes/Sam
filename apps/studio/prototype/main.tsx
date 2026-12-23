@@ -21,14 +21,15 @@ import { render } from "@solidjs/web";
 import { App } from "./app";
 import { fit } from "./state/camera";
 import { loadEnv } from "./state/env";
-import { list } from "./state/store";
+import { list, load } from "./state/store";
 
 const root = document.getElementById("root")!;
 animateLeaving(root);
 
-render(() => <App />, root);
-
-void loadEnv();
-
-// opened inside a project of the menu: the whole flow in view, whatever the room is
-if (new URLSearchParams(location.search).has("project") && list().length > 1) setTimeout(fit, 120);
+// a project's flow is read from its folder before anything shows
+void load().catch((error: unknown) => console.error(error)).then(() => {
+  render(() => <App />, root);
+  void loadEnv();
+  // opened inside a project of the menu: the whole flow in view, whatever the room is
+  if (new URLSearchParams(location.search).has("project")) setTimeout(() => list().length > 1 && fit(), 120);
+});

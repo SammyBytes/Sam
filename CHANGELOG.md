@@ -8,6 +8,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Studio: a project keeps its flow in its folder (`flow.json`, and `main.sb` once the flow is complete). A `main.sb` written by hand is copied to `.bak` before it is replaced.
 - Studio: projects are real folders. New project creates one (adding `-2`, `-3`… if the name is taken), Open folder adds an existing one, and the menu can show it in the file manager. The made-up projects are gone from the app.
 - Fixed: the `mock` runner and `sam run --dry-run` now fill nested objects, so their example answers satisfy the schema.
 - Studio: the `.sb` written for a flow is accepted and run by `sam` for any card arrangement the editor allows: names that are reserved words, repeated loops and `${` typed in an instruction no longer break it, and a failed agent ends the flow with its error.

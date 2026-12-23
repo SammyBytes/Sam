@@ -2,6 +2,7 @@ import { t } from "./i18n";
 import { createSignal } from "solid-js";
 import { smooth } from "./motion";
 import { backend } from "./backend";
+import { agentsIn } from "./disk";
 import { SAMPLE, readStored, short, toProject, toStored, type Project, type Provider } from "./projects";
 
 export type Variant = "sidebar" | "rail" | "switcher";
@@ -26,11 +27,21 @@ function keep(list: Project[]): void {
   setProjects(list);
 }
 
-/** Once on screen: shorten the paths and mark the projects whose folder is gone. */
+export function setAgents(id: string, agents: number | undefined): void {
+  if (projects().find((p) => p.id === id)?.agents !== agents) setProjects((all) => all.map((p) => (p.id === id ? { ...p, agents } : p)));
+}
+
+/** Once on screen: shorten the paths, mark the projects whose folder is gone and count each one's agents. */
 export async function refresh(): Promise<void> {
   const [own, there] = await Promise.all([backend.home(), backend.exist(projects().map((p) => p.id))]);
   setHome(own);
-  if (!backend.demo) setProjects((all) => all.map((p, i) => ({ ...p, folder: short(p.folder, own), missing: there[i] === false })));
+  if (backend.demo) return;
+  const ids = projects().map((p) => p.id);
+  const drawings = await Promise.all(ids.map((id, i) => (there[i] ? backend.readFlow(id).catch(() => null) : null)));
+  setProjects((all) => all.map((p) => {
+    const i = ids.indexOf(p.id);
+    return i < 0 ? p : { ...p, folder: short(p.folder, own), missing: there[i] === false, agents: agentsIn(drawings[i] ?? null) };
+  }));
 }
 export const [current, setCurrent] = createSignal<string | null>(null);
 export const [collapsed, setCollapsed] = createSignal(false);

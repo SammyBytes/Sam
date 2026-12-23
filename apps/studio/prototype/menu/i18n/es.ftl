@@ -105,3 +105,5 @@ first-run-leave = Volver a los proyectos de ejemplo
 first-run-note = Solo en este prototipo: la app como la ve alguien que aún no tiene proyectos.
 missing-folder = La carpeta { $path } ya no está.
 missing-short = No se encuentra la carpeta
+kept-copy = Se guardó una copia de lo que había: { $names }
+not-saved = No se pudieron guardar tus cambios. { $why }
