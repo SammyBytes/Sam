@@ -8,7 +8,9 @@ export type Agent = { id: "claude" | "opencode" | "ollama"; installed: boolean; 
 export type Running = { done: Promise<void>; stop: () => void };
 
 /** An agent's copy of the project: its branch and what it has done. */
-export type Change = { path: string; branch: string; base: string; commits: string[]; files: { path: string; status: string; added: number; removed: number }[] };
+export type Change = { path: string; branch: string; base: string; commits: string[]; files: { path: string; status: string; added: number; removed: number }[];
+  /** On the run's shared copy: who committed which files, in order, and what is not committed yet. */
+  steps: { agent: string; files: string[] }[]; pending: string[] };
 
 export type Backend = {
   hasHistory: (folder: string) => Promise<boolean>;
@@ -77,7 +79,7 @@ export function demoBackend(): Backend {
   const started = new Set<string>();
   // a made-up branch, so the drawing of it can be tried in a browser
   let pending: Change[] = [];
-  const made: Change[] = [{ path: "/tmp/sam-worktree-demo", branch: `sam/agent-Corrector-${Date.now() + 3_600_000}-demo`, base: "a1b2c3d", commits: [], files: [{ path: "src/reports/export.ts", status: "A", added: 42, removed: 0 }, { path: "src/reports/page.tsx", status: "M", added: 6, removed: 2 }] }];
+  const made: Change[] = [{ path: "/tmp/sam-worktree-demo", branch: `sam/run-${Date.now() + 3_600_000}-demo`, base: "a1b2c3d", commits: ["sam: Corrector"], steps: [{ agent: "Corrector", files: ["src/reports/export.ts", "src/reports/page.tsx"] }], pending: [], files: [{ path: "src/reports/export.ts", status: "A", added: 42, removed: 0 }, { path: "src/reports/page.tsx", status: "M", added: 6, removed: 2 }] }];
   return {
     demo: true,
     hasHistory: async (folder) => started.has(folder),

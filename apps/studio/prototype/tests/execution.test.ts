@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { insert } from "../core/compose";
 import { readEvent, spendingCap } from "../core/events";
 import { emptyFlow } from "../core/presets";
-import { merge, readBranch } from "../state/branches";
+import { filesBy, merge, readBranch } from "../state/branches";
 import { cardsByBlock, keysNeeded, toSb } from "../core/sb";
 import { follow } from "../state/execution";
 import { providerOf, runnable, useInstalled } from "../core/providers";
@@ -67,9 +67,9 @@ test("OpenCode's usual model is not written as if it were a model's name", () =>
 });
 
 describe("the branches of a run", () => {
-  const change = (branch: string, files = 0) => ({ path: `/tmp/${branch}`, branch, base: "abc1234", commits: [], files: Array.from({ length: files }, () => ({ path: "a", status: "M", added: 1, removed: 0 })) });
+  const change = (branch: string, files = 0) => ({ path: `/tmp/${branch}`, branch, base: "abc1234", commits: [], steps: [], pending: [], files: Array.from({ length: files }, () => ({ path: "a", status: "M", added: 1, removed: 0 })) });
   test("say whose they are", () => {
-    expect(readBranch("sam/agent-Agente_Claude-1700000000000-ab12cd")).toEqual({ agent: "Agente_Claude", at: 1700000000000 });
+    expect(readBranch("sam/agent-Agente_Claude-1700000000000-ab12cd")).toEqual({ agent: "Agente_Claude", at: 1700000000000, run: false });
   });
   test("an old copy shows only if it holds something, a new one from the start", () => {
     const got = merge([], [change("sam/agent-A-50-x"), change("sam/agent-B-60-x", 1), change("sam/agent-C-200-x")], 100);
@@ -79,4 +79,13 @@ describe("the branches of a run", () => {
     const [drawn] = merge([], [change("sam/agent-A-200-x", 1)], 100);
     expect(merge([{ ...drawn!, fate: "applied" }], [], 100)).toHaveLength(1);
   });
+});
+
+test("on the run's one branch, each agent is shown what it committed, and the one working also what is loose", () => {
+  const file = (path: string) => ({ path, status: "M", added: 1, removed: 0 });
+  const change = { path: "/tmp/x", branch: "sam/run-5-ab", base: "a", commits: [], files: [file("a"), file("b"), file("c")], steps: [{ agent: "Writer", files: ["a"] }, { agent: "Fixer", files: ["b"] }], pending: ["c"] };
+  expect(readBranch(change.branch)).toEqual({ agent: "", at: 5, run: true });
+  expect(filesBy(change, "Writer", false).map((f) => f.path)).toEqual(["a"]);
+  expect(filesBy(change, "Fixer", true).map((f) => f.path)).toEqual(["b", "c"]);
+  expect(merge([], [change], 0)[0]!.agent).toBe("Writer y Fixer");
 });

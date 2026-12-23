@@ -60,6 +60,12 @@ export const VcsKeep = {
 /** A value from {@link VcsKeep}. */
 export type VcsKeepKind = (typeof VcsKeep)[keyof typeof VcsKeep];
 
+/** Who shares a `vcs` worktree. Without `share`, each agent gets its own. */
+export const VcsShare = {
+  /** One worktree for every agent of the run. */
+  RUN: "run",
+} as const;
+
 /** Hosting backends accepted by `forge { provider: ... }`. */
 export const ForgeProvider = {
   GITHUB: "github",

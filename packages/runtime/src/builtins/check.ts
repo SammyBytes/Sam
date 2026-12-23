@@ -1,3 +1,4 @@
+import { inSharedCopy } from "../engine/worktree/sharedWorktree";
 import { resolve } from "node:path";
 
 /** Maximum characters kept from the end of the command output. */
@@ -59,7 +60,8 @@ export async function runCheck(
   spec: CheckSpec,
   options?: { signal?: AbortSignal; node?: string },
 ): Promise<CheckResult> {
-  const cwd = resolve(spec.cwd);
+  // with `share: run`, what is being checked lives in the run's copy
+  const cwd = inSharedCopy(resolve(spec.cwd));
   const isWindows = process.platform === "win32";
   const cmd = isWindows
     ? [process.env.ComSpec ?? "cmd.exe", "/d", "/s", "/c", spec.command]

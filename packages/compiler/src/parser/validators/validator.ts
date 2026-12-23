@@ -393,6 +393,18 @@ function validateVcsCapability(capability: CapabilityNode): void {
     ? String(props.get("publish")?.value.value)
     : VcsPublish.NONE;
 
+  if (props.has("share")) {
+    if (mode !== VcsMode.WORKTREE) {
+      semanticError(`SemanticError: 'share' in vcs '${capability.name}' requires 'mode: worktree'.`);
+    }
+    // the shared copy is the run's result: it is always kept, and publishing it is not supported yet
+    for (const other of ["keep", "publish"]) {
+      if (props.has(other)) {
+        semanticError(`SemanticError: '${other}' in vcs '${capability.name}' cannot be used with 'share: run'.`);
+      }
+    }
+  }
+
   if (mode !== VcsMode.WORKTREE) {
     if (props.has("root")) {
       semanticError(

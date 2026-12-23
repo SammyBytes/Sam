@@ -43,7 +43,7 @@ export function Branches() {
                     <code title={branch().branch}>⎇ {branch().branch.replace("sam/agent-", "sam/…").replace(/-\d{10,}-/, "-")}</code>
                     <small>desde {branch().base}{branch().fresh ? "" : " · de una ejecución anterior"}</small>
                   </header>
-                  <For each={branch().commits}>{(subject) => <p class="branch__commit">{subject}</p>}</For>
+                  <For each={branch().commits.filter((s) => !s.startsWith("sam: "))}>{(subject) => <p class="branch__commit">{subject}</p>}</For>
                   <Show when={branch().files.length} fallback={<p class="branch__none">{working() ? "Trabajando en su copia…" : "No cambió ningún archivo."}</p>}>
                     <ul><For each={branch().files}>{(file) => <File copy={branch().path} file={file} />}</For></ul>
                   </Show>

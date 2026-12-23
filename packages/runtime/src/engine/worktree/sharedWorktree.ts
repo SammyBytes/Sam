@@ -1,0 +1,181 @@
+/**
+ * One worktree for a whole run (`vcs { share: run }`): every agent and check sees what the earlier ones did.
+ *
+ * @remarks
+ * Each agent that may write leaves one commit, so the run can be read step by step and write scope is judged
+ * from where that agent started. The user's working copy is never written to. The worktree and its branch are
+ * left in place when the run ends: they are the result.
+ */
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readlinkSync, realpathSync, symlinkSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import type { AgentError } from "../../errors";
+import { err, ok, type Result } from "../../result";
+import { isSensitivePath } from "./writeScope";
+
+/** Subject of the commit holding what the user had not committed. Hosts diff from it. */
+export const STARTING_POINT = "sam: starting point";
+
+const IDENTITY = ["-c", "user.name=Sam", "-c", "user.email=sam@localhost"];
+
+interface Copy {
+  repoRoot: string;
+  worktreePath: string;
+  branch: string;
+}
+
+/** What one agent gets while it holds the shared worktree. */
+export interface SharedTurn {
+  /** Root of the copy, where the agent runs: the same as with a worktree of its own. */
+  workspace: string;
+  worktreePath: string;
+  branch: string;
+  /** Commit this turn started from. */
+  baseCommit: string;
+  /** Records the agent's changes (or drops them) and lets the next one in. */
+  finish(keep: boolean): void;
+}
+
+function git(cwd: string, args: string[], input?: Uint8Array): { ok: boolean; out: Uint8Array; why: string } {
+  const done = Bun.spawnSync({ cmd: ["git", ...args], cwd, stdin: input ?? "ignore", stdout: "pipe", stderr: "pipe" });
+  return { ok: done.exitCode === 0, out: new Uint8Array(done.stdout), why: done.stderr.toString().trim() };
+}
+
+const line = (cwd: string, args: string[]): string | undefined => {
+  const done = git(cwd, args);
+  return done.ok ? new TextDecoder().decode(done.out).trim() : undefined;
+};
+
+/** Every copy of this process, so `check` can run where the agents' work is. */
+const live = new Set<Map<string, Copy>>();
+
+/**
+ * The folder a `check` should use: inside the shared copy when its repository has one.
+ *
+ * @remarks
+ * With two runs sharing copies of the same repository in one process there is no telling which is meant, so
+ * the folder is left as it is.
+ */
+export function inSharedCopy(cwd: string): string {
+  if (live.size === 0) return cwd;
+  const folder = existsSync(cwd) ? realpathSync(cwd) : cwd;
+  const found = [...live].flatMap((copies) => [...copies.values()]).filter((copy) => folder === copy.repoRoot || folder.startsWith(copy.repoRoot + path.sep));
+  return found.length === 1 ? path.join(found[0]!.worktreePath, path.relative(found[0]!.repoRoot, folder)) : cwd;
+}
+
+/** Brings tracked and untracked work that is not committed yet into the copy, as its first commit. */
+function carry(repoRoot: string, worktreePath: string): string | undefined {
+  const patch = git(repoRoot, ["diff", "HEAD", "--binary"]);
+  if (!patch.ok) return patch.why;
+  if (patch.out.length > 0) {
+    const applied = git(worktreePath, ["apply", "--whitespace=nowarn", "-"], patch.out);
+    if (!applied.ok) return applied.why;
+  }
+  const untracked = git(repoRoot, ["ls-files", "--others", "--exclude-standard", "-z"]);
+  if (!untracked.ok) return untracked.why;
+  for (const file of new TextDecoder().decode(untracked.out).split("\0").filter(Boolean)) {
+    // a nested repository is not ours to copy, and secrets do not belong in a commit
+    if (file.endsWith("/") || isSensitivePath(file)) continue;
+    try {
+      const to = path.join(worktreePath, file);
+      mkdirSync(path.dirname(to), { recursive: true });
+      const from = path.join(repoRoot, file);
+      if (lstatSync(from).isSymbolicLink()) symlinkSync(readlinkSync(from), to);
+      else copyFileSync(from, to);
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+  }
+  return commit(worktreePath, STARTING_POINT);
+}
+
+/** Commits everything in the copy, if anything changed. Returns why it could not. */
+function commit(worktreePath: string, subject: string): string | undefined {
+  const added = git(worktreePath, ["add", "-A"]);
+  if (!added.ok) return added.why;
+  if (git(worktreePath, ["diff", "--cached", "--quiet"]).ok) return undefined;
+  const done = git(worktreePath, [...IDENTITY, "commit", "-q", "--no-verify", "--no-gpg-sign", "-m", subject]);
+  return done.ok ? undefined : done.why;
+}
+
+/** Forgets what is in the copy and not committed. Ignored files (caches, installs) stay. */
+function reset(worktreePath: string, to: string): void {
+  git(worktreePath, ["reset", "-q", "--hard", to]);
+  git(worktreePath, ["clean", "-qfd"]);
+}
+
+/** The shared worktrees of one runtime instance. */
+export class SharedWorktrees {
+  private readonly copies = new Map<string, Copy>();
+  private queue: Promise<void> = Promise.resolve();
+
+  /** Waits until no other agent is using the copy, creating it on first use. */
+  async turn(agentName: string, workspace: string, options: { root?: string; base?: string; writes: boolean }): Promise<Result<SharedTurn, AgentError>> {
+    let release!: () => void;
+    const mine = new Promise<void>((resolve) => (release = resolve));
+    const before = this.queue;
+    this.queue = before.then(() => mine);
+    await before;
+
+    const opened = this.open(agentName, workspace, options);
+    if (!opened.ok) {
+      release();
+      return opened;
+    }
+    const copy = opened.value;
+    // whatever a check left behind is not the next agent's doing
+    reset(copy.worktreePath, "HEAD");
+    const baseCommit = line(copy.worktreePath, ["rev-parse", "HEAD"])!;
+    let finished = false;
+    return ok({
+      workspace: copy.worktreePath,
+      worktreePath: copy.worktreePath,
+      branch: copy.branch,
+      baseCommit,
+      finish: (keep: boolean) => {
+        if (finished) return;
+        finished = true;
+        if (!keep || !options.writes || commit(copy.worktreePath, `sam: ${agentName}`) !== undefined) reset(copy.worktreePath, baseCommit);
+        release();
+      },
+    });
+  }
+
+  private open(agentName: string, workspace: string, options: { root?: string; base?: string }): Result<Copy, AgentError> {
+    if (!existsSync(workspace)) {
+      return err({ code: "WORKSPACE_NOT_FOUND", agentName, workspace: path.resolve(workspace), message: `Workspace '${path.resolve(workspace)}' does not exist for agent '${agentName}'.` });
+    }
+    const real = realpathSync(workspace);
+    const top = line(real, ["rev-parse", "--show-toplevel"]);
+    if (!top) return err({ code: "WORKSPACE_NOT_GIT_REPO", agentName, message: `Workspace '${workspace}' is not a git repository for agent '${agentName}'.` });
+    const repoRoot = realpathSync(top);
+    const failed = (why: string): Result<never, AgentError> => err({ code: "WORKTREE_CREATION_FAILED", agentName, message: `Failed to create the shared git worktree for agent '${agentName}': ${why}` });
+
+    let copy = this.copies.get(repoRoot);
+    if (!copy) {
+      const root = options.root ? path.resolve(repoRoot, options.root) : os.tmpdir();
+      const branch = `sam/run-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
+      mkdirSync(root, { recursive: true });
+      const worktreePath = path.join(realpathSync(root), `sam-worktree-${crypto.randomUUID()}`);
+      const added = git(repoRoot, ["worktree", "add", "-q", "-b", branch, worktreePath, options.base ?? "HEAD"]);
+      if (!added.ok) return failed(added.why);
+      // a copy of another commit is asked for as it is: only a copy of HEAD takes the unsaved work
+      const why = options.base === undefined ? carry(repoRoot, worktreePath) : undefined;
+      if (why !== undefined) {
+        git(repoRoot, ["worktree", "remove", "--force", worktreePath]);
+        git(repoRoot, ["branch", "-D", branch]);
+        return failed(why);
+      }
+      copy = { repoRoot, worktreePath, branch };
+      this.copies.set(repoRoot, copy);
+      live.add(this.copies);
+    }
+    return ok(copy);
+  }
+
+  /** Stops pointing checks at the copies. The copies themselves stay on disk. */
+  dispose(): void {
+    live.delete(this.copies);
+  }
+}

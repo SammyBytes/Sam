@@ -2,7 +2,8 @@
 import { For, Show, createMemo } from "solid-js";
 import { H, W } from "../../core/geometry";
 import { cardsByBlock } from "../../core/sb";
-import { branches, decide, reviewing, setReviewing, type Branch } from "../../state/branches";
+import { branches, decide, filesBy, readBranch, reviewing, setReviewing, type Branch } from "../../state/branches";
+import { answered } from "./shared";
 import { place } from "../../state/motion";
 import { run } from "../../state/rehearsal";
 import { runner } from "../../state/runner";
@@ -15,12 +16,18 @@ const SHOWN = 4;
 
 function GitNode(props: { id: string }) {
   const cards = createMemo(() => cardsByBlock(flow()));
-  const mine = () => branches().filter((b) => cards()[b.agent] === props.id);
+  const running = () => run().on && !run().done && answered(props.id)?.state === "running";
+  /** This agent's part of a branch: its own branch whole, or its commits on the run's one. */
+  const part = (b: Branch) => (readBranch(b.branch).run ? filesBy(b, b.steps.find((s) => cards()[s.agent] === props.id)?.agent ?? "", running()) : cards()[b.agent] === props.id ? b.files : []);
+  const mine = () => branches().filter((b) => (readBranch(b.branch).run ? running() || b.steps.some((s) => cards()[s.agent] === props.id) || b.files.length === 0 : cards()[b.agent] === props.id));
   /** The newest one is drawn; the others are counted. */
   const branch = (): Branch | undefined => mine().at(-1);
+  const files = () => (branch() ? part(branch()!) : []);
+  /** A run's branch is applied or discarded whole: only the last one to write on it offers to. */
+  const decides = () => { const b = branch()!; const last = b.steps.at(-1); return !readBranch(b.branch).run || !last || cards()[last.agent] === props.id || !cards()[last.agent]; };
   const working = () => run().on && !run().done && branch() !== undefined && !branch()!.fate;
   const state = () => (!branch() ? "planned" : branch()!.fate ?? (working() ? "working" : "waiting"));
-  const total = (key: "added" | "removed") => branch()!.files.reduce((sum, f) => sum + f[key], 0);
+  const total = (key: "added" | "removed") => files().reduce((sum, f) => sum + f[key], 0);
   const at = () => place(props.id);
   const open = () => { if (!(run().on && run().real)) setReviewing(!reviewing()); };
   return (
@@ -33,19 +40,19 @@ function GitNode(props: { id: string }) {
       <div class="gitnode__box" style={{ "margin-top": `${DROP}px` }}>
         <Show when={branch()} fallback={<p class="gitnode__title"><b>⎇ Rama aparte</b><small>se crea al ejecutar</small></p>}>
           <button type="button" class="gitnode__title" title={branch()!.branch} onClick={open}>
-            <b>⎇ {branch()!.branch.replace("sam/agent-", "").replace(/-\d{10,}-/, " · ")}</b>
+            <b>⎇ {readBranch(branch()!.branch).run ? "Copia de la ejecución" : branch()!.branch.replace("sam/agent-", "").replace(/-\d{10,}-/, " · ")}</b>
             <small>
-              {state() === "working" ? "trabajando…" : state() === "applied" ? "aplicada a tu proyecto" : state() === "discarded" ? "descartada" : branch()!.files.length ? "cambios sin aplicar" : "no cambió nada"}
+              {state() === "working" ? "trabajando…" : state() === "applied" ? "aplicada a tu proyecto" : state() === "discarded" ? "descartada" : files().length ? "cambios sin aplicar" : "no cambió nada"}
               {mine().length > 1 ? ` · y ${mine().length - 1} más` : ""}
             </small>
           </button>
-          <Show when={branch()!.files.length}>
+          <Show when={files().length}>
             <ul>
-              <For each={branch()!.files.slice(0, SHOWN)}>{(f) => <li><i data-status={f.status}>{f.status}</i><span>{f.path.split("/").pop()}</span><em class="more">+{f.added}</em><em class="less">−{f.removed}</em></li>}</For>
+              <For each={files().slice(0, SHOWN)}>{(f) => <li><i data-status={f.status}>{f.status}</i><span>{f.path.split("/").pop()}</span><em class="more">+{f.added}</em><em class="less">−{f.removed}</em></li>}</For>
             </ul>
-            <p class="gitnode__sum">{branch()!.files.length} {branch()!.files.length === 1 ? "archivo" : "archivos"} <em class="more">+{total("added")}</em> <em class="less">−{total("removed")}</em></p>
+            <p class="gitnode__sum">{files().length} {files().length === 1 ? "archivo" : "archivos"} <em class="more">+{total("added")}</em> <em class="less">−{total("removed")}</em></p>
           </Show>
-          <Show when={state() === "waiting"}>
+          <Show when={state() === "waiting" && decides()}>
             <div class="gitnode__actions">
               <Show when={branch()!.files.length}><button type="button" data-main onClick={() => void decide(project!, "apply", branch()!)}>Aplicar</button></Show>
               <Show when={!(run().on && run().real)}><button type="button" onClick={open}>Ver</button></Show>

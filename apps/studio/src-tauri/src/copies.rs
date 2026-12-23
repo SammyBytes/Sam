@@ -7,7 +7,10 @@ use std::process::{Command, Stdio};
 
 use serde::Serialize;
 
-const BRANCH: &str = "refs/heads/sam/agent-";
+/// One agent's copy, or the one a whole run shares.
+const BRANCHES: [&str; 2] = ["refs/heads/sam/agent-", "refs/heads/sam/run-"];
+/// `sam` commits what the person had not committed under this subject: the copy's changes start there.
+const CARRIED: &str = "sam: starting point";
 /// What a new history leaves out, when the folder does not say itself: secrets first.
 const IGNORED: &str = ".env\n.env.*\n!.env.example\nnode_modules/\n";
 
@@ -32,6 +35,16 @@ pub struct Change {
     base: String,
     commits: Vec<String>,
     files: Vec<File>,
+    /// Who committed which files on the run's shared copy, oldest first.
+    steps: Vec<Step>,
+    /// Changed and not committed yet: the agent working now.
+    pending: Vec<String>,
+}
+
+#[derive(Serialize, Debug, PartialEq)]
+pub struct Step {
+    agent: String,
+    files: Vec<String>,
 }
 
 fn git_bytes(folder: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
@@ -76,14 +89,24 @@ fn worktrees(folder: &Path) -> Result<Vec<(PathBuf, String)>, String> {
         .filter_map(|block| {
             let path = block.lines().find_map(|l| l.strip_prefix("worktree "))?;
             let branch = block.lines().find_map(|l| l.strip_prefix("branch "))?;
-            branch.starts_with(BRANCH).then(|| (PathBuf::from(path), branch.trim_start_matches("refs/heads/").to_owned()))
+            BRANCHES.iter().any(|b| branch.starts_with(b)).then(|| (PathBuf::from(path), branch.trim_start_matches("refs/heads/").to_owned()))
         })
         .filter(|(path, _)| path.is_dir())
         .collect())
 }
 
 fn start_of(folder: &Path, branch: &str) -> Result<String, String> {
-    git(folder, &["merge-base", "HEAD", branch])
+    let left = git(folder, &["merge-base", "HEAD", branch])?;
+    let carried = git(folder, &["log", "--format=%H %s", &format!("{left}..{branch}")])?;
+    Ok(carried.lines().find_map(|l| l.split_once(' ').filter(|(_, subject)| *subject == CARRIED).map(|(hash, _)| hash.to_owned())).unwrap_or(left))
+}
+
+fn steps_of(folder: &Path, base: &str, branch: &str) -> Result<Vec<Step>, String> {
+    git(folder, &["log", "--reverse", "--format=%H %s", &format!("{base}..{branch}")])?
+        .lines()
+        .filter_map(|l| l.split_once(" sam: "))
+        .map(|(hash, agent)| Ok(Step { agent: agent.to_owned(), files: git(folder, &["show", "--no-renames", "--name-only", "--format=", hash])?.lines().map(str::to_owned).collect() }))
+        .collect()
 }
 
 fn untracked(copy: &Path) -> Result<Vec<String>, String> {
@@ -123,8 +146,12 @@ fn list(folder: &Path) -> Result<Vec<Change>, String> {
         .into_iter()
         .map(|(copy, branch)| {
             let base = start_of(folder, &branch)?;
+            let mut pending: Vec<String> = git(&copy, &["diff", "--no-renames", "--name-only", "HEAD"])?.lines().map(str::to_owned).collect();
+            pending.extend(untracked(&copy)?);
             Ok(Change {
                 files: files_of(&copy, &base)?,
+                steps: steps_of(folder, &base, &branch)?,
+                pending,
                 commits: git(folder, &["log", "--format=%s", &format!("{base}..{branch}")])?.lines().map(str::to_owned).collect(),
                 base: base.chars().take(7).collect(),
                 path: copy.to_string_lossy().into_owned(),
@@ -287,6 +314,35 @@ mod tests {
         assert_eq!(std::fs::read_to_string(folder.join("a.txt")).unwrap(), "two\n");
         assert_eq!(std::fs::read_to_string(folder.join("new.txt")).unwrap(), "new\n");
         assert!(!copy.exists() && list(&folder).unwrap().is_empty());
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_runs_copy_is_read_step_by_step_from_what_the_person_had() {
+        let folder = scratch("run");
+        std::fs::write(folder.join("a.txt"), "one\n").unwrap();
+        start_history(&folder).unwrap();
+        let copy = scratch("run-copy").join("copy");
+        git(&folder, &["worktree", "add", "-q", "-b", "sam/run-1-abc", &copy.to_string_lossy()]).unwrap();
+        let commit = |subject: &str| {
+            git(&copy, &["add", "-A"]).unwrap();
+            git(&copy, &["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", subject]).unwrap();
+        };
+        // what the person had not committed, then one agent, then one still working
+        std::fs::write(folder.join("a.txt"), "mine\n").unwrap();
+        std::fs::write(copy.join("a.txt"), "mine\n").unwrap();
+        commit(CARRIED);
+        std::fs::write(copy.join("b.txt"), "b\n").unwrap();
+        commit("sam: Writer");
+        std::fs::write(copy.join("c.txt"), "c\n").unwrap();
+
+        let found = list(&folder).unwrap();
+        assert_eq!(found[0].steps, [Step { agent: "Writer".into(), files: vec!["b.txt".into()] }]);
+        assert_eq!(found[0].pending, ["c.txt"]);
+        assert_eq!(found[0].files.iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), ["b.txt", "c.txt"]);
+        apply(&folder, &found[0].path).unwrap();
+        assert_eq!(std::fs::read_to_string(folder.join("a.txt")).unwrap(), "mine\n");
+        assert!(folder.join("b.txt").exists() && folder.join("c.txt").exists());
         std::fs::remove_dir_all(folder).unwrap();
     }
 

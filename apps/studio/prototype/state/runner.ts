@@ -2,7 +2,9 @@
 import { type Installed } from "../core/providers";
 import { type Needed } from "../core/sb";
 
-export type Change = { path: string; branch: string; base: string; commits: string[]; files: { path: string; status: string; added: number; removed: number }[] };
+export type Change = { path: string; branch: string; base: string; commits: string[]; files: { path: string; status: string; added: number; removed: number }[];
+  /** On the run's shared copy: who committed which files, in order, and what is not committed yet. */
+  steps: { agent: string; files: string[] }[]; pending: string[] };
 
 export type Runner = {
   hasHistory: (folder: string) => Promise<boolean>;

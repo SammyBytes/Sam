@@ -64,11 +64,13 @@ export function toSb(flow: Flow, options: { mock?: boolean } = {}): string {
   const text = (prompt: string) => "`" + prompt.replace(/[`\\]/g, "").replace(/\$\{/g, "$ {").replace(/\{([^{}]+\.[^{}]+)\}/g, (_, r: string) => "${" + ref(r) + "}") + "`";
   const lines: string[] = [];
   for (const a of agents.filter((s) => s.fields.length)) lines.push(...schemaBlocks(`${names.block(a.id)}Answer`, a.fields));
+  // once anyone writes, every Claude Code agent works in the run's copy, so each sees what came before
+  const copy = agents.some((a) => a.writes && a.provider === "claude") ? ["  capabilities: [Worktree],"] : [];
   for (const a of agents) {
     const p = providerOf(a.provider);
     const model = JSON.stringify(a.model);
     const who = p.local ? [`  runner: ${p.id},`, ...(a.model === "default" ? [] : [`  model: ${model},`]), `  workspace: ".",`] : [`  provider: ${blockOf(a)},`, `  model: ${model},`];
-    const may = a.provider !== "claude" ? [] : a.writes ? [`  capabilities: [Worktree],`, `  permission_mode: "acceptEdits",`, `  permissions { allow_writes: true, allow_paths: "${a.writes}" },`] : [`  permission_mode: "plan",`];
+    const may = a.provider !== "claude" ? [] : a.writes ? [...copy, `  permission_mode: "acceptEdits",`, `  permissions { allow_writes: true, allow_paths: "${a.writes}" },`] : [...copy, `  permission_mode: "plan",`];
     if (options.mock) {
       lines.push(`agent ${names.block(a.id)} {`, "  runner: mock,", '  workspace: "."', "}", "");
       continue;
@@ -82,8 +84,8 @@ export function toSb(flow: Flow, options: { mock?: boolean } = {}): string {
     "}", "",
   ]));
   for (const c of checks) lines.push(`check ${names.block(c.id)} {`, `  run: "${c.command.replace(/"/g, "'")}",`, '  cwd: ".",', '  timeout: 120s', "}", "");
-  // whoever writes does it in a throwaway copy of the repository
-  if (!options.mock && agents.some((a) => a.writes && a.provider === "claude")) lines.unshift("vcs Worktree {", "  provider: git,", "  mode: worktree", "}", "");
+  // a throwaway copy of the repository, one for the whole run
+  if (!options.mock && copy.length) lines.unshift("vcs Worktree {", "  provider: git,", "  mode: worktree,", "  share: run", "}", "");
   lines.push(`flow ${names.flow}(${input}: string) {`);
 
   // what a loop hands on: the answer of the last agent in its line

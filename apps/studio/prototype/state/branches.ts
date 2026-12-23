@@ -16,10 +16,21 @@ export const [trouble, setTrouble] = createSignal("");
 /** The branches panel, opened from a node of the board. */
 export const [reviewing, setReviewing] = createSignal(false);
 
-/** `sam/agent-Corrector-1700000000000-ab12` is Corrector's, started at that moment. */
-export function readBranch(branch: string): { agent: string; at: number } {
+/**
+ * `sam/run-1700000000000-ab12` is a whole run's; `sam/agent-Corrector-1700000000000-ab12` is one agent's, as
+ * flows written without a shared copy leave. Both say when they started.
+ */
+export function readBranch(branch: string): { agent: string; at: number; run: boolean } {
+  const run = /^sam\/run-(\d+)-[^-]+$/.exec(branch);
+  if (run) return { agent: "", at: Number(run[1]), run: true };
   const [, agent = branch, at = "0"] = /^sam\/agent-(.*)-(\d+)-[^-]+$/.exec(branch) ?? [];
-  return { agent, at: Number(at) };
+  return { agent, at: Number(at), run: false };
+}
+
+/** The files of a branch that are this agent's doing. `working` also hands it what is not committed yet. */
+export function filesBy(branch: Change, agent: string, working: boolean): Change["files"] {
+  const mine = new Set([...branch.steps.filter((s) => s.agent === agent).flatMap((s) => s.files), ...(working ? branch.pending : [])]);
+  return branch.files.filter((f) => mine.has(f.path));
 }
 
 /** Joins what git says now with what is already drawn: a branch that was applied or discarded stays. */
@@ -27,7 +38,10 @@ export function merge(drawn: readonly Branch[], found: readonly Change[], since:
   const settled = drawn.filter((b) => b.fate);
   const live = found
     .filter((c) => !settled.some((b) => b.branch === c.branch))
-    .map((c) => { const { agent, at } = readBranch(c.branch); return { ...c, agent, fresh: at >= since }; });
+    .map((c) => {
+      const { agent, at, run } = readBranch(c.branch);
+      return { ...c, agent: run ? [...new Set(c.steps.map((s) => s.agent))].join(" y ") || "Esta ejecución" : agent, fresh: at >= since };
+    });
   // an old copy where nothing was done is noise
   return [...settled, ...live.filter((b) => b.fresh || b.files.length)].sort((a, b) => readBranch(a.branch).at - readBranch(b.branch).at);
 }
