@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
 
+import { totalTokens } from "../../usage/usage";
 import type { LocalAgentConfig } from "../../engine/agents/agentConfig";
 import { AntigravityStrategy } from "./antigravityStrategy";
 
@@ -44,6 +45,8 @@ describe("AntigravityStrategy", () => {
 
   test("reports tokens; there is no price", () => {
     const usage = strategy.extractUsage(JSON.stringify({ status: "SUCCESS", usage: { input_tokens: 5, output_tokens: 2, thinking_tokens: 1, cache_read_tokens: 3 } }));
-    expect(usage).toMatchObject({ inputTokens: 5, outputTokens: 2, reasoningTokens: 1, cacheReadTokens: 3, costUsd: null });
+    expect(usage).toMatchObject({ inputTokens: 2, outputTokens: 1, reasoningTokens: 1, cacheReadTokens: 3, costUsd: null });
+    // the same total `agy` reports: input plus output
+    expect(totalTokens(usage!)).toBe(7);
   });
 });
