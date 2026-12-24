@@ -21,5 +21,8 @@ cases = [
 ]
 page = (here / "pagina.html").read_text()
 page = page.replace("CASES_DATA", json.dumps(cases, ensure_ascii=False).replace("</", "<\\/"))
+import subprocess
+logos = subprocess.run(["bun", "-e", 'import {LOGOS} from "./apps/studio/src/core/logos"; console.log(JSON.stringify(LOGOS))'], cwd=here.parents[2], capture_output=True, text=True, check=True).stdout
+page = page.replace("LOGOS_DATA", logos.strip())
 page = page.replace("CRIT_W", sys.argv[1]).replace("CRIT_H", sys.argv[2])
 (out / "index.html").write_text(page)

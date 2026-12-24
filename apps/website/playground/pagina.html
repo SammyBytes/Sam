@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sam: una IA hace el trabajo y otra lo revisa</title>
+<title>Sam: orquesta tus agentes de IA sin complicarte</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -93,11 +93,12 @@ svg text.s{fill:var(--muted);font-size:11.5px}
 .shot{padding:28px;border-top:1px solid var(--line);background:repeating-linear-gradient(135deg,transparent 0 7px,rgb(255 255 255/.022) 7px 8px)}
 .shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
 .names{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
-.names span{padding:22px;text-align:center;font:.95rem var(--mono);color:var(--muted);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transition:color .2s,background .2s}
+.names span{display:flex;align-items:center;justify-content:center;gap:12px;padding:22px;font:.95rem var(--mono);color:var(--muted);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transition:color .2s,background .2s}
 .names span:nth-child(4n){border-right:0}.names span:nth-last-child(-n+4){border-bottom:0}.names span:hover{color:var(--ink);background:var(--raise)}
 .end{text-align:center;padding:88px 24px;background:radial-gradient(rgb(162 119 255/.22) 1px,transparent 1px) 0 0/16px 16px}
 .end .actions{margin-top:24px}
 footer .frame{display:flex;gap:24px;padding:24px 20px;font:.78rem var(--mono);color:var(--muted)}
+.names svg{width:20px;height:20px;fill:currentColor}
 .js .rise{opacity:0;transform:translateY(14px);transition:opacity .6s var(--ease),transform .6s var(--ease)}.js .rise.in{opacity:1;transform:none}
 @media(max-width:860px){
 main,footer{overflow-x:clip}nav .link,nav kbd,.btn kbd{display:none}.cells,.bento,.explore{grid-template-columns:1fr}
@@ -121,34 +122,34 @@ main,footer{overflow-x:clip}nav .link,nav kbd,.btn kbd{display:none}.cells,.bent
 
 <main class="frame">
 <header class="row hero">
-  <h1>Una IA hace el trabajo.<br><em>Otra lo revisa.</em></h1>
-  <p>Con Sam decides qué IA hace cada paso, quién lo revisa y qué pasa si algo sale mal. Guardas esos pasos y Sam los repite por ti.</p>
+  <h1>Orquesta tus agentes de IA.<br><em>Sin complicarte.</em></h1>
+  <p>Sam es un lenguaje sencillo y una app visual para que varias IA trabajen como un equipo. Tú marcas los pasos; Sam reparte, revisa y entrega.</p>
   <div class="actions"><a class="btn main" data-key="d" href="https://github.com/SammyBytes/Sam/releases">Descargar Sam Studio <kbd>D</kbd></a><a class="btn" data-key="p" href="#probar">Probar aquí <kbd>P</kbd></a></div>
-  <span class="fine">Sam es gratis y de código abierto. La IA que elijas puede cobrarse aparte.</span>
+  <span class="fine">Código abierto · Tu proceso cabe en un archivo y va contigo</span>
 </header>
 <div class="row stream"><svg id="stream" viewBox="0 0 1180 250" role="img" aria-label="Reclamos, contratos y notas entran a Sam, pasan por varias IA y salen revisados"></svg></div>
 <div class="row cells">
-  <div class="rise"><h3>Reparte los pasos</h3><p>Una IA redacta y otra revisa. Una barata para lo sencillo y una mejor para lo delicado.</p></div>
-  <div class="rise"><h3>Revisa antes de entregar</h3><p>Dices qué datos debe traer cada respuesta. Si faltan, no avanza.</p></div>
-  <div class="rise"><h3>Sigue tus reglas</h3><p>Si algo no convence, se corrige o lo atiende una persona. Tú decides.</p></div>
+  <div class="rise"><h3>Simple</h3><p>Los pasos se leen de arriba abajo: quién empieza, quién revisa y qué pasa después.</p></div>
+  <div class="rise"><h3>Portátil</h3><p>Guardas tu equipo de IA en un archivo y lo llevas a cualquier computadora.</p></div>
+  <div class="rise"><h3>Libre</h3><p>Cada paso usa la IA que mejor le venga. La cambias cuando quieras.</p></div>
 </div>
 
 <section class="row" id="recorrido">
-  <div class="title"><span class="tag">UN RECLAMO, PASO A PASO</span><h2>Deja de copiar y pegar entre una IA y otra</h2><p>Baja y mira cómo avanza el trabajo.</p></div>
+  <div class="title"><span class="tag">UN RECLAMO, PASO A PASO</span><h2>Tu equipo de IA en acción</h2><p>Baja y mira cómo el trabajo pasa de mano en mano.</p></div>
   <div class="story">
     <div id="chapters">
       <div class="chap"><span class="tag">ENTRA</span><h3>Llega la queja de un cliente</h3><p>Pegas el mensaje: «Mi pedido llegó incompleto».</p></div>
       <div class="chap"><span class="tag">REDACTA</span><h3>Una IA escribe la carta</h3><p>Puede ser una rápida y económica. Es solo el primer borrador.</p></div>
       <div class="chap"><span class="tag">REVISA</span><h3>Otra IA la lee con lupa</h3><p>No dice cuándo llegará lo que falta. Así no sale.</p></div>
       <div class="chap"><span class="tag">CORRIGE</span><h3>Vuelve a quien la escribió</h3><p>Con la observación, añade lo que faltaba.</p></div>
-      <div class="chap"><span class="tag">LISTA</span><h3>La envías tú</h3><p>La revisión de una IA ayuda, pero puede equivocarse. La última palabra es tuya.</p></div>
+      <div class="chap"><span class="tag">LISTA</span><h3>La envías tú</h3><p>Recibes la carta revisada. La última palabra es tuya.</p></div>
     </div>
     <div class="stick"><div><svg id="journey" viewBox="0 0 520 520" role="img" aria-label="Recorrido del reclamo"></svg></div></div>
   </div>
 </section>
 
 <section class="row" id="probar">
-  <div class="title"><span class="tag">PRUÉBALO</span><h2>Las mismas piezas, otro trabajo</h2><p>Elige un ejemplo. Míralo como tarjetas en Sam Studio o como texto en Sam.</p></div>
+  <div class="title"><span class="tag">PRUÉBALO</span><h2>Elige un trabajo y míralo andar</h2><p>Como tarjetas en Sam Studio o escrito en Sam.</p></div>
   <div class="explore">
     <div class="list" id="list"></div>
     <div class="stage"><div class="win" id="win">
@@ -163,25 +164,25 @@ main,footer{overflow-x:clip}nav .link,nav kbd,.btn kbd{display:none}.cells,.bent
 <section class="row">
   <div class="bento">
     <div><div class="art"><svg data-art="fan" viewBox="0 0 420 170" aria-hidden="true"></svg></div><div class="txt"><h3>Varias cosas a la vez</h3><p>Doce notas de doce personas se procesan de cinco en cinco, sin esperar una por una.</p></div></div>
-    <div><div class="art"><svg data-art="swap" viewBox="0 0 420 170" aria-hidden="true"></svg></div><div class="txt"><h3>Cambia de IA sin rehacer nada</h3><p>El paso se queda como está. Solo eliges quién lo hace.</p></div></div>
+    <div><div class="art"><svg data-art="swap" viewBox="0 0 420 170" aria-hidden="true"></svg></div><div class="txt"><h3>Cambia de IA sin rehacer nada</h3><p>El paso es el mismo. Tú eliges si lo hace Claude, OpenAI o un modelo en tu computadora.</p></div></div>
     <div><div class="art"><svg data-art="file" viewBox="0 0 420 170" aria-hidden="true"></svg></div><div class="txt"><h3>Tu proceso es un archivo</h3><p>Lo compartes, lo guardas o lo llevas a otra computadora.</p></div></div>
     <div><div class="art"><svg data-art="home" viewBox="0 0 420 170" aria-hidden="true"></svg></div><div class="txt"><h3>Corre en tu equipo</h3><p>Sam no tiene nube propia ni recoge datos de uso. Lo que lee cada IA va a la que tú elegiste.</p></div></div>
   </div>
 </section>
 
 <section class="row" id="studio">
-  <div class="split"><div><span class="tag">SAM STUDIO</span><h2>Dibújalo</h2><p>Cada tarjeta es un paso. Las unes, ensayas sin gastar nada y ves por dónde va. Con este flujo criticamos los textos de esta página.</p></div>
+  <div class="split"><div><span class="tag">SAM STUDIO</span><h2>Arma tu equipo con tarjetas</h2><p>Cada tarjeta es un paso. Las unes, ensayas sin gastar nada y ves quién está trabajando.</p></div>
     <div><a class="btn main" data-key="d" href="https://github.com/SammyBytes/Sam/releases">Descargar <kbd>D</kbd></a><span class="fine">Versión de prueba · Windows y Linux</span></div></div>
-  <div class="shot"><img class="rise" src="critico.jpg" width="CRIT_W" height="CRIT_H" alt="Flujo en Sam Studio: tres lectores, un juez, una decisión y un corrector"></div>
+  <div class="shot"><img class="rise" src="critico.jpg" width="CRIT_W" height="CRIT_H" alt="Flujo en Sam Studio: un lector, un editor y un juez, cada uno con una IA distinta, y una decisión"></div>
 </section>
 
 <section class="row">
-  <div class="title"><span class="tag">CON LA IA QUE TÚ QUIERAS</span><h2>Mézclalas como te convenga</h2><p>De pago, gratuitas o instaladas dentro de tu empresa.</p></div>
-  <div class="names"><span>Claude</span><span>ChatGPT</span><span>Gemini</span><span>Llama</span><span>Mistral</span><span>DeepSeek</span><span>Qwen</span><span>La tuya</span></div>
+  <div class="title"><span class="tag">CON LA IA QUE TÚ QUIERAS</span><h2>Trae tus IA. Sam las pone a trabajar.</h2><p>Combínalas en un mismo flujo, también con modelos instalados en tu empresa.</p></div>
+  <div class="names" id="names"></div>
 </section>
 
 <section class="row end">
-  <h2>Empieza por la tarea que repites cada semana</h2>
+  <h2>Arma hoy tu primer equipo de IA</h2>
   <div class="actions"><a class="btn main" data-key="d" href="https://github.com/SammyBytes/Sam/releases">Descargar Sam Studio <kbd>D</kbd></a><a class="btn" href="https://github.com/SammyBytes/Sam#installation">Instalar Sam</a></div>
 </section>
 </main>
@@ -190,7 +191,9 @@ main,footer{overflow-x:clip}nav .link,nav kbd,.btn kbd{display:none}.cells,.bent
 <script src="sam.js"></script>
 <script>
 document.documentElement.classList.add('js');
-const CASES=CASES_DATA;
+const CASES=CASES_DATA, LOGOS=LOGOS_DATA;
+const logo=(id,attr='')=>`<svg viewBox="0 0 24 24" ${attr} aria-hidden="true"><path fill-rule="evenodd" d="${LOGOS[id]}"/></svg>`;
+document.getElementById('names').innerHTML=[['claude','Claude'],['openai','OpenAI'],['antigravity','Antigravity'],['opencode','OpenCode'],['openrouter','OpenRouter'],['groq','Groq'],['ollama','Ollama'],[null,'La tuya']].map(([id,n])=>`<span>${id?logo(id):''}${n}</span>`).join('');
 const $=id=>document.getElementById(id), calm=matchMedia('(prefers-reduced-motion: reduce)').matches, narrow=matchMedia('(max-width: 860px)');
 const box=(x,y,w,h,t,s,attr='')=>`<g class="g" ${attr}><rect class="box" x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/><text x="${x+14}" y="${y+(s?h/2-4:h/2+5)}">${t}</text>${s?`<text class="s" x="${x+14}" y="${y+h/2+15}">${s}</text>`:''}</g>`;
 const curve=(x1,y1,x2,y2)=>Math.abs(x2-x1)>Math.abs(y2-y1)?`M${x1} ${y1}C${(x1+x2)/2} ${y1} ${(x1+x2)/2} ${y2} ${x2} ${y2}`:`M${x1} ${y1}C${x1} ${(y1+y2)/2} ${x2} ${(y1+y2)/2} ${x2} ${y2}`;
@@ -291,7 +294,8 @@ pick(0);
 /* small drawings */
 const art={
   fan:()=>{let w='',n=box(10,63,90,44,'Notas');['Nota 1','Nota 2','Nota 3'].forEach((t,i)=>{const y=30+i*55,a=curve(100,85,170,y),b=curve(260,y,320,85);w+=wire(a)+wire(b)+packet(a,1.8,i*.2)+packet(b,1.8,.9+i*.2);n+=box(170,y-19,90,38,t)});return w+n+box(320,63,90,44,'Informe')},
-  swap:()=>{const names=['IA rápida','IA cuidadosa','IA de casa'];return box(10,63,150,44,'Revisa')+wire('M160 85H250')+packet('M160 85H250',1.4,0)+names.map((t,i)=>`<g>${calm&&i?'':box(250,63,160,44,t,'','')}${calm?'':`<animate attributeName="opacity" values="${[0,1,2].map(k=>k===i?1:0).join(';')};${i===0?1:0}" dur="6s" calcMode="discrete" repeatCount="indefinite"/>`}</g>`).join('')},
+  swap:()=>{const who=[['claude','Claude','#e8956a'],['openai','OpenAI','#5fd39a'],['ollama','Ollama','#ece9f4']], step=6/who.length;
+    return box(10,63,150,44,'Revisa')+wire('M160 85H250')+packet('M160 85H250',1,0)+who.map(([id,name,colour],i)=>`<g opacity="${i?0:1}">${box(250,55,160,60,'')}${logo(id,`x="268" y="72" width="26" height="26" style="fill:${colour}"`)}<text x="306" y="90">${name}</text>${calm?'':`<animate attributeName="opacity" values="${who.map((_,k)=>k===i?1:0).join(';')}" dur="${step*who.length}s" calcMode="discrete" repeatCount="indefinite"/>`}</g>`).join('')},
   file:()=>{const a=curve(150,85,260,45),b=curve(150,85,260,125);return wire(a)+wire(b)+packet(a,2,0)+packet(b,2,1)+box(10,55,140,60,'reclamos.sb','un archivo')+box(260,20,150,50,'Tu equipo')+box(260,100,150,50,'Un colega')},
   home:()=>{const d='M190 85H300';return `<rect x="6" y="22" width="204" height="126" rx="8" fill="none" stroke="var(--v)" stroke-dasharray="3 5"/><text class="s" x="18" y="42">tu computadora</text>`+wire(d)+packet(d,1.8,0)+box(30,63,160,44,'Sam')+box(300,63,110,44,'Tu IA')}
 };
