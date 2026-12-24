@@ -9,7 +9,7 @@ import { now, open, setOpen, setSelected } from "../../state/store";
 import { modelsOf, palette, setPalette } from "../../state/ui";
 import { runner } from "../../state/runner";
 import { providerOf, type ProviderId } from "../../core/providers";
-import { fork, question, reader, replier, shapeDone, tryWay, type ShapeBeat } from "./shape";
+import { detail, fork, question, reader, replier, shapeDone, tryWay, type ShapeBeat } from "./shape";
 import { lessonOf, startCoach, type Beat, addStep, advance, agentStep, beat, clearBoard, doItForMe, done, found, helper, missing, otherStep, prompt, stopCoach } from "./lessons";
 import { tr } from "../../i18n";
 import "../../styles/coach.css";
