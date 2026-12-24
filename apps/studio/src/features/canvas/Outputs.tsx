@@ -18,7 +18,7 @@ export function Outputs(props: { id: string }) {
   return (
     <For each={shown()}>
       {(o) => (
-        <div class="out" style={{ top: `${exit(props.id, o.id).y - origin().y}px` }} data-free={free(o.id) ? "" : undefined} data-branch={step().kind === "if" ? o.id : undefined}>
+        <div class="out" data-from={props.id} style={{ top: `${exit(props.id, o.id).y - origin().y}px` }} data-free={free(o.id) ? "" : undefined} data-branch={step().kind === "if" ? o.id : undefined}>
           <button type="button" class="port port--out" aria-label={tr("port-label", { name: step().name, out: o.label })} onPointerDown={(e) => wireStart(e, { id: props.id, out: o.id })} onClick={(e) => e.stopPropagation()} />
           <Show when={o.label && !free(o.id)}><span class="out__label">{o.label}</span></Show>
           <span class="out__stub"><button type="button" tabindex="-1" class="out__add" data-named={step().kind === "if" ? "" : undefined} data-inside={inside() && !o.label ? "" : undefined} title={inside() ? tr("add-inside") : undefined} aria-label={tr("add-after", { name: step().name, out: o.label })} onPointerDown={(e) => wireStart(e, { id: props.id, out: o.id })}>{step().kind === "if" ? <><b>{tr("branch-ends", { way: tr(o.id === "yes" ? "yes-up" : "no-up") })}</b><small>{tr("plus-step")}</small></> : "+"}</button></span>

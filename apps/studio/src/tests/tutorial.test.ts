@@ -5,15 +5,12 @@ import { join } from "node:path";
 
 const read = (file: string) => readFileSync(join(import.meta.dir, "..", file), "utf8");
 
-test("every lesson has a title and a text in both languages", () => {
-  const ids = [...read("features/guide/lessons.ts").matchAll(/\{ id: "([a-z]+)"/g)].map((m) => m[1]!);
-  expect(ids).toEqual(["add", "join", "prompt", "data", "run", "end"]);
+test("every beat has a title in both languages", () => {
+  const beats = [...read("features/guide/lessons.ts").match(/BEATS = \[([^\]]+)\]/)![1]!.matchAll(/"([a-z]+)"/g)].map((m) => m[1]!);
+  expect(beats).toEqual(["add", "join", "job", "data", "rehearse", "real", "free"]);
   for (const lang of ["en", "es"]) {
     const text = read(`i18n/${lang}.ftl`);
-    for (const id of ids) {
-      expect(text).toContain(`\ncoach-${id}-title = `);
-      expect(text).toContain(`\ncoach-${id} = `);
-    }
+    for (const id of [...beats, "end"]) expect(text).toContain(`\ncoach-${id}-title = `);
   }
 });
 

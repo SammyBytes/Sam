@@ -9,7 +9,7 @@ import { wheel } from "./features/canvas/Canvas";
 import { Card } from "./features/canvas/Card";
 import { ContextMenu } from "./features/canvas/ContextMenu";
 import { Coach } from "./features/guide/Coach";
-import { coaching, lesson } from "./features/guide/lessons";
+import { beat, coaching } from "./features/guide/lessons";
 import { Loop } from "./features/canvas/Loop";
 import { Wires } from "./features/canvas/Wires";
 import { Hints } from "./features/chrome/Hints";
@@ -89,7 +89,7 @@ export function App() {
       <Sheet />
       <MoveSheet />
       <Show when={context()} keyed>{(at) => <ContextMenu at={at} />}</Show>
-      <Show when={lesson() !== null}><Coach at={lesson()!} /></Show>
+      <Show when={beat()}><Coach at={beat()!} /></Show>
       <Hints />
     </main>
   );

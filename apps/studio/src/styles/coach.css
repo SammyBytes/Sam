@@ -1,14 +1,36 @@
-.coach { position: fixed; left: 16px; bottom: 16px; z-index: 30; display: grid; gap: 6px; width: min(320px, calc(100vw - 32px)); padding: 14px 16px; border-radius: 14px; background: var(--surface-raised); border: 1px solid var(--accent-from); animation: rise var(--duration-slow) var(--ease-spring); }
-.coach small { font-size: 12px; color: var(--text-secondary); }
-.coach p { margin: 0; color: var(--text-secondary); }
-.coach div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 4px; }
+.coach { position: fixed; z-index: 60; display: grid; gap: 8px; width: 340px; max-width: calc(100vw - 32px); padding: 16px; border-radius: 16px; background: var(--surface-raised); border: 1px solid var(--accent-from); transition: left var(--duration-slow) var(--ease-spring), top var(--duration-slow) var(--ease-spring); animation: rise var(--duration-slow) var(--ease-spring); }
+.coach b { font-size: 17px; }
+.coach p { margin: 0; color: var(--text-secondary); line-height: 1.45; }
+.coach__step { position: relative; padding-bottom: 7px; font-size: 12px; color: var(--text-secondary); }
+.coach__step i { position: absolute; left: 0; bottom: 0; height: 2px; border-radius: 2px; background: var(--accent-from); transition: width var(--duration-slow) var(--ease-standard); }
+.coach div:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
 .coach button { padding: 6px 12px; border-radius: 9px; border: 1px solid var(--border-subtle); }
 .coach button:hover { border-color: var(--border-strong); }
-.coach .coach__do { border-color: var(--accent-from); margin-right: auto; }
-/* what to use now */
-body[data-coach="join"] .port--out,
-body[data-coach="prompt"] .card[data-agent] .card__in,
-body[data-coach="data"] .does,
-body[data-coach="run"] .top__run:not(.top__execute) { outline: 2px solid var(--accent-from); outline-offset: 4px; animation: coach-beat 900ms var(--ease-standard) infinite alternate; }
-@keyframes coach-beat { to { outline-offset: 8px; } }
-@media (prefers-reduced-motion: reduce) { .coach, body[data-coach] * { animation: none !important; } }
+.coach .coach__do { justify-self: start; border-color: var(--accent-from); }
+.coach .coach__quiet { margin-left: auto; border-color: transparent; color: var(--text-secondary); font-size: 12px; }
+.coach textarea { width: 100%; resize: vertical; padding: 8px 10px; border-radius: 10px; background: var(--surface-base); border: 1px solid var(--border-subtle); color: inherit; font: inherit; }
+.coach__envelope { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--surface-base); border: 1px dashed var(--border-strong); }
+.coach__envelope small { font-size: 12px; color: var(--text-secondary); }
+.coach__text, .coach__gap { padding: 1px 8px; border-radius: 6px; font-size: 13px; }
+.coach__text { background: var(--status-ok-bg); color: var(--status-ok); animation: rise var(--duration-slow) var(--ease-spring); }
+.coach__gap { justify-self: start; background: var(--status-warn-bg); color: var(--status-warn); animation: coach-breathe 900ms var(--ease-standard) infinite alternate; }
+.coach-light { position: fixed; z-index: 45; pointer-events: none; border-radius: 16px; border: 2px solid var(--accent-from); box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--surface-base) 30%, transparent); transition: left var(--duration-slow) var(--ease-spring), top var(--duration-slow) var(--ease-spring), width var(--duration-slow) var(--ease-spring), height var(--duration-slow) var(--ease-spring); }
+.coach-spot { position: fixed; z-index: 46; width: 140px; height: 52px; border-radius: 14px; border: 2px dashed var(--accent-from); background: var(--surface-raised); font-weight: 600; animation: coach-breathe 900ms var(--ease-standard) infinite alternate; }
+.coach-hand { position: fixed; z-index: 70; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none; border-radius: 50%; background: color-mix(in srgb, var(--text-secondary) 45%, transparent); border: 2px solid var(--text-secondary); animation: coach-drag 1800ms var(--ease-standard) infinite; }
+.coach-hand[data-still] { animation-name: coach-tap; animation-duration: 900ms; }
+@keyframes coach-drag { 0% { translate: 0 0; scale: 1.3; opacity: 0; } 15% { opacity: 1; scale: 0.9; } 75% { translate: var(--dx) var(--dy); opacity: 1; } 100% { translate: var(--dx) var(--dy); scale: 1.3; opacity: 0; } }
+@keyframes coach-tap { 0%, 100% { scale: 1.4; opacity: 0.4; } 50% { scale: 0.8; opacity: 1; } }
+@keyframes coach-breathe { to { scale: 1.05; } }
+/* while learning, only what the lesson is about */
+body[data-coach] .top__todo { display: none !important; }
+body[data-coach="job"] .bench__body > :not(.does), body[data-coach="data"] .bench__body > :not(.does),
+body[data-coach="job"] .bench__key, body[data-coach="data"] .bench__key,
+body[data-coach="job"] .does .roles, body[data-coach="job"] .does .may, body[data-coach="data"] .does .may,
+body[data-coach="job"] .does .help--warn, body[data-coach="data"] .does .help--warn { display: none !important; }
+body[data-coach="add"] .palette .agents .agentcard:not([data-recommended]), body[data-coach="add"] .palette .palette__group, body[data-coach="add"] .palette__search,
+body[data-coach="add"] .palette .with, body[data-coach="add"] .palette__group ~ :not(.agents) { display: none !important; }
+body[data-coach] .hints, body[data-coach] .card__tools, body[data-coach="join"] .out__add, body[data-coach="job"] .bench .who, body[data-coach="data"] .bench .who { display: none !important; }
+.coach__gap[data-later] { background: var(--surface-raised); color: var(--text-secondary); animation: none; }
+@media (prefers-reduced-motion: reduce) { .coach, .coach-light, .coach-spot, .coach-hand, .coach__gap, .coach__text { animation: none; transition: none; } }
+.coach__way { display: grid; gap: 4px; margin: 0; padding-left: 20px; color: var(--text-secondary); }
+.coach__way li[data-done] { color: var(--status-ok); text-decoration: line-through; }

@@ -1,29 +1,178 @@
-import { Show, createEffect, onCleanup } from "solid-js";
-import { select } from "../../actions/navigate";
-import { LESSONS, agentStep, lesson, setLesson, stopCoach, writeExample } from "./lessons";
+// What the tutorial draws over the editor: a light on what to use now, a note beside it, and a hand that shows the
+// gesture to whoever stops. Nothing blocks the pointer except the note itself.
+import { For, Show, createEffect, createSignal, onCleanup, untrack } from "solid-js";
+import { drop } from "../../actions/steps";
+import { pretty } from "../../core/data";
+import { setConfirming } from "../../state/execution";
+import { run, startRun } from "../../state/rehearsal";
+import { now, open, setOpen, setSelected } from "../../state/store";
+import { palette, setPalette } from "../../state/ui";
+import { runner } from "../../state/runner";
+import { providerOf, type ProviderId } from "../../core/providers";
+import { BEATS, type Beat, addStep, advance, agentStep, beat, clearBoard, doItForMe, done, helper, missing, otherStep, prompt, stopCoach } from "./lessons";
 import { tr } from "../../i18n";
 import "../../styles/coach.css";
 
-export function Coach(props: { at: number }) {
-  const now = () => LESSONS[props.at]!;
-  createEffect(() => now().id, (id) => { document.body.dataset.coach = id; });
-  onCleanup(() => { delete document.body.dataset.coach; });
-  // a moment to see what was just done, then the next one
-  createEffect(() => [props.at, now().done()] as const, ([at, done]) => {
-    if (done) setTimeout(() => { if (lesson() === at) setLesson(at + 1); }, 700);
+type Box = { x: number; y: number; w: number; h: number };
+/** Seconds without doing anything before the hand shows up, and before offering to do it. */
+const SHOW_HAND = 6;
+const OFFER = 14;
+
+const WAY = ["add", "join", "job", "data", "rehearse"] as const;
+
+const boxOf = (selector: string): Box | null => {
+  const r = document.querySelector(selector)?.getBoundingClientRect();
+  return r && r.width ? { x: r.x, y: r.y, w: r.width, h: r.height } : null;
+};
+const around = (a: Box, b: Box): Box => {
+  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+};
+const middle = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+
+export function Coach(props: { at: Beat }) {
+  const [tick, setTick] = createSignal(0);
+  const [idle, setIdle] = createSignal(0);
+  const [hints, setHints] = createSignal(0);
+  const [cleared, setCleared] = createSignal(false);
+  const [sample, setSample] = createSignal("");
+  const [missed, setMissed] = createSignal(false);
+  let since = Date.now();
+  const touched = () => { since = Date.now(); setIdle(0); };
+  window.addEventListener("pointerdown", touched, true);
+  window.addEventListener("keydown", touched, true);
+  const clock = setInterval(() => { setTick((n) => n + 1); setIdle(Math.floor((Date.now() - since) / 1000)); }, 200);
+  onCleanup(() => {
+    clearInterval(clock);
+    window.removeEventListener("pointerdown", touched, true);
+    window.removeEventListener("keydown", touched, true);
+    delete document.body.dataset.coach;
   });
-  return (
-    <aside class="coach" role="status" aria-live="polite">
-      <small>{tr("coach-progress", { at: props.at + 1, of: LESSONS.length })}</small>
-      <b>{tr(`coach-${now().id}-title`)}</b>
-      <p>{tr(now().text())}</p>
-      <div>
-        <Show when={now().id === "prompt"}><button type="button" class="coach__do" onClick={() => { select(agentStep()!, true); writeExample(); }}>{tr("coach-write")}</button></Show>
-        <Show when={now().id !== "end"} fallback={<button type="button" class="coach__do" onClick={stopCoach}>{tr("done")}</button>}>
-          <button type="button" onClick={() => setLesson(props.at + 1)}>{tr("coach-skip")}</button>
-          <button type="button" onClick={stopCoach}>{tr("close")}</button>
-        </Show>
+  createEffect(() => props.at, (at) => { document.body.dataset.coach = at; touched(); setHints(0); setMissed(false); });
+  // the person does it, a moment passes to see it, and the next thing comes
+  createEffect(() => [props.at, done(props.at, cleared())] as const, ([at, ok]) => {
+    if (!ok) return;
+    // a result is read at the person's own pace
+    if (at === "rehearse" || at === "real") return;
+    const wait = at === "job" ? 1800 : 900;
+    const timer = setTimeout(() => { if (beat() === at && untrack(() => done(at, cleared()))) advance(); }, wait);
+    return () => clearTimeout(timer);
+  });
+  // a wire let go on empty space is not an error: say where it goes
+  createEffect(() => props.at === "join" && !!palette(), (dropped) => { if (dropped) { setPalette(null); setMissed(true); } });
+
+  /** While a flow of their own is being built, a hint points where the lesson for that part did. */
+  // an empty board always shows where to start
+  const showing = (): Beat | null => (props.at !== "free" ? props.at : cleared() && (hints() > 1 || missing() === "add") ? (missing() as Beat | null) : null);
+  const target = (): Box | null => {
+    tick();
+    const at = showing();
+    if (at === "add") return palette() ? boxOf(".palette") : boxOf(".coach-spot");
+    if (at === "join") { const a = boxOf('.out[data-from="start"] .port--out'), b = boxOf(".card[data-agent]"); return a && b ? around(a, b) : null; }
+    if (at === "job") return boxOf(open() ? ".does" : ".card[data-agent]");
+    if (at === "data") {
+      // the light takes in the list it asks to pick from
+      const does = boxOf(open() ? ".does" : ".card[data-agent]"), list = boxOf(".does .editor__menu");
+      return does && list ? around(does, list) : does;
+    }
+    if (at === "rehearse") return run().on ? null : boxOf(".top__run");
+    return null;
+  };
+  /** Where the next card belongs: right of the input, level with it. */
+  const spot = () => {
+    tick();
+    const input = boxOf('.card[data-card="start"]');
+    return input ? { x: input.x + input.w + 190, y: input.y + input.h / 2 } : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  };
+  const hand = (): { from: { x: number; y: number }; to: { x: number; y: number } } | null => {
+    tick();
+    if (idle() < SHOW_HAND || palette()) return null;
+    const at = showing();
+    const to = (s: string) => { const b = boxOf(s); return b ? middle(b) : null; };
+    const a = at === "add" ? to(".coach-spot") : at === "join" ? to('.out[data-from="start"] .port--out') : at === "job" ? to(open() ? ".does .editor__box" : ".card[data-agent]") : at === "data" ? to(open() ? ".does .editor__add" : ".card[data-agent]") : at === "rehearse" && !run().on ? to(".top__run") : null;
+    const b = at === "join" ? to(".card[data-agent]") : a;
+    return a && b ? { from: a, to: b } : null;
+  };
+  let note: HTMLElement | undefined;
+  /** Beside what it talks about, never over it. */
+  const place = () => {
+    const b = target();
+    const w = 340, h = note?.offsetHeight ?? 200, gap = 18;
+    if (!b) return { left: "16px", top: `${Math.max(16, window.innerHeight - h - 16)}px` };
+    const left = b.x > window.innerWidth * 0.55 ? b.x - w - gap : b.x;
+    const below = b.y + b.h + gap;
+    // beside the panel it goes low, clear of the cards
+    const top = b.x > window.innerWidth * 0.55 ? window.innerHeight - h - 16 : below + h < window.innerHeight ? below : b.y - h - gap;
+    return { left: `${Math.min(Math.max(16, left), window.innerWidth - w - 16)}px`, top: `${Math.min(Math.max(16, top), window.innerHeight - h - 16)}px` };
+  };
+
+  const id = (): Beat => props.at;
+  const name = () => providerOf(helper() as ProviderId).title;
+  const title = () => tr(`coach-${id()}-title`);
+  const line = () => {
+    if (id() === "add") return otherStep() ? tr("coach-add-other") : palette() ? tr("coach-add-pick", { name: name() }) : tr("coach-add");
+    if (id() === "join") return missed() ? tr("coach-join-missed") : tr("coach-join");
+    if (id() === "job" && !open()) return tr("coach-job-open");
+    if (id() === "data" && !open()) return tr("coach-job-open");
+    if (id() === "rehearse" && run().on) return tr(run().done ? "coach-rehearse-done" : "coach-rehearse-going");
+    if (id() === "real") return run().error ? tr("coach-real-failed") : run().real ? tr(run().done ? "coach-real-done" : "coach-real-going") : tr("coach-real", { name: name() });
+    if (id() === "free") {
+      if (!cleared()) return tr("coach-free");
+      const lacking = missing();
+      return lacking && hints() > 0 ? tr(`coach-hint-${lacking}`) : tr("coach-free-goal");
+    }
+    return tr(`coach-${id()}`);
+  };
+  /** What the agent will be handed: the words written, and the person's text once it is in. */
+  const envelope = () => {
+    const parts = prompt().split(/(\{[^{}]+\})/).filter(Boolean);
+    return (
+      <div class="coach__envelope">
+        <small>{tr("coach-receives")}</small>
+        <p>{parts.length ? parts.map((p) => (p.startsWith("{") ? <span class="coach__text">{pretty(p.slice(1, -1))}</span> : p)) : tr("coach-nothing")}</p>
+        <Show when={!parts.some((p) => p.startsWith("{"))}><span class="coach__gap" data-later={id() === "job" ? "" : undefined}>{tr(id() === "job" ? "coach-text-later" : "coach-text-missing")}</span></Show>
       </div>
-    </aside>
+    );
+  };
+  const offers = () => idle() >= OFFER && ["add", "join", "job", "data", "rehearse"].includes(id()) && !run().on;
+  const at = () => BEATS.indexOf(id() as (typeof BEATS)[number]) + 1;
+
+  return (
+    <>
+      <Show when={target()}>{(b) => <div class="coach-light" style={{ left: `${b().x - 10}px`, top: `${b().y - 10}px`, width: `${b().w + 20}px`, height: `${b().h + 20}px` }} />}</Show>
+      <Show when={showing() === "add" && !palette()}>
+        <button type="button" class="coach-spot" style={{ left: `${spot().x - 70}px`, top: `${spot().y - 26}px` }} onPointerDown={(e) => e.stopPropagation()} onClick={() => addStep(spot())}>{tr("coach-add-button")}</button>
+      </Show>
+      <Show when={hand()}>{(g) => <div class="coach-hand" data-still={g().from === g().to ? "" : undefined} style={{ left: `${g().from.x}px`, top: `${g().from.y}px`, "--dx": `${g().to.x - g().from.x}px`, "--dy": `${g().to.y - g().from.y}px` }} />}</Show>
+      <aside class="coach" role="status" aria-live="polite" ref={(el) => (note = el)} style={place()}>
+        <Show when={at() > 0}><small class="coach__step">{tr("coach-progress", { at: at(), of: BEATS.length })}<i style={{ width: `${(at() / BEATS.length) * 100}%` }} /></small></Show>
+        <b>{title()}</b>
+        <p>{line()}</p>
+        <Show when={id() === "job" || id() === "data"}>{envelope()}</Show>
+        {/* on their own: the way is listed, and each part ticks off as it is done */}
+        <Show when={id() === "free" && cleared()}>
+          <ol class="coach__way">
+            <For each={WAY}>{(part, i) => <li data-done={missing() === null || i() < WAY.indexOf(missing()!) ? "" : undefined}>{tr(`coach-way-${part}`)}</li>}</For>
+          </ol>
+        </Show>
+        <Show when={id() === "rehearse" && !run().on}>
+          <textarea rows="3" placeholder={tr("coach-paste")} aria-label={tr("coach-paste")} onInput={(e) => setSample(e.currentTarget.value)} />
+          <button type="button" class="coach__do" onClick={() => { setOpen(false); setSelected(null); void startRun(now(), sample().trim() || tr("coach-sample"), {}); }}>{tr("coach-rehearse-button")}</button>
+        </Show>
+        <div>
+          <Show when={(id() === "rehearse" || id() === "real") && done(id(), cleared())}><button type="button" class="coach__do" onClick={advance}>{tr("coach-next")}</button></Show>
+          <Show when={id() === "add" && otherStep()}><button type="button" class="coach__do" onClick={() => drop(otherStep()!)}>{tr("remove")}</button></Show>
+          <Show when={offers()}><button type="button" class="coach__do" onClick={() => doItForMe(id(), spot(), sample())}>{tr("coach-for-me")}</button></Show>
+          <Show when={id() === "real" && !run().real}>
+            <Show when={runner()}><button type="button" class="coach__do" disabled={!agentStep()} onClick={() => setConfirming(true)}>{tr("run")}</button></Show>
+            <button type="button" onClick={advance}>{tr("coach-not-now")}</button>
+          </Show>
+          <Show when={id() === "real" && run().error}><button type="button" onClick={advance}>{tr("coach-not-now")}</button></Show>
+          <Show when={id() === "free" && !cleared()}><button type="button" class="coach__do" onClick={() => { clearBoard(); setCleared(true); }}>{tr("coach-clear")}</button></Show>
+          <Show when={id() === "free" && cleared()}><button type="button" onClick={() => setHints(hints() + 1)}>{tr("coach-hint")}</button></Show>
+          <button type="button" class="coach__quiet" onClick={stopCoach}>{id() === "end" ? tr("done") : tr("coach-leave")}</button>
+        </div>
+      </aside>
+    </>
   );
 }

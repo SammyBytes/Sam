@@ -3,6 +3,7 @@ import { dragAgent } from "../../actions/pointer";
 import { choose } from "../../actions/steps";
 import { KIND, presets } from "../../core/presets";
 import { type Model, PROVIDERS, type ProviderId, providerOf, oneEach } from "../../core/providers";
+import { helper } from "../guide/lessons";
 import { OtherModel } from "../providers/Models";
 import { missingFor } from "../../state/env";
 import { type Palette, setPalette } from "../../state/ui";
@@ -65,7 +66,7 @@ export function PaletteBox(props: { spot: Palette }) {
             {(row) => {
               const p = providerOf(row.provider!);
               return (
-                <button type="button" tabindex="-1" class="agentcard" data-provider={p.id} data-active={shown()?.key === row.key ? "" : undefined} style={{ "--mark": p.color }} onPointerMove={() => move(index(row))} onPointerDown={(e) => dragAgent(e, p.id)} onClick={() => add(row, row.models[0]?.id)}>
+                <button type="button" tabindex="-1" class="agentcard" data-provider={p.id} data-recommended={p.id === helper() ? "" : undefined} data-active={shown()?.key === row.key ? "" : undefined} style={{ "--mark": p.color }} onPointerMove={() => move(index(row))} onPointerDown={(e) => dragAgent(e, p.id)} onClick={() => add(row, row.models[0]?.id)}>
                   <Mark id={p.id} />
                   <span><b>{row.title}</b><small>{p.hint}</small></span>
                   <Show when={!p.local && missingFor(p.id).length > 0}><em title={tr("missing-key")}>{tr("key-tag")}</em></Show>

@@ -167,7 +167,7 @@ let wanted: string | null = null;
 export function takeGuide(path: string): string {
   if (wanted !== path) return "";
   wanted = null;
-  return "&guide=1";
+  return `&guide=1&agent=${bestAgent()}`;
 }
 
 /** The tutorial: a new, empty project where the person builds their first flow. */
