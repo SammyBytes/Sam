@@ -51,7 +51,8 @@ export function PaletteBox(props: { spot: Palette }) {
     setPick(0);
     if (search) { search.value = row ? "" : query(); search.focus(); }
   };
-  onCleanup(() => setModelsOf(null));
+  // told after the list is gone: a signal cannot be written while the list is being taken down
+  onCleanup(() => queueMicrotask(() => setModelsOf(null)));
   const choice = (row: Row) => (row.models.length > 1 ? enter(row) : add(row, row.models[0]?.id));
   const key = (e: KeyboardEvent) => {
     e.stopPropagation();
