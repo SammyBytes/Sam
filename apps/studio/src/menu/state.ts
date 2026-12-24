@@ -149,12 +149,11 @@ export const bestAgent = (): string => ["claude", "antigravity", "opencode", "ol
 /** The example just asked for: its editor builds it into the new, empty project. */
 export const [example, setExample] = createSignal<{ path: string; key: string; agent: string } | null>(null);
 
-export async function openExample(key: "fix" | "plan" | "loop", guide = false): Promise<void> {
+export async function openExample(key: "fix" | "plan" | "loop"): Promise<void> {
   try {
     const path = await backend.createProject(await backend.defaultFolder(), t(`example-folder-${key}`));
     const agent = bestAgent();
     smooth(() => {
-      if (guide) wanted = path;
       setExample({ path, key, agent });
       enter(path);
     });
@@ -171,16 +170,15 @@ export function takeGuide(path: string): string {
   return "&guide=1";
 }
 
-/** The guide, at once: over the last project opened, or over an example made for it. */
-export function tutorial(): void {
-  const path = current();
-  if (!path) return void openExample("fix", true);
-  // an editor kept alive by a run is asked; any other is loaded anew and told in its address
-  const frame = [...document.querySelectorAll<HTMLIFrameElement>(".editor-frame")].find((f) => new URL(f.src).searchParams.get("project") === path);
-  const guide = (frame?.contentWindow as (Window & { studioGuide?: () => void }) | null | undefined)?.studioGuide;
-  if (!guide) wanted = path;
-  openProject(path);
-  if (guide) setTimeout(guide, 450);
+/** The tutorial: a new, empty project where the person builds their first flow. */
+export async function tutorial(): Promise<void> {
+  try {
+    const path = await backend.createProject(await backend.defaultFolder(), t("tutorial-folder"));
+    wanted = path;
+    smooth(() => enter(path));
+  } catch (error) {
+    say(String(error));
+  }
 }
 
 export async function openFolder(): Promise<void> {

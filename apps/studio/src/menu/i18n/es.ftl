@@ -138,5 +138,6 @@ flow-remove = Quitar el flujo { $name }
 flow-remove-note = Sus archivos se quedan en el proyecto, renombrados a .bak.
 flow-busy = Detén su ejecución antes de quitarlo.
 tutorial = ¿Primera vez? Haz el tutorial
-tutorial-text = Dos minutos: añadir pasos, unirlos, pasar respuestas y ejecutar.
+tutorial-text = Construye tu primer flujo, paso a paso.
 tutorial-start = Empezar tutorial
+tutorial-folder = mi-primer-flujo

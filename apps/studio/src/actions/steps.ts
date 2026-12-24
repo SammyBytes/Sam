@@ -48,3 +48,31 @@ export function begin(key: string): void {
   setOpen(false);
   setTimeout(fit, 30);
 }
+
+// ---- copy and paste: kept for the whole app, so a step can go from one project to another ---------------------------
+const CLIP = "sam-clipboard";
+export const canCopy = (id: string): boolean => { const s = now().steps[id]; return !!s && s.kind !== "start" && !isLoop(s.kind); };
+
+export const clipboard = (): Step | null => {
+  try {
+    return JSON.parse(localStorage.getItem(CLIP) ?? "null") as Step | null;
+  } catch {
+    return null;
+  }
+};
+
+export function copy(id: string): void {
+  if (!canCopy(id)) return;
+  localStorage.setItem(CLIP, JSON.stringify(now().steps[id]));
+  say(tr("step-copied"));
+}
+
+export function paste(at?: { x: number; y: number }): void {
+  const s = clipboard();
+  if (!s) return;
+  const taken = Object.values(now().steps).some((o) => o.name === s.name);
+  const spot = at ?? { x: s.x + 32, y: s.y + H + 32 };
+  const made = { ...s, id: uid(), name: taken ? freeName(now(), s.name) : s.name, x: spot.x, y: spot.y, fields: s.fields.map(copyField) };
+  change((f) => add(f, made));
+  setSelected(made.id);
+}

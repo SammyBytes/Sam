@@ -1,5 +1,5 @@
 import { addAfter, select } from "../actions/navigate";
-import { drop, duplicate } from "../actions/steps";
+import { copy, drop, duplicate, paste } from "../actions/steps";
 import { tidy } from "../core/geometry";
 import { play } from "./topbar/TopBar";
 import { fit } from "../state/camera";
@@ -41,6 +41,8 @@ window.addEventListener("keydown", (e) => {
   if (mod && key === "z") { e.preventDefault(); if (e.shiftKey ? !redo() : !undo()) say(tr("nothing-to-undo")); }
   else if (mod && key === "y") { e.preventDefault(); redo(); }
   else if (mod && key === "d" && id) { e.preventDefault(); duplicate(id); }
+  else if (mod && key === "c" && id && !window.getSelection()?.toString()) { e.preventDefault(); copy(id); }
+  else if (mod && key === "v" && !run().on) { e.preventDefault(); paste(); }
   else if (mod) return;
   else if (key === "a" && !run().on) { e.preventDefault(); addAfter(id ?? "start"); }
   else if (e.key === "Enter" && id && !(e.target as HTMLElement).closest("button")) { e.preventDefault(); select(id, true); }
