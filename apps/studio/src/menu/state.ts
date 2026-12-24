@@ -7,7 +7,7 @@ import { agentsIn } from "./disk";
 import { SAMPLE, matchKeys, readProfiles, writeProfiles, readStored, short, toProject, toStored, type Project, type Provider } from "./projects";
 
 export type Variant = "sidebar" | "rail" | "switcher";
-export type Page = "home" | "project" | "keys" | "settings" | "help";
+export type Page = "home" | "project" | "keys" | "settings" | "help" | "learn";
 
 /** `/menu?empty` shows the app as someone sees it the first time. */
 const FIRST_RUN = new URLSearchParams(location.search).has("empty");

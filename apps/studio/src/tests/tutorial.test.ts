@@ -46,3 +46,14 @@ test("every beat of lesson 2 has a title and a text in both languages", () => {
     for (const id of [...beats, "s-end"]) for (const key of [`coach-${id}-title`, `coach-${id}`]) expect(text).toContain(`\n${key} = `);
   }
 });
+
+test("lessons 3 to 5 have their texts in both languages, and the Learn page lists all five", () => {
+  const beats = [...read("features/guide/chapters.ts").matchAll(/(?:id: |addBeat\(|tryBeat\()"([ret]-[a-z]+)"/g)].map((m) => m[1]!);
+  expect(beats.sort()).toEqual(["e-add", "e-look", "e-try", "r-add", "r-pick", "r-try", "t-add", "t-rounds", "t-try"]);
+  for (const lang of ["en", "es"]) {
+    const text = read(`i18n/${lang}.ftl`);
+    for (const id of [...beats, "r-end", "e-end", "t-end"]) for (const key of [`coach-${id}-title`, `coach-${id}`]) expect(text).toContain(`\n${key} = `);
+    for (const id of beats.filter((b) => b.endsWith("-try"))) expect(text).toContain(`\ncoach-${id}-done = `);
+    for (const n of [1, 2, 3, 4, 5]) expect(read(`menu/i18n/${lang}.ftl`)).toContain(`\nlesson-${n} = `);
+  }
+});

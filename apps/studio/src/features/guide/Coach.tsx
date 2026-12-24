@@ -10,8 +10,9 @@ import { modelsOf, palette, setPalette } from "../../state/ui";
 import { runner } from "../../state/runner";
 import { providerOf, type ProviderId } from "../../core/providers";
 import { detail, fork, question, reader, replier, shapeDone, tryWay, type ShapeBeat } from "./shape";
-import { lessonOf, startCoach, type Beat, addStep, advance, agentStep, beat, clearBoard, doItForMe, done, found, helper, missing, otherStep, prompt, stopCoach } from "./lessons";
+import { LAST, ending, lessonOf, numberOf, startCoach, taught, type Beat, addStep, advance, agentStep, beat, clearBoard, doItForMe, done, found, helper, missing, otherStep, prompt, stopCoach } from "./lessons";
 import { tr } from "../../i18n";
+import { chapterBeat, chapterOf } from "./chapters";
 import "../../styles/coach.css";
 import { lock } from "./lock";
 
@@ -44,7 +45,8 @@ export function Coach(props: { at: Beat }) {
   let calm: ReturnType<typeof setTimeout> | undefined;
   const unlock = lock(() => props.at, () => { setNudged(false); clearTimeout(calm); requestAnimationFrame(() => setNudged(true)); calm = setTimeout(() => setNudged(false), 1600); },
     // the reply is what is being written now: the agent that reads stays closed
-    (at, target) => at === "s-use" && !!target.closest(`[data-card="${reader()?.id}"]`));
+    (at, target) => (at === "s-use" && !!target.closest(`[data-card="${reader()?.id}"]`)) || !!chapterBeat(at)?.never?.(target),
+    (at) => chapterBeat(at)?.open());
   onCleanup(unlock);
   let since = Date.now();
   const touched = () => { since = Date.now(); setIdle(0); };
@@ -63,7 +65,7 @@ export function Coach(props: { at: Beat }) {
     if (!ok) return;
     // a result is read at the person's own pace
     // neither is writing: they say when the sentence is finished
-    if (["rehearse", "real", "job", "s-fields", "s-detail", "s-use", "s-try"].includes(at)) return;
+    if (["rehearse", "real", "job", "s-fields", "s-detail", "s-use", "s-try"].includes(at) || chapterBeat(at)?.manual) return;
     const wait = 900;
     const timer = setTimeout(() => { if (beat() === at && untrack(() => done(at, cleared()))) advance(); }, wait);
     return () => clearTimeout(timer);
@@ -86,7 +88,7 @@ export function Coach(props: { at: Beat }) {
       return does && list ? around(does, list) : does;
     }
     if (at === "rehearse") return run().on ? null : boxOf(".top__run");
-    const aim = at?.startsWith("s-") ? shapeAim(at) : null;
+    const aim = at && taught(at) ? aimOf(at) : null;
     if (at === "s-use" && replier() && open()) {
       const does = boxOf(".does"), list = boxOf(".does .editor__menu");
       return does && list ? around(does, list) : does;
@@ -103,6 +105,7 @@ export function Coach(props: { at: Beat }) {
     if (at === "s-use") return !replier() ? (palette() ? ".palette .agents" : plus(fork()?.id, "yes")) : open() ? ".does" : card(replier()?.id);
     return at === "s-try" && !run().on ? ".top__run" : null;
   };
+  const aimOf = (at: string): string | null => (chapterOf(at) ? (chapterBeat(at)?.aim() ?? null) : shapeAim(at));
   /** Where the next card belongs: right of the input, level with it. */
   const spot = () => {
     tick();
@@ -115,9 +118,9 @@ export function Coach(props: { at: Beat }) {
     const at = showing();
     const to = (s: string) => { const b = boxOf(s); return b ? middle(b) : null; };
     const a = at === "add" ? to(".coach-spot") : at === "join" ? to('.out[data-from="start"] .port--out') : at === "job" ? to(open() ? ".does .editor__box" : ".card[data-agent]") : at === "data" ? to(open() ? ".does .editor__add" : ".card[data-agent]") : at === "rehearse" && !run().on ? to(".top__run") : null;
-    const aim = at?.startsWith("s-") ? shapeAim(at) : null;
+    const aim = at && taught(at) ? aimOf(at) : null;
     const tap = aim ? to(aim) : a;
-    if (at?.startsWith("s-")) return tap ? { from: tap, to: tap } : null;
+    if (at && taught(at)) return tap ? { from: tap, to: tap } : null;
     const b = at === "join" ? to(".card[data-agent]") : a;
     return a && b ? { from: a, to: b } : null;
   };
@@ -165,6 +168,9 @@ export function Coach(props: { at: Beat }) {
     if (id() === "s-detail" && detail()) return tr("coach-s-named");
     if (id() === "s-use" && replier()) return tr("coach-s-use-insert", { detail: detail()?.name ?? "" });
     if (id() === "s-use") return tr("coach-s-use", { name: name() });
+    if (chapterOf(id()) && id().endsWith("-try") && run().on) return tr(run().done ? `coach-${id()}-done` : `coach-${id()}`);
+    // what was asked is done: the note stops asking
+    if (chapterBeat(id())?.manual && !id().endsWith("-try") && done(id(), false)) return tr(`coach-${id()}-done`);
     return tr(`coach-${id()}`);
   };
   /** What the agent will be handed: the words written, and the person's text once it is in. */
@@ -178,7 +184,7 @@ export function Coach(props: { at: Beat }) {
       </div>
     );
   };
-  const offers = () => idle() >= OFFER && ["add", "join", "job", "data", "rehearse", "s-fields", "s-decide", "s-detail", "s-use", "s-try"].includes(id()) && !run().on && !(id().startsWith("s-") && shapeDone(id() as ShapeBeat));
+  const offers = () => idle() >= OFFER && !run().on && (chapterOf(id()) ? !!chapterBeat(id()) && !chapterBeat(id())!.done() : ["add", "join", "job", "data", "rehearse", "s-fields", "s-decide", "s-detail", "s-use", "s-try"].includes(id()) && !(id().startsWith("s-") && shapeDone(id() as ShapeBeat)));
   const at = () => lessonOf(id()).indexOf(id()) + 1;
   /** Whether the other way was already walked. */
   const [sawNo, setSawNo] = createSignal(false);
@@ -208,8 +214,8 @@ export function Coach(props: { at: Beat }) {
         </Show>
         <div>
           <Show when={id() === "s-try" && done(id(), cleared()) && !sawNo()}><button type="button" class="coach__do" onClick={() => { setSawNo(true); tryWay(false); }}>{tr("coach-s-try-no")}</button></Show>
-          <Show when={(["job", "rehearse", "real", "s-fields", "s-detail", "s-use"].includes(id()) || (id() === "s-try" && sawNo())) && done(id(), cleared())}><button type="button" class="coach__do" onClick={advance}>{tr("coach-next")}</button></Show>
-          <Show when={id() === "end"}><button type="button" class="coach__do" onClick={() => startCoach(2)}>{tr("coach-lesson-2")}</button></Show>
+          <Show when={(["job", "rehearse", "real", "s-fields", "s-detail", "s-use"].includes(id()) || (id() === "s-try" && sawNo()) || chapterBeat(id())?.manual) && done(id(), cleared())}><button type="button" class="coach__do" onClick={advance}>{tr("coach-next")}</button></Show>
+          <Show when={ending(id()) && numberOf(id()) < LAST}><button type="button" class="coach__do" onClick={() => startCoach(numberOf(id()) + 1)}>{tr("coach-next-lesson")}</button></Show>
           <Show when={id() === "add" && otherStep()}><button type="button" class="coach__do" onClick={() => drop(otherStep()!)}>{tr("remove")}</button></Show>
           <Show when={offers()}><button type="button" class="coach__do" onClick={() => doItForMe(id(), spot(), sample())}>{tr("coach-for-me")}</button></Show>
           <Show when={id() === "real" && !run().real}>
@@ -219,7 +225,7 @@ export function Coach(props: { at: Beat }) {
           <Show when={id() === "real" && run().error}><button type="button" onClick={advance}>{tr("coach-not-now")}</button></Show>
           <Show when={id() === "free" && !cleared()}><button type="button" class="coach__do" onClick={() => { clearBoard(); setCleared(true); }}>{tr("coach-clear")}</button></Show>
           <Show when={id() === "free" && cleared()}><button type="button" onClick={() => setHints(hints() + 1)}>{tr("coach-hint")}</button></Show>
-          <button type="button" class={id() === "end" || id() === "s-end" ? "coach__do" : "coach__quiet"} onClick={stopCoach}>{id() === "end" || id() === "s-end" ? tr("done") : tr("coach-leave")}</button>
+          <button type="button" class={ending(id()) && numberOf(id()) === LAST ? "coach__do" : "coach__quiet"} onClick={stopCoach}>{ending(id()) ? tr("done") : tr("coach-leave")}</button>
         </div>
       </aside>
     </Show>

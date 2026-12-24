@@ -48,7 +48,7 @@ export function practice(agent: string): void {
   change(() => patch(made.flow, made.id, { prompt: `${tr("s-reader-job")} {${input}}` }));
   setInput(tr("s-message"));
   // the detail and the reply that uses it are told apart, so the rehearsal shows the detail arriving
-  setStandIn((step) => tr(step === reader()?.id ? "s-stand-detail" : "s-stand-reply"));
+  setStandIn((step, f) => (f.type === "string" && !f.list ? tr(step === reader()?.id ? "s-stand-detail" : "s-stand-reply") : undefined));
 }
 
 /** Runs the practice flow with the answer to the question set, to see that way light up. */

@@ -13,19 +13,31 @@ import { change, flow, list, now, setOpen, setSelected } from "../../state/store
 import { setPalette } from "../../state/ui";
 import { fit } from "../../state/camera";
 import { tr } from "../../i18n";
+import { CHAPTERS, type ChapterBeat, chapterBeat, chapterOf } from "./chapters";
 import { SHAPE_BEATS, type ShapeBeat, practice, shapeDone, shapeForMe } from "./shape";
 
 export const BEATS = ["add", "join", "job", "data", "rehearse", "real", "free"] as const;
-export type Beat = (typeof BEATS)[number] | ShapeBeat | "end" | "s-end";
+export type Beat = (typeof BEATS)[number] | ShapeBeat | ChapterBeat["id"] | "end" | "s-end";
 
 /** The beats of the lesson a beat belongs to. */
-export const lessonOf = (at: Beat): readonly Beat[] => (at.startsWith("s-") ? SHAPE_BEATS : BEATS);
+export const lessonOf = (at: Beat): readonly Beat[] => chapterOf(at)?.beats.map((b) => b.id) ?? (at.startsWith("s-") ? SHAPE_BEATS : BEATS);
+/** Which lesson a beat is part of, from 1. */
+export const numberOf = (at: Beat): number => chapterOf(at)?.number ?? (at.startsWith("s-") ? 2 : 1);
+export const LAST = 2 + CHAPTERS.length;
+/** A lesson that starts from a practice flow of its own, after the first one. */
+export const taught = (at: string): boolean => at.startsWith("s-") || !!chapterOf(at);
+/** The closing note of a lesson. */
+export const ending = (at: Beat): boolean => at === "end" || at.endsWith("-end");
+
+const DONE = "sam-lessons";
+/** The lessons finished at least once. */
+export const finished = (): number[] => { try { return JSON.parse(localStorage.getItem(DONE) ?? "[]") as number[]; } catch { return []; } };
 
 export const [beat, setBeat] = createSignal<Beat | null>(null);
 export const coaching = (): boolean => beat() !== null;
 
 /** Whether a step's panel may open now: not before the lesson that is about it. */
-export const mayOpen = (): boolean => !["add", "join", "rehearse", "real", "s-try"].includes(beat() ?? "");
+export const mayOpen = (): boolean => { const at = beat() ?? ""; return chapterOf(at) ? !!chapterBeat(at)?.panel : !["add", "join", "rehearse", "real", "s-try"].includes(at); };
 
 /** The agents the menu found on this computer. */
 export const found = (): string[] => new URLSearchParams(location.search).get("found")?.split(",").filter(Boolean) ?? [];
@@ -44,6 +56,7 @@ export const missing = (): "add" | "join" | "job" | "data" | "rehearse" | null =
   !agentStep() ? "add" : !joined() ? "join" : prompt().trim().length < 8 ? "job" : !handed() ? "data" : !rehearsed() ? "rehearse" : null;
 
 export function done(at: Beat, cleared: boolean): boolean {
+  if (chapterOf(at)) return !!chapterBeat(at)?.done();
   if (at.startsWith("s-")) return at !== "s-end" && shapeDone(at as ShapeBeat);
   if (at === "add") return !!agentStep();
   if (at === "join") return joined();
@@ -56,6 +69,12 @@ export function done(at: Beat, cleared: boolean): boolean {
 }
 
 export function startCoach(chapter = 1): void {
+  const made = CHAPTERS.find((c) => c.number === chapter);
+  if (made) {
+    made.practice(helper());
+    setTimeout(fit, 420);
+    return void setBeat(made.beats[0]!.id);
+  }
   if (chapter === 2) {
     practice(helper());
     setTimeout(fit, 420);
@@ -74,15 +93,18 @@ export function stopCoach(): void {
 
 export function advance(): void {
   const at = beat();
-  if (!at || at === "end" || at === "s-end") return;
+  if (!at || ending(at)) return;
   const beats = lessonOf(at);
-  const next: Beat = beats[beats.indexOf(at) + 1] ?? (beats === BEATS ? "end" : "s-end");
+  const next: Beat = beats[beats.indexOf(at) + 1] ?? ((beats === BEATS ? "end" : `${at[0]}-end`) as Beat);
   // what comes after a run starts on the board again
-  if (at === "rehearse" || at === "real") stopRun();
-  if (next === "join" || next === "rehearse" || next.startsWith("s-")) { setOpen(false); setSelected(null); }
+  if (at === "rehearse" || at === "real" || at.endsWith("-try")) stopRun();
+  // lesson 1 counts once its guided part is over: what follows is practice
+  if (ending(next) || next === "free") localStorage.setItem(DONE, JSON.stringify([...new Set([...finished(), numberOf(at)])]));
+  if (next === "join" || next === "rehearse" || taught(next)) { setOpen(false); setSelected(null); }
+  chapterBeat(next)?.enter?.();
   setBeat(next);
   // lesson 2 grows to the right: the whole flow back in view, once the panel is gone
-  if (next.startsWith("s-")) setTimeout(fit, 420);
+  if (taught(next)) setTimeout(fit, 420);
 }
 
 /** Where a new card goes when the tutorial puts it: a little to the right of the middle. */
@@ -91,6 +113,7 @@ export function addStep(screen: { x: number; y: number }): void {
 }
 
 export function doItForMe(at: Beat, spot: { x: number; y: number }, sample: string): void {
+  if (chapterOf(at)) return chapterBeat(at)?.forMe(spot);
   if (at.startsWith("s-")) return shapeForMe(at as ShapeBeat, spot, helper());
   const agent = agentStep();
   if (at === "add") {

@@ -195,3 +195,9 @@ input::placeholder { color: var(--text-secondary); }
 .tutorial h2 { font-size: 15px; margin: 0 0 4px; }
 .tutorial p { margin: 0; color: var(--text-secondary); }
 .tutorial__go { display: flex; flex-wrap: wrap; gap: 8px; }
+.lessons { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.lessons li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); }
+.lessons li div { flex: 1; display: grid; gap: 2px; }
+.lessons small { color: var(--text-secondary); }
+.lessons__n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-full); border: 1px solid var(--border-subtle); color: var(--text-secondary); }
+.lessons li[data-done] .lessons__n { border-color: var(--status-ok); color: var(--status-ok); }

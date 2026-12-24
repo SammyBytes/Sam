@@ -18,8 +18,8 @@ const OPEN: Partial<Record<Beat, string>> = {
 /** The tutorial's own things, always. */
 const OWN = ".coach, .coach-spot, .toast";
 
-export function allows(at: Beat, type: string, target: Element): boolean {
-  const open = OPEN[at];
+export function allows(at: Beat, type: string, target: Element, declared?: string): boolean {
+  const open = OPEN[at] ?? declared;
   if (open === undefined || target.closest(OWN)) return true;
   // the other kinds of step are for later
   if (at === "add" && target.closest(".palette .steps, .palette .role")) return false;
@@ -35,13 +35,13 @@ export function allows(at: Beat, type: string, target: Element): boolean {
 }
 
 /** Listens before anyone else does. Returns how to stop. */
-export function lock(at: () => Beat | null, refused: () => void, never: (at: Beat, target: Element) => boolean = () => false): () => void {
+export function lock(at: () => Beat | null, refused: () => void, never: (at: Beat, target: Element) => boolean = () => false, declared: (at: Beat) => string | undefined = () => undefined): () => void {
   const hear = (e: Event) => {
     const beat = at();
     if (!beat || !(e.target instanceof Element)) return;
     // moving the focus and leaving a field stay possible from anywhere
     if (e instanceof KeyboardEvent && (e.key === "Tab" || e.key === "Shift")) return;
-    if (allows(beat, e.type, e.target) && !never(beat, e.target)) return;
+    if (allows(beat, e.type, e.target, declared(beat)) && !never(beat, e.target)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.type === "pointerdown" || e.type === "keydown" || e.type === "contextmenu") refused();
