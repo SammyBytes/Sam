@@ -95,6 +95,15 @@ const result: ChapterBeat[] = [
 const inner = (): Step | undefined => { const loop = the("each"); return loop ? flow().steps[bodyOf(flow(), loop.id)[0] ?? ""] : undefined; };
 let looked = false;
 const each: ChapterBeat[] = [
+  {
+    id: "e-list",
+    manual: true,
+    panel: true,
+    open: () => `${card(first()?.id)}, .answers-to .fieldrow__many, .bench__close`,
+    done: () => !!first()?.fields[0]?.list,
+    aim: () => (open() && selected() === first()?.id ? ".answers-to .fieldrow__many" : card(first()?.id)),
+    forMe: () => { const step = first(); if (!step) return; change((f) => patch(f, step.id, { fields: f.steps[step.id]!.fields.map((x) => ({ ...x, list: true })) })); select(step.id, true); },
+  },
   addBeat("e-add", () => first()?.id, "each"),
   {
     id: "e-look",
@@ -115,10 +124,14 @@ const each: ChapterBeat[] = [
 ];
 
 // lesson 5: again until it is good, with a limit
+const judge = (): Step | undefined => { const loop = the("repeat"); return loop ? flow().steps[bodyOf(flow(), loop.id)[1] ?? ""] : undefined; };
+let judged = false;
 const turns: ChapterBeat[] = [
   addBeat("t-add", () => first()?.id, "repeat"),
   {
-    id: "t-rounds",
+    id: "t-judge",
+    manual: true,
+    panel: true,
     enter: () => {
       const loop = the("repeat");
       if (!loop) return;
@@ -130,6 +143,14 @@ const turns: ChapterBeat[] = [
         return patch(written, judge.id, { writes: "", prompt: `${tr("t-judge")} {${author.name}.${tr("t-slogan")}}` });
       });
     },
+    open: () => `${card(judge()?.id)}, .bench__close`,
+    // seen once is enough, also after closing it
+    done: () => (judged ||= open() && !!judge() && selected() === judge()!.id),
+    aim: () => (open() && selected() === judge()?.id ? ".answers-to .fieldrow" : card(judge()?.id)),
+    forMe: () => { const step = judge(); if (step) select(step.id, true); },
+  },
+  {
+    id: "t-rounds",
     manual: true,
     panel: true,
     open: () => ".loop, .bench .stepper, .bench__close",
@@ -153,15 +174,16 @@ export const CHAPTERS: { number: number; prefix: "r" | "e" | "t"; beats: Chapter
     number: 4, prefix: "e", beats: each,
     practice(agent) {
       looked = false;
-      board(reader(agent, tr("e-reader"), tr("e-reader-job"), [field(tr("e-list"), "string", { list: true })]), tr("e-messages"));
+      board(reader(agent, tr("e-reader"), tr("e-reader-job"), [field(tr("e-list"), "string")]), tr("e-messages"));
       // one answer per message, in order, so each turn is seen to be its own
       let turn = 0;
-      setStandIn((_, f) => (f.name === tr("e-list") ? [tr("e-one"), tr("e-two"), tr("e-three")] : f.list ? undefined : tr(["e-stand-one", "e-stand-two", "e-stand-three"][turn++ % 3]!)));
+      setStandIn((_, f) => (f.name === tr("e-list") && f.list ? [tr("e-one"), tr("e-two"), tr("e-three")] : f.list ? undefined : tr(["e-stand-one", "e-stand-two", "e-stand-three"][turn++ % 3]!)));
     },
   },
   {
     number: 5, prefix: "t", beats: turns,
     practice(agent) {
+      judged = false;
       board(reader(agent, tr("t-reader"), tr("t-reader-job"), [field(tr("t-idea"), "string")]), tr("t-ask"));
       // the second slogan takes the note in: the correction is there to be seen
       let round = 0;

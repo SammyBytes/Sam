@@ -1,3 +1,4 @@
+import { busy, forgetEditor, ran } from "./running";
 import { antigravityModels } from "./runner";
 import { t } from "./i18n";
 import { createSignal } from "solid-js";
@@ -171,10 +172,26 @@ export function takeGuide(path: string): string {
   return `&guide=${chapter}&agent=${bestAgent()}&found=${(agents() ?? []).filter((a) => a.installed).map((a) => a.id).join(",")}`;
 }
 
-/** The tutorial: a new, empty project where the person builds their first flow. */
+/** One folder for all the lessons, until the person works in it on their own (the editor then forgets it). */
+const TUTORIAL_FOLDER = "sam-tutorial-folder";
+async function tutorialFolder(): Promise<string> {
+  const kept = localStorage.getItem(TUTORIAL_FOLDER);
+  const there = projects().some((p) => p.id === kept && !p.missing);
+  // an editor still open on it is taken down, so the lesson starts afresh; one with agents at work is left alone
+  const open = ran().filter((id) => id.split("\n")[0] === kept);
+  if (kept && there && !open.some((id) => busy().includes(id))) {
+    open.forEach(forgetEditor);
+    return kept;
+  }
+  const path = await backend.createProject(await backend.defaultFolder(), t("tutorial-folder"));
+  localStorage.setItem(TUTORIAL_FOLDER, path);
+  return path;
+}
+
+/** The tutorial: the lessons happen in a project of their own. */
 export async function tutorial(which = 1): Promise<void> {
   try {
-    const path = await backend.createProject(await backend.defaultFolder(), t("tutorial-folder"));
+    const path = await tutorialFolder();
     wanted = path;
     chapter = which;
     smooth(() => enter(path));

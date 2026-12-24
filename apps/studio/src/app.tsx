@@ -9,7 +9,7 @@ import { wheel } from "./features/canvas/Canvas";
 import { Card } from "./features/canvas/Card";
 import { ContextMenu } from "./features/canvas/ContextMenu";
 import { Coach } from "./features/guide/Coach";
-import { beat, coaching } from "./features/guide/lessons";
+import { beat, coaching, keepOwnWork } from "./features/guide/lessons";
 import { Loop } from "./features/canvas/Loop";
 import { Wires } from "./features/canvas/Wires";
 import { Hints } from "./features/chrome/Hints";
@@ -33,7 +33,7 @@ import { ReviewPanel } from "./features/run/ReviewPanel";
 import { GitNodes } from "./features/canvas/GitNodes";
 import { SharedFrame } from "./features/canvas/SharedFrame";
 import { reviewing } from "./state/branches";
-import { flow, list, open, selected, setOpen, setSelected, undo } from "./state/store";
+import { flow, list, open, selected, setOpen, setSelected, undo, project } from "./state/store";
 import { carried, context, setContext, dragged, palette, panning, setPalette, setToast, toast, wire } from "./state/ui";
 import { Mark } from "./ui/Mark";
 import { tr } from "./i18n";
@@ -41,6 +41,8 @@ import { Layer } from "./ui/layers";
 
 export function App() {
   // the whole path in view when a rehearsal starts and when it ends
+  // work of their own in the tutorial's folder: it is theirs from now on
+  createEffect(() => [flow(), coaching()] as const, ([made, lesson], before) => { if (project && !lesson && before && before[0] !== made) keepOwnWork(project); });
   createEffect(() => (testing() ? (run().entries.at(-1)?.id ?? "start") : null), (id) => { if (id) setTimeout(() => follow(id), 0); });
   createEffect(() => open() || testing(), (side, was) => { if (!side && was) setTimeout(restore, 0); });
   const empty = () => list().length < 2;

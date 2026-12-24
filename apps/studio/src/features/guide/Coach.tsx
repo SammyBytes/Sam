@@ -10,7 +10,7 @@ import { modelsOf, palette, setPalette } from "../../state/ui";
 import { runner } from "../../state/runner";
 import { providerOf, type ProviderId } from "../../core/providers";
 import { detail, fork, question, reader, replier, shapeDone, tryWay, type ShapeBeat } from "./shape";
-import { LAST, ending, lessonOf, numberOf, startCoach, taught, type Beat, addStep, advance, agentStep, beat, clearBoard, doItForMe, done, found, helper, missing, otherStep, prompt, stopCoach } from "./lessons";
+import { LAST, buildOwn, ending, lessonOf, numberOf, startCoach, taught, type Beat, addStep, advance, agentStep, beat, clearBoard, doItForMe, done, found, helper, missing, otherStep, prompt, stopCoach } from "./lessons";
 import { tr } from "../../i18n";
 import { chapterBeat, chapterOf } from "./chapters";
 import "../../styles/coach.css";
@@ -225,7 +225,8 @@ export function Coach(props: { at: Beat }) {
           <Show when={id() === "real" && run().error}><button type="button" onClick={advance}>{tr("coach-not-now")}</button></Show>
           <Show when={id() === "free" && !cleared()}><button type="button" class="coach__do" onClick={() => { clearBoard(); setCleared(true); }}>{tr("coach-clear")}</button></Show>
           <Show when={id() === "free" && cleared()}><button type="button" onClick={() => setHints(hints() + 1)}>{tr("coach-hint")}</button></Show>
-          <button type="button" class={ending(id()) && numberOf(id()) === LAST ? "coach__do" : "coach__quiet"} onClick={stopCoach}>{ending(id()) ? tr("done") : tr("coach-leave")}</button>
+          <Show when={ending(id()) && numberOf(id()) === LAST}><button type="button" class="coach__do" onClick={buildOwn}>{tr("coach-build-own")}</button></Show>
+          <button type="button" class="coach__quiet" onClick={stopCoach}>{ending(id()) ? tr("done") : tr("coach-leave")}</button>
         </div>
       </aside>
     </Show>

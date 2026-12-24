@@ -80,6 +80,8 @@ export function startCoach(chapter = 1): void {
     setTimeout(fit, 420);
     return void setBeat("s-fields");
   }
+  // the tutorial's folder is used again: what an earlier lesson left there goes (undo brings it back)
+  if (list().length > 1) change(() => emptyFlow());
   // the example on the Input card is the one this lesson is about
   setInput(tr("coach-sample"));
   setStandIn(tr("coach-answer"));
@@ -90,6 +92,23 @@ export function stopCoach(): void {
   setStandIn();
   setBeat(null);
 }
+
+/** Leaves the last lesson for an empty board of one's own. */
+export function buildOwn(): void {
+  stopCoach();
+  stopRun();
+  setOpen(false);
+  setSelected(null);
+  setInput("");
+  change(() => emptyFlow());
+  setTimeout(fit, 420);
+}
+
+/** Work done outside a lesson makes the tutorial's folder the person's own: the next lesson gets another. */
+export function keepOwnWork(folder: string): void {
+  if (localStorage.getItem(TUTORIAL_FOLDER) === folder) localStorage.removeItem(TUTORIAL_FOLDER);
+}
+const TUTORIAL_FOLDER = "sam-tutorial-folder";
 
 export function advance(): void {
   const at = beat();
