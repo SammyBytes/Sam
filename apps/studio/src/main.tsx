@@ -42,7 +42,9 @@ void Promise.all([load(), models]).catch((error: unknown) => console.error(error
   void loadEnv();
   // the first project or example a person opens comes with the guide
   const opened = new URLSearchParams(location.search);
-  if ((opened.has("example") || opened.has("project")) && !tourSeen()) setTimeout(() => void startTour(), 900);
+  if (opened.has("guide") || ((opened.has("example") || opened.has("project")) && !tourSeen())) setTimeout(() => void startTour(), 900);
+  // the menu's tutorial button asks for it on an editor already open
+  (window as unknown as { studioGuide?: () => void }).studioGuide = () => void startTour();
   // opened inside a project of the menu: the whole flow in view, whatever the room is
   if (new URLSearchParams(location.search).has("project")) setTimeout(() => list().length > 1 && fit(), 120);
 });
