@@ -3,7 +3,7 @@
 import { For, Show, createEffect, createSignal, onCleanup, untrack } from "solid-js";
 import { drop } from "../../actions/steps";
 import { pretty } from "../../core/data";
-import { setConfirming } from "../../state/execution";
+import { confirming, setConfirming } from "../../state/execution";
 import { run, startRun } from "../../state/rehearsal";
 import { now, open, setOpen, setSelected } from "../../state/store";
 import { modelsOf, palette, setPalette } from "../../state/ui";
@@ -119,7 +119,7 @@ export function Coach(props: { at: Beat }) {
   const id = (): Beat => props.at;
   const name = () => providerOf(helper() as ProviderId).title;
   const names = () => found().map((p) => providerOf(p as ProviderId).title).join(", ");
-  const title = () => (id() === "add" && palette() && modelsOf() ? tr("coach-add-model-title") : tr(`coach-${id()}-title`));
+  const title = () => (id() === "real" && done("real", false) ? tr("coach-real-done-title") : id() === "add" && palette() && modelsOf() ? tr("coach-add-model-title") : tr(`coach-${id()}-title`));
   const line = () => {
     if (id() === "add") return otherStep() ? tr("coach-add-other") : palette() && modelsOf() ? tr("coach-add-model", { name: modelsOf()! }) : palette() ? tr(found().length ? "coach-add-pick" : "coach-add-pick-any", { name: names() }) : tr("coach-add");
     if (id() === "join") return missed() ? tr("coach-join-missed") : tr("coach-join");
@@ -149,7 +149,7 @@ export function Coach(props: { at: Beat }) {
   const at = () => BEATS.indexOf(id() as (typeof BEATS)[number]) + 1;
 
   return (
-    <>
+    <Show when={!confirming()}>
       <Show when={target()}>{(b) => <div class="coach-light" style={{ left: `${b().x - 10}px`, top: `${b().y - 10}px`, width: `${b().w + 20}px`, height: `${b().h + 20}px` }} />}</Show>
       <Show when={showing() === "add" && !palette()}>
         <button type="button" class="coach-spot" style={{ left: `${spot().x - 70}px`, top: `${spot().y - 26}px` }} onPointerDown={(e) => e.stopPropagation()} onClick={() => addStep(spot())}>{tr("coach-add-button")}</button>
@@ -184,6 +184,6 @@ export function Coach(props: { at: Beat }) {
           <button type="button" class="coach__quiet" onClick={stopCoach}>{id() === "end" ? tr("done") : tr("coach-leave")}</button>
         </div>
       </aside>
-    </>
+    </Show>
   );
 }

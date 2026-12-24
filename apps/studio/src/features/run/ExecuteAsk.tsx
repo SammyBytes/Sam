@@ -11,6 +11,7 @@ import { change, now, project } from "../../state/store";
 import { Mark } from "../../ui/Mark";
 import { tr } from "../../i18n";
 import { Layer } from "../../ui/layers";
+import { coaching } from "../guide/lessons";
 
 const LIMIT = "sam-studio:token-limit";
 const AT_LIMIT = "sam-studio:at-token-limit";
@@ -61,6 +62,12 @@ export function ExecuteAsk() {
       <Layer close={() => setConfirming(false)} modal />
       <div class="sheet ask" role="dialog" aria-label={tr("run-flow")} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) go(); }}>
         <h2>{tr("run-real")}</h2>
+        {/* the tutorial explains this sheet from inside it: a note beside it would cover it */}
+        <Show when={coaching()}>
+          <ul class="ask__learn">
+            <For each={["text", "cost", "limit", "go"]}>{(part) => <li>{tr(`coach-ask-${part}`)}</li>}</For>
+          </ul>
+        </Show>
         <label>{tr("input-text")}<textarea rows={3} value={input()} onInput={(e) => setInput(e.currentTarget.value)} /></label>
         <ul class="ask__who">
           <For each={agents}>{(a) => <li><Mark id={a.provider} /><b>{a.id.endsWith("~in") ? tr("stand-in-of", { who: a.name }) : a.name}</b><span>{providerOf(a.provider).title} · {a.model}</span></li>}</For>

@@ -33,3 +33,4 @@ body[data-coach] .hints, body[data-coach] .card__tools, body[data-coach="join"] 
 .coach__way { display: grid; gap: 4px; margin: 0; padding-left: 20px; color: var(--text-secondary); }
 .coach__way li[data-done] { color: var(--status-ok); text-decoration: line-through; }
 .agentcard em[data-here] { justify-self: start; padding: 0 6px; border-radius: 6px; color: var(--status-ok); background: var(--status-ok-bg); }
+.ask__learn { display: grid; gap: 4px; margin: 0; padding: 10px 12px 10px 28px; border-radius: 12px; border: 1px solid var(--accent-from); background: var(--surface-base); font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
