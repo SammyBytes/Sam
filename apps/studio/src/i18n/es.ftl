@@ -613,3 +613,5 @@ found-here = En tu equipo
 coach-add-pick-any = Elige la IA que tengas. Añadirla es gratis: nada se ejecuta hasta que pulses Ejecutar.
 back-to-agents = Agentes
 search-models = Buscar modelos
+coach-add-model-title = Ahora elige un modelo
+coach-add-model = Estos son los modelos de tu { $name }. ¿Dudas? Toma el primero, luego puedes cambiarlo.

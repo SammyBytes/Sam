@@ -1,4 +1,4 @@
-import { For, Show, createMemo, createSignal } from "solid-js";
+import { For, Show, createMemo, createSignal, onCleanup } from "solid-js";
 import { dragAgent } from "../../actions/pointer";
 import { choose } from "../../actions/steps";
 import { KIND, presets } from "../../core/presets";
@@ -6,7 +6,7 @@ import { type Model, PROVIDERS, type ProviderId, providerOf, oneEach } from "../
 import { coaching, found as here } from "../guide/lessons";
 import { OtherModel } from "../providers/Models";
 import { missingFor } from "../../state/env";
-import { type Palette, setPalette } from "../../state/ui";
+import { type Palette, setModelsOf, setPalette } from "../../state/ui";
 import { Mark } from "../../ui/Mark";
 import { tr } from "../../i18n";
 import { Layer } from "../../ui/layers";
@@ -46,10 +46,12 @@ export function PaletteBox(props: { spot: Palette }) {
   });
   const enter = (row: Row | null) => {
     setInside(row?.key ?? null);
+    setModelsOf(row?.title ?? null);
     setFilter("");
     setPick(0);
     if (search) { search.value = row ? "" : query(); search.focus(); }
   };
+  onCleanup(() => setModelsOf(null));
   const choice = (row: Row) => (row.models.length > 1 ? enter(row) : add(row, row.models[0]?.id));
   const key = (e: KeyboardEvent) => {
     e.stopPropagation();

@@ -6,7 +6,7 @@ import { pretty } from "../../core/data";
 import { setConfirming } from "../../state/execution";
 import { run, startRun } from "../../state/rehearsal";
 import { now, open, setOpen, setSelected } from "../../state/store";
-import { palette, setPalette } from "../../state/ui";
+import { modelsOf, palette, setPalette } from "../../state/ui";
 import { runner } from "../../state/runner";
 import { providerOf, type ProviderId } from "../../core/providers";
 import { BEATS, type Beat, addStep, advance, agentStep, beat, clearBoard, doItForMe, done, found, helper, missing, otherStep, prompt, stopCoach } from "./lessons";
@@ -119,9 +119,9 @@ export function Coach(props: { at: Beat }) {
   const id = (): Beat => props.at;
   const name = () => providerOf(helper() as ProviderId).title;
   const names = () => found().map((p) => providerOf(p as ProviderId).title).join(", ");
-  const title = () => tr(`coach-${id()}-title`);
+  const title = () => (id() === "add" && palette() && modelsOf() ? tr("coach-add-model-title") : tr(`coach-${id()}-title`));
   const line = () => {
-    if (id() === "add") return otherStep() ? tr("coach-add-other") : palette() ? tr(found().length ? "coach-add-pick" : "coach-add-pick-any", { name: names() }) : tr("coach-add");
+    if (id() === "add") return otherStep() ? tr("coach-add-other") : palette() && modelsOf() ? tr("coach-add-model", { name: modelsOf()! }) : palette() ? tr(found().length ? "coach-add-pick" : "coach-add-pick-any", { name: names() }) : tr("coach-add");
     if (id() === "join") return missed() ? tr("coach-join-missed") : tr("coach-join");
     if (id() === "job" && !open()) return tr("coach-job-open");
     if (id() === "data" && !open()) return tr("coach-job-open");
