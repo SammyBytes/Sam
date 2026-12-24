@@ -39,3 +39,5 @@ body[data-coach] .hints, body[data-coach] .card__tools, body[data-coach="join"] 
 body[data-coach="add"] .palette .steps, body[data-coach="add"] .palette .role { opacity: 0.4; }
 @keyframes coach-shake { 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
 @media (prefers-reduced-motion: reduce) { .coach[data-nudge] { animation: none; } }
+body[data-coach^="s-"] .bench .who, body[data-coach^="s-"] .bench .limit, body[data-coach^="s-"] .bench .more, body[data-coach^="s-"] .bench__key, body[data-coach^="s-"] .hints, body[data-coach^="s-"] .card__tools, body[data-coach^="s-"] .top__todo { display: none !important; }
+body[data-coach="s-decide"] .palette .agents, body[data-coach="s-use"] .palette .steps { opacity: 0.4; }

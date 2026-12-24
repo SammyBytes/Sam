@@ -132,3 +132,4 @@ tutorial = New here? Take the tutorial
 tutorial-text = Build your first flow yourself, one step at a time.
 tutorial-start = Start tutorial
 tutorial-folder = my-first-flow
+tutorial-second = Lesson 2: answers with fields

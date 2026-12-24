@@ -37,3 +37,12 @@ test("each lesson answers only to what it asks for", async () => {
   expect(allows("rehearse", "pointerdown", at(".coach"))).toBe(true);
   expect(allows("free", "contextmenu", at(".card[data-agent]"))).toBe(true);
 });
+
+test("every beat of lesson 2 has a title and a text in both languages", () => {
+  const beats = [...read("features/guide/shape.ts").match(/SHAPE_BEATS = \[([^\]]+)\]/)![1]!.matchAll(/"([a-z-]+)"/g)].map((m) => m[1]!);
+  expect(beats).toEqual(["s-fields", "s-decide", "s-detail", "s-use", "s-try"]);
+  for (const lang of ["en", "es"]) {
+    const text = read(`i18n/${lang}.ftl`);
+    for (const id of [...beats, "s-end"]) for (const key of [`coach-${id}-title`, `coach-${id}`]) expect(text).toContain(`\n${key} = `);
+  }
+});

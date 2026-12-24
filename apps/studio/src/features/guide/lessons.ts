@@ -11,16 +11,21 @@ import { dataFor } from "../../core/data";
 import { askRun, run, setInput, setStandIn, startRun, stopRun } from "../../state/rehearsal";
 import { change, flow, list, now, setOpen, setSelected } from "../../state/store";
 import { setPalette } from "../../state/ui";
+import { fit } from "../../state/camera";
 import { tr } from "../../i18n";
+import { SHAPE_BEATS, type ShapeBeat, practice, shapeDone, shapeForMe } from "./shape";
 
 export const BEATS = ["add", "join", "job", "data", "rehearse", "real", "free"] as const;
-export type Beat = (typeof BEATS)[number] | "end";
+export type Beat = (typeof BEATS)[number] | ShapeBeat | "end" | "s-end";
+
+/** The beats of the lesson a beat belongs to. */
+export const lessonOf = (at: Beat): readonly Beat[] => (at.startsWith("s-") ? SHAPE_BEATS : BEATS);
 
 export const [beat, setBeat] = createSignal<Beat | null>(null);
 export const coaching = (): boolean => beat() !== null;
 
 /** Whether a step's panel may open now: not before the lesson that is about it. */
-export const mayOpen = (): boolean => ![ "add", "join", "rehearse", "real" ].includes(beat() ?? "");
+export const mayOpen = (): boolean => !["add", "join", "rehearse", "real", "s-try"].includes(beat() ?? "");
 
 /** The agents the menu found on this computer. */
 export const found = (): string[] => new URLSearchParams(location.search).get("found")?.split(",").filter(Boolean) ?? [];
@@ -39,6 +44,7 @@ export const missing = (): "add" | "join" | "job" | "data" | "rehearse" | null =
   !agentStep() ? "add" : !joined() ? "join" : prompt().trim().length < 8 ? "job" : !handed() ? "data" : !rehearsed() ? "rehearse" : null;
 
 export function done(at: Beat, cleared: boolean): boolean {
+  if (at.startsWith("s-")) return at !== "s-end" && shapeDone(at as ShapeBeat);
   if (at === "add") return !!agentStep();
   if (at === "join") return joined();
   if (at === "job") return prompt().replace(/\{[^{}]*\}/g, "").trim().length >= 8;
@@ -49,7 +55,12 @@ export function done(at: Beat, cleared: boolean): boolean {
   return false;
 }
 
-export function startCoach(): void {
+export function startCoach(chapter = 1): void {
+  if (chapter === 2) {
+    practice(helper());
+    setTimeout(fit, 420);
+    return void setBeat("s-fields");
+  }
   // the example on the Input card is the one this lesson is about
   setInput(tr("coach-sample"));
   setStandIn(tr("coach-answer"));
@@ -63,12 +74,15 @@ export function stopCoach(): void {
 
 export function advance(): void {
   const at = beat();
-  if (!at || at === "end") return;
-  const next = BEATS[BEATS.indexOf(at) + 1] ?? "end";
+  if (!at || at === "end" || at === "s-end") return;
+  const beats = lessonOf(at);
+  const next: Beat = beats[beats.indexOf(at) + 1] ?? (beats === BEATS ? "end" : "s-end");
   // what comes after a run starts on the board again
   if (at === "rehearse" || at === "real") stopRun();
-  if (next === "join" || next === "rehearse") { setOpen(false); setSelected(null); }
+  if (next === "join" || next === "rehearse" || next.startsWith("s-")) { setOpen(false); setSelected(null); }
   setBeat(next);
+  // lesson 2 grows to the right: the whole flow back in view, once the panel is gone
+  if (next.startsWith("s-")) setTimeout(fit, 420);
 }
 
 /** Where a new card goes when the tutorial puts it: a little to the right of the middle. */
@@ -77,6 +91,7 @@ export function addStep(screen: { x: number; y: number }): void {
 }
 
 export function doItForMe(at: Beat, spot: { x: number; y: number }, sample: string): void {
+  if (at.startsWith("s-")) return shapeForMe(at as ShapeBeat, spot, helper());
   const agent = agentStep();
   if (at === "add") {
     choose(`ai-${helper()}`, { at: centre(world(spot.x, spot.y)), screen: spot });

@@ -164,17 +164,19 @@ export async function openExample(key: "fix" | "plan" | "loop"): Promise<void> {
 
 /** The project whose next editor opens with the guide. */
 let wanted: string | null = null;
+let chapter = 1;
 export function takeGuide(path: string): string {
   if (wanted !== path) return "";
   wanted = null;
-  return `&guide=1&agent=${bestAgent()}&found=${(agents() ?? []).filter((a) => a.installed).map((a) => a.id).join(",")}`;
+  return `&guide=${chapter}&agent=${bestAgent()}&found=${(agents() ?? []).filter((a) => a.installed).map((a) => a.id).join(",")}`;
 }
 
 /** The tutorial: a new, empty project where the person builds their first flow. */
-export async function tutorial(): Promise<void> {
+export async function tutorial(which = 1): Promise<void> {
   try {
     const path = await backend.createProject(await backend.defaultFolder(), t("tutorial-folder"));
     wanted = path;
+    chapter = which;
     smooth(() => enter(path));
   } catch (error) {
     say(String(error));

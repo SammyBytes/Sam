@@ -34,7 +34,7 @@ agent Newcomer {
   runner: claude,
   model: "sonnet",
   workspace: env("COUNCIL_WORKSPACE"),
-  system_prompt: "You are not a programmer and have never seen an AI flow editor. Read the images screen-1.png to screen-6.png in your workspace, in order: they are a tutorial. Say honestly, screen by screen, what you understand, what you do not, where you would give up, and which words mean nothing to you. Then say what you still would not know how to do alone after finishing. Plain text, at most 500 words.",
+  system_prompt: "You are not a programmer and have never seen an AI flow editor. Read every image screen-*.png in your workspace, in numeric order: they are screens of the product. Say honestly, screen by screen, what you understand, what you do not, where you would give up, and which words mean nothing to you. Then say what you still would not know how to do alone after finishing. Plain text, at most 500 words.",
   permission_mode: "plan",
   disallowed_tools: "Bash, Edit, Write, WebFetch, WebSearch",
   max_turns: 10,

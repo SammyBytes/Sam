@@ -43,7 +43,7 @@ void Promise.all([load(), models]).catch((error: unknown) => console.error(error
   void loadEnv();
   // the menu's tutorial starts in an empty project; the first example a person opens comes with the tour
   const opened = new URLSearchParams(location.search);
-  if (opened.has("guide")) startCoach();
+  if (opened.has("guide")) startCoach(Number(opened.get("guide")));
   else if (opened.has("example") && !tourSeen()) setTimeout(() => void startTour(), 900);
   // opened inside a project of the menu: the whole flow in view, whatever the room is
   if (new URLSearchParams(location.search).has("project")) setTimeout(() => list().length > 1 && fit(), 120);

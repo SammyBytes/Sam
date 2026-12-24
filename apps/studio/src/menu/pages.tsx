@@ -37,7 +37,10 @@ function Tutorial() {
   return (
     <section class="tutorial">
       <div><h2>{t("tutorial")}</h2><p>{t("tutorial-text")}</p></div>
-      <button type="button" class="button button--primary" data-tutorial="" onClick={tutorial}>{t("tutorial-start")}</button>
+      <span class="tutorial__go">
+        <button type="button" class="button button--primary" data-tutorial="" onClick={() => void tutorial()}>{t("tutorial-start")}</button>
+        <button type="button" class="button" data-tutorial-2="" onClick={() => void tutorial(2)}>{t("tutorial-second")}</button>
+      </span>
     </section>
   );
 }

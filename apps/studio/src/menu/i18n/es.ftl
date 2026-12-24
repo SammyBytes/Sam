@@ -141,3 +141,4 @@ tutorial = ¿Primera vez? Haz el tutorial
 tutorial-text = Construye tu primer flujo, paso a paso.
 tutorial-start = Empezar tutorial
 tutorial-folder = mi-primer-flujo
+tutorial-second = Lección 2: respuestas con campos

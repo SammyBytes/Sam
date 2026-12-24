@@ -9,6 +9,11 @@ const OPEN: Partial<Record<Beat, string>> = {
   data: ".card[data-agent], .does, .bench__close",
   rehearse: ".top__run",
   real: ".scrim, .bench--run",
+  "s-fields": ".card[data-agent], .answers-to, .does, .bench__close",
+  "s-decide": '.out:not([data-from="start"]), .palette, .catch, .bench__close',
+  "s-detail": ".card[data-agent], .answers-to, .bench__close",
+  "s-use": '.out[data-branch="yes"], .palette, .catch, .card[data-agent], .does, .bench__close',
+  "s-try": ".top__run, .bench--run",
 };
 /** The tutorial's own things, always. */
 const OWN = ".coach, .coach-spot, .toast";
@@ -18,6 +23,9 @@ export function allows(at: Beat, type: string, target: Element): boolean {
   if (open === undefined || target.closest(OWN)) return true;
   // the other kinds of step are for later
   if (at === "add" && target.closest(".palette .steps, .palette .role")) return false;
+  // the menu offers only what this lesson asks to pick
+  if (at === "s-decide" && target.closest(".palette .agents, .palette .pick")) return false;
+  if (at === "s-use" && target.closest(".palette .steps, .palette .role")) return false;
   // the empty board can be moved around; a double click there only adds when the lesson is about adding
   const board = target.matches(".canvas, .world, .wires");
   if (type === "contextmenu") return false;
@@ -27,13 +35,13 @@ export function allows(at: Beat, type: string, target: Element): boolean {
 }
 
 /** Listens before anyone else does. Returns how to stop. */
-export function lock(at: () => Beat | null, refused: () => void): () => void {
+export function lock(at: () => Beat | null, refused: () => void, never: (at: Beat, target: Element) => boolean = () => false): () => void {
   const hear = (e: Event) => {
     const beat = at();
     if (!beat || !(e.target instanceof Element)) return;
     // moving the focus and leaving a field stay possible from anywhere
     if (e instanceof KeyboardEvent && (e.key === "Tab" || e.key === "Shift")) return;
-    if (allows(beat, e.type, e.target)) return;
+    if (allows(beat, e.type, e.target) && !never(beat, e.target)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.type === "pointerdown" || e.type === "keydown" || e.type === "contextmenu") refused();

@@ -26,8 +26,8 @@ export const put = (change: Partial<Run>) => { state = { ...state, ...change }; 
 let generation = 0;
 
 /** What a made-up text answer says instead of the usual one, so a lesson's dry run answers what was asked. */
-let standIn: string | undefined;
-export const setStandIn = (text?: string) => { standIn = text; };
+let standIn: string | ((step: string) => string) | undefined;
+export const setStandIn = (text?: typeof standIn) => { standIn = text; };
 
 let stopReal: (() => void) | undefined;
 
@@ -72,7 +72,7 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
       if (!alive()) return;
       const fields = step.fields.length ? step.fields : [field("respuesta", "string")];
       const yes = fields.filter(isYesNo).every((f) => yesNo(`${step.name}.${f.name}`, round));
-      for (const f of fields) values[`${step.name}.${f.name}`] = standIn && f.type === "string" ? standIn : sample(f, isYesNo(f) ? yesNo(`${step.name}.${f.name}`, round) : yes, { input, read: fill(step.prompt), round, loop: turn?.startsWith("Vuelta") ?? false, writes: memoryOf(flow, step.id) === "reads", changes: step.writes !== "" });
+      for (const f of fields) values[`${step.name}.${f.name}`] = standIn && f.type === "string" ? (typeof standIn === "function" ? standIn(step.id) : standIn) : sample(f, isYesNo(f) ? yesNo(`${step.name}.${f.name}`, round) : yes, { input, read: fill(step.prompt), round, loop: turn?.startsWith("Vuelta") ?? false, writes: memoryOf(flow, step.id) === "reads", changes: step.writes !== "" });
       const answer = fields.map((f) => ({ label: f.name, value: show(values[`${step.name}.${f.name}`]) }));
       if (!isJudge(step)) last = answer.length === 1 ? answer[0]!.value : answer.map((a) => (a.value.includes("\n") ? `${a.label}:\n${a.value}` : `${a.label}: ${a.value}`)).join("\n");
       put({ cost: state.cost + 0.04 });
