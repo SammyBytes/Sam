@@ -1,3 +1,4 @@
+import { mayOpen } from "../features/guide/lessons";
 import { insert, starter } from "../core/compose";
 import { add, remove } from "../core/edit";
 import { H, isLoop } from "../core/geometry";
@@ -14,9 +15,10 @@ export function choose(key: string, spot: Palette, extra: Partial<Step> = {}): v
   change((f) => { const result = insert(f, key, spot.at, spot.from, extra); made = result.id; return result.flow; });
   setPalette(null);
   setSelected(made);
-  setOpen(true);
   // a new step past the edge comes into view first, then room is made under it
   focusOn(made);
+  if (!mayOpen()) return;
+  setOpen(true);
   setTimeout(() => makeSpace(made), 440);
 }
 

@@ -34,3 +34,8 @@ body[data-coach] .hints, body[data-coach] .card__tools, body[data-coach="join"] 
 .coach__way li[data-done] { color: var(--status-ok); text-decoration: line-through; }
 .agentcard em[data-here] { justify-self: start; padding: 0 6px; border-radius: 6px; color: var(--status-ok); background: var(--status-ok-bg); }
 .ask__learn { display: grid; gap: 4px; margin: 0; padding: 10px 12px 10px 28px; border-radius: 12px; border: 1px solid var(--accent-from); background: var(--surface-base); font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
+.coach[data-nudge] { animation: coach-shake 320ms var(--ease-standard) 2; }
+.coach .coach__first { color: var(--status-warn); font-weight: 600; }
+body[data-coach="add"] .palette .steps, body[data-coach="add"] .palette .role { opacity: 0.4; }
+@keyframes coach-shake { 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
+@media (prefers-reduced-motion: reduce) { .coach[data-nudge] { animation: none; } }

@@ -23,3 +23,17 @@ test("the marked parts are still on screen under those names", () => {
 test("Home and Help offer the tutorial", () => {
   expect(read("menu/pages.tsx").match(/<Tutorial \/>/g)).toHaveLength(2);
 });
+
+test("each lesson answers only to what it asks for", async () => {
+  const { allows } = await import("../features/guide/lock");
+  // an element that is inside whatever the given classes name
+  const at = (...inside: string[]) => ({ matches: (s: string) => inside.some((c) => s.split(", ").includes(c)), closest: (s: string) => (inside.some((c) => s.split(", ").includes(c)) ? {} : null) }) as unknown as Element;
+  expect(allows("join", "pointerdown", at(".card[data-agent]"))).toBe(false);
+  expect(allows("join", "pointerdown", at('.out[data-from="start"]'))).toBe(true);
+  expect(allows("join", "dblclick", at(".canvas"))).toBe(false);
+  expect(allows("add", "dblclick", at(".canvas"))).toBe(true);
+  expect(allows("job", "pointerdown", at(".card[data-agent]"))).toBe(true);
+  expect(allows("job", "contextmenu", at(".card[data-agent]"))).toBe(false);
+  expect(allows("rehearse", "pointerdown", at(".coach"))).toBe(true);
+  expect(allows("free", "contextmenu", at(".card[data-agent]"))).toBe(true);
+});

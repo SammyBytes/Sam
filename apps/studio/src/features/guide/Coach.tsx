@@ -12,6 +12,7 @@ import { providerOf, type ProviderId } from "../../core/providers";
 import { BEATS, type Beat, addStep, advance, agentStep, beat, clearBoard, doItForMe, done, found, helper, missing, otherStep, prompt, stopCoach } from "./lessons";
 import { tr } from "../../i18n";
 import "../../styles/coach.css";
+import { lock } from "./lock";
 
 type Box = { x: number; y: number; w: number; h: number };
 /** Seconds without doing anything before the hand shows up, and before offering to do it. */
@@ -37,6 +38,11 @@ export function Coach(props: { at: Beat }) {
   const [cleared, setCleared] = createSignal(false);
   const [sample, setSample] = createSignal("");
   const [missed, setMissed] = createSignal(false);
+  const [nudged, setNudged] = createSignal(false);
+  // something else was tried: the note says "here first"
+  let calm: ReturnType<typeof setTimeout> | undefined;
+  const unlock = lock(() => props.at, () => { setNudged(false); clearTimeout(calm); requestAnimationFrame(() => setNudged(true)); calm = setTimeout(() => setNudged(false), 1600); });
+  onCleanup(unlock);
   let since = Date.now();
   const touched = () => { since = Date.now(); setIdle(0); };
   window.addEventListener("pointerdown", touched, true);
@@ -155,10 +161,11 @@ export function Coach(props: { at: Beat }) {
         <button type="button" class="coach-spot" style={{ left: `${spot().x - 70}px`, top: `${spot().y - 26}px` }} onPointerDown={(e) => e.stopPropagation()} onClick={() => addStep(spot())}>{tr("coach-add-button")}</button>
       </Show>
       <Show when={hand()}>{(g) => <div class="coach-hand" data-still={g().from === g().to ? "" : undefined} style={{ left: `${g().from.x}px`, top: `${g().from.y}px`, "--dx": `${g().to.x - g().from.x}px`, "--dy": `${g().to.y - g().from.y}px` }} />}</Show>
-      <aside class="coach" role="status" aria-live="polite" ref={(el) => (note = el)} style={place()}>
+      <aside class="coach" data-nudge={nudged() ? "" : undefined} role="status" aria-live="polite" ref={(el) => (note = el)} style={place()}>
         <Show when={at() > 0}><small class="coach__step">{tr("coach-progress", { at: at(), of: BEATS.length })}<i style={{ width: `${(at() / BEATS.length) * 100}%` }} /></small></Show>
         <b>{title()}</b>
         <p>{line()}</p>
+        <Show when={nudged()}><p class="coach__first">{tr("coach-this-first")}</p></Show>
         <Show when={id() === "job" || id() === "data"}>{envelope()}</Show>
         {/* on their own: the way is listed, and each part ticks off as it is done */}
         <Show when={id() === "free" && cleared()}>

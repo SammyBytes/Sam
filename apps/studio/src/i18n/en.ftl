@@ -620,3 +620,4 @@ coach-ask-cost = The amount is the most it can cost, not the price.
 coach-ask-limit = “Stop after” can stay empty.
 coach-ask-go = Then press the purple Run.
 coach-real-done-title = Here is your summary
+coach-this-first = This step first. You can do that afterwards.

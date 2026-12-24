@@ -620,3 +620,4 @@ coach-ask-cost = La cantidad es lo máximo que puede costar, no el precio.
 coach-ask-limit = «Parar al gastar» puede quedarse vacío.
 coach-ask-go = Después pulsa el botón morado Ejecutar.
 coach-real-done-title = Aquí está tu resumen
+coach-this-first = Primero este paso. Eso lo puedes hacer después.

@@ -19,6 +19,9 @@ export type Beat = (typeof BEATS)[number] | "end";
 export const [beat, setBeat] = createSignal<Beat | null>(null);
 export const coaching = (): boolean => beat() !== null;
 
+/** Whether a step's panel may open now: not before the lesson that is about it. */
+export const mayOpen = (): boolean => ![ "add", "join", "rehearse", "real" ].includes(beat() ?? "");
+
 /** The agents the menu found on this computer. */
 export const found = (): string[] => new URLSearchParams(location.search).get("found")?.split(",").filter(Boolean) ?? [];
 /** The one "do it for me" uses. */
