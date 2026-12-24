@@ -15,4 +15,4 @@ declare global {
   interface Window { studioDisk?: Disk }
 }
 
-export const disk = (): Disk | undefined => (window.parent === window ? undefined : window.parent.studioDisk);
+export const disk = (): Disk | undefined => (window.parent === window ? undefined : window.parent?.studioDisk);

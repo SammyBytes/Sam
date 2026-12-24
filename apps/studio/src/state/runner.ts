@@ -28,7 +28,7 @@ declare global {
   interface Window { studioRun?: Runner }
 }
 
-export const runner = (): Runner | undefined => (window.parent === window ? undefined : window.parent.studioRun);
+export const runner = (): Runner | undefined => (window.parent === window ? undefined : window.parent?.studioRun);
 
 // Agents change a git worktree where the project has a history, and a copy of the folder where it does not.
 let git = true;

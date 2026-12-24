@@ -37,6 +37,8 @@ const models = runner()?.models().then(useInstalled);
 void runner()?.antigravityModels().then((antigravity) => useInstalled({ antigravity }));
 // a project's flow is read from its folder before anything shows
 void Promise.all([load(), models]).catch((error: unknown) => console.error(error)).then(() => {
+  // the menu took this editor off the page while it was loading: there is nothing to draw on, or to start
+  if (!window.parent) return;
   render(() => <App />, root);
   // branches left waiting from before show on the board at once
   if (project) void look(project);

@@ -10,4 +10,4 @@ declare global {
   interface Window { studioKeys?: Keys }
 }
 
-export const keychain = (): Keys | undefined => (window.parent === window ? undefined : window.parent.studioKeys);
+export const keychain = (): Keys | undefined => (window.parent === window ? undefined : window.parent?.studioKeys);
