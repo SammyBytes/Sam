@@ -7,7 +7,7 @@ def case(id, title, story, nodes, links, path, lines):
     return dict(id=id, title=title, story=story, nodes=nodes, links=links, path=path, lines=lines, code=(out / "casos" / f"{id}.sb").read_text())
 cases = [
     case("reclamo", "Responder un reclamo", "Llega la queja de un cliente. Una IA redacta la respuesta y otra la revisa antes de enviarla.",
-         [["Reclamo", "Lo que escribió el cliente", 2, 50], ["Redacta", "Prepara la carta", 27, 50], ["Revisa", "¿Se puede enviar?", 52, 50], ["Lista para enviar", "La envías tú", 78, 24], ["Corregir", "La primera IA la mejora", 78, 76]],
+         [["Reclamo", "Lo que dijo el cliente", 2, 50], ["Redacta", "Prepara la carta", 27, 50], ["Revisa", "¿Se puede enviar?", 52, 50], ["Lista para enviar", "La envías tú", 78, 24], ["Corregir", "La primera la mejora", 78, 76]],
          [[0, 1], [1, 2], [2, 3], [2, 4]], [0, 1, 2, 4],
          ["Pegas el reclamo: «Mi pedido llegó incompleto».", "Una IA escribe una primera carta.", "Otra IA la lee: no dice cuándo llegará lo que falta.", "Vuelve a la primera para corregirlo. Al final la carta queda lista y la envías tú."]),
     case("contrato", "Revisar un contrato", "Antes de firmar, una IA resume y otra busca lo peligroso.",
