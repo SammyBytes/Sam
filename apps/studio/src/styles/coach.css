@@ -14,7 +14,7 @@
 .coach__text, .coach__gap { padding: 1px 8px; border-radius: 6px; font-size: 13px; }
 .coach__text { background: var(--status-ok-bg); color: var(--status-ok); animation: rise var(--duration-slow) var(--ease-spring); }
 .coach__gap { justify-self: start; background: var(--status-warn-bg); color: var(--status-warn); animation: coach-breathe 900ms var(--ease-standard) infinite alternate; }
-.coach-light { position: fixed; z-index: 45; pointer-events: none; border-radius: 16px; border: 2px solid var(--accent-from); box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--surface-base) 30%, transparent); transition: left var(--duration-slow) var(--ease-spring), top var(--duration-slow) var(--ease-spring), width var(--duration-slow) var(--ease-spring), height var(--duration-slow) var(--ease-spring); }
+.coach-light { position: fixed; z-index: 45; pointer-events: none; border-radius: 16px; border: 2px solid var(--accent-from); box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--surface-base) 22%, transparent); transition: left var(--duration-slow) var(--ease-spring), top var(--duration-slow) var(--ease-spring), width var(--duration-slow) var(--ease-spring), height var(--duration-slow) var(--ease-spring); }
 .coach-spot { position: fixed; z-index: 46; width: 140px; height: 52px; border-radius: 14px; border: 2px dashed var(--accent-from); background: var(--surface-raised); font-weight: 600; animation: coach-breathe 900ms var(--ease-standard) infinite alternate; }
 .coach-hand { position: fixed; z-index: 70; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none; border-radius: 50%; background: color-mix(in srgb, var(--text-secondary) 45%, transparent); border: 2px solid var(--text-secondary); animation: coach-drag 1800ms var(--ease-standard) infinite; }
 .coach-hand[data-still] { animation-name: coach-tap; animation-duration: 900ms; }
@@ -27,10 +27,9 @@ body[data-coach="job"] .bench__body > :not(.does), body[data-coach="data"] .benc
 body[data-coach="job"] .bench__key, body[data-coach="data"] .bench__key,
 body[data-coach="job"] .does .roles, body[data-coach="job"] .does .may, body[data-coach="data"] .does .may,
 body[data-coach="job"] .does .help--warn, body[data-coach="data"] .does .help--warn { display: none !important; }
-body[data-coach="add"] .palette .agents .agentcard:not([data-recommended]), body[data-coach="add"] .palette .palette__group, body[data-coach="add"] .palette__search,
-body[data-coach="add"] .palette .with, body[data-coach="add"] .palette__group ~ :not(.agents) { display: none !important; }
 body[data-coach] .hints, body[data-coach] .card__tools, body[data-coach="join"] .out__add, body[data-coach="job"] .bench .who, body[data-coach="data"] .bench .who { display: none !important; }
 .coach__gap[data-later] { background: var(--surface-raised); color: var(--text-secondary); animation: none; }
 @media (prefers-reduced-motion: reduce) { .coach, .coach-light, .coach-spot, .coach-hand, .coach__gap, .coach__text { animation: none; transition: none; } }
 .coach__way { display: grid; gap: 4px; margin: 0; padding-left: 20px; color: var(--text-secondary); }
 .coach__way li[data-done] { color: var(--status-ok); text-decoration: line-through; }
+.agentcard em[data-here] { justify-self: start; padding: 0 6px; border-radius: 6px; color: var(--status-ok); background: var(--status-ok-bg); }

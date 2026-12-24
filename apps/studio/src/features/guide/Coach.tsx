@@ -9,7 +9,7 @@ import { now, open, setOpen, setSelected } from "../../state/store";
 import { palette, setPalette } from "../../state/ui";
 import { runner } from "../../state/runner";
 import { providerOf, type ProviderId } from "../../core/providers";
-import { BEATS, type Beat, addStep, advance, agentStep, beat, clearBoard, doItForMe, done, helper, missing, otherStep, prompt, stopCoach } from "./lessons";
+import { BEATS, type Beat, addStep, advance, agentStep, beat, clearBoard, doItForMe, done, found, helper, missing, otherStep, prompt, stopCoach } from "./lessons";
 import { tr } from "../../i18n";
 import "../../styles/coach.css";
 
@@ -53,8 +53,9 @@ export function Coach(props: { at: Beat }) {
   createEffect(() => [props.at, done(props.at, cleared())] as const, ([at, ok]) => {
     if (!ok) return;
     // a result is read at the person's own pace
-    if (at === "rehearse" || at === "real") return;
-    const wait = at === "job" ? 1800 : 900;
+    // neither is writing: they say when the sentence is finished
+    if (at === "rehearse" || at === "real" || at === "job") return;
+    const wait = 900;
     const timer = setTimeout(() => { if (beat() === at && untrack(() => done(at, cleared()))) advance(); }, wait);
     return () => clearTimeout(timer);
   });
@@ -94,23 +95,33 @@ export function Coach(props: { at: Beat }) {
     return a && b ? { from: a, to: b } : null;
   };
   let note: HTMLElement | undefined;
-  /** Beside what it talks about, never over it. */
+  /** Beside what it talks about, and never over the panel, the list or what is lit. */
   const place = () => {
     const b = target();
-    const w = 340, h = note?.offsetHeight ?? 200, gap = 18;
-    if (!b) return { left: "16px", top: `${Math.max(16, window.innerHeight - h - 16)}px` };
-    const left = b.x > window.innerWidth * 0.55 ? b.x - w - gap : b.x;
-    const below = b.y + b.h + gap;
-    // beside the panel it goes low, clear of the cards
-    const top = b.x > window.innerWidth * 0.55 ? window.innerHeight - h - 16 : below + h < window.innerHeight ? below : b.y - h - gap;
-    return { left: `${Math.min(Math.max(16, left), window.innerWidth - w - 16)}px`, top: `${Math.min(Math.max(16, top), window.innerHeight - h - 16)}px` };
+    const w = note?.offsetWidth ?? 340, h = note?.offsetHeight ?? 200, gap = 18, edge = 16;
+    const right = window.innerWidth - w - edge, bottom = window.innerHeight - h - edge;
+    const spots = [
+      ...(b ? [{ x: b.x, y: b.y + b.h + gap }, { x: b.x - w - gap, y: b.y }, { x: b.x + b.w + gap, y: b.y }, { x: b.x, y: b.y - h - gap }] : []),
+      { x: edge, y: bottom }, { x: right, y: bottom }, { x: edge, y: 70 }, { x: right, y: 70 },
+    ].map((p) => ({ x: Math.min(Math.max(edge, p.x), right), y: Math.min(Math.max(edge, p.y), bottom) }));
+    const panel = boxOf(".bench");
+    // what must stay free counts far more than the cards, which are only better left in sight
+    const busy = [b, panel, boxOf(".palette"), boxOf(".does .editor__menu")].filter((o) => !!o);
+    const cards = [...document.querySelectorAll(".card")].map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height }));
+    // left of the panel is free room even when nothing else is
+    if (panel) spots.push({ x: Math.max(edge, panel.x - w - gap), y: bottom }, { x: Math.max(edge, panel.x - w - gap), y: 70 });
+    const covered = (p: { x: number; y: number }, o: Box) => Math.max(0, Math.min(p.x + w, o.x + o.w) - Math.max(p.x, o.x)) * Math.max(0, Math.min(p.y + h, o.y + o.h) - Math.max(p.y, o.y));
+    const cost = (p: { x: number; y: number }) => busy.reduce((sum, o) => sum + covered(p, o!) * 1000, 0) + cards.reduce((sum, o) => sum + covered(p, o), 0);
+    const best = spots.reduce((found, p) => (cost(p) < cost(found) ? p : found), spots[0]!);
+    return { left: `${best.x}px`, top: `${best.y}px` };
   };
 
   const id = (): Beat => props.at;
   const name = () => providerOf(helper() as ProviderId).title;
+  const names = () => found().map((p) => providerOf(p as ProviderId).title).join(", ");
   const title = () => tr(`coach-${id()}-title`);
   const line = () => {
-    if (id() === "add") return otherStep() ? tr("coach-add-other") : palette() ? tr("coach-add-pick", { name: name() }) : tr("coach-add");
+    if (id() === "add") return otherStep() ? tr("coach-add-other") : palette() ? tr(found().length ? "coach-add-pick" : "coach-add-pick-any", { name: names() }) : tr("coach-add");
     if (id() === "join") return missed() ? tr("coach-join-missed") : tr("coach-join");
     if (id() === "job" && !open()) return tr("coach-job-open");
     if (id() === "data" && !open()) return tr("coach-job-open");
@@ -160,7 +171,7 @@ export function Coach(props: { at: Beat }) {
           <button type="button" class="coach__do" onClick={() => { setOpen(false); setSelected(null); void startRun(now(), sample().trim() || tr("coach-sample"), {}); }}>{tr("coach-rehearse-button")}</button>
         </Show>
         <div>
-          <Show when={(id() === "rehearse" || id() === "real") && done(id(), cleared())}><button type="button" class="coach__do" onClick={advance}>{tr("coach-next")}</button></Show>
+          <Show when={(id() === "job" || id() === "rehearse" || id() === "real") && done(id(), cleared())}><button type="button" class="coach__do" onClick={advance}>{tr("coach-next")}</button></Show>
           <Show when={id() === "add" && otherStep()}><button type="button" class="coach__do" onClick={() => drop(otherStep()!)}>{tr("remove")}</button></Show>
           <Show when={offers()}><button type="button" class="coach__do" onClick={() => doItForMe(id(), spot(), sample())}>{tr("coach-for-me")}</button></Show>
           <Show when={id() === "real" && !run().real}>

@@ -31,3 +31,7 @@
 .with .other__name, .bench .models .other__name { width: 190px; font-size: 12px; background: var(--surface-base); }
 .role { text-align: left; font-size: 13.5px; margin: 0 8px; padding: 6px 8px; border-radius: 8px; }
 .role[data-active] { background: var(--surface-overlay); }
+/* two equal columns whatever each one says: a long line wraps instead of pushing the other out */
+.palette .agents { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.palette .agentcard { min-width: 0; }
+.palette .agentcard span { min-width: 0; }

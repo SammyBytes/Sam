@@ -19,11 +19,10 @@ export type Beat = (typeof BEATS)[number] | "end";
 export const [beat, setBeat] = createSignal<Beat | null>(null);
 export const coaching = (): boolean => beat() !== null;
 
-/** The agent the menu found on this computer: the only one offered first. */
-export const helper = (): string => {
-  const found = new URLSearchParams(location.search).get("agent");
-  return found && found !== "none" ? found : "claude";
-};
+/** The agents the menu found on this computer. */
+export const found = (): string[] => new URLSearchParams(location.search).get("found")?.split(",").filter(Boolean) ?? [];
+/** The one "do it for me" uses. */
+export const helper = (): string => found()[0] ?? "claude";
 
 export const agentStep = (): string | undefined => list().find((id) => flow().steps[id]?.kind === "agent");
 export const otherStep = (): string | undefined => list().find((id) => !["agent", "start"].includes(flow().steps[id]!.kind));

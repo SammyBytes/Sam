@@ -6,6 +6,7 @@
   --color-ink-50: #f3f4f7;
   --color-ink-100: #e6e8ee;
   --color-ink-200: #cdd1db;
+  --color-ink-300: #b0b8c6;
   --color-ink-400: #8a93a3;
   --color-ink-500: #6b7482;
   --color-ink-600: #4a5262;
@@ -101,8 +102,8 @@
   --border-default: var(--color-ink-700);
   --border-strong: var(--color-ink-600);
   --text-primary: var(--color-ink-100);
-  --text-secondary: var(--color-ink-400);
-  --text-tertiary: var(--color-ink-500);
+  --text-secondary: var(--color-ink-300);
+  --text-tertiary: var(--color-ink-400);
   --text-inverse: var(--color-ink-950);
   --accent-from: var(--color-violet-500);
   --accent-to: var(--color-purple-500);
