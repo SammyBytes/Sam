@@ -1,0 +1,31 @@
+provider Api {
+  protocol: "openai-compatible",
+  base_url: env("API_URL"),
+  api_key: env("API_KEY")
+}
+
+schema Ticket {
+  categoria: string,
+  urgente: boolean
+}
+
+agent Clasificador {
+  provider: Api,
+  model: env("MODELO")
+}
+
+flow main(tickets: string[]) {
+  let urgentes = for t in tickets with { parallel: 5 } {
+    let r = use Clasificador<Ticket>(t)
+
+    if (!r.ok) {
+      continue
+    }
+
+    if (r.value.urgente) {
+      yield r.value
+    }
+  }
+
+  return urgentes
+}

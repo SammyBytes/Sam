@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sam: agentes de IA con reglas que se cumplen</title>
+<title>Sam: el lenguaje para orquestar agentes de IA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -39,205 +39,132 @@ nav .btn{padding:6px 14px}
 .lead{font-size:1.18rem;color:var(--muted);max-width:60ch;margin:24px auto 0}
 .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:32px}
 .note{font-size:.85rem;color:var(--muted);margin-top:14px}
-/* run board */
-.board{margin-top:56px;text-align:left;border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 30px 70px -40px rgb(76 29 149/.45)}
-.bar{display:flex;gap:4px;align-items:center;padding:8px;border-bottom:1px solid var(--line);background:var(--wash);flex-wrap:wrap}
-.bar button{font:500 .85rem var(--body);border:1px solid transparent;background:none;padding:6px 14px;border-radius:5px;cursor:pointer;color:var(--muted)}
-.bar button[aria-pressed=true]{background:#fff;border-color:var(--line);color:var(--ink)}
-.bar .sp{margin-left:auto}
-.bar small{font:.75rem var(--mono);color:var(--muted);padding:0 8px}
-.steps{display:grid;grid-template-columns:repeat(4,1fr);background:radial-gradient(#d9d3e8 1px,transparent 1px) 0 0/18px 18px;padding:36px 24px;gap:24px}
-.node{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;position:relative;min-height:168px;transition:border-color .3s,background .3s,opacity .3s;opacity:.45}
-.node+.node::before{content:"";position:absolute;left:-25px;top:50%;width:24px;height:2px;background:var(--line)}
-.node.on{opacity:1;border-color:var(--violet)}
-.node.on::before{background:var(--violet)!important}
-.node.bad{opacity:1;border-color:var(--no);background:var(--no-soft)}
-.node.good{opacity:1;border-color:var(--yes);background:var(--yes-soft)}
-.node b{display:block;font-size:.95rem}
-.node span{display:block;font-size:.8rem;color:var(--muted)}
-.node pre{font:.74rem/1.7 var(--mono);margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}
-.verdict{border-top:1px solid var(--line);padding:16px 24px;font-weight:600;min-height:58px}
-.verdict.bad{color:var(--no)}.verdict.good{color:var(--yes)}
-/* sections */
-.head{max-width:56ch;margin-bottom:48px}
-.head p{color:var(--muted);margin-top:16px;font-size:1.08rem}
-.vs{width:100%;border-collapse:collapse;text-align:left}
-.vs th,.vs td{padding:18px 16px;border-top:1px solid var(--line);vertical-align:top;width:40%}
-.vs th:first-child,.vs td:first-child{width:20%;font-weight:600}
-.vs thead th{border-top:0;font:700 1.05rem var(--display)}
-.vs td:nth-child(2){color:var(--muted)}
-.vs td:nth-child(3),.vs thead th:nth-child(3){background:var(--violet-soft)}
-.cells{display:grid;grid-template-columns:repeat(2,1fr);border:1px solid var(--line);gap:1px;background:var(--line)}
-.cells>div{background:#fff;padding:32px}
-.cells p{color:var(--muted);margin-top:10px}
-.cells code{display:block;font:.8rem var(--mono);color:var(--violet);margin-top:18px}
-.night{background:var(--night);color:#f2effa}
-.night .frame,.night.band{border-color:#2b2440}
-.night .head p,.night p{color:#aea6c4}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
-.two>*{min-width:0}
-.night pre{font:.8rem/1.75 var(--mono);background:#181226;border:1px solid #2b2440;border-radius:8px;padding:24px;overflow-x:auto}
-.night pre u{text-decoration:none;color:#c4a5ff}
-.night h3{margin:0 0 8px}.night .way{padding:24px 0;border-top:1px solid #2b2440}
-.flowline{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin-bottom:40px}
-.box{border:1px solid var(--line);border-radius:8px;padding:18px;flex:1;min-width:200px}
-.box.you{border:2px solid var(--violet)}
-.box span{display:block;color:var(--muted);font-size:.9rem}
-.arrow{align-self:center;padding:0 14px;color:var(--violet);font-family:var(--mono)}
-.facts{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
-.facts li{border-top:2px solid var(--ink);padding-top:14px}
-.facts li span{display:block;color:var(--muted);font-size:.95rem}
+
+.hero .frame{padding-top:88px;padding-bottom:56px}
+.hero h1{max-width:17ch}
+.lab{margin-top:56px;text-align:left;display:grid;grid-template-columns:300px minmax(0,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 30px 70px -40px rgb(76 29 149/.45)}
+.tabs{background:var(--wash);border-right:1px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:2px}
+.tabs button{font:500 .93rem var(--body);text-align:left;border:1px solid transparent;background:none;padding:12px;border-radius:6px;cursor:pointer;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:#fff;border-color:var(--line);color:var(--ink);box-shadow:inset 3px 0 var(--violet)}
+.view{min-width:0;display:flex;flex-direction:column;background:var(--night)}
+.why{background:#fff;display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+.why div{padding:18px 22px;font-size:.93rem}.why div+div{border-left:1px solid var(--line);background:var(--violet-soft)}
+.why b{display:block;margin-bottom:4px}
+.file{font:.75rem var(--mono);color:#8e85a8;padding:10px 22px;border-bottom:1px solid #2b2440}
+.view pre{font:.79rem/1.7 var(--mono);color:#e9e5f5;padding:18px 22px;overflow:auto;height:470px}
+pre i{font-style:normal;color:#c4a5ff}pre s{text-decoration:none;color:#8fd6b0}
+.head{max-width:58ch;margin-bottom:48px}.head p{color:var(--muted);margin-top:16px;font-size:1.08rem}
+.night{background:var(--night);color:#f2effa}.night .frame,.night.band{border-color:#2b2440}.night .head p,.night p{color:#aea6c4}
+.tree{text-align:center;font-family:var(--mono);font-size:.85rem}
+.root{display:inline-block;border:2px solid var(--violet);border-radius:8px;padding:14px 28px}
+.stem{width:1px;height:32px;background:var(--violet);margin:0 auto}
+.leaves{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;border-top:1px solid var(--violet);padding-top:24px;margin:0 12%}
+.leaves{margin:0}.leaf{border:1px solid var(--line);border-radius:8px;padding:18px}.leaf b{display:block;font:700 1.1rem var(--display)}.leaf span{color:var(--muted);font:.85rem var(--body)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#2b2440;border:1px solid #2b2440;margin-bottom:32px}
+.two>div{background:var(--night);padding:28px}.two h3{margin-bottom:8px}
+.shot{width:100%;height:auto;display:block;border:1px solid #2b2440;border-radius:10px}
+.vs{width:100%;border-collapse:collapse;text-align:left}.vs th,.vs td{padding:16px;border-top:1px solid var(--line);vertical-align:top;width:40%}
+.vs th:first-child,.vs td:first-child{width:20%;font-weight:600}.vs thead th{border-top:0;font:700 1.05rem var(--display)}
+.vs td:nth-child(2){color:var(--muted)}.vs td:nth-child(3),.vs thead th:nth-child(3){background:var(--violet-soft)}
+.aside{margin-top:28px;border-left:3px solid var(--violet);padding-left:16px;color:var(--muted);max-width:70ch}
+.facts{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:32px}.facts li{border-top:2px solid var(--ink);padding-top:14px}.facts span{display:block;color:var(--muted);font-size:.95rem}
 .end{text-align:center;background:var(--wash)}
-.end .lead{margin-bottom:0}
-footer .frame{padding:28px 24px;font-size:.85rem;color:var(--muted);display:flex;gap:20px;flex-wrap:wrap}
-@media(max-width:860px){
-.band>.frame{padding:64px 20px}.hero .frame{padding-top:56px}
-nav .link{display:none}
-.steps,.cells,.two,.facts{grid-template-columns:1fr}
-.node{min-height:0}.node+.node::before{left:50%;top:-25px;width:2px;height:24px}
-.arrow{width:100%;text-align:center;transform:rotate(90deg)}
-.vs thead{display:none}.vs tr,.vs td{display:block;width:100%!important}.vs td{border:0;padding:8px 12px}.vs tr{border-top:1px solid var(--line);padding:12px 0}
-.vs td:nth-child(2)::before{content:"Con un chat: "}.vs td:nth-child(3)::before{content:"Con Sam: ";font-weight:600}
-}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
+footer .frame{padding:28px 24px;font-size:.85rem;color:var(--muted);display:flex;gap:20px}
+@media(max-width:860px){.band>.frame{padding:64px 20px}nav .link{display:none}
+.lab,.why,.two,.facts,.leaves{grid-template-columns:1fr}.tabs{border-right:0;border-bottom:1px solid var(--line)}.why div+div{border-left:0;border-top:1px solid var(--line)}
+.leaves{border-top:0}.view pre{height:auto}
+.vs thead{display:none}.vs tr,.vs td{display:block;width:100%!important}.vs td{border:0;padding:6px 8px}.vs tr{border-top:1px solid var(--line);padding:12px 0}
+.vs td:nth-child(2)::before{content:"LangGraph: "}.vs td:nth-child(3)::before{content:"Sam: ";font-weight:600}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <nav><div class="frame">
   <a class="logo" href="#">sam<i>.</i></a>
-  <a class="link" href="#problema">El problema</a><a class="link" href="#como">Cómo funciona</a><a class="link" href="#datos">Tus datos</a>
+  <a class="link" href="#casos">Casos</a><a class="link" href="#que">Qué es</a><a class="link" href="#studio">Studio</a><a class="link" href="#comparar">Frente a LangGraph</a>
   <a class="link" href="https://github.com/SammyBytes/Sam/tree/main/docs">Documentación</a>
   <a class="btn" href="https://github.com/SammyBytes/Sam/releases">Descargar</a>
 </div></nav>
 
-<header class="band hero"><div class="frame">
-  <h1>Agentes de IA con reglas que <em>sí se cumplen</em></h1>
-  <p class="lead">Sam convierte una tarea hecha con IA en un proceso que puedes ver, limitar y revisar. Cada respuesta se comprueba antes de dejarla avanzar.</p>
-  <div class="actions"><a class="btn main" href="https://github.com/SammyBytes/Sam/releases">Descargar Sam Studio</a><a class="btn" href="#como">Ver cómo funciona</a></div>
-  <p class="note">Código abierto · Windows y Linux · Studio está en alpha</p>
-
-  <div class="board">
-    <div class="bar" role="group" aria-label="Elegir ejemplo">
-      <button data-case="banco" aria-pressed="true">Banco: solicitud de crédito</button>
-      <button data-case="zona" aria-pressed="false">Zona franca: declaración de ingreso</button>
-      <span class="sp"></span><small>simulación ilustrativa</small>
-      <button id="fail" aria-pressed="true">La IA responde mal</button>
-      <button id="ok" aria-pressed="false">La IA responde bien</button>
+<header class="band hero" id="casos"><div class="frame">
+  <h1>El lenguaje para <em>orquestar agentes</em> de IA</h1>
+  <p class="lead">Coordina Claude Code, OpenCode, Antigravity o cualquier API compatible con OpenAI en un archivo corto que se lee de arriba abajo. Sin framework y sin armar un grafo.</p>
+  <div class="actions"><a class="btn main" href="https://github.com/SammyBytes/Sam#installation">Instalar Sam</a><a class="btn" href="#studio">Conocer Sam Studio</a></div>
+  <p class="note">Código abierto · un solo ejecutable para Linux, macOS y Windows</p>
+  <div class="lab">
+    <div class="tabs" role="group" aria-label="Casos del día a día" id="tabs"></div>
+    <div class="view">
+      <div class="why"><div><b>Hoy</b><span id="pain"></span></div><div><b>Con Sam</b><span id="fix"></span></div></div>
+      <div class="file" id="file"></div>
+      <pre id="code" tabindex="0" aria-label="Programa de ejemplo"></pre>
     </div>
-    <div class="steps">
-      <div class="node"><b>Documento</b><span>Lo que entra</span><pre id="n0"></pre></div>
-      <div class="node"><b>Agente lector</b><span>La IA extrae los datos</span><pre id="n1"></pre></div>
-      <div class="node"><b>Contrato</b><span>Sam comprueba el formato</span><pre id="n2"></pre></div>
-      <div class="node"><b>Tu regla</b><span>El proceso decide</span><pre id="n3"></pre></div>
-    </div>
-    <div class="verdict" id="verdict" aria-live="polite"></div>
   </div>
 </div></header>
 
-<section class="band" id="problema"><div class="frame">
-  <div class="head"><h2>Un chat no es un proceso</h2><p>La IA ya lee documentos y redacta respuestas. Lo difícil es confiarle un paso de un trámite que alguien va a auditar.</p></div>
-  <table class="vs">
-    <thead><tr><th></th><th>Con un chat</th><th>Con Sam</th></tr></thead>
-    <tbody>
-      <tr><td>La respuesta</td><td>Texto libre, distinto cada vez.</td><td>Tiene los campos y tipos que pediste, o se marca como fallida.</td></tr>
-      <tr><td>Quién decide</td><td>El modelo.</td><td>Las reglas escritas en tu flujo.</td></tr>
-      <tr><td>El consumo</td><td>Lo ves en la factura.</td><td>Un tope de tokens por agente: detener, avisar o pasar a otro.</td></tr>
-      <tr><td>Lo que pasó</td><td>Un historial de conversación.</td><td>Cada ejecución, paso por paso, para repasarla.</td></tr>
-      <tr><td>El proveedor</td><td>Atado a uno.</td><td>Eliges modelo por agente y lo cambias sin rehacer el proceso.</td></tr>
-    </tbody>
-  </table>
-</div></section>
-
-<section class="band night" id="como"><div class="frame">
-  <div class="head"><h2>Dibújalo o escríbelo</h2><p>Sam Studio es el tablero. Debajo hay un lenguaje pequeño, <b>.sb</b>, que tu equipo técnico puede leer, versionar y revisar como cualquier código.</p></div>
-  <div class="two">
-<pre><u>schema</u> Solicitud {
-  cliente: string,
-  monto: number,
-  moneda: string
-}
-
-<u>flow</u> main(expediente: string) {
-  <u>let</u> datos = <u>use</u> Lector&lt;Solicitud&gt;(expediente)
-
-  <u>if</u> (!datos.ok) {
-    <u>return</u> "revision_manual"
-  }
-
-  <u>if</u> (datos.value.monto > 50000) {
-    <u>return</u> "comite_de_credito"
-  }
-
-  <u>return</u> "aprobacion_estandar"
-}</pre>
-    <div>
-      <div class="way"><h3>Sam Studio</h3><p>App de escritorio para armar el flujo con tarjetas, ensayarlo sin llamar a la IA y ver cada ejecución en vivo.</p></div>
-      <div class="way"><h3>Lenguaje y línea de comandos</h3><p>El mismo proceso en un archivo de texto, para ejecutarlo en tu integración continua o empaquetarlo como binario.</p></div>
+<section class="band" id="que"><div class="frame">
+  <div class="head"><h2>Un director para los agentes que ya usas</h2><p>Claude Code u OpenCode hacen el trabajo. Sam decide quién hace qué, en qué orden, qué debe devolver cada uno y qué pasa después. Cambiar de agente es cambiar una línea.</p></div>
+  <div class="tree">
+    <div class="root">tu-proceso.sb</div><div class="stem"></div>
+    <div class="leaves">
+      <div class="leaf"><b>Claude Code</b><span>runner: claude</span></div>
+      <div class="leaf"><b>OpenCode</b><span>runner: opencode</span></div>
+      <div class="leaf"><b>Antigravity</b><span>runner: antigravity</span></div>
+      <div class="leaf"><b>API o modelo local</b><span>provider compatible con OpenAI</span></div>
     </div>
   </div>
 </div></section>
 
-<section class="band"><div class="frame">
-  <div class="head"><h2>Cuatro frenos que vienen puestos</h2></div>
-  <div class="cells">
-    <div><h3>Contrato en cada respuesta</h3><p>Defines qué debe devolver el agente. Comprueba la forma, no la verdad: un número puede estar mal leído, así que tus reglas siguen importando.</p><code>use Lector&lt;Solicitud&gt;(…)</code></div>
-    <div><h3>Tope de consumo</h3><p>Cada agente tiene su límite de tokens y tú eliges qué pasa al llegar.</p><code>detener · avisar · relevar</code></div>
-    <div><h3>Cambios en una copia aparte</h3><p>Cuando un agente edita archivos, puede trabajar en una copia para que revises antes de aceptar.</p><code>vcs { … }</code></div>
-    <div><h3>Ensayo sin IA</h3><p>Recorre el proceso con respuestas inventadas para probar cada camino sin gastar un token.</p><code>sam run --dry-run</code></div>
+<section class="band night" id="studio"><div class="frame">
+  <div class="head"><h2>Sam el lenguaje, Sam Studio el tablero</h2><p>El mismo proceso, escrito o dibujado. Usa el que le quede mejor a cada persona.</p></div>
+  <div class="two">
+    <div><h3>Sam, el lenguaje</h3><p>Archivos <b>.sb</b> con agentes, el formato de cada respuesta y el flujo. Se guardan en Git, se revisan en un PR y corren en tu terminal o en integración continua.</p></div>
+    <div><h3>Sam Studio</h3><p>App de escritorio para Windows y Linux. Armas el flujo con tarjetas, lo ensayas sin llamar a la IA y ves cada ejecución. En alpha.</p></div>
   </div>
+  <img class="shot" src="studio.jpg" width="1920" height="540" alt="Sam Studio: un revisor, una decisión y un agente que corrige si la revisión no aprueba">
 </div></section>
 
-<section class="band" id="datos"><div class="frame">
-  <div class="head"><h2>Dónde van tus datos</h2><p>La primera pregunta de cualquier área de riesgo. Sam corre en tu equipo y no envía telemetría. El contenido va al modelo que tú elijas.</p></div>
-  <div class="flowline">
-    <div class="box you"><b>Tu equipo</b><span>Flujo, validación, reglas e historial</span></div>
-    <div class="arrow">→</div>
-    <div class="box"><b>El modelo que elijas</b><span>Recibe lo que el agente necesita leer. Aplican sus condiciones.</span></div>
-    <div class="arrow">o</div>
-    <div class="box you"><b>Un modelo en tu red</b><span>Con una API compatible con OpenAI, el contenido no sale a terceros.</span></div>
-  </div>
+<section class="band" id="comparar"><div class="frame">
+  <div class="head"><h2>La orquestación, sin el andamiaje</h2><p>LangGraph es una librería para construir grafos de agentes desde Python o JavaScript. Sam es un lenguaje pequeño hecho solo para coordinarlos.</p></div>
+  <table class="vs">
+    <thead><tr><th></th><th>LangGraph</th><th>Sam</th></tr></thead><tbody>
+    <tr><td>Los datos</td><td>Defines un estado compartido.</td><td>Variables normales.</td></tr>
+    <tr><td>Un paso</td><td>Una función que es un nodo.</td><td><code>use Agente&lt;Tipo&gt;(…)</code></td></tr>
+    <tr><td>El orden</td><td>Aristas y aristas condicionales.</td><td><code>if</code>, <code>for</code> y <code>loop</code>.</td></tr>
+    <tr><td>Agentes de terminal</td><td>Los integras con tu propio código.</td><td>Vienen incluidos como <code>runner</code>.</td></tr>
+    <tr><td>Para ejecutarlo</td><td>Un proyecto con sus dependencias.</td><td>Un archivo y el ejecutable <code>sam</code>.</td></tr>
+  </tbody></table>
+  <p class="aside">Si necesitas pausar un proceso durante días y retomarlo, o la orquestación vive dentro de tu aplicación en Python, LangGraph es mejor opción.</p>
+</div></section>
+
+<section class="band"><div class="frame">
+  <div class="head"><h2>Portátil por diseño</h2></div>
   <ul class="facts">
-    <li><b>Auditable</b><span>Todo el código es público, con licencia MIT o Apache 2.0.</span></li>
-    <li><b>Sin servidor de Sam</b><span>No hay una nube intermedia que reciba tus documentos.</span></li>
-    <li><b>Honesto sobre su etapa</b><span>Studio es alpha. Pruébalo en un piloto, no en producción.</span></li>
+    <li><b>Tu proceso es un archivo</b><span>Lo copias a otra máquina o repositorio. Las claves quedan fuera, en variables de entorno.</span></li>
+    <li><b>Tu proveedor se puede cambiar</b><span>Cada agente elige el suyo, también un modelo dentro de tu red.</span></li>
+    <li><b>Sin nube de Sam</b><span>Corre en tu equipo y no envía telemetría. El contenido va al modelo que tú elijas.</span></li>
   </ul>
 </div></section>
 
 <section class="band end"><div class="frame">
-  <h2>Prueba un proceso tuyo</h2>
-  <p class="lead">Toma un trámite repetitivo, dibújalo y ensáyalo sin gastar nada.</p>
-  <div class="actions"><a class="btn main" href="https://github.com/SammyBytes/Sam/releases">Descargar Sam Studio</a><a class="btn" href="https://github.com/SammyBytes/Sam/issues">Proponer un piloto</a></div>
+  <h2>Empieza con una tarea que repites</h2>
+  <p class="lead">Escríbela una vez y ensáyala sin gastar un token.</p>
+  <div class="actions"><a class="btn main" href="https://github.com/SammyBytes/Sam#installation">Instalar Sam</a><a class="btn" href="https://github.com/SammyBytes/Sam/releases">Descargar Studio</a></div>
 </div></section>
 
-<footer><div class="frame"><span>Sam · código abierto</span><a href="https://github.com/SammyBytes/Sam">GitHub</a></div></footer>
+<footer><div class="frame"><span>Sam · MIT o Apache 2.0</span><a href="https://github.com/SammyBytes/Sam">GitHub</a></div></footer>
 
 <script>
-const CASES={
- banco:{doc:'"Solicito un préstamo de\nunos 80 mil dólares…"\nFirma: Comercial Andina',
-  bad:'cliente: "Comercial Andina"\nmonto: "unos 80 mil"\nmoneda: "USD"',good:'cliente: "Comercial Andina"\nmonto: 80000\nmoneda: "USD"',
-  err:'✗ monto\nse esperaba un número,\nllegó texto',rule:'monto > 50 000\n→ comite_de_credito',out:'Va al comité de crédito'},
- zona:{doc:'Factura: 120 cajas,\nrepuestos, valor aprox.\nsegún anexo',
-  bad:'partida: "repuestos"\nbultos: "varias cajas"\nvalor: null',good:'partida: "8708.99"\nbultos: 120\nvalor: 18400',
-  err:'✗ bultos, valor\nfaltan números,\nllegó texto o nada',rule:'valor > 10 000\n→ inspeccion',out:'Va a inspección'}};
-let name='banco',fails=true,timers=[];
-const nodes=[...document.querySelectorAll('.node')],v=document.getElementById('verdict'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function run(){
- timers.forEach(clearTimeout);timers=[];
- const c=CASES[name];
- nodes.forEach((n,i)=>{n.className='node';document.getElementById('n'+i).textContent=''});
- v.className='verdict';v.textContent='Ejecutando…';
- const steps=[
-  [0,'on',c.doc],[1,'on',fails?c.bad:c.good],
-  [2,fails?'bad':'good',fails?c.err:'✓ todos los campos\ncumplen'],
-  [3,fails?'on':'good',fails?'no hay datos válidos\n→ revision_manual':c.rule]];
- steps.forEach(([i,cls,text],k)=>{const go=()=>{nodes[i].classList.add(cls);document.getElementById('n'+i).textContent=text;
-   if(k===3){v.className='verdict '+(fails?'bad':'good');v.textContent=fails?'No avanza: pasa a una persona. Nadie tuvo que adivinar el dato.':c.out+', con datos comprobados.'}};
-  calm?go():timers.push(setTimeout(go,300+k*900))});
+const CASES=[{"id": "revision", "title": "Segunda opinión antes del PR", "pain": "Le pides a un agente que revise tus cambios y luego pegas lo mismo en otro para estar seguro.", "fix": "Sam se lo pasa a los dos y solo da el visto bueno si ambos aprueban.", "code": "schema Opinion {\n  aprueba: boolean,\n  problema: string\n}\n\nagent Claude {\n  runner: claude,\n  model: \"sonnet\",\n  workspace: \".\"\n}\n\nagent Segundo {\n  runner: antigravity,\n  workspace: \".\"\n}\n\nflow main(cambios: string) {\n  let a = use Claude<Opinion>(cambios)\n  let b = use Segundo<Opinion>(cambios)\n\n  if (!a.ok) {\n    return \"revisar_a_mano\"\n  }\n  if (!b.ok) {\n    return \"revisar_a_mano\"\n  }\n\n  if (a.value.aprueba) {\n    if (b.value.aprueba) {\n      return \"listo_para_pr\"\n    }\n  }\n\n  return \"hay_observaciones\"\n}\n"}, {"id": "arreglo", "title": "Arreglar un error sin tocar tu rama", "pain": "El agente dice que ya funciona, pero no corriste las pruebas y tus archivos quedaron a medias.", "fix": "Trabaja en una copia aparte y Sam corre las pruebas él mismo. Si fallan, no cuenta como hecho.", "code": "vcs Copia {\n  provider: git,\n  mode: worktree,\n  verify: [\"bun test\"]\n}\n\nschema Arreglo {\n  resumen: string\n}\n\nagent Programador {\n  runner: opencode,\n  workspace: \".\",\n  capabilities: [Copia]\n}\n\nflow main(error: string) {\n  let r = use Programador<Arreglo>(error)\n\n  if (!r.ok) {\n    return \"no_paso_las_pruebas\"\n  }\n\n  return r.vcs\n}\n"}, {"id": "tickets", "title": "Clasificar una pila de tickets", "pain": "Pegar uno por uno en un chat y anotar a mano cuáles son urgentes.", "fix": "Cinco a la vez, con la misma ficha para todos, y devuelve solo los urgentes.", "code": "provider Api {\n  protocol: \"openai-compatible\",\n  base_url: env(\"API_URL\"),\n  api_key: env(\"API_KEY\")\n}\n\nschema Ticket {\n  categoria: string,\n  urgente: boolean\n}\n\nagent Clasificador {\n  provider: Api,\n  model: env(\"MODELO\")\n}\n\nflow main(tickets: string[]) {\n  let urgentes = for t in tickets with { parallel: 5 } {\n    let r = use Clasificador<Ticket>(t)\n\n    if (!r.ok) {\n      continue\n    }\n\n    if (r.value.urgente) {\n      yield r.value\n    }\n  }\n\n  return urgentes\n}\n"}, {"id": "notas", "title": "Notas de versión desde los commits", "pain": "Usar el modelo más caro para todo, incluso para resumir un commit de una línea.", "fix": "Un modelo barato resume cada commit y uno mejor redacta el texto final.", "code": "schema Texto {\n  contenido: string\n}\n\nagent Barato {\n  runner: claude,\n  model: \"haiku\",\n  workspace: \".\"\n}\n\nagent Redactor {\n  runner: claude,\n  model: \"sonnet\",\n  workspace: \".\"\n}\n\nflow main(commits: string[]) {\n  let resumenes = for c in commits with { parallel: 4 } {\n    let r = use Barato<Texto>(c)\n\n    if (r.ok) {\n      yield r.value.contenido\n    }\n  }\n\n  let notas = use Redactor<Texto>(`Escribe las notas de versión: ${resumenes}`)\n  return notas\n}\n"}, {"id": "documentos", "title": "Leer solicitudes con un modelo interno", "pain": "Los datos no pueden salir a un servicio público y alguien transcribe a mano.", "fix": "El agente apunta a un modelo en tu red. Si la respuesta no trae los campos, va a revisión manual.", "code": "provider Interno {\n  protocol: \"openai-compatible\",\n  base_url: env(\"MODELO_INTERNO_URL\"),\n  api_key: env(\"MODELO_INTERNO_KEY\")\n}\n\nschema Solicitud {\n  cliente: string,\n  monto: number\n}\n\nagent Lector {\n  provider: Interno,\n  model: env(\"MODELO\")\n}\n\nflow main(documento: string) {\n  let d = use Lector<Solicitud>(documento)\n\n  if (!d.ok) {\n    return \"revision_manual\"\n  }\n\n  if (d.value.monto > 50000) {\n    return \"comite\"\n  }\n\n  return \"tramite_normal\"\n}\n"}];
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const paint=s=>esc(s).replace(/("[^"\n]*"|`[^`]*`)|\b(vcs|schema|agent|provider|flow|let|use|if|for|in|with|yield|continue|return)\b/g,(m,str,kw)=>str?'<s>'+str+'</s>':'<i>'+kw+'</i>');
+function show(c){
+  $('pain').textContent=c.pain;$('fix').textContent=c.fix;$('file').textContent=c.id+'.sb';
+  $('code').innerHTML=paint(c.code);$('code').scrollTop=0;
+  [...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===c.id));
 }
-const press=(sel,on)=>document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',b===on));
-document.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>{name=b.dataset.case;press('[data-case]',b);run()});
-for(const id of ['fail','ok'])document.getElementById(id).onclick=e=>{fails=id==='fail';press('#fail,#ok',e.target);run()};
-run();
+CASES.forEach(c=>{const b=document.createElement('button');b.textContent=c.title;b.dataset.id=c.id;b.onclick=()=>show(c);$('tabs').append(b)});
+show(CASES[0]);
 </script>
 </body>
 </html>

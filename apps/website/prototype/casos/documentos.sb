@@ -1,0 +1,29 @@
+provider Interno {
+  protocol: "openai-compatible",
+  base_url: env("MODELO_INTERNO_URL"),
+  api_key: env("MODELO_INTERNO_KEY")
+}
+
+schema Solicitud {
+  cliente: string,
+  monto: number
+}
+
+agent Lector {
+  provider: Interno,
+  model: env("MODELO")
+}
+
+flow main(documento: string) {
+  let d = use Lector<Solicitud>(documento)
+
+  if (!d.ok) {
+    return "revision_manual"
+  }
+
+  if (d.value.monto > 50000) {
+    return "comite"
+  }
+
+  return "tramite_normal"
+}

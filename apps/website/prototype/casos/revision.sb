@@ -1,0 +1,35 @@
+schema Opinion {
+  aprueba: boolean,
+  problema: string
+}
+
+agent Claude {
+  runner: claude,
+  model: "sonnet",
+  workspace: "."
+}
+
+agent Segundo {
+  runner: antigravity,
+  workspace: "."
+}
+
+flow main(cambios: string) {
+  let a = use Claude<Opinion>(cambios)
+  let b = use Segundo<Opinion>(cambios)
+
+  if (!a.ok) {
+    return "revisar_a_mano"
+  }
+  if (!b.ok) {
+    return "revisar_a_mano"
+  }
+
+  if (a.value.aprueba) {
+    if (b.value.aprueba) {
+      return "listo_para_pr"
+    }
+  }
+
+  return "hay_observaciones"
+}
