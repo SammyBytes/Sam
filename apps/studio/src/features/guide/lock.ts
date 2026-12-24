@@ -1,47 +1,28 @@
-// While a lesson is on, only what it asks for answers: anything else is stopped before the editor hears it.
-import { type Beat } from "./lessons";
+// While a lesson is on, only what its step asks for answers: anything else is stopped before the editor hears it.
 
-/** Where a press is welcome in each lesson. A lesson that is not listed leaves everything on. */
-const OPEN: Partial<Record<Beat, string>> = {
-  add: ".palette, .catch",
-  join: '.out[data-from="start"]',
-  job: ".card[data-agent], .does, .bench__close",
-  data: ".card[data-agent], .does, .bench__close",
-  rehearse: ".top__run",
-  real: ".scrim, .bench--run",
-  "s-fields": ".card[data-agent], .answers-to, .does, .bench__close",
-  "s-decide": '.out:not([data-from="start"]), .palette, .catch, .bench__close',
-  "s-detail": ".card[data-agent], .answers-to, .bench__close",
-  "s-use": '.out[data-branch="yes"], .palette, .catch, .card[data-agent], .does, .bench__close',
-  "s-try": ".top__run, .bench--run",
-};
+export type Rule = { open: string; board?: boolean; never?: (target: Element) => boolean };
+
 /** The tutorial's own things, always. */
 const OWN = ".coach, .coach-spot, .toast";
 
-export function allows(at: Beat, type: string, target: Element, declared?: string): boolean {
-  const open = OPEN[at] ?? declared;
-  if (open === undefined || target.closest(OWN)) return true;
-  // the other kinds of step are for later
-  if (at === "add" && target.closest(".palette .steps, .palette .role")) return false;
-  // the menu offers only what this lesson asks to pick
-  if (at === "s-decide" && target.closest(".palette .agents, .palette .pick")) return false;
-  if (at === "s-use" && target.closest(".palette .steps, .palette .role")) return false;
-  // the empty board can be moved around; a double click there only adds when the lesson is about adding
+export function allows(rule: Rule, type: string, target: Element): boolean {
+  if (target.closest(OWN)) return true;
+  if (rule.never?.(target) || type === "contextmenu") return false;
+  // the empty board can be moved around; a double click there only adds when the step is about adding
   const board = target.matches(".canvas, .world, .wires");
-  if (type === "contextmenu") return false;
-  if (type === "dblclick") return at === "add" ? board || !!target.closest(open) : !!target.closest(".does");
-  if (board) return type !== "keydown" || at === "add";
-  return !!target.closest(open);
+  if (type === "dblclick") return (!!rule.board && board) || !!target.closest(".does");
+  if (board) return type !== "keydown" || !!rule.board;
+  return !!target.closest(rule.open);
 }
 
 /** Listens before anyone else does. Returns how to stop. */
-export function lock(at: () => Beat | null, refused: () => void, never: (at: Beat, target: Element) => boolean = () => false, declared: (at: Beat) => string | undefined = () => undefined): () => void {
+export function lock(rule: () => Rule | null, refused: () => void): () => void {
   const hear = (e: Event) => {
-    const beat = at();
-    if (!beat || !(e.target instanceof Element)) return;
-    // moving the focus and leaving a field stay possible from anywhere
+    const now = rule();
+    if (!now || !(e.target instanceof Element)) return;
+    // moving the focus stays possible from anywhere
     if (e instanceof KeyboardEvent && (e.key === "Tab" || e.key === "Shift")) return;
-    if (allows(beat, e.type, e.target, declared(beat)) && !never(beat, e.target)) return;
+    if (allows(now, e.type, e.target)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.type === "pointerdown" || e.type === "keydown" || e.type === "contextmenu") refused();

@@ -46,7 +46,7 @@ function Tutorial() {
   );
 }
 
-const LESSONS = [1, 2, 3, 4, 5];
+const LESSONS = [1, 2, 3, 4, 5, 6, 7];
 
 export function Learn() {
   // read when the page is shown: a lesson is marked inside its editor

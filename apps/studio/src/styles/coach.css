@@ -39,6 +39,10 @@ body[data-coach] .hints, body[data-coach] .card__tools, body[data-coach="join"] 
 body[data-coach="add"] .palette .steps, body[data-coach="add"] .palette .role { opacity: 0.4; }
 @keyframes coach-shake { 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
 @media (prefers-reduced-motion: reduce) { .coach[data-nudge] { animation: none; } }
-body[data-coach^="s-"] .bench .who, body[data-coach^="s-"] .bench .limit, body[data-coach^="s-"] .bench .more, body[data-coach^="s-"] .bench__key, body[data-coach^="s-"] .hints, body[data-coach^="s-"] .card__tools, body[data-coach^="s-"] .top__todo, body[data-coach^="r-"] .bench .who, body[data-coach^="r-"] .bench .limit, body[data-coach^="r-"] .bench .more, body[data-coach^="r-"] .bench__key, body[data-coach^="r-"] .hints, body[data-coach^="r-"] .card__tools, body[data-coach^="r-"] .top__todo, body[data-coach^="e-"] .bench .who, body[data-coach^="e-"] .bench .limit, body[data-coach^="e-"] .bench .more, body[data-coach^="e-"] .bench__key, body[data-coach^="e-"] .hints, body[data-coach^="e-"] .card__tools, body[data-coach^="e-"] .top__todo, body[data-coach^="t-"] .bench .who, body[data-coach^="t-"] .bench .limit, body[data-coach^="t-"] .bench .more, body[data-coach^="t-"] .bench__key, body[data-coach^="t-"] .hints, body[data-coach^="t-"] .card__tools, body[data-coach^="t-"] .top__todo { display: none !important; }
-body[data-coach="s-decide"] .palette .agents, body[data-coach="s-use"] .palette .steps { opacity: 0.4; }
-body[data-coach="r-add"] .palette .agents, body[data-coach="e-add"] .palette .agents, body[data-coach="t-add"] .palette .agents { opacity: 0.4; }
+/* what no lesson is about stays out of the way */
+body[data-coach] .bench__key, body[data-coach] .hints, body[data-coach] .card__tools, body[data-coach] .top__todo { display: none !important; }
+.coach__facts { display: grid; gap: 2px; margin: 0; }
+.coach__facts dt { margin-top: var(--space-2); font-size: 11px; color: var(--text-secondary); }
+.coach__facts dd { margin: 0; }
+.coach__facts dt[data-now] { color: var(--accent-signal); }
+.coach__facts dd[data-now] { font-weight: 600; }
