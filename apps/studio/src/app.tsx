@@ -60,7 +60,6 @@ export function App() {
           e.preventDefault();
           if (run().on) return;
           const card = (e.target as HTMLElement).closest<HTMLElement>("[data-card]")?.dataset.card;
-          if (card) setSelected(card);
           setPalette(null);
           setContext({ x: e.clientX, y: e.clientY, card });
         }}
