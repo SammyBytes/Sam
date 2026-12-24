@@ -1,0 +1,45 @@
+provider MiIA {
+  protocol: "openai-compatible",
+  base_url: env("IA_URL"),
+  api_key: env("IA_CLAVE")
+}
+
+schema Respuesta {
+  carta: string
+}
+
+schema Revision {
+  se_puede_enviar: boolean,
+  que_mejorar: string
+}
+
+agent Redactor {
+  provider: MiIA,
+  model: env("MODELO_RAPIDO")
+}
+
+agent Supervisor {
+  provider: MiIA,
+  model: env("MODELO_CUIDADOSO")
+}
+
+flow responder_reclamo(reclamo_del_cliente: string) {
+  let borrador = use Redactor<Respuesta>(reclamo_del_cliente)
+
+  if (!borrador.ok) {
+    return "lo_atiende_una_persona"
+  }
+
+  let revision = use Supervisor<Revision>(borrador.value.carta)
+
+  if (!revision.ok) {
+    return "lo_atiende_una_persona"
+  }
+
+  if (revision.value.se_puede_enviar) {
+    return borrador.value.carta
+  }
+
+  let carta_corregida = use Redactor<Respuesta>(revision.value.que_mejorar)
+  return carta_corregida
+}

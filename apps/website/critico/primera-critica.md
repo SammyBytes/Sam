@@ -1,0 +1,56 @@
+# Primera crítica de la portada
+
+Veredicto: no publicar. Costo: 0.65 USD.
+
+- Titular: «Responde reclamos de clientes: una IA redacta y otra revisa»
+- Sam es un programa gratuito para tu computadora: una IA redacta, otra revisa y, si algo falla, se corrige o lo ve una persona. [Confirmar que describe bien el producto]
+- Con Sam decides quién hace cada paso, quién lo revisa y qué pasa si algo sale mal.
+- Gratis y de código abierto: cualquiera puede ver cómo está hecho.
+- Sam Studio sirve para armar los pasos dibujándolos; Sam los usa como archivos de texto. Si no programas, descarga Sam Studio. [Confirmar la diferencia]
+- Botón principal: «Descargar Sam Studio»
+- Botón secundario: «Descargar Sam»
+- Sam es gratis. La IA que elijas puede cobrarse aparte.
+- [Confirmar antes de publicar: «Te basta tu suscripción normal de chat» o «Necesitas una clave de acceso del proveedor; la suscripción de chat no sirve»]
+- Sam guarda esos pasos y los repite por ti.
+- Reparte los pasos
+- Una IA redacta, otra revisa.
+- Dices qué debe traer cada respuesta. Si no lo trae, no pasa al siguiente paso. La revisión la hace una IA y puede equivocarse: si no detecta un fallo, la respuesta sigue adelante.
+- Si la revisión encuentra un fallo, tú eliges: que la IA lo corrija o que lo revise una persona.
+- Cada tarjeta es un paso. Las unes, haces un ensayo sin pagar por usar la IA y ves en qué paso va. [Confirmar que el ensayo no usa la IA]
+- También puedes escribir los pasos en un archivo de texto.
+- Sam Studio es una versión de prueba: puede fallar. Funciona en Windows y Linux; por ahora no en Mac. [Confirmar si más adelante se cobrará]
+- Puedes usar una IA de pago, una gratuita o una instalada dentro de tu empresa. Puedes mezclarlas y cambiarlas sin volver a armar los pasos.
+- Funciona con:
+- Claude · DeepSeek · Gemini · GPT · Llama · Mistral · Qwen · El modelo propio de tu empresa
+- Tus pasos y tus documentos
+- Tus pasos caben en un archivo. Lo compartes, lo guardas o lo llevas a otra computadora.
+- En tu computadora
+- Tus documentos se envían al proveedor de la IA que elijas; Sam no guarda copia en una nube propia. Tampoco recoge datos de uso. [Confirmar]
+- Reclamo (lo que entra): Lo que escribió el cliente
+- Redacta: Prepara la carta
+- Revisa: ¿Se puede enviar?
+- Listo para enviar: Tú envías la carta
+- Corregir: La IA que redacta la mejora
+- Tú pegas en Sam el reclamo, «Mi pedido llegó incompleto», y la fecha en que llegará lo que falta. [Confirmar cómo entran el reclamo y la fecha]
+- Una IA escribe una primera carta.
+- Otra IA la revisa y ve que no dice cuándo llegará lo que falta.
+- La primera IA añade la fecha que tú diste. Sam deja la carta lista y tú la envías. [Confirmar que no se envía sola]
+- Antes de firmar, una IA resume el contrato y otra busca riesgos. Las dos pueden equivocarse.
+- Contrato (lo que entra): El documento
+- Resume: A qué te comprometes
+- Busca riesgos: Cláusulas peligrosas
+- Tú decides: Si la IA detecta un riesgo
+- Resumen: Si la IA no detecta riesgos, queda archivado
+- Tú cargas en Sam el contrato de un proveedor. [Confirmar cómo se carga]
+- Una IA resume las obligaciones.
+- Otra IA busca riesgos y encuentra una renovación automática.
+- Sam no lo archiva: te muestra la cláusula para que decidas.
+- Si la IA no detecta riesgos, Sam archiva el resumen sin preguntarte. Eso no garantiza que el contrato sea seguro. Queda archivado en [confirmar carpeta o lugar].
+- Cada persona manda sus notas. Tú las cargas en Sam y las IA arman el informe. [Confirmar cómo llegan las notas]
+- Selecciona lo importante: De cada nota
+- Redacta: Junta todo
+- Tú cargas las notas de doce personas.
+- Sam las procesa de cinco en cinco, para no esperar una por una.
+- Una IA une logros y problemas.
+- Sam deja el informe listo para que lo leas.
+- Quitar: «Lo armas una vez y lo usas todas las veces que quieras», «Pedirle algo a una IA es fácil. Repetirlo bien, no tanto», «La rápida para lo sencillo y la más cuidadosa para lo delicado», «Este flujo revisó los textos de esta página» y todo el bloque «Sin letra pequeña».

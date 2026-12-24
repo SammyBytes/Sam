@@ -1,0 +1,39 @@
+provider MiIA {
+  protocol: "openai-compatible",
+  base_url: env("IA_URL"),
+  api_key: env("IA_CLAVE")
+}
+
+schema Resumen {
+  obligaciones: string
+}
+
+schema Riesgos {
+  hay_clausulas_peligrosas: boolean,
+  cuales: string
+}
+
+agent Asistente {
+  provider: MiIA,
+  model: env("MODELO_RAPIDO")
+}
+
+agent AbogadoCritico {
+  provider: MiIA,
+  model: env("MODELO_CUIDADOSO")
+}
+
+flow revisar_contrato(contrato: string) {
+  let resumen = use Asistente<Resumen>(contrato)
+  let riesgos = use AbogadoCritico<Riesgos>(contrato)
+
+  if (!riesgos.ok) {
+    return "lo_revisa_una_persona"
+  }
+
+  if (riesgos.value.hay_clausulas_peligrosas) {
+    return riesgos.value.cuales
+  }
+
+  return resumen
+}

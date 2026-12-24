@@ -1,0 +1,36 @@
+provider MiIA {
+  protocol: "openai-compatible",
+  base_url: env("IA_URL"),
+  api_key: env("IA_CLAVE")
+}
+
+schema Punto {
+  logro_o_problema: string
+}
+
+schema Informe {
+  texto: string
+}
+
+agent Lector {
+  provider: MiIA,
+  model: env("MODELO_RAPIDO")
+}
+
+agent Redactor {
+  provider: MiIA,
+  model: env("MODELO_CUIDADOSO")
+}
+
+flow informe_semanal(notas_del_equipo: string[]) {
+  let puntos = for nota in notas_del_equipo with { parallel: 5 } {
+    let punto = use Lector<Punto>(nota)
+
+    if (punto.ok) {
+      yield punto.value.logro_o_problema
+    }
+  }
+
+  let informe = use Redactor<Informe>(`Escribe el informe de la semana: ${puntos}`)
+  return informe
+}
