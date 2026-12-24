@@ -611,3 +611,5 @@ coach-way-data = Hand it the note
 coach-way-rehearse = Try it, free
 found-here = On your computer
 coach-add-pick-any = Pick the AI you have. Adding it is free: nothing runs until you press Run.
+back-to-agents = Agents
+search-models = Search models

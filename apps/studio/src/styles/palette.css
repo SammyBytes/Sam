@@ -23,15 +23,23 @@
 .agentcard b { font-size: 13px; }
 .agentcard small { font-size: 11px; color: var(--text-tertiary); white-space: nowrap; }
 .agentcard em { font-style: normal; font-size: 10px; color: var(--status-warn); }
-.with { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 8px 0; padding: 8px; border-radius: 10px; background: color-mix(in srgb, var(--mark) 10%, transparent); }
-:is(.with, .models) :is(button, .other__name) { display: grid; justify-items: start; padding: 4px 12px; border-radius: 9px; border: 1px solid var(--surface-active); line-height: 15px; }
-:is(.with, .models) button b { font-size: 12.5px; font-weight: 600; }
-:is(.with, .models) button small { font-size: 10.5px; color: var(--text-tertiary); }
-.with button:hover, .with button[data-on] { border-color: var(--mark); }
-.with .other__name, .bench .models .other__name { width: 190px; font-size: 12px; background: var(--surface-base); }
+.models :is(button, .other__name) { display: grid; justify-items: start; padding: 4px 12px; border-radius: 9px; border: 1px solid var(--surface-active); line-height: 15px; }
+.models button b { font-size: 12.5px; font-weight: 600; }
+.models button small { font-size: 10.5px; color: var(--text-tertiary); }
 .role { text-align: left; font-size: 13.5px; margin: 0 8px; padding: 6px 8px; border-radius: 8px; }
 .role[data-active] { background: var(--surface-overlay); }
 /* two equal columns whatever each one says: a long line wraps instead of pushing the other out */
 .palette .agents { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .palette .agentcard { min-width: 0; }
 .palette .agentcard span { min-width: 0; }
+/* never taller than the window: what is long scrolls inside */
+.palette { max-height: calc(100vh - 76px); overflow-y: auto; }
+.pick { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 8px 8px 0; }
+.pick header { display: flex; align-items: center; gap: 10px; }
+.pick header .mark { width: 24px; height: 24px; }
+.pick__back { padding: 4px 10px; border-radius: 9px; border: 1px solid var(--surface-active); font-size: 12px; }
+.pick__list { display: grid; align-content: start; gap: 2px; max-height: min(340px, calc(100vh - 260px)); overflow-y: auto; }
+.pick__list button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 10px; border-radius: 9px; border: 1px solid transparent; text-align: left; }
+.pick__list button[data-on] { border-color: var(--mark); background: color-mix(in srgb, var(--mark) 12%, transparent); }
+.pick__list small { font-size: 11px; color: var(--text-tertiary); }
+.pick .other, .pick .other__name { align-self: stretch; display: flex; align-items: baseline; gap: 8px; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--surface-active); }

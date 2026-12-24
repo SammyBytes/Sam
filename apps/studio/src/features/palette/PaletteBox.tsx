@@ -35,30 +35,71 @@ export function PaletteBox(props: { spot: Palette }) {
   });
   const add = (row: Row, model?: string) => choose(row.key, props.spot, model ? { model } : {});
   const move = (to: number) => { if (to !== active()) { setActive(to); setPick(0); } };
+  /** The agent whose models are on show, in place of the list: nothing grows and nothing follows the pointer. */
+  const [inside, setInside] = createSignal<string | null>(null);
+  const [filter, setFilter] = createSignal("");
+  let search: HTMLInputElement | undefined;
+  const opened = () => found().find((r) => r.key === inside()) ?? null;
+  const models = createMemo(() => {
+    const words = filter().trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return (opened()?.models ?? []).filter((m) => words.every((w) => `${m.id} ${m.short} ${m.label}`.toLowerCase().includes(w)));
+  });
+  const enter = (row: Row | null) => {
+    setInside(row?.key ?? null);
+    setFilter("");
+    setPick(0);
+    if (search) { search.value = row ? "" : query(); search.focus(); }
+  };
+  const choice = (row: Row) => (row.models.length > 1 ? enter(row) : add(row, row.models[0]?.id));
   const key = (e: KeyboardEvent) => {
     e.stopPropagation();
     const row = found()[active()];
     const n = found().length || 1;
     const step = (by: number) => { e.preventDefault(); move((active() + by + n) % n); };
+    const view = opened();
+    if (view) {
+      const many = models().length || 1;
+      if (e.key === "Escape" || (e.key === "Backspace" && !filter())) { e.preventDefault(); enter(null); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setPick((pick() + (e.key === "ArrowDown" ? 1 : many - 1)) % many); }
+      else if (e.key === "Enter") { e.preventDefault(); const m = models()[pick()]; if (m) add(view, m.id); }
+      return;
+    }
     if (e.key === "Escape") setPalette(null);
     else if (e.key === "ArrowDown") step(row?.group === "agent" ? 2 : 1);
     else if (e.key === "ArrowUp") step(row?.group === "agent" ? -2 : -1);
     else if (e.key === "ArrowRight" && !query()) step(1);
     else if (e.key === "ArrowLeft" && !query()) step(-1);
-    else if (e.key === "Tab" && row && row.models.length > 1) { e.preventDefault(); setPick((pick() + (e.shiftKey ? row.models.length - 1 : 1)) % row.models.length); }
-    else if (e.key === "Enter") { e.preventDefault(); if (row) add(row, row.models[pick()]?.id); }
+    else if (e.key === "Tab" && row && row.models.length > 1) { e.preventDefault(); enter(row); }
+    else if (e.key === "Enter") { e.preventDefault(); if (row) add(row, row.models[0]?.id); }
   };
   const left = Math.max(12, Math.min(props.spot.screen.x, window.innerWidth - 492));
   const top = Math.max(64, Math.min(props.spot.screen.y - 40, window.innerHeight - 560));
   const of = (group: Row["group"]) => found().filter((r) => r.group === group);
   const index = (row: Row) => found().findIndex((r) => r.key === row.key);
   const icon = (k: string) => { const p = presets().find((x) => x.key === k)!; return p.icon ?? KIND[p.kind].icon; };
-  /** The agent whose models are shown: the one in view, or the first. */
-  const shown = createMemo(() => { const row = found()[active()]; return row?.group === "agent" ? row : of("agent")[0]; });
   return (
     <div class="palette" role="dialog" aria-label={tr("add-a-step")} style={{ left: `${left}px`, top: `${top}px` }} onPointerDown={(e) => e.stopPropagation()}>
       <Layer close={() => setPalette(null)} modal />
-      <input class="palette__search" placeholder={tr("what-next")} ref={(el) => queueMicrotask(() => el.focus())} onInput={(e) => { setQuery(e.currentTarget.value); setActive(0); setPick(0); }} onKeyDown={key} />
+      <input class="palette__search" placeholder={opened() ? tr("search-models") : tr("what-next")} ref={(el) => { search = el; queueMicrotask(() => el.focus()); }} onInput={(e) => { if (opened()) { setFilter(e.currentTarget.value); setPick(0); } else { setQuery(e.currentTarget.value); setActive(0); setPick(0); } }} onKeyDown={key} />
+      <Show when={opened()}>
+        {(row) => {
+          const p = () => providerOf(row().provider!);
+          return (
+            <div class="pick" style={{ "--mark": p().color }}>
+              <header>
+                <button type="button" class="pick__back" onClick={() => enter(null)}>← {tr("back-to-agents")}</button>
+                <Mark id={p().id} /><b>{row().title}</b>
+              </header>
+              <div class="pick__list" role="listbox" aria-label={tr("model")}>
+                <For each={models()}>{(m, i) => <button type="button" tabindex="-1" role="option" aria-selected={pick() === i() ? "true" : "false"} data-model={m.id} data-on={pick() === i() ? "" : undefined} onPointerMove={() => setPick(i())} onClick={() => add(row(), m.id)}><b>{m.level ? m.short : m.label}</b><small>{m.level ?? m.short}</small></button>}</For>
+                <Show when={models().length === 0}><p class="palette__none">{tr("nothing-named")}</p></Show>
+              </div>
+              <OtherModel provider={p().id} onPick={(model) => add(row(), model)} />
+            </div>
+          );
+        }}
+      </Show>
+      <Show when={!opened()}>
       <Show when={of("agent").length > 0}>
         <p class="palette__group">{tr("who-does")}<small>{tr("drag-to-change")}</small></p>
         <div class="agents">
@@ -66,7 +107,7 @@ export function PaletteBox(props: { spot: Palette }) {
             {(row) => {
               const p = providerOf(row.provider!);
               return (
-                <button type="button" tabindex="-1" class="agentcard" data-provider={p.id} data-active={shown()?.key === row.key ? "" : undefined} style={{ "--mark": p.color }} onPointerMove={() => move(index(row))} onPointerDown={(e) => dragAgent(e, p.id)} onClick={() => add(row, row.models[0]?.id)}>
+                <button type="button" tabindex="-1" class="agentcard" data-provider={p.id} data-active={active() === index(row) ? "" : undefined} style={{ "--mark": p.color }} onPointerMove={() => move(index(row))} onPointerDown={(e) => dragAgent(e, p.id)} onClick={() => choice(row)}>
                   <Mark id={p.id} />
                   <span><b>{row.title}</b><small>{p.hint}</small><Show when={coaching() && here().includes(p.id)}><em data-here="">{tr("found-here")}</em></Show></span>
                   <Show when={!p.local && missingFor(p.id).length > 0}><em title={tr("missing-key")}>{tr("key-tag")}</em></Show>
@@ -75,15 +116,7 @@ export function PaletteBox(props: { spot: Palette }) {
             }}
           </For>
         </div>
-        <Show when={shown()}>
-          {(row) => (
-            <div class="with" style={{ "--mark": providerOf(row().provider!).color }}>
-              <For each={row().models}>{(m, i) => <button type="button" tabindex="-1" data-model={m.id} data-on={pick() === i() ? "" : undefined} onClick={() => add(row(), m.id)}><b>{m.level ? m.short : m.label}</b><small>{m.level ?? m.short}</small></button>}</For>
-              <OtherModel provider={row().provider!} onPick={(model) => add(row(), model)} />
-            </div>
-          )}
         </Show>
-      </Show>
       <For each={of("role")}>{(row) => <button type="button" tabindex="-1" class="role" data-active={active() === index(row) ? "" : undefined} onClick={() => add(row)}>{row.title}</button>}</For>
       <Show when={of("flow").length > 0}>
         <p class="palette__group">{tr("how-continues")}</p>
@@ -92,6 +125,7 @@ export function PaletteBox(props: { spot: Palette }) {
         </div>
       </Show>
       <Show when={found().length === 0}><p class="palette__none">{tr("nothing-named")}</p></Show>
+      </Show>
     </div>
   );
 }

@@ -611,3 +611,5 @@ coach-way-data = Pásale la nota
 coach-way-rehearse = Pruébalo gratis
 found-here = En tu equipo
 coach-add-pick-any = Elige la IA que tengas. Añadirla es gratis: nada se ejecuta hasta que pulses Ejecutar.
+back-to-agents = Agentes
+search-models = Buscar modelos
