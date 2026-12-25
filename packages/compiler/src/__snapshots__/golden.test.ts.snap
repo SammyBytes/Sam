@@ -29,6 +29,7 @@ export async function main(input: string) {
 }"
 ,
   "diagnostics": [],
+  "model": "be926f0547f43ac4158e0e9e8197f2ff5da80fbfd5cacad95a33b801224d275d",
   "tree": "f4416248526f30891d67da727d5afe5a403895b2b20674992db49efb0ab7631f",
 }
 `;
@@ -99,6 +100,7 @@ export async function main(compiler_diff: string) {
       },
     },
   ],
+  "model": "438be50672f619953f1af2f8ab08e2e0c6e03029449ed1c2b31d6841a9328cdc",
   "tree": "85915156122d481458d0aaf62fae24e5b9bb127cc1fbb082e70ddde874b46652",
 }
 `;
@@ -206,6 +208,7 @@ The diff: \${typeof (change) === "object" && (change) !== null ? JSON.stringify(
       },
     },
   ],
+  "model": "4d1af7b28f543216c2b7b336f2872a52819674e41eb54225f9f9dfd265213516",
   "tree": "4bd8812ab936dc3cc36f6a716bf6bc21b649f141968bc16ba205c5cdea6204ef",
 }
 `;
@@ -240,6 +243,7 @@ export async function main(context: string) {
 }"
 ,
   "diagnostics": [],
+  "model": "d00a38bfe2c16931e58177c3daa55aaaf439f1beb7e991de75f823aa781c7230",
   "tree": "4bf899c2510d18ae90f46183e5d00e19386b5db66edb90e76708c8311e0df0fb",
 }
 `;
@@ -316,6 +320,7 @@ NEWCOMER
 }"
 ,
   "diagnostics": [],
+  "model": "c0c7ffc9932894b7775c864687c6cfec8e31eadb66c0355a4fff97805c2ad1ba",
   "tree": "c2e7de4e64d141768ab4a440887740c09692c6ceab8dc422df7db03ff36b8edf",
 }
 `;
@@ -368,6 +373,7 @@ export async function main(input: string) {
 }"
 ,
   "diagnostics": [],
+  "model": "b2ebf74625b07fcc822966c0c43916d38512ae5ce2344e6f3324c7c8ac14c0bd",
   "tree": "fbe7d6cb4218e0d507ac07b27b3e0aeb25aea92b3b1edb53f7eab5fec9b200d8",
 }
 `;
@@ -382,6 +388,7 @@ const sam = createRuntime([
 ], [], { workspace: "<dir>" });"
 ,
   "diagnostics": [],
+  "model": "6b1b0418933cea5f4d354a5c596cc8fcb0efa4684163688684b4732d88f17d20",
   "tree": "7af4586fc30ea0a3e41384a5097a1b925e57fbaacbabd6c70165db565da84068",
 }
 `;
@@ -406,6 +413,7 @@ export const UserProfileSchema = z.object({
 export type UserProfile = z.infer<typeof UserProfileSchema>;"
 ,
   "diagnostics": [],
+  "model": "d8bc139a0a1f8699de326632e611054232139d287a1a2420a3f8a2c3d515dd6f",
   "tree": "0fe97e97e160c3a97a814149ae26af83372851af5d83efba07c0600f88c5ddcf",
 }
 `;
@@ -492,6 +500,7 @@ async function SummarizeAudit(audit: SecurityAudit, threshold: number) {
 }"
 ,
   "diagnostics": [],
+  "model": "a4c5dd3186ca97b1207b696bf32c426d6b8d2785f441bdd00fda2f713a6e5e92",
   "tree": "d9130e008da44b2c54c6ff7015916e3fa1cc7e119ef06182b0a918dff270fc39",
 }
 `;
@@ -538,6 +547,7 @@ export async function FetchAndSummarizeChangelog(rawChangelog: string, concurren
 }"
 ,
   "diagnostics": [],
+  "model": "42989381a089f2ceabbf4e50bd03146f20a32557ffe1b13adece35fdb9f4a96e",
   "tree": "56bcadedfbfc28ef970e934c29f2b776f659ac66cca764d66e2628cd1604ff7f",
 }
 `;
@@ -662,6 +672,7 @@ export async function RunReleaseGate(targetBranch: string, skipAudit: boolean) {
       },
     },
   ],
+  "model": "42b8ac3548ed9efbe88469e3157e9fea7725b52e79b3010d891df52320211275",
   "tree": "37b5bf8283f4f46cd34de315599ad243d12ec8f4591b9c441b1e5f4500e46483",
 }
 `;
@@ -700,6 +711,7 @@ export async function main(diff: string) {
 }"
 ,
   "diagnostics": [],
+  "model": "cfba3c2ec1260ed634dcf6c2878423ab350b9d21562b587bcf93f4a6ec91c61d",
   "tree": "680393dbab1963c1705bbccc58bd135469b17eee1c948a9135ec7502f5a273ab",
 }
 `;
@@ -751,6 +763,7 @@ export async function ReviewSnippet(codeSnippet: string) {
       },
     },
   ],
+  "model": "6f71d24d0ab411bb067af55d62ee90c0551d24f5a8f5a2acea3e388d9d17e422",
   "tree": "13510e6023c9d4e66502c4489d39a08e5186e1e031554881874cdefbcc74aa74",
 }
 `;
@@ -862,6 +875,7 @@ export async function Live(topic: string) {
       },
     },
   ],
+  "model": "a8877730115779fed76136433e614a3fcb40f67ee7201e98caa31047fe829d71",
   "tree": "ee0aafc64aaeed74abb9fa03deaebc5d787f7739384696b64bc0854ba8fbc78a",
 }
 `;
@@ -1099,6 +1113,7 @@ export async function Tour(change: string) {
       },
     },
   ],
+  "model": "f97fbcddab92f67dd18db67ae24ccc768b2248822c92dd861412cff9bf345a82",
   "tree": "bec068c7d9906cd2e5bd95f1964b51954d2e80ada3d9db9ce5f57d719bbacd82",
 }
 `;
@@ -1149,6 +1164,7 @@ export async function TriageDownloadedBatch(items: string[], workers: number) {
 }"
 ,
   "diagnostics": [],
+  "model": "b05e59b611a1c204f120353792108fde0c26bb3c549842c060d2b7e07822d5e6",
   "tree": "a7c52d13700dfca06ca69c439864b19fd9fe65beb134968d3693e474fea27a25",
 }
 `;
@@ -1195,6 +1211,7 @@ export async function VerifyFilesBeforeUpload(changedFiles: string[]) {
 }"
 ,
   "diagnostics": [],
+  "model": "e77134bedde12755d3cfe76aa601b4b0870f5c54093796b20e793cc24bb885a9",
   "tree": "2adffddbbb8289cd9a7243337d6eca945f73ace06957377d8fadf8963659646c",
 }
 `;
@@ -1228,6 +1245,7 @@ export async function TriageIssue(report: string) {
 }"
 ,
   "diagnostics": [],
+  "model": "9a4c137b57fc7275fde3c92575928b2aa8529ac83ffb8049c313ffe37abda688",
   "tree": "b1cd4906abd42a183f8d1abba0c325f8ec5257979aaf7087b1de15cec5126a5b",
 }
 `;
@@ -1245,6 +1263,7 @@ export async function ReadContract() {
 }"
 ,
   "diagnostics": [],
+  "model": "91fb0ae3e37c21209bab03bc80757d036f4ca421396f1eefe26cffdf415fcacd",
   "tree": "ff04746a66cbeaa8e5885b085c424eae36608dfdc5c96fd754dc10d34f519fe4",
 }
 `;
@@ -1307,6 +1326,7 @@ export async function FixIssue(issue: string) {
       },
     },
   ],
+  "model": "4d69fcf0ff14f89086a2dfe5430294cf35558afa6ba961a68f6eb28827e81a25",
   "tree": "99b5c8a165c7b4f999500e3f862d3a04af470c2e66144d39ea85ce242f662892",
 }
 `;
@@ -1365,6 +1385,7 @@ export async function ProposePatch(task: string) {
       },
     },
   ],
+  "model": "bf2a265c8be9a88dc192363021b6e5ef1cb4890de5bdafb8a1c358c81c07368c",
   "tree": "5c1ae007caa6b5c8de5e7a5d5e5df4781b4352362bff3c135690fe97ba1a14d6",
 }
 `;
@@ -1409,6 +1430,7 @@ export async function Digest(tasks: string) {
       },
     },
   ],
+  "model": "d10238a8556dfa403b51cd868f766bbcc783ed27f0bc861123827d89c2553a4d",
   "tree": "fa507af984d0aa834add01ca89c0d197a422f8836634c085a7478f56dc00ef87",
 }
 `;
@@ -1468,6 +1490,7 @@ export async function ReviewDiff(diff: string) {
       },
     },
   ],
+  "model": "bf396402fbefb3be36e7aa0aae2ef82b74a56f0ca183b51e36fde2dfa4c79b30",
   "tree": "a1ab3948cbe184b68cc96f2eecc9b4f959d3d3585e2111380fc4bf7888273da3",
 }
 `;
@@ -1529,6 +1552,7 @@ export async function Repair(task: string) {
 }"
 ,
   "diagnostics": [],
+  "model": "d26438e50fdfaf2d939dc6e66fcc75ba62592871385aeacd464270b2190709b3",
   "tree": "d18e4aef834da09462f3490e282c5cf23db3cdb5536007a547ed7c307225ee89",
 }
 `;
@@ -1583,6 +1607,7 @@ export async function CheckTicket(ticket: string) {
       },
     },
   ],
+  "model": "3b04a2ab6492476db68a3824e43dd279e74255c94f5d2939bed0d68594ba2f9c",
   "tree": "174cfab8f3a04f2bed1175d16100d89884acc3716d78529a2786a7ba134c8d2f",
 }
 `;
@@ -1619,6 +1644,7 @@ export async function PublishCommit(task: string) {
 }"
 ,
   "diagnostics": [],
+  "model": "4c8d32ba8d83e6cef6b14539d0c8b514716a16c598131f7de1c32c55e268ea84",
   "tree": "16aef28586576a309140183fb7a0c2809bbabda4008fe6de76d93255445eeb7f",
 }
 `;
@@ -1655,6 +1681,7 @@ export async function InspectWorktree(task: string) {
 }"
 ,
   "diagnostics": [],
+  "model": "9e043c85f7accc9de8cd57d6110d803130cc741e3cd4ed6fe803c0de58132aba",
   "tree": "6fa1a90fd3a0c8bbe671de768bd355427e685726d8b53b48db637f2881d6808e",
 }
 `;
@@ -1697,6 +1724,7 @@ export async function VerifyPatch(task: string) {
 }"
 ,
   "diagnostics": [],
+  "model": "2a8f1c4b14c6e614c48ba9a3e0d280415cc38db3caec5fdcffc58f8e8b24886b",
   "tree": "25306de98d0c606643b98aa1d83804c3e1a6b5bbb6483bd3cda333f6a4ba15b0",
 }
 `;
@@ -1768,6 +1796,7 @@ export async function CollectChunks(text: string) {
 }"
 ,
   "diagnostics": [],
+  "model": "c891c4a4a4c09e5228a597589cea596b27bf86218911cef717993d81ebef3540",
   "tree": "91f8a5a92289a173966245f72050f8fdcdf0f67a05752c8eaafd9103db0ab19a",
 }
 `;
