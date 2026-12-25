@@ -27,9 +27,13 @@ export function createVault(): Vault {
     },
 
     hide(text) {
-      // longest first, so a value that contains another is replaced whole
-      const ordered = [...placeholders].sort(([left], [right]) => right.length - left.length);
-      return ordered.reduce((result, [value, placeholder]) => replaceValue(result, value, placeholder), text);
+      // one pass, so a value is never looked for inside a placeholder just written
+      const found = matcher([...placeholders.keys()]);
+      if (!found) return text;
+      // placeholders already in the text are kept as they are
+      const known = [...values.keys()].map(escape);
+      const pattern = new RegExp([...known, found.pattern.source].join("|"), "gu");
+      return text.replace(pattern, (match) => (values.has(match) ? match : placeholders.get(found.values.get(match)!)!));
     },
 
     restore<T>(value: T): T {
@@ -38,20 +42,22 @@ export function createVault(): Vault {
   };
 }
 
-function replaceValue(text: string, value: string, placeholder: string): string {
-  // a value inside JSON.stringify output is escaped
-  const forms = new Set([value, JSON.stringify(value).slice(1, -1)]);
-  let result = text;
-  for (const form of forms) {
-    result =
-      form.length >= SHORT
-        ? result.replaceAll(form, () => placeholder)
-        : result.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escape(form)}(?![\\p{L}\\p{N}])`, "gu"), () => placeholder);
+/** One pattern for every value, longest first so a value that contains another is replaced whole. */
+function matcher(secrets: string[]): { pattern: RegExp; values: Map<string, string> } | undefined {
+  const values = new Map<string, string>();
+  for (const value of secrets) {
+    // a value inside JSON.stringify output is escaped
+    for (const form of [value, JSON.stringify(value).slice(1, -1)]) values.set(form, value);
   }
-  return result;
+  if (values.size === 0) return undefined;
+
+  const alternatives = [...values.keys()]
+    .sort((left, right) => right.length - left.length)
+    .map((form) => (form.length >= SHORT ? escape(form) : `(?<![\\p{L}\\p{N}<_])${escape(form)}(?![\\p{L}\\p{N}>_])`));
+  return { pattern: new RegExp(alternatives.join("|"), "gu"), values };
 }
 
-function escape(text: string): string {
+export function escape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 

@@ -193,8 +193,8 @@ describe("[data] protector", () => {
   };
 
   test("is a URL or a command", async () => {
-    expect(await loadDataProtector(await project('[data]\nprotector = "https://dlp.internal/protect"\non_error = "deny"'))).toBe("https://dlp.internal/protect");
-    expect(await loadDataProtector(await project('[data]\nprotector = ["dlp", "--json"]'))).toEqual(["dlp", "--json"]);
+    expect(await loadDataProtector(await project('[data]\nprotector = "https://dlp.internal/protect"\non_error = "deny"'))).toMatchObject({ target: "https://dlp.internal/protect" });
+    expect(await loadDataProtector(await project('[data]\nprotector = ["dlp", "--json"]'))).toMatchObject({ target: ["dlp", "--json"] });
     expect(await loadDataProtector(await project("[check.rules]"))).toBeUndefined();
   });
 

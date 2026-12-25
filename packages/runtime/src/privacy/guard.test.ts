@@ -42,6 +42,33 @@ describe("data guard", () => {
     expect((await guard.outbound("code 7, order 1777")).value).toBe("code <code_1>, order 1777");
   });
 
+  test("never looks for a value inside a placeholder", async () => {
+    const guard = createDataGuard();
+    const Person = z.object({ name: sensitive(z.string()), seat: sensitive(z.string()), field: sensitive(z.string()) });
+    guard.learn(Person, { name: "Mariela", seat: "1", field: "name" });
+
+    const sent = (await guard.outbound("Mariela, seat 1, name")).value!;
+
+    expect(sent).toBe("<name_1>, seat <seat_1>, <field_1>");
+    expect((await guard.outbound(sent)).value).toBe(sent);
+    expect(guard.restore(sent)).toBe("Mariela, seat 1, name");
+  });
+
+  test("renames placeholders the tool repeats, and refuses to mix two people", async () => {
+    let answers = [
+      { text: "<p> and x", replacements: { "<p>": "Alice" } },
+      { text: "<p> and <data_1>", replacements: { "<p>": "Bob", "<data_1>": "Carol" } },
+    ];
+    const guard = createDataGuard(async () => answers.shift()!);
+
+    await guard.outbound("Alice");
+    const second = (await guard.outbound("Bob and Carol")).value!;
+    expect(guard.restore(second)).toBe("Bob and Carol");
+
+    answers = [{ text: "<p> <p>", replacements: { "<p>": "Dan" } }];
+    expect((await guard.outbound("Alice and Dan")).ok).toBe(false);
+  });
+
   test("lets the operator's tool replace free text", async () => {
     const guard = createDataGuard(createProtector(`http://127.0.0.1:${server.port}/protect`));
 
@@ -64,5 +91,7 @@ describe("data guard", () => {
 
     expect((await guard.outbound("same")).value).toBe("same");
     expect(() => createProtector("http://dlp.example.com")).toThrow("https");
+    const empty = createProtector(["echo", '{"text":"x","replacements":{"<a>":""}}']);
+    expect((await createDataGuard(empty).outbound("y")).ok).toBe(false);
   });
 });

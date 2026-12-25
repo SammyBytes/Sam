@@ -7,18 +7,20 @@ const TIMEOUT_MS = 30_000;
 /** The operator's own tool: an `https` URL, or a command with its arguments. */
 export type ProtectorTarget = string | readonly string[];
 
-const Answer = z.object({ text: z.string(), replacements: z.record(z.string(), z.string()).optional() });
+const Answer = z.object({ text: z.string(), replacements: z.record(z.string().min(1), z.string().min(1)).optional() });
 
 export type Protector = (text: string) => Promise<z.infer<typeof Answer>>;
 
 /**
  * Asks the operator's tool to replace what it finds in a text.
  *
+ * @param directory - Where a command runs, so a relative path means the same from anywhere.
+ *
  * It receives `{"text": "..."}` and answers `{"text": "...", "replacements": {"<placeholder>": "value"}}`.
  * Any failure throws: the caller must not send the original text instead.
  */
-export function createProtector(target: ProtectorTarget): Protector {
-  const ask = typeof target === "string" && target.includes("://") ? askUrl(target) : askCommand([target].flat());
+export function createProtector(target: ProtectorTarget, directory?: string): Protector {
+  const ask = typeof target === "string" && target.includes("://") ? askUrl(target) : askCommand([target].flat(), directory);
   return async (text) => Answer.parse(JSON.parse(await ask(JSON.stringify({ text }))));
 }
 
@@ -37,9 +39,10 @@ function askUrl(url: string): (input: string) => Promise<string> {
   };
 }
 
-function askCommand(command: string[]): (input: string) => Promise<string> {
+function askCommand(command: string[], cwd?: string): (input: string) => Promise<string> {
   return async (input) => {
     const child = Bun.spawn(command, {
+      cwd,
       stdin: new Blob([input]),
       stdout: "pipe",
       stderr: "ignore",

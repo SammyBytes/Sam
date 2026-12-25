@@ -12,6 +12,12 @@ export interface CheckConfig {
   path?: string;
 }
 
+/** The operator's tool and the folder its command is relative to. */
+export interface DataProtector {
+  target: string | string[];
+  directory: string;
+}
+
 /** Name of the project configuration file. */
 export const CONFIG_FILE = "sam.toml";
 
@@ -201,10 +207,10 @@ export async function loadAllowedHosts(startDir: string): Promise<string[] | und
  * `[data] protector` of the nearest `sam.toml`: a URL, a command, or a command
  * with its arguments. `on_error` can only be `"deny"`.
  *
- * @returns `undefined` when the project sets none.
+ * @returns `undefined` when the project sets none. A command runs in `directory`, where `sam.toml` is.
  * @throws {@link CheckConfigError} on a malformed table: a typo must not send data unprotected.
  */
-export async function loadDataProtector(startDir: string): Promise<string | string[] | undefined> {
+export async function loadDataProtector(startDir: string): Promise<DataProtector | undefined> {
   const path = await findConfigPath(startDir);
   if (path === undefined) return undefined;
 
@@ -221,7 +227,10 @@ export async function loadDataProtector(startDir: string): Promise<string | stri
   if (data.on_error !== undefined && data.on_error !== "deny") fail("'data.on_error' can only be \"deny\"");
 
   const protector = data.protector;
-  if (typeof protector === "string" && protector !== "") return protector;
-  if (Array.isArray(protector) && protector.length > 0 && protector.every((part) => typeof part === "string")) return protector as string[];
+  const directory = dirname(path);
+  if (typeof protector === "string" && protector !== "") return { target: protector, directory };
+  if (Array.isArray(protector) && protector.length > 0 && protector.every((part) => typeof part === "string")) {
+    return { target: protector as string[], directory };
+  }
   return fail("'data.protector' must be a URL, a command or a list with a command and its arguments");
 }

@@ -36,7 +36,7 @@ export interface ExecuteProgramOptions {
   /** Start no further agent once the run has used this many tokens. */
   tokenLimit?: number;
   /** The operator's `[data] protector`, when the project sets one. */
-  dataProtector?: ProtectorTarget;
+  dataProtector?: { target: ProtectorTarget; directory: string };
   /** Hosts `call` may reach; every host when omitted. */
   apiAllowedHosts?: readonly string[];
   /** What happens at `tokenLimit`. */
@@ -114,7 +114,7 @@ export async function executeProgram(
         tokenLimit: options.tokenLimit,
         onTokenLimit: options.onTokenLimit,
         apiAllowedHosts: options.apiAllowedHosts,
-        protector: options.dataProtector === undefined ? undefined : createProtector(options.dataProtector),
+        protector: options.dataProtector === undefined ? undefined : createProtector(options.dataProtector.target, options.dataProtector.directory),
         onApiCall: (record) => apiCalls.push(record),
         // always on stderr, and in the event stream for whoever reads that
         onNotice: (notice) => {
