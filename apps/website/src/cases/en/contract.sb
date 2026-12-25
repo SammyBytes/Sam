@@ -1,7 +1,8 @@
 provider MyAI {
   protocol: "openai-compatible",
   base_url: env("AI_URL"),
-  api_key: env("AI_KEY")
+  api_key: env("AI_KEY"),
+  strict_schema: true
 }
 
 schema Summary {

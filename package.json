@@ -7,7 +7,8 @@
   "workspaces": [
     "packages/*",
     "editors/vscode",
-    "apps/studio"
+    "apps/studio",
+    "apps/website"
   ],
   "scripts": {
     "sam": "bun run packages/cli/src/cli.ts",
@@ -18,7 +19,7 @@
     "check:specs": "bun run scripts/check-specs.ts",
     "test:coverage": "bun test --coverage --coverage-reporter=lcov --coverage-reporter=text && bun run scripts/check-coverage.ts",
     "create:github-app": "bun run scripts/create-github-app.ts",
-    "typecheck": "bunx tsc --noEmit -p packages/diagnostics/tsconfig.json && bunx tsc --noEmit -p packages/formatter/tsconfig.json && bunx tsc --noEmit -p packages/runtime/tsconfig.json && bunx tsc --noEmit -p packages/compiler/tsconfig.json && bunx tsc --noEmit -p packages/analysis/tsconfig.json && bunx tsc --noEmit -p packages/lsp/tsconfig.json && bunx tsc --noEmit -p packages/cli/tsconfig.json && bunx tsc --noEmit -p editors/vscode/tsconfig.json && bunx tsc --noEmit -p apps/studio/tsconfig.json",
+    "typecheck": "bunx tsc --noEmit -p packages/diagnostics/tsconfig.json && bunx tsc --noEmit -p packages/formatter/tsconfig.json && bunx tsc --noEmit -p packages/runtime/tsconfig.json && bunx tsc --noEmit -p packages/compiler/tsconfig.json && bunx tsc --noEmit -p packages/analysis/tsconfig.json && bunx tsc --noEmit -p packages/lsp/tsconfig.json && bunx tsc --noEmit -p packages/cli/tsconfig.json && bunx tsc --noEmit -p editors/vscode/tsconfig.json && bunx tsc --noEmit -p apps/studio/tsconfig.json && bunx tsc --noEmit -p apps/website/tsconfig.json",
     "review:diff": "bun scripts/review-diff.ts",
     "review:design": "bun scripts/design-review.ts",
     "test:blind": "bun scripts/blind/run.ts --cases scripts/blind/cases/run-events.json"
@@ -29,5 +30,8 @@
     "@sam-lang/spec": "workspace:*",
     "@types/bun": "latest",
     "typescript": "^7"
+  },
+  "overrides": {
+    "css-select": "7.0.0"
   }
 }

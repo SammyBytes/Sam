@@ -1,7 +1,8 @@
 provider MiIA {
   protocol: "openai-compatible",
   base_url: env("IA_URL"),
-  api_key: env("IA_CLAVE")
+  api_key: env("IA_CLAVE"),
+  strict_schema: true
 }
 
 schema Respuesta {

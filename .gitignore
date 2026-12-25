@@ -81,3 +81,6 @@ temp/
 *.seed
 *.stackdump
 scripts/blind/.out/
+
+# Astro
+.astro/

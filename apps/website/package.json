@@ -1,0 +1,19 @@
+{
+  "name": "@sam-lang/website",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@fluent/bundle": "0.19.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "@fontsource/ibm-plex-serif": "5.3.1",
+    "astro": "7.5.3",
+    "cookie": "2.0.2"
+  }
+}

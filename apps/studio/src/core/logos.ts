@@ -1,4 +1,4 @@
-import { type ProviderId } from "./providers";
+import type { ProviderId } from "./providers";
 
 /** Filled paths on a 24 by 24 grid. A server of one's own has no logo. */
 export const LOGOS: Partial<Record<ProviderId, string>> = {

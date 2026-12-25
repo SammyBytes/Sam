@@ -1,0 +1,99 @@
+---
+import Base from "../layouts/Base.astro";
+import { cases } from "../data/cases";
+import { href, translator, type Lang } from "../i18n";
+import { LOGOS } from "../../../studio/src/core/logos";
+
+const { lang } = Astro.props as { lang: Lang };
+const t = translator(lang);
+const download = href(lang, "download/");
+const asset = (name: string) => `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${name}`;
+const list = (prefix: string, suffix = "") => [1, 2, 3].map((i) => t(`${prefix}-${i}${suffix}`));
+
+// what the page's script draws and says
+const data = {
+  cases: cases[lang],
+  logos: LOGOS,
+  words: {
+    stream: { ins: list("stream-in"), insShort: [t("stream-in-1"), t("stream-in-2"), t("stream-in-3-short")], mid: list("stream-mid"), outs: list("stream-out"), outsShort: list("stream-out", "-short") },
+    journey: ["in", "write", "check", "fix", "ready"].map((n) => [t(`node-${n}`), t(`node-${n}-text`)]),
+    check: { loading: t("check-loading"), problem: t("check-problem"), ok: t("check-ok") },
+    art: {
+      fanIn: t("fan-in"), fanItem: t("fan-item"), fanOut: t("fan-out"), swapStep: t("swap-step"), fileName: t("file-name"),
+      fileOne: t("file-one"), fileTeam: t("file-team"), fileColleague: t("file-colleague"), homeComputer: t("home-computer"), homeAi: t("home-ai"),
+    },
+  },
+};
+const names = [["claude", "Claude"], ["openai", "OpenAI"], ["antigravity", "Antigravity"], ["opencode", "OpenCode"], ["openrouter", "OpenRouter"], ["groq", "Groq"], ["ollama", "Ollama"]] as const;
+---
+<Base lang={lang} page="" title={t("meta-home")}>
+  <header class="row hero">
+    <h1>{t("hero-title")}<br><em>{t("hero-accent")}</em></h1>
+    <p>{t("hero-lead")}</p>
+    <div class="actions"><a class="btn main" href={download}>{t("hero-download")} <kbd>D</kbd></a><a class="btn" data-key="p" href="#probar">{t("hero-try")} <kbd>P</kbd></a></div>
+    <span class="fine">{t("hero-fine")}</span>
+  </header>
+  <div class="row stream"><svg id="stream" role="img" aria-label={t("stream-label")}></svg></div>
+  <div class="row cells">
+    {["simple", "portable", "free"].map((k) => <div class="rise"><h3>{t(`${k}-title`)}</h3><p>{t(`${k}-text`)}</p></div>)}
+  </div>
+
+  <section class="row" id="recorrido">
+    <div class="title"><span class="tag">{t("journey-tag")}</span><h2>{t("journey-title")}</h2><p>{t("journey-lead")}</p></div>
+    <div class="story">
+      <div id="chapters">
+        {[1, 2, 3, 4, 5].map((i) => <div class="chap"><span class="tag">{t(`step-${i}-tag`)}</span><h3>{t(`step-${i}-title`)}</h3><p>{t(`step-${i}-text`)}</p></div>)}
+      </div>
+      <div class="stick"><div><svg id="journey" viewBox="0 0 520 520" role="img" aria-label={t("journey-label")}></svg></div></div>
+    </div>
+  </section>
+
+  <section class="row" id="probar">
+    <div class="title"><span class="tag">{t("try-tag")}</span><h2>{t("try-title")}</h2><p>{t("try-lead")}</p></div>
+    <div class="explore">
+      <div class="list" id="list">
+        {cases[lang].map((c) => <div class="item"><button>{c.title}</button><div class="fold"><div><p>{c.story}</p></div></div></div>)}
+      </div>
+      <div class="stage"><div class="win" id="win">
+        <div class="winbar"><button data-view="board" aria-pressed="true">Sam Studio</button><button data-view="code" aria-pressed="false">Sam</button><button class="go" id="go">{t("try-run")}</button></div>
+        <div class="pane" id="pane"></div>
+        <textarea id="src" spellcheck="false" aria-label={t("try-source")}></textarea>
+        <div class="said" id="said" aria-live="polite"></div>
+      </div><span class="fine">{t("try-note")}</span></div>
+    </div>
+  </section>
+
+  <section class="row">
+    <div class="bento">
+      {["fan", "swap", "file", "home"].map((k) => <div><div class="art"><svg data-art={k} viewBox="0 0 420 170" aria-hidden="true"></svg></div><div class="txt"><h3>{t(`${k}-title`)}</h3><p>{t(`${k}-text`)}</p></div></div>)}
+    </div>
+  </section>
+
+  <section class="row" id="studio">
+    <div class="split"><div><span class="tag">SAM STUDIO</span><h2>{t("studio-title")}</h2><p>{t("studio-text")}</p></div>
+      <div><a class="btn main" href={download}>{t("nav-download")} <kbd>D</kbd></a><span class="fine">{t("studio-fine")}</span></div></div>
+    <div class="shot"><img class="rise" src={asset(`studio-${lang}.jpg`)} width="2440" height="500" alt={t("studio-alt")}></div>
+  </section>
+
+  <section class="row">
+    <div class="title"><span class="tag">{t("ai-tag")}</span><h2>{t("ai-title")}</h2><p>{t("ai-lead")}</p></div>
+    <div class="names">
+      {names.map(([id, name]) => <span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d={LOGOS[id]} /></svg>{name}</span>)}
+      <span>{t("ai-yours")}</span>
+    </div>
+  </section>
+
+  <section class="row" id="origen">
+    <div class="title"><span class="tag">{t("story-tag")}</span><h2>{t("story-title")}</h2><p>{t("story-text")}</p></div>
+    <ol class="log">
+      {["", "v0.2", "v0.5", "v0.7", "v0.8", "Studio"].map((v, i) => <li class="rise"><time>{t(`log-${i + 1}-date`)}</time><b>{v || t("log-start")}</b><span>{t(`log-${i + 1}-text`)}</span></li>)}
+    </ol>
+  </section>
+
+  <section class="row end">
+    <h2>{t("end-title")}</h2>
+    <div class="actions"><a class="btn main" href={download}>{t("hero-download")} <kbd>D</kbd></a><a class="btn" href={`${download}#cli`}>{t("end-cli")}</a></div>
+  </section>
+  <script type="application/json" id="data" set:html={JSON.stringify(data).replace(/</g, "\\u003c")} />
+  <script>import "../scripts/home";</script>
+</Base>
