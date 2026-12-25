@@ -1,7 +1,7 @@
-.top { position: fixed; z-index: var(--layer-bar); top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 8px; pointer-events: none; transition: right var(--duration-base) var(--ease-enter); }
+.top { position: fixed; z-index: var(--layer-bar); top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; pointer-events: none; transition: right var(--duration-base) var(--ease-enter); }
 .top > * { pointer-events: auto; }
-.top__brand { font-weight: 600; padding: 0 6px; }
-.top__name { background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; width: 220px; color: var(--text-secondary); }
+.top__brand { font-weight: 600; padding: 0 6px; white-space: nowrap; }
+.top__name { background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; width: 220px; min-width: 60px; flex: 0 1 220px; color: var(--text-secondary); }
 .top__name:hover, .top__name:focus { border-color: var(--surface-active); color: var(--text-primary); }
 .top__space { flex: 1; pointer-events: none !important; }
 .top__todo { padding: 7px 12px; border-radius: 10px; background: var(--status-warn-bg); color: var(--status-warn); }
@@ -20,7 +20,7 @@
 .top__run { padding: 8px 16px; border-radius: 10px; background: var(--accent-signal); color: white; font-weight: 600; transition: transform var(--duration-fast) var(--ease-spring), box-shadow var(--duration-base) var(--ease-standard); display: flex; align-items: center; gap: 7px; justify-content: center; }
 .top__run .icon { fill: currentColor; width: 13px; height: 13px; }
 .top__run:disabled { background: var(--surface-overlay); color: var(--text-tertiary); opacity: 1; }
-.top__button, .bench__foot .top__run { white-space: nowrap; }
+.top__button, .top__run { white-space: nowrap; flex: none; }
 .top__button--danger { color: var(--status-error); }
 .toast[data-bench] { bottom: 44px; }
 .top { transition: right var(--duration-base) var(--ease-enter); }

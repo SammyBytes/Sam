@@ -1,6 +1,6 @@
 import { For, Show } from "solid-js";
 import { drop } from "../../actions/steps";
-import { toSb } from "../../core/sb";
+import { Export } from "./Export";
 import { flow } from "../../state/store";
 import { asking, setAsking, setSheet, sheet } from "../../state/ui";
 import { tr } from "../../i18n";
@@ -13,9 +13,9 @@ export function Sheet() {
       <Show when={sheet()}>
         <div class="scrim" onClick={() => setSheet(null)}>
           <Layer close={() => setSheet(null)} modal />
-          <div class="sheet" role="dialog" aria-label={sheet() === "help" ? tr("sheet-keyboard") : tr("sheet-drawing")} onClick={(e) => e.stopPropagation()}>
+          <div class="sheet" role="dialog" aria-label={sheet() === "help" ? tr("sheet-keyboard") : tr("export-title")} onClick={(e) => e.stopPropagation()}>
             <Close label={tr("close")} onClick={() => setSheet(null)} />
-            <Show when={sheet() === "help"} fallback={<><h2>{tr("sheet-drawing")}</h2><pre>{toSb(flow())}</pre></>}>
+            <Show when={sheet() === "help"} fallback={<Export />}>
               <h2>{tr("sheet-keyboard")}</h2>
               <dl>
                 <For each={[["A", tr("keys-add-after")], ["Enter", tr("keys-open")], ["← → ↑ ↓", tr("keys-move")], [tr("key-delete"), tr("keys-remove")], ["Ctrl D", tr("keys-duplicate")], ["Ctrl Z / Ctrl Y", tr("keys-undo")], ["F", tr("see-all")], ["T", tr("tidy")], ["R", tr("rehearse")], ["Esc", tr("close")]]}>

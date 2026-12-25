@@ -1,6 +1,6 @@
 import { defineCommand } from "citty";
 import { dirname, resolve } from "node:path";
-import { generateCode, Parser, tokenize } from "@sam-lang/compiler";
+import { generateCode, isUiFile, Parser, tokenize } from "@sam-lang/compiler";
 import { ExitCode } from "../exitCodes";
 import { MissingSourceFileError, readSource } from "./run/input";
 
@@ -26,6 +26,10 @@ export default defineCommand({
     },
   },
   async run({ args }) {
+    if (isUiFile(args.file)) {
+      console.error(`${args.file} is a drawing, not a program: compile the .sb next to it.`);
+      process.exit(ExitCode.Usage);
+    }
     const sourcePath = resolve(args.file);
 
     let source: string;

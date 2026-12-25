@@ -2,8 +2,9 @@
 
 ## What it does
 
-- **Projects are folders** and hold one flow or several. The first is `flow.json` and `main.sb`; the others are
-  `flows/<name>.json` and `.sb`, shown as tabs. A `.sb` is written only when its flow is complete. Removing a flow
+- **Projects are folders** and hold one flow or several. The first is `main.ui.sb` (the drawing) and `main.sb`
+  (the program); the others are `flows/<name>.ui.sb` and `.sb`, shown as tabs. A `flow.json` from an earlier
+  version is read, and set aside as `.bak` on the first save. A `.sb` is written only when its flow is complete. Removing a flow
   renames its files to `.bak`.
 - **Past runs:** the last 50 of each flow, in the project's `.sam-studio/runs/`, which git ignores by itself.
 - **Git is not needed.** Where the project has a git history, agents that change files get their own branch;
@@ -14,6 +15,7 @@
 - **Dry run** calls no AI. **Run** calls `sam run`, after saying what it can cost.
 - **Agents that change files work on a copy** (`vcs { share: run }`): the steps that share it are framed, and each
   card shows its changes, to apply or discard.
+- **Export** shows the program, the command that runs it outside Studio and the keys it needs as variables.
 - **Keys** go to the system keychain. The interface learns only their names; `sam` gets them as environment
   variables when it runs, which agents and checks on the computer can read.
 - **English and Spanish**, chosen in Settings, for the interface and for the flows made from then on.

@@ -6,6 +6,17 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `.ui.sb`: the drawing of a flow in Sam's own style, read and written by `@sam-lang/compiler/ui`. `sam check`
+  validates it; `compile`, `run` and `fmt` leave it alone.
+- Studio: **Export** shows the flow's program, how to run it outside Studio and the keys it needs.
+
+### Changed
+
+- Studio keeps drawings in `main.ui.sb` instead of `flow.json`. Old projects convert on their next save and keep
+  the JSON as `.bak`; earlier versions of Studio cannot open a converted project.
+
 ## [0.14.0] - 2026-12-24
 
 ### Removed

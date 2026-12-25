@@ -5,6 +5,7 @@ import {
   EVENTS_SCHEMA_VERSION,
   type RuntimeEvent,
 } from "@sam-lang/runtime";
+import { isUiFile } from "@sam-lang/compiler";
 import { ExitCode } from "../exitCodes";
 import { extractFlowArgs } from "./run/args";
 import { formatDryRunReport } from "./run/dryRunFormat";
@@ -137,6 +138,8 @@ export default defineCommand({
     if (onTokenLimit !== undefined && (tokenLimit === undefined || (onTokenLimit !== "stop" && onTokenLimit !== "warn"))) {
       failUsage("--on-token-limit is 'stop' or 'warn', and goes with --token-limit.");
     }
+
+    if (isUiFile(args.file)) failUsage(`${args.file} is a drawing, not a program: run the .sb next to it.`);
 
     let source: string;
     try {

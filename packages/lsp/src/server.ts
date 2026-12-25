@@ -8,6 +8,7 @@ import {
 import {
   Parser,
   buildSemanticModel,
+  isUiFile,
   tokenize,
   type ProgramNode,
 } from "@sam-lang/compiler";
@@ -416,10 +417,10 @@ export class LanguageServer {
 
     let diagnostics: Diagnostic[];
     try {
-      diagnostics = await analyzeSource(
-        document.text,
-        analysisOptionsForUri(uri),
-      );
+      // a `.ui.sb` is a drawing, not a program: the analyzer has nothing to say about it
+      diagnostics = isUiFile(uri)
+        ? []
+        : await analyzeSource(document.text, analysisOptionsForUri(uri));
     } catch (error) {
       if (error instanceof CheckConfigError) {
         diagnostics = [
