@@ -97,13 +97,14 @@ const create = (item: Item): Drawn => {
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 /** The camera: the point in the middle of the window, and how close it is. */
 const view = { cx: 0, cy: 0, z: 1 };
-const shape = { trunk: -60, planned: -60, studioFrom: 0, studioTo: 0, studioOn: 0 };
+const shape = { trunk: -60, planned: -60, studio: 0, studioOn: 0 };
 let step = 0, overview = false, free = false, frame = 0, width = 0;
 
 const curve = (kind: Item["kind"], a: At, side: number): [Point, Point, Point, Point] => {
   const from = { x: a.fromX, y: a.fromY }, to = { x: a.x, y: a.y };
   if (kind === "root") return [from, { x: a.fromX + side * 4, y: a.y * 0.7 }, { x: mix(a.fromX, a.x, 0.35), y: a.y }, to];
-  return [from, { x: a.fromX + side * 8, y: mix(a.fromY, a.y, 0.75) }, { x: mix(a.fromX, a.x, 0.45), y: a.y + 6 }, to];
+  // a bough leaves the wood already leaning, so it never turns a corner
+  return [from, { x: mix(a.fromX, a.x, 0.22), y: mix(a.fromY, a.y, 0.45) }, { x: mix(a.fromX, a.x, 0.6), y: mix(a.fromY, a.y, 0.9) }, to];
 };
 const thickness: Partial<Record<Item["kind"], [number, number]>> = { release: [5, 1.2], pre: [2.5, 0.8], leaf: [2.6, 0.6], root: [8, 0.8] };
 
@@ -127,10 +128,7 @@ const draw = () => {
   grain.setAttribute("d", [-0.45, 0.1, 0.5].map((at) => `M${spine(0, shape.trunk * (0.5 + Math.abs(at) / 2), 14).map((p, i) => `${p.x + at * foot * (1 - i / 15)} ${p.y}`).join("L")}`).join(""));
   hope.setAttribute("d", shape.planned < shape.trunk ? outline(spine(shape.trunk, shape.planned), (k) => 3.5 - 2.5 * k) : "");
   soil.setAttribute("d", `M${x - 600} 8Q${x - 140} 2 ${x} -6Q${x + 140} 2 ${x + 600} 8`);
-  const s = shape.studioFrom, studioX = target.studio?.x ?? 0, sx = trunkAt(width, s + 20);
-  const limb = branch([{ x: sx, y: s + 20 }, { x: sx, y: s - 28 }, { x: studioX, y: s }, { x: studioX, y: s - 36 }], 7, 3);
-  const rise = Math.min(shape.studioTo, s - 36);
-  fork.setAttribute("d", `${limb}M${studioX - 3} ${s - 36}L${studioX - 1} ${rise}L${studioX + 1} ${rise}L${studioX + 3} ${s - 36}Z`);
+  fork.setAttribute("d", target.studio && shape.studio > 0 ? branch(target.studio.curve, 9, 2, shape.studio) : "");
   fork.style.opacity = String(shape.studioOn);
   for (const { g, wood, now, item } of drawn.values()) {
     const shown = now.on > 0.01;
@@ -153,7 +151,7 @@ const camera = (target: Scene) => {
     return { cx: narrow(width) ? w / (2 * z) - 10 : middle, cy: (top + bottom) / 2, z };
   }
   const z = Math.max(1, Math.min(narrow(width) ? 1 : 1.5, h / (bottom - top)));
-  const tip = step >= firstPlan ? target.items.find((i) => i.id === "now")!.y : Math.min(target.trunk, target.studio?.to ?? 0);
+  const tip = step >= firstPlan ? target.items.find((i) => i.id === "now")!.y : Math.min(...target.items.map((i) => i.y));
   // the ground stays at the foot of the window until the tree outgrows it
   const cy = Math.min(bottom - h / (2 * z), tip + (h / z) * (step >= firstPlan ? -0.1 : 0.22));
   return { cx: middle, cy, z };
@@ -176,7 +174,6 @@ const go = (to: number, duration = 700) => {
   const start = performance.now();
   const camBefore = { ...view }, before = { ...shape };
   const studio = target.studio;
-  if (studio && !shape.studioOn) Object.assign(before, { studioFrom: studio.from, studioTo: studio.from });
   const from = new Map([...drawn].map(([id, d]) => [id, { ...d.now }]));
   cancelAnimationFrame(frame);
   const tick = (time: number) => {
@@ -186,8 +183,7 @@ const go = (to: number, duration = 700) => {
     if (!free) Object.assign(view, { cx: mix(camBefore.cx || eye.cx, eye.cx, k), cy: mix(camBefore.cy || eye.cy, eye.cy, k), z: mix(camBefore.z, eye.z, k) });
     shape.trunk = mix(before.trunk, Math.min(target.trunk, -60), k);
     shape.planned = mix(before.planned, target.planned < target.trunk ? target.planned : shape.trunk, k);
-    shape.studioFrom = studio?.from ?? before.studioFrom;
-    shape.studioTo = mix(before.studioTo, studio?.to ?? before.studioTo, k);
+    shape.studio = mix(before.studio, studio?.grown ?? before.studio, k);
     shape.studioOn = mix(before.studioOn, studio ? 1 : 0, k);
     for (const [id, d] of drawn) {
       const a = from.get(id)!, b = present.get(id);

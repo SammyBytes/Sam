@@ -1,7 +1,9 @@
 // The shapes of the tree: tapered wood and scattered foliage. Pure, so the drawing only places them.
 export type Point = { x: number; y: number };
 
-const at = (p: Point[], t: number): Point => {
+export type Curve = [Point, Point, Point, Point];
+
+export const at = (p: Point[], t: number): Point => {
   const u = 1 - t;
   const k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
   return { x: p.reduce((sum, q, i) => sum + q.x * k[i]!, 0), y: p.reduce((sum, q, i) => sum + q.y * k[i]!, 0) };
@@ -21,6 +23,17 @@ export const outline = (spine: Point[], half: (k: number) => number): string => 
     right.unshift(`${n(p.x - dx)} ${n(p.y - dy)}`);
   });
   return `M${[...left, ...right].join("L")}Z`;
+};
+
+/** Where along a branch that only climbs it passes the height `y`, from 0 to 1. */
+export const reaching = (curve: Curve, y: number): number => {
+  let low = 0, high = 1;
+  for (let i = 0; i < 30; i++) {
+    const middle = (low + high) / 2;
+    if (at(curve, middle).y > y) low = middle;
+    else high = middle;
+  }
+  return (low + high) / 2;
 };
 
 /** A curved branch, drawn only as far as it has `grown` (0 to 1). */

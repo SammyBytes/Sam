@@ -1,4 +1,5 @@
 // Where everything on the growing tree is at a given moment. Pure: the drawing is in scripts/grow.ts.
+import { at, reaching, type Curve } from "./bark";
 import { history } from "./history";
 import { branches, features, revisions } from "./roadmap";
 
@@ -15,7 +16,8 @@ export type Scene = {
   items: Item[];
   /** top of the published trunk, top of the planned one, the highest thing drawn */
   trunk: number; planned: number; top: number;
-  studio: { x: number; from: number; to: number } | null;
+  /** one limb, leaning out of the trunk; `grown` is how much of it exists yet */
+  studio: { curve: Curve; grown: number } | null;
 };
 
 const ROW = 40, SMALL = 28, LEAF = 30;
@@ -24,6 +26,20 @@ export const narrow = (width: number) => width < 720;
 /** No tree grows ruler-straight. */
 export const trunkAt = (width: number, y: number): number =>
   narrow(width) ? 74 + Math.sin(y / 130) * 4 : Math.round(width / 2) + Math.sin(y / 170) * 16;
+
+const alphas = history.filter((h) => h.kind === "studio").length;
+
+/** Studio's limb: out and up in one sweep from the trunk at `from`, `height` tall. */
+const limb = (width: number, from: number, height: number): Curve => {
+  const x = trunkAt(width, from);
+  const out = narrow(width) ? -44 : -270 * Math.min(1, width / 1180);
+  return [
+    { x, y: from },
+    { x: x + out * 0.3, y: from - height * 0.38 },
+    { x: x + out * 0.72, y: from - height * 0.66 },
+    { x: x + out, y: from - height },
+  ];
+};
 
 /** Versions from the ground up, then those with no number, then ideas. */
 const upwards = branches.filter((b) => b !== "0.14.0").reverse();
@@ -45,15 +61,15 @@ export function scene(width: number, step: number): Scene {
 
   history.forEach((release, n) => {
     if (n > step) return;
-    y -= release.kind === "release" ? ROW : SMALL;
+    y -= release.kind === "pre" ? SMALL : release.kind === "studio" ? ROW - 4 : ROW;
     if (release.kind === "studio") {
-      if (!studio) {
-        // room for the limb to leave the trunk above the last version's words
-        y -= ROW;
-        studio = { x: small ? 30 : trunkAt(width, trunk) - 260 * Math.min(1, width / 1180), from: trunk - 4, to: y };
-      }
-      studio.to = y;
-      items.push({ id: release.id, kind: "studio", x: studio.x, y, fromX: studio.x, fromY: y, side: -1 });
+      // room for the limb to lean out above the last version's words
+      if (!studio) y -= ROW;
+      const curve = studio?.curve ?? limb(width, trunk - 4, trunk - 4 - (y - (ROW - 4) * (alphas - 1)));
+      const grown = reaching(curve, y);
+      studio = { curve, grown };
+      const x = at(curve, grown).x;
+      items.push({ id: release.id, kind: "studio", x, y, fromX: x, fromY: y, side: -1 });
       return;
     }
     trunk = y;
@@ -61,7 +77,7 @@ export function scene(width: number, step: number): Scene {
     const s: 1 | -1 = release.date >= "2026-12-20" ? (side = 1) : next();
     // the oldest branches are the longest, as on a real tree
     const reach = small ? 30 : (300 - n * 9 + (n % 3) * 26) * Math.min(1, width / 1180);
-    const fromY = y + (small ? 34 : 54);
+    const fromY = y + (small ? 34 : 72);
     items.push({ id: release.id, kind: release.kind, x: trunkAt(width, y) + s * reach, y, fromX: trunkAt(width, fromY), fromY, side: s });
   });
 
