@@ -7,7 +7,7 @@ import {
   type ProgramNode,
   type SamEdition,
 } from "./ast";
-import { parseAgent } from "./parsers/parseAgent";
+import { parseAgent } from "./parsers/agent";
 import { parseApi } from "./parsers/parseApi";
 import { parseCapability } from "./parsers/parseCapability";
 import { parseCheck } from "./parsers/parseCheck";
