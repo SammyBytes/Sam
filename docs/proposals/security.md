@@ -1,6 +1,6 @@
 # Proposal: controls for AI risks
 
-**Status: S1, S3 and S4 are implemented; the rest is proposed.** Current guarantees are in
+**Status: S1 to S4 are implemented; the rest is proposed.** S2 follows values inside one flow only. Current guarantees are in
 [`SECURITY_AND_DATA.md`](../SECURITY_AND_DATA.md).
 
 ## 1. Stance

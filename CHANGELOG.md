@@ -8,6 +8,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- `lint/rule-of-two` warns when untrusted text and `sensitive` data reach a step that can also write or send, with no
+  `approve`. `sam check --strict` makes it an error.
 - `approve "question" (value)`: asks the person at the terminal, showing the exact data, with control and invisible
   characters written out. Without a terminal it denies. `[approval] required = true` in `sam.toml` also asks before
   every `api` call that is not a `GET`, and a program cannot opt out. `--dry-run-approve` picks the answer in a dry run.

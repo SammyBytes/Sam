@@ -97,7 +97,7 @@ coarse phase name while a producer group has not been split yet:
 |---|---|
 | lexer, parser (declaration parsing and parse-time validation) | `syntax` |
 | semantic validator | `semantic` |
-| analyzer | `lint/literal-secret` (default `error`), `lint/hardcoded-model`, `lint/absurd-timeout`, `lint/absurd-max-tokens`, `lint/reasoning-budget`, `lint/retries-clamped`, `lint/unenforced-schema`, `lint/model-chosen-target` (all default `warning`) |
+| analyzer | `lint/literal-secret` (default `error`), `lint/hardcoded-model`, `lint/absurd-timeout`, `lint/absurd-max-tokens`, `lint/reasoning-budget`, `lint/retries-clamped`, `lint/unenforced-schema`, `lint/model-chosen-target`, `lint/rule-of-two` (all default `warning`) |
 | LSP host | `config/invalid` when the project `sam.toml` cannot be loaded |
 | codegen | No structured diagnostic codes yet; codegen failures throw plain errors (for example `SystemPromptFileError`), which `sam run` reports as compilation failures with exit code `3` |
 
