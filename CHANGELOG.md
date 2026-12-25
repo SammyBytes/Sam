@@ -8,6 +8,9 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- `sensitive` on a `string` schema field: its values are replaced by placeholders such as `<nationalId_1>` before
+  anything reaches a model, and restored in `api` calls and results. `[data] protector` in `sam.toml` plugs in your
+  own tool for free text; if it fails, the model is not called. Both apply under `sam run`.
 - `api` declarations and `call Name(...)`: HTTP requests made by Sam, not by a model. Redirects are not followed,
   responses are capped at 1 MiB and cut down to their schema, writes are retried only with an idempotency key, and
   agents and checks never inherit the token. `sam plan` lists where each one sends data, `--dry-run` sends nothing

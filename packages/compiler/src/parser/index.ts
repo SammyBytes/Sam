@@ -32,6 +32,10 @@ export class Parser implements IParserContext {
     this.current = 0;
   }
 
+  public peekNext(): Token | undefined {
+    return this.tokens[this.current + 1];
+  }
+
   public peek(): Token {
     return (
       this.tokens[this.current] || {

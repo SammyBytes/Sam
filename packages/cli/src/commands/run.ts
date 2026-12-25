@@ -14,7 +14,7 @@ import {
   validatePolicyNames,
   type DryRunOutcomePolicy,
 } from "./run/dryRunPolicy";
-import { loadAllowedHosts } from "@sam-lang/analysis";
+import { loadAllowedHosts, loadDataProtector } from "@sam-lang/analysis";
 import { executeProgram } from "./run/execute";
 import { MissingSourceFileError, readPipedStdin, readSource } from "./run/input";
 import { formatUsageReport, reportResult, summarizeResult } from "./run/output";
@@ -188,8 +188,10 @@ export default defineCommand({
     }
 
     let apiAllowedHosts: readonly string[] | undefined;
+    let dataProtector: Awaited<ReturnType<typeof loadDataProtector>>;
     try {
       apiAllowedHosts = await loadAllowedHosts(program.sourceDir);
+      dataProtector = await loadDataProtector(program.sourceDir);
     } catch (error) {
       failUsage(errorMessage(error));
     }
@@ -222,6 +224,7 @@ export default defineCommand({
         dryRun: args.dryRun,
         dryRunOutcomes,
         apiAllowedHosts,
+        dataProtector,
         events: tap,
         tokenLimit,
         onTokenLimit: onTokenLimit as "stop" | "warn" | undefined,

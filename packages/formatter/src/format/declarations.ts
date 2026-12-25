@@ -153,6 +153,11 @@ function formatField(context: FormatContext): void {
   expect(context, "COLON");
   context.writer.write(": ");
   formatTypeAnnotation(context);
+  // a name is followed by ':', the mark is not
+  if (peek(context).value === "sensitive" && lookahead(context, 1)?.type !== "COLON") {
+    context.writer.write(" ");
+    consume(context);
+  }
 }
 
 function formatProperty(context: FormatContext): void {

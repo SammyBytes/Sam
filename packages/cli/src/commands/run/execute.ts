@@ -6,8 +6,11 @@ import { z } from "zod";
 import { generateCode } from "@sam-lang/compiler";
 import {
   chunk,
+  createProtector,
   createRuntime,
+  sensitive,
   type ApiCallRecord,
+  type ProtectorTarget,
   defineApi,
   createUsageCollector,
   type EventTap,
@@ -32,6 +35,8 @@ export interface ExecuteProgramOptions {
   events?: EventTap;
   /** Start no further agent once the run has used this many tokens. */
   tokenLimit?: number;
+  /** The operator's `[data] protector`, when the project sets one. */
+  dataProtector?: ProtectorTarget;
   /** Hosts `call` may reach; every host when omitted. */
   apiAllowedHosts?: readonly string[];
   /** What happens at `tokenLimit`. */
@@ -109,6 +114,7 @@ export async function executeProgram(
         tokenLimit: options.tokenLimit,
         onTokenLimit: options.onTokenLimit,
         apiAllowedHosts: options.apiAllowedHosts,
+        protector: options.dataProtector === undefined ? undefined : createProtector(options.dataProtector),
         onApiCall: (record) => apiCalls.push(record),
         // always on stderr, and in the event stream for whoever reads that
         onNotice: (notice) => {
@@ -148,6 +154,7 @@ export async function executeProgram(
       createRuntime: createRuntimeWithUsage,
       chunk,
       defineApi,
+      sensitive,
       runCheck: options.events
         ? options.events.wrapCheck(checkRunner)
         : checkRunner,

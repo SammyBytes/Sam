@@ -196,3 +196,32 @@ export async function loadAllowedHosts(startDir: string): Promise<string[] | und
   }
   return hosts;
 }
+
+/**
+ * `[data] protector` of the nearest `sam.toml`: a URL, a command, or a command
+ * with its arguments. `on_error` can only be `"deny"`.
+ *
+ * @returns `undefined` when the project sets none.
+ * @throws {@link CheckConfigError} on a malformed table: a typo must not send data unprotected.
+ */
+export async function loadDataProtector(startDir: string): Promise<string | string[] | undefined> {
+  const path = await findConfigPath(startDir);
+  if (path === undefined) return undefined;
+
+  const raw = await readToml(path);
+  const data = isTable(raw) ? raw.data : undefined;
+  if (data === undefined) return undefined;
+  const fail = (reason: string): never => {
+    throw new CheckConfigError(`Invalid config in ${path}: ${reason}`);
+  };
+  if (!isTable(data)) return fail("'data' must be a table");
+
+  const unknown = Object.keys(data).find((key) => key !== "protector" && key !== "on_error");
+  if (unknown) fail(`unknown key 'data.${unknown}'`);
+  if (data.on_error !== undefined && data.on_error !== "deny") fail("'data.on_error' can only be \"deny\"");
+
+  const protector = data.protector;
+  if (typeof protector === "string" && protector !== "") return protector;
+  if (Array.isArray(protector) && protector.length > 0 && protector.every((part) => typeof part === "string")) return protector as string[];
+  return fail("'data.protector' must be a URL, a command or a list with a command and its arguments");
+}

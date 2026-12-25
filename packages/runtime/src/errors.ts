@@ -163,6 +163,11 @@ type AgentErrorVariant =
       retryable: false;
     }
   | {
+      code: "DATA_PROTECTION_FAILED";
+      agentName: string;
+      message: string;
+    }
+  | {
       code: "TOKEN_LIMIT_REACHED";
       agentName: string;
       limit: number;
@@ -226,6 +231,7 @@ export function errorCategory(code: string): ErrorCategory {
       return "usage";
     case "API_CONFIG_ERROR":
     case "API_HOST_NOT_ALLOWED":
+    case "DATA_PROTECTION_FAILED":
       return "permission";
     case "API_CALL_LIMIT":
       return "budget";
