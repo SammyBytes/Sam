@@ -24,6 +24,14 @@ const result = await executeAgent(config, prompt, { signal });
 - `recordUsage` — side channel that carries runner usage into the execution's
   collector; it does not change the public signature of `use`.
 
+## The runtime, by file
+
+- `index.ts` wires one runtime and exposes its methods.
+- `options.ts` is what a host may configure.
+- `agentRun.ts` is one agent call: budget, data protection, runner, record.
+- `answer.ts` turns text into the schema a `use` asked for.
+- `recorder.ts` is everything that goes into the audit record.
+
 ## What it guarantees
 
 - An agent uses exactly one mode: provider or runner.
