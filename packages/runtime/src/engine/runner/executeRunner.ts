@@ -1,0 +1,71 @@
+import type z from "zod";
+import { askProcess } from "../../adapters/processAdapter";
+import { runnerAdapters } from "../../adapters/registry";
+import type { AgentError } from "../../errors";
+import { err, type Result } from "../../result";
+import type { LocalAgentConfig } from "../agents/agentConfig";
+import type { CapabilityConfig } from "../capabilities";
+import type { SharedTurn } from "../worktree/sharedWorktree";
+import { deliver } from "./delivery";
+import { githubIdentity } from "./identity";
+import type { ExecuteOptions } from "./options";
+import { runPolicy } from "./policy";
+import { openWorkspace } from "./workspace";
+
+export async function executeRunner(
+  agent: LocalAgentConfig,
+  inputPrompt: string,
+  schema?: z.ZodTypeAny,
+  options?: ExecuteOptions,
+  capabilities: CapabilityConfig[] = [],
+): Promise<Result<string, AgentError>> {
+  const held: { turn?: SharedTurn } = {};
+  try {
+    return await runInWorkspace(held, agent, inputPrompt, schema, options, capabilities);
+  } finally {
+    // however the call ended, the next agent must get its turn; a turn already closed ignores this
+    held.turn?.finish(false);
+  }
+}
+
+async function runInWorkspace(
+  held: { turn?: SharedTurn },
+  agent: LocalAgentConfig,
+  prompt: string,
+  schema: z.ZodTypeAny | undefined,
+  options: ExecuteOptions | undefined,
+  capabilities: CapabilityConfig[],
+): Promise<Result<string, AgentError>> {
+  const adapter = runnerAdapters.get(agent.runner);
+  if (!adapter) {
+    return err({ code: "RUNNER_NOT_SUPPORTED", agentName: agent.name, runner: agent.runner, message: `Runner '${agent.runner}' is not supported.` });
+  }
+  const policy = runPolicy(agent.name, capabilities);
+  if (!policy.ok) return policy;
+  const opened = await openWorkspace(held, agent, policy.value.vcs, options);
+  if (!opened.ok) return opened;
+  const workspace = opened.value;
+
+  const refused = modelRefusal(workspace.agent);
+  if (refused) return workspace.fail(refused, "pre-run");
+  const githubEnv = await githubIdentity(agent.name, policy.value, workspace.agent.workspace);
+  if (!githubEnv.ok) return workspace.fail(githubEnv.error, "pre-run");
+
+  const answer = await askProcess(adapter, { agent: workspace.agent, prompt, schema, env: githubEnv.value ?? {}, options });
+  if (!answer.ok) return workspace.fail(answer.error, "agent-failure");
+  return deliver({ workspace, policy: policy.value, githubEnv: githubEnv.value, options }, answer.value);
+}
+
+/** `allowed_models`, checked after `env()` has been expanded. */
+function modelRefusal(agent: LocalAgentConfig): AgentError | undefined {
+  if (agent.allowedModels === undefined || !agent.model) return undefined;
+  const allowed = agent.allowedModels.split(",").map((item) => item.trim()).filter(Boolean);
+  if (allowed.includes(agent.model)) return undefined;
+  return {
+    code: "MODEL_NOT_ALLOWED",
+    agentName: agent.name,
+    model: agent.model,
+    allowedModels: allowed,
+    message: `Model '${agent.model}' is not in allowed_models (${allowed.join(", ")}) for agent '${agent.name}'.`,
+  };
+}
