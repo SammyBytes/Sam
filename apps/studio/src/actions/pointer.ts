@@ -40,6 +40,8 @@ function track(event: PointerEvent, move: (e: PointerEvent, dx: number, dy: numb
   const onUp = (e: PointerEvent) => {
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", onUp);
+    // a finger's tap is answered here; the click the browser sends after it would press whatever just opened under it
+    if (e.pointerType === "touch" && !moved) window.addEventListener("touchend", (t) => t.preventDefault(), { once: true, passive: false });
     end(e, moved);
   };
   window.addEventListener("pointermove", onMove);
