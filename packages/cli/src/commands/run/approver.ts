@@ -16,7 +16,10 @@ export function terminalApprover({ input, output }: Terminal = { input: process.
   if (!input.isTTY || !output.isTTY) return undefined;
 
   return async ({ message, data }, signal) => {
-    const lines = createInterface({ input, output });
+    // not every set of Node types declares the events of an Interface
+    const lines = createInterface({ input, output }) as ReturnType<typeof createInterface> & {
+      once(event: "close" | "SIGINT", listener: () => void): unknown;
+    };
     // Ctrl+C means stop the run, not "no, carry on"
     lines.once("SIGINT", () => process.kill(process.pid, "SIGINT"));
     try {
