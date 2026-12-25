@@ -24,7 +24,7 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 
 - [x] Agents and checks get no Sam keys nor machine MCP servers (PR #211)
 - [ ] 1. Review flow `ci/sam/epic-review.sb`
-- [ ] 2. Bun 1.5 evaluation (`docs/roadmap/bun-1.5.md`)
+- [x] 2. Bun 1.5 evaluation (`docs/roadmap/bun-1.5.md`)
 - [x] 3. Adapters: capability descriptors and execution split by context, no behavior change
 - [ ] 3b. One `AgentRequest` for process and HTTP adapters; Studio reads descriptors (with epic 2)
 - [ ] 4. `api`: language (parser, validation, formatter, check, plan, LSP)
