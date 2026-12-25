@@ -1,4 +1,5 @@
 // The guides of the site. Apart from "start", they are the repository's own documents, so they cannot drift.
+import { createHash } from "node:crypto";
 import { Marked } from "marked";
 import type { Lang } from "../i18n";
 
@@ -21,6 +22,7 @@ export const slugs = ["start", ...Object.keys(documents)];
 
 const sources = import.meta.glob<string>(["../../../../README.md", "../../../../docs/*.md"], { query: "?raw", import: "default", eager: true });
 const started = import.meta.glob<string>("../guides/start.*.md", { query: "?raw", import: "default", eager: true });
+const translated = import.meta.glob<string>("../guides/es/*.md", { query: "?raw", import: "default", eager: true });
 
 /** A link as written in a document, pointed at the guide it names, or at the file in the repository. */
 export function rewrite(link: string, from: string, guides: string): string {
@@ -37,9 +39,11 @@ export function rewrite(link: string, from: string, guides: string): string {
 export type Heading = { id: string; text: string };
 
 /** The document as a page: headings that can be linked to, and links that stay on the site. */
-export function render(slug: string, lang: Lang, guides: string): { html: string; headings: Heading[] } {
+export function render(slug: string, lang: Lang, guides: string): { html: string; headings: Heading[]; outdated: boolean } {
   const own = slug === "start";
-  const source = own ? started[`../guides/start.${lang}.md`] : sources[`../../../../${documents[slug]}`];
+  const original = own ? undefined : sources[`../../../../${documents[slug]}`];
+  const translation = lang === "es" && !own ? translated[`../guides/es/${slug}.md`] : undefined;
+  const source = own ? started[`../guides/start.${lang}.md`] : (translation ?? original);
   if (!source) throw new Error(`no document for the guide "${slug}"`);
 
   const headings: Heading[] = [];
@@ -67,5 +71,8 @@ export function render(slug: string, lang: Lang, guides: string): { html: string
   // status badges are remote images that mean nothing here
   const clean = source.replace(/^\[!\[[^\n]*\n/gm, "");
   const html = (marked.parse(clean, { async: false }) as string).replace(/<table>/g, '<div class="table"><table>').replace(/<\/table>/g, "</table></div>");
-  return { html, headings };
+  // each translation records which text it was made from, so a page can say when the document has moved on
+  const stamp = translation?.match(/^<!-- source: (\w+) -->/)?.[1];
+  const outdated = !!translation && stamp !== createHash("sha256").update(original!).digest("hex").slice(0, 16);
+  return { html, headings, outdated };
 }

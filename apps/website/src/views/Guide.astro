@@ -5,7 +5,7 @@ import { href, translator, type Lang } from "../i18n";
 
 const { lang, slug } = Astro.props as { lang: Lang; slug: string };
 const t = translator(lang);
-const { html, headings } = render(slug, lang, href(lang, "guides/"));
+const { html, headings, outdated } = render(slug, lang, href(lang, "guides/"));
 ---
 <Base lang={lang} page={`guides/${slug}/`} title={`${t(`guide-${slug}-title`)} · Sam`}>
   <div class="row guide">
@@ -14,8 +14,8 @@ const { html, headings } = render(slug, lang, href(lang, "guides/"));
       {headings.length > 1 && <div class="toc"><b>{t("guides-on-page")}</b>{headings.map((h) => <a href={`#${h.id}`}>{h.text}</a>)}</div>}
     </div></aside>
     <article class="doc">
-      {lang === "es" && slug !== "start" && <p class="notice">{t("guides-english")}</p>}
-      <div lang={slug === "start" ? lang : "en"} set:html={html} />
+      {outdated && <p class="notice">{t("guides-outdated")} <a href={href("en", `guides/${slug}/`)}>{t("guides-original")}</a></p>}
+      <div set:html={html} />
     </article>
   </div>
 </Base>

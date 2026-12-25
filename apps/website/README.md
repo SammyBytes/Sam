@@ -12,5 +12,6 @@ bun run --filter @sam-lang/website build   # → apps/website/dist
 - `public/studio-*.jpg` are screenshots of Sam Studio.
 - `/playground/` is Studio's own editor, built into `public/studio/` by `scripts/studio.ts` (not committed).
 - Guides are the repository's documents (`src/data/guides.ts`), plus `src/guides/start.*.md`.
+- Spanish versions of those documents are in `src/guides/es/`. When a document changes, its Spanish page says it may be behind until the translation is updated, along with the `source:` line at its top (`sha256sum <document> | cut -c1-16`).
 - `critico/` is a Sam flow that criticises the page's text (open the folder in Sam Studio). Running it costs money.
 - Publishing needs Pages turned on once: repository Settings → Pages → Source: GitHub Actions.
