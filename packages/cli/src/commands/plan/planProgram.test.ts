@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Parser, tokenize, type ProgramNode } from "@sam-lang/compiler";
-import { planFlow } from "./planProgram";
+import { planFlow } from "./program";
 import { formatPlan } from "./formatPlan";
 import { renderExpression, staticString } from "./renderExpression";
 
