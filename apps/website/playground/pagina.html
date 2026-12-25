@@ -92,6 +92,8 @@ svg text.s{fill:var(--muted);font-size:11.5px}
 .split>div{max-width:52ch}.split p{color:var(--muted);margin-top:12px}
 .shot{padding:28px;border-top:1px solid var(--line);background:repeating-linear-gradient(135deg,transparent 0 7px,rgb(255 255 255/.022) 7px 8px)}
 .shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
+.lang{border:1px solid var(--line);border-radius:4px;padding:3px 9px}.lang:hover{border-color:var(--v)}
+.log{list-style:none;border-top:1px solid var(--line)}.log li{display:grid;grid-template-columns:140px 110px 1fr;gap:16px;padding:14px 40px;border-bottom:1px solid var(--line);font:.85rem var(--mono);transition:background .2s}.log li:last-child{border:0}.log li:hover{background:var(--raise)}.log time{color:var(--muted)}.log b{font-weight:500;color:var(--v)}.log span{font-family:var(--sans);font-size:.92rem}
 .names{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
 .names span{display:flex;align-items:center;justify-content:center;gap:12px;padding:22px;font:.95rem var(--mono);color:var(--muted);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transition:color .2s,background .2s}
 .names span:nth-child(4n){border-right:0}.names span:nth-last-child(-n+4){border-bottom:0}.names span:hover{color:var(--ink);background:var(--raise)}
@@ -107,15 +109,16 @@ main,footer{overflow-x:clip}nav .link,nav kbd,.btn kbd{display:none}.cells,.bent
 .list{border-right:0}.stage{padding:12px}.title,.split{padding:40px 20px 28px}.art{padding:16px}
 .story{grid-template-columns:1fr}.stick{grid-row:1;border-left:0;border-bottom:1px solid var(--line);position:sticky;top:56px;z-index:2;background-color:var(--bg)}
 .stick>div{position:static;height:44vh;padding:12px}.chap{min-height:48vh;padding:28px 20px}
-.names{grid-template-columns:1fr 1fr}.names span:nth-child(2n){border-right:0}.names span:nth-last-child(-n+4){border-bottom:1px solid var(--line)}.names span:nth-last-child(-n+2){border-bottom:0}}
+.log li{grid-template-columns:1fr auto;padding:14px 20px;gap:4px 16px}.log span{grid-column:1/-1}nav .frame{gap:14px}.names{grid-template-columns:1fr 1fr}.names span:nth-child(2n){border-right:0}.names span:nth-last-child(-n+4){border-bottom:1px solid var(--line)}.names span:nth-last-child(-n+2){border-bottom:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto}.pkt{display:none}.js .rise{opacity:1;transform:none}}
 </style>
 </head>
 <body>
 <nav><div class="frame">
   <a class="logo" href="#">sam<i>.</i></a>
-  <a class="link" href="#recorrido">Cómo funciona</a><a class="link" href="#probar">Probar</a><a class="link" href="#studio">Studio</a>
+  <a class="link" href="#recorrido">Cómo funciona</a><a class="link" href="#probar">Probar</a><a class="link" href="#studio">Studio</a><a class="link" href="#origen">Origen</a>
   <a class="link" href="https://github.com/SammyBytes/Sam/tree/main/docs">Guías</a>
+  <a class="lang" href="OTHER_HREF" hreflang="OTHER_LANG">OTHER_LABEL</a>
   <a class="btn main" data-key="d" href="https://github.com/SammyBytes/Sam/releases">Descargar <kbd>D</kbd></a>
   <i class="progress" id="progress"></i>
 </div></nav>
@@ -173,12 +176,24 @@ main,footer{overflow-x:clip}nav .link,nav kbd,.btn kbd{display:none}.cells,.bent
 <section class="row" id="studio">
   <div class="split"><div><span class="tag">SAM STUDIO</span><h2>Arma tu equipo con tarjetas</h2><p>Cada tarjeta es un paso. Las unes, ensayas sin gastar nada y ves quién está trabajando.</p></div>
     <div><a class="btn main" data-key="d" href="https://github.com/SammyBytes/Sam/releases">Descargar <kbd>D</kbd></a><span class="fine">Versión de prueba · Windows y Linux</span></div></div>
-  <div class="shot"><img class="rise" src="critico.jpg" width="CRIT_W" height="CRIT_H" alt="Flujo en Sam Studio: un lector, un editor y un juez, cada uno con una IA distinta, y una decisión"></div>
+  <div class="shot"><img class="rise" src="studio-es.jpg" width="CRIT_W" height="CRIT_H" alt="Flujo en Sam Studio: un lector, un editor y un juez, cada uno con una IA distinta, y una decisión"></div>
 </section>
 
 <section class="row">
   <div class="title"><span class="tag">CON LA IA QUE TÚ QUIERAS</span><h2>Trae tus IA. Sam las pone a trabajar.</h2><p>Combínalas en un mismo flujo, también con modelos instalados en tu empresa.</p></div>
   <div class="names" id="names"></div>
+</section>
+
+<section class="row" id="origen">
+  <div class="title"><span class="tag">CÓMO SURGIÓ SAM</span><h2>Coordinar varias IA merecía su propio lenguaje</h2><p>Juntar agentes de IA solía acabar en un montón de scripts frágiles, difíciles de leer y de mover. Sam empezó en noviembre de 2026 para que ese trabajo se escriba en un archivo simple, que cualquiera pueda leer y llevar a otra computadora.</p></div>
+  <ol class="log">
+    <li class="rise"><time>7 nov 2026</time><b>inicio</b><span>Primeras líneas del lenguaje.</span></li>
+    <li class="rise"><time>9 nov 2026</time><b>v0.2</b><span>Aparecen los agentes.</span></li>
+    <li class="rise"><time>15 nov 2026</time><b>v0.5</b><span>Se puede conectar cualquier IA compatible.</span></li>
+    <li class="rise"><time>28 nov 2026</time><b>v0.7</b><span>Varias tareas a la vez.</span></li>
+    <li class="rise"><time>12 dic 2026</time><b>v0.8</b><span>Los agentes pueden trabajar sobre una copia, sin tocar el original.</span></li>
+    <li class="rise"><time>23 dic 2026</time><b>Studio</b><span>Primera versión de prueba de Sam Studio.</span></li>
+  </ol>
 </section>
 
 <section class="row end">

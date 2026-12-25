@@ -1,0 +1,36 @@
+provider MyAI {
+  protocol: "openai-compatible",
+  base_url: env("AI_URL"),
+  api_key: env("AI_KEY")
+}
+
+schema Highlight {
+  win_or_problem: string
+}
+
+schema Report {
+  text: string
+}
+
+agent Reader {
+  provider: MyAI,
+  model: env("FAST_MODEL")
+}
+
+agent Writer {
+  provider: MyAI,
+  model: env("CAREFUL_MODEL")
+}
+
+flow weekly_report(team_notes: string[]) {
+  let highlights = for note in team_notes with { parallel: 5 } {
+    let highlight = use Reader<Highlight>(note)
+
+    if (highlight.ok) {
+      yield highlight.value.win_or_problem
+    }
+  }
+
+  let report = use Writer<Report>(`Write this week's report: ${highlights}`)
+  return report
+}

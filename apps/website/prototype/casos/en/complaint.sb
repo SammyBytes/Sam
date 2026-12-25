@@ -1,0 +1,45 @@
+provider MyAI {
+  protocol: "openai-compatible",
+  base_url: env("AI_URL"),
+  api_key: env("AI_KEY")
+}
+
+schema Reply {
+  letter: string
+}
+
+schema Review {
+  ready_to_send: boolean,
+  what_to_improve: string
+}
+
+agent Writer {
+  provider: MyAI,
+  model: env("FAST_MODEL")
+}
+
+agent Supervisor {
+  provider: MyAI,
+  model: env("CAREFUL_MODEL")
+}
+
+flow answer_complaint(customer_complaint: string) {
+  let draft = use Writer<Reply>(customer_complaint)
+
+  if (!draft.ok) {
+    return "a_person_handles_it"
+  }
+
+  let review = use Supervisor<Review>(draft.value.letter)
+
+  if (!review.ok) {
+    return "a_person_handles_it"
+  }
+
+  if (review.value.ready_to_send) {
+    return draft.value.letter
+  }
+
+  let improved_letter = use Writer<Reply>(review.value.what_to_improve)
+  return improved_letter
+}
