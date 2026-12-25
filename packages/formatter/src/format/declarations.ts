@@ -5,6 +5,7 @@ import {
   expect,
   finish,
   isAtEnd,
+  lookahead,
   match,
   openBrace,
   peek,
@@ -73,6 +74,10 @@ function formatDeclaration(context: FormatContext): void {
       formatFlow(context);
       return;
     case "IDENTIFIER":
+      if (token.value === "api" && lookahead(context, 2).type === "LPAREN") {
+        formatApi(context);
+        return;
+      }
       // Capability declaration: `vcs Name { ... }`.
       consume(context);
       context.writer.space();
@@ -94,6 +99,20 @@ function formatFlow(context: FormatContext): void {
   expect(context, "FLOW");
   context.writer.write("flow ");
   consume(context);
+  formatParams(context);
+  formatBracedBody(context);
+}
+
+function formatApi(context: FormatContext): void {
+  consume(context);
+  context.writer.space();
+  consume(context);
+  formatParams(context);
+  formatBracedList(context, formatProperty);
+}
+
+/** `(name: type, ...)`, shared by `flow` and `api`. */
+function formatParams(context: FormatContext): void {
   expect(context, "LPAREN");
   context.writer.write("(");
 
@@ -110,7 +129,6 @@ function formatFlow(context: FormatContext): void {
 
   expect(context, "RPAREN");
   context.writer.write(")");
-  formatBracedBody(context);
 }
 
 function formatBracedList(

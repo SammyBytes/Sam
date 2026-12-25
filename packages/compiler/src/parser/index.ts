@@ -8,6 +8,7 @@ import {
   type SamEdition,
 } from "./ast";
 import { parseAgent } from "./parsers/parseAgent";
+import { parseApi } from "./parsers/parseApi";
 import { parseCapability } from "./parsers/parseCapability";
 import { parseCheck } from "./parsers/parseCheck";
 import { parseFlow } from "./parsers/parseFlow";
@@ -135,6 +136,10 @@ export class Parser implements IParserContext {
           body.push(parseCheck(this));
           break;
         case "IDENTIFIER":
+          if (this.isApiDeclaration()) {
+            body.push(parseApi(this));
+            break;
+          }
           if (this.isCapabilityDeclaration()) {
             body.push(parseCapability(this));
             break;
@@ -154,6 +159,12 @@ export class Parser implements IParserContext {
       edition: this.edition,
       body,
     };
+  }
+
+  /** `api Name(`. The word is contextual, so it stays usable as a name. */
+  private isApiDeclaration(): boolean {
+    const word = this.tokens[this.current];
+    return word?.value === "api" && this.tokens[this.current + 1]?.type === "IDENTIFIER" && this.tokens[this.current + 2]?.type === "LPAREN";
   }
 
   /**

@@ -98,6 +98,9 @@ export const generateCode = (
         break;
       }
 
+      case "ApiDeclaration":
+        throw new Error(`CodegenError: api '${node.name}' can be checked and planned, but running it is not supported yet.`);
+
       default:
         break;
     }

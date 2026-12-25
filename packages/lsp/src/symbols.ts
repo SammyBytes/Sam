@@ -197,6 +197,7 @@ function symbolKind(node: ASTNode): number {
       return SymbolKind.Function;
     case "ProviderDeclaration":
       return SymbolKind.Object;
+    case "ApiDeclaration":
     case "CheckDeclaration":
       return SymbolKind.Function;
     case "CapabilityDeclaration":
@@ -214,6 +215,8 @@ function declarationKindOf(node: ASTNode): string {
       return "flow";
     case "ProviderDeclaration":
       return "provider";
+    case "ApiDeclaration":
+      return "api";
     case "CheckDeclaration":
       return "check";
     case "CapabilityDeclaration":
@@ -231,6 +234,8 @@ function declarationLabel(node: ASTNode): string {
       return node.isPrivate ? "private flow" : "flow";
     case "ProviderDeclaration":
       return "provider";
+    case "ApiDeclaration":
+      return "api";
     case "CheckDeclaration":
       return "check";
     case "CapabilityDeclaration":
@@ -339,6 +344,13 @@ export function declarationHoverMarkdown(node: ASTNode): string {
           `\`${property.name}: ${renderPropertyValue(property.value)}\``,
       ),
     );
+  }
+
+  if (node.type === "ApiDeclaration") {
+    return joinHover(header, "Call", "", [
+      `\`${node.method} ${node.path}\``,
+      ...node.params.map((param) => `\`${param.name}: ${formatTypeAnnotation(param.type)}\``),
+    ]);
   }
 
   if (node.type === "CheckDeclaration") {

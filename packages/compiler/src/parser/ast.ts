@@ -4,6 +4,7 @@
 
 import type {
   AgentRunnerKind,
+  ApiMethod,
   CapabilityKindValue,
   ProviderProtocolKind,
 } from "@sam-lang/spec";
@@ -166,6 +167,7 @@ export type ExpressionNode =
     }
   | UseExpressionNode
   | CheckExpressionNode
+  | ApiCallExpressionNode
   | { type: "ArrayExpression"; elements: ExpressionNode[] }
   | ForStatementNode
   | LoopExpressionNode;
@@ -395,6 +397,47 @@ export interface CheckNode {
 }
 
 //------------------------------------------------------------------
+// HTTP calls made by Sam
+//------------------------------------------------------------------
+
+export type ApiValue =
+  | Exclude<CommonTypes, { type: "BooleanLiteral" }>
+  | { type: "DurationLiteral"; value: number };
+
+/** An `api` declaration: the program fixes where it goes and with which credential. */
+export interface ApiNode {
+  type: "ApiDeclaration";
+  name: string;
+  params: FlowNode["params"];
+  method: ApiMethod;
+  baseUrl: Extract<ApiValue, { type: "StringLiteral" | "EnvLiteral" }>;
+  path: string;
+  /** A literal is a `lint/literal-secret` error. */
+  token?: Extract<ApiValue, { type: "StringLiteral" | "EnvLiteral" }>;
+  tokenSpan?: SourceSpan;
+  tokenHeader?: string;
+  /** Parameter sent as the JSON body. */
+  body?: string;
+  /** Schema of the JSON response. */
+  returns?: string;
+  timeoutMs: number;
+  retries: number;
+  idempotencyHeader?: string;
+  maxCalls: number;
+  span?: SourceSpan;
+  nameSpan?: SourceSpan;
+}
+
+/** `call Name(args)`. */
+export interface ApiCallExpressionNode {
+  type: "ApiCallExpression";
+  apiName: string;
+  arguments: ExpressionNode[];
+  span?: SourceSpan;
+  apiSpan?: SourceSpan;
+}
+
+//------------------------------------------------------------------
 // AST Node Types
 //------------------------------------------------------------------
 
@@ -404,7 +447,8 @@ export type ASTNode =
   | FlowNode
   | ProviderNode
   | CheckNode
-  | CapabilityNode;
+  | CapabilityNode
+  | ApiNode;
 
 export interface ProgramNode {
   type: "Program";

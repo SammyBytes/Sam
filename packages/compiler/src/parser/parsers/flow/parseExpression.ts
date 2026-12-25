@@ -3,6 +3,7 @@ import type { SourceSpan } from "@sam-lang/diagnostics";
 import type { ExpressionNode } from "../../ast";
 import type { IParserContext } from "../../types";
 import { spanFrom } from "../../span";
+import { isApiCall, parseApiCall } from "./parseApiCall";
 
 /**
  * Parses an expression from the given parser context. This function serves as the entry point for parsing expressions and delegates to more specific parsing functions based on the structure of the expression.
@@ -283,6 +284,7 @@ function parsePrimary(context: IParserContext): ExpressionNode {
 
     case "IDENTIFIER": {
       context.advance();
+      if (isApiCall(context, token)) return parseApiCall(context, token, () => parseExpression(context));
       return {
         type: "Identifier",
         name: token.value,

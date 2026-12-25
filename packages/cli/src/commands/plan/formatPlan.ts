@@ -10,6 +10,11 @@ export function formatPlan(report: PlanReport): string {
     `plan: static call graph for flow '${report.flow}'. No agent, check or network call is executed.`,
   ];
 
+  for (const api of report.apis ?? []) {
+    const credential = api.credential === undefined ? "" : ` with env(${api.credential})`;
+    lines.push(`  api ${api.name}: ${api.method} ${api.destination}${credential}`);
+  }
+
   if (report.steps.length === 0) {
     lines.push("  no agent or check calls found.");
     return lines.join("\n");
@@ -32,6 +37,8 @@ function renderStep(step: PlanStep, depth: number): string[] {
       return [
         `${indent}check ${step.name}${step.command === undefined ? "" : ` (${step.command})`}`,
       ];
+    case "api":
+      return [`${indent}call ${step.name}`];
     case "branch": {
       const lines = [`${indent}if (${step.condition})`];
       for (const child of step.then) lines.push(...renderStep(child, depth + 1));

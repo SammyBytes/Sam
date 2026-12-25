@@ -43,6 +43,7 @@ export function buildSemanticModel(program: ProgramNode): SemanticModel {
   const agents = new Map<string, DeclarationSymbol>();
   const checks = new Map<string, DeclarationSymbol>();
   const providers = new Map<string, DeclarationSymbol>();
+  const apis = new Map<string, DeclarationSymbol>();
   const capabilities = new Map<string, DeclarationSymbol>();
 
   for (const node of program.body) {
@@ -52,6 +53,7 @@ export function buildSemanticModel(program: ProgramNode): SemanticModel {
     if (node.type === "AgentDeclaration") agents.set(node.name, declaration);
     if (node.type === "CheckDeclaration") checks.set(node.name, declaration);
     if (node.type === "ProviderDeclaration") providers.set(node.name, declaration);
+    if (node.type === "ApiDeclaration") apis.set(node.name, declaration);
     if (node.type === "CapabilityDeclaration") {
       capabilities.set(node.name, declaration);
     }
@@ -61,7 +63,7 @@ export function buildSemanticModel(program: ProgramNode): SemanticModel {
     declarations[index]!.members = membersOf(node, schemas);
   }
 
-  const symbols: SymbolTable = { agents, checks, providers, capabilities };
+  const symbols: SymbolTable = { agents, apis, checks, providers, capabilities };
   const moduleScope: Scope = {
     id: "scope:module",
     kind: "module",
@@ -85,6 +87,7 @@ export function buildSemanticModel(program: ProgramNode): SemanticModel {
 
 interface SymbolTable {
   agents: Map<string, DeclarationSymbol>;
+  apis: Map<string, DeclarationSymbol>;
   checks: Map<string, DeclarationSymbol>;
   providers: Map<string, DeclarationSymbol>;
   capabilities: Map<string, DeclarationSymbol>;
@@ -116,6 +119,8 @@ function declarationKind(node: ASTNode): DeclarationKind {
       return "check";
     case "CapabilityDeclaration":
       return "capability";
+    case "ApiDeclaration":
+      return "api";
   }
 }
 
@@ -155,6 +160,7 @@ function membersOf(
         { name: "cwd", kind: "property", type: primitive("string") },
         { name: "timeout", kind: "property", type: primitive("number") },
       ];
+    case "ApiDeclaration":
     case "FlowDeclaration":
       return node.params.map((param) => ({
         name: param.name,
@@ -336,6 +342,13 @@ function walkExpression(expression: ExpressionNode, context: WalkContext): void 
           context.symbols.checks.get(expression.checkName)?.id,
         );
       }
+      break;
+    }
+    case "ApiCallExpression": {
+      if (expression.apiSpan) {
+        addReference(context.references, expression.apiName, "api", expression.apiSpan, context.symbols.apis.get(expression.apiName)?.id);
+      }
+      for (const argument of expression.arguments) walkExpression(argument, context);
       break;
     }
     case "BinaryExpression":
