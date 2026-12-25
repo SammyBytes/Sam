@@ -35,7 +35,7 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 - [x] 8. Rule of two (warning)
 - [x] 9. `serve`: webhooks, queue, persistence
 - [x] 10. `serve`: schedules and signatures
-- [ ] 11. Audit record
+- [x] 11. Audit record
 - [ ] 12. `mcp` (the real-CLI checks of the spec need budget)
 
 ## Epic 2: architecture, only after epic 1 (`epic/architecture`)

@@ -11,6 +11,8 @@ export interface DataGuard {
   /** The text a model may receive. An error means nothing may be sent. */
   outbound(text: string): Promise<Result<string, string>>;
   restore<T>(value: T): T;
+  /** A value as text with marked data hidden, for records. */
+  hideText(value: unknown): string;
 }
 
 export function createDataGuard(protector?: Protector): DataGuard {
@@ -49,5 +51,7 @@ export function createDataGuard(protector?: Protector): DataGuard {
     },
 
     restore: (value) => vault.restore(value),
+
+    hideText: (value) => vault.hide(typeof value === "string" ? value : (JSON.stringify(value) ?? "")),
   };
 }

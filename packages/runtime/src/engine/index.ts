@@ -29,6 +29,7 @@ import {
 } from "./runnerSupervisor";
 import { protectSecrets } from "./secrets";
 import { createApiClient } from "../api/client";
+import { fingerprint, type AuditEntry, type AuditLog } from "../audit/log";
 import type { ApiRequest } from "../api/request";
 import type { ApiDefinition } from "../api/types";
 import { createApprove, type Approve, type Approver } from "../approval/approval";
@@ -68,6 +69,10 @@ export interface RuntimeOptions {
   runnerSupervisorOptions?: RunnerSupervisorOptions;
   /** Hosts `call` may reach (`[api] allowed_hosts`). Every host when omitted. */
   apiAllowedHosts?: readonly string[];
+  /** Records every agent call, `api` call and approval. */
+  audit?: AuditLog;
+  /** Who answers `approve`, as the audit record names them. */
+  approverName?: string;
   /** Answers `approve`. Without one, every question is denied. */
   approver?: Approver;
   /** Ask before every `api` call that writes, whatever the program says (`[approval] required`). */
@@ -109,12 +114,60 @@ export function createRuntime(
   });
 
   const guard = createDataGuard(runtimeOptions.protector);
-  const approve = createApprove(runtimeOptions.approver);
+  const { audit } = runtimeOptions;
+  const ask = createApprove(runtimeOptions.approver);
+  const approve: Approve = async (message, data, options) => {
+    const answer = await ask(message, data, options);
+    await audit?.record({
+      kind: "approval",
+      message,
+      approved: answer.ok,
+      by: runtimeOptions.approverName,
+      dataHash: fingerprint(data),
+      ...(audit.content ? { data: guard.hideText(data) } : {}),
+    });
+    return answer;
+  };
   const send = createApiClient({
     allowedHosts: runtimeOptions.apiAllowedHosts,
     onCall: runtimeOptions.onApiCall,
     confirm: runtimeOptions.requireApproval ? confirmWrites(approve) : undefined,
   });
+
+  /** One agent call: budget, data protection, the runner itself and its record. */
+  const runAgent = async (agentName: string, inputPrompt: string, schema: z.ZodTypeAny | undefined, options?: UseOptions) => {
+    const asked = agentMap.get(agentName);
+    if (!asked) {
+      return err<AgentError>({ code: "AGENT_NOT_FOUND", agentName, message: `Agent ${agentName} not found.` });
+    }
+    const turn = budget.before(asked);
+    if (!turn.ok) return err(turn.error);
+    const safe = await shield(guard, turn.agent, inputPrompt);
+    if (!safe.ok) return err(safe.error);
+    const agent = safe.value.agent;
+
+    const started = Date.now();
+    const result = await executeAgent(
+      agent,
+      providerMap,
+      safe.value.prompt,
+      schema,
+      {
+        signal: options?.signal,
+        forgeFetch: runtimeOptions.forgeFetch,
+        forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
+        recordUsage,
+        supervisor: runnerSupervisor,
+        onRetry: options?.onRetry,
+        shared,
+        directories,
+      },
+      capabilityMap,
+    );
+    budget.after(agent);
+    await audit?.record(agentEntry(agent, safe.value.prompt, result, Date.now() - started, audit.content));
+    return result;
+  };
 
   return {
     approve,
@@ -122,47 +175,25 @@ export function createRuntime(
     async call(api, args, options) {
       const result = await send(api, args, options);
       if (result.ok) guard.learn(api.returns, result.value);
+      await audit?.record({
+        kind: "api",
+        api: api.name,
+        method: api.method,
+        ok: result.ok,
+        ...(result.ok ? { outputHash: fingerprint(result.value) } : { error: result.error.code }),
+        inputHash: fingerprint(args),
+        ...(audit.content ? { input: guard.hideText(args) } : {}),
+      });
       return result;
     },
+
     async use<TSchema>(
       agentName: string,
       inputPrompt: string,
       schema: z.ZodType<TSchema>,
       options?: UseOptions,
     ): Promise<Result<TSchema, AgentError>> {
-      const asked = agentMap.get(agentName);
-      if (!asked) {
-        return err({
-          code: "AGENT_NOT_FOUND",
-          agentName,
-          message: `Agent ${agentName} not found.`,
-        });
-      }
-
-      const turn = budget.before(asked);
-      if (!turn.ok) return err(turn.error);
-      const safe = await shield(guard, turn.agent, inputPrompt);
-      if (!safe.ok) return err(safe.error);
-      const agent = safe.value.agent;
-
-      const result = await executeAgent(
-        agent,
-        providerMap,
-        safe.value.prompt,
-        schema,
-        {
-          signal: options?.signal,
-          forgeFetch: runtimeOptions.forgeFetch,
-          forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
-          recordUsage,
-          supervisor: runnerSupervisor,
-          onRetry: options?.onRetry,
-          shared,
-          directories,
-        },
-        capabilityMap,
-      );
-      budget.after(agent);
+      const result = await runAgent(agentName, inputPrompt, schema, options);
       if (!result.ok) {
         return result;
       }
@@ -205,39 +236,7 @@ export function createRuntime(
       inputPrompt: string,
       options?: UseOptions,
     ): Promise<Result<string, AgentError>> {
-      const asked = agentMap.get(agentName);
-      if (!asked) {
-        return err({
-          code: "AGENT_NOT_FOUND",
-          agentName,
-          message: `Agent ${agentName} not found.`,
-        });
-      }
-
-      const turn = budget.before(asked);
-      if (!turn.ok) return err(turn.error);
-      const safe = await shield(guard, turn.agent, inputPrompt);
-      if (!safe.ok) return err(safe.error);
-      const agent = safe.value.agent;
-
-      const result = await executeAgent(
-        agent,
-        providerMap,
-        safe.value.prompt,
-        undefined,
-        {
-          signal: options?.signal,
-          forgeFetch: runtimeOptions.forgeFetch,
-          forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
-          recordUsage,
-          supervisor: runnerSupervisor,
-          onRetry: options?.onRetry,
-          shared,
-          directories,
-        },
-        capabilityMap,
-      );
-      budget.after(agent);
+      const result = await runAgent(agentName, inputPrompt, undefined, options);
       return result.ok ? { ...result, value: guard.restore(result.value) } : result;
     },
 
@@ -276,6 +275,22 @@ export function createRuntime(
     ): Promise<ParallelResult<TOutput>> {
       return parallelExecute(iterable, options, workerFn);
     },
+  };
+}
+
+/** What the record keeps of one agent call: who, with what reach, and the hashes of what went in and out. */
+function agentEntry(agent: AgentConfig, input: string, result: Result<string, AgentError>, durationMs: number, content: boolean): AuditEntry {
+  const local = "runner" in agent ? agent : undefined;
+  return {
+    kind: "agent",
+    agent: agent.name,
+    model: agent.model,
+    ...(local ? { runner: local.runner, permissionMode: local.permissionMode, allowedTools: local.allowedTools } : { provider: (agent as { provider: string }).provider }),
+    ok: result.ok,
+    ...(result.ok ? { outputHash: fingerprint(result.value) } : { error: result.error.code }),
+    inputHash: fingerprint(input),
+    durationMs,
+    ...(content ? { input, ...(result.ok ? { output: result.value } : {}) } : {}),
   };
 }
 

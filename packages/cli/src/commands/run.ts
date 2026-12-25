@@ -14,7 +14,7 @@ import {
   validatePolicyNames,
   type DryRunOutcomePolicy,
 } from "./run/dryRunPolicy";
-import { loadAllowedHosts, loadApprovalRequired, loadDataProtector } from "@sam-lang/analysis";
+import { loadAllowedHosts, loadApprovalRequired, loadAuditConfig, loadDataProtector } from "@sam-lang/analysis";
 import { terminalApprover } from "./run/approver";
 import { executeProgram } from "./run/execute";
 import { MissingSourceFileError, readPipedStdin, readSource } from "./run/input";
@@ -214,10 +214,12 @@ export default defineCommand({
     let apiAllowedHosts: readonly string[] | undefined;
     let dataProtector: Awaited<ReturnType<typeof loadDataProtector>>;
     let requireApproval = false;
+    let auditConfig: Awaited<ReturnType<typeof loadAuditConfig>>;
     try {
       apiAllowedHosts = await loadAllowedHosts(program.sourceDir);
       dataProtector = await loadDataProtector(program.sourceDir);
       requireApproval = await loadApprovalRequired(program.sourceDir);
+      auditConfig = await loadAuditConfig(program.sourceDir);
     } catch (error) {
       failUsage(errorMessage(error));
     }
@@ -252,6 +254,7 @@ export default defineCommand({
         apiAllowedHosts,
         dataProtector,
         requireApproval,
+        auditConfig,
         approver: terminalApprover(),
         events: tap,
         tokenLimit,
@@ -294,6 +297,7 @@ export default defineCommand({
       json: args.json,
       dryRun: outcome.dryRun,
       apiCalls: outcome.apiCalls,
+      audit: outcome.audit,
     });
   },
 });
