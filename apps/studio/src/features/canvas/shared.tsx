@@ -32,7 +32,7 @@ export const feeding = createMemo(() => {
 export const missing = createMemo(() => new Map(issues().map((p) => [p.id, p.short])));
 
 /** After a rehearsal, what it never reached fades. */
-export const skipped = (id: string) => run().done && id !== "start" && !run().entries.some((e) => e.id === id);
+export const skipped = (id: string) => run().done && id !== "start" && !run().entries.some((e) => e.id === id) && !run().passed?.includes(id);
 
 const TOKEN = /(\{[^{}]+\.[^{}]+\})/;
 

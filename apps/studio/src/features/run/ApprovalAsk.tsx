@@ -3,6 +3,7 @@
 import { Show } from "solid-js";
 import { asked, type Question } from "../../state/approval";
 import { Layer } from "../../ui/layers";
+import { Markdown } from "../../ui/Markdown";
 import { language, tr } from "../../i18n";
 
 export function ApprovalAsk() {
@@ -17,7 +18,7 @@ function Ask(props: { question: Question }) {
       <Layer close={() => say(false)} modal />
       <div class="sheet ask" role="alertdialog" aria-label={tr("approve-title")}>
         <h2>{props.question.message}</h2>
-        <pre class="ask__data">{props.question.data}</pre>
+        <Markdown class="ask__data" text={props.question.data} />
         <p class="ask__cost">{tr("approve-until", { when: deadline() })}</p>
         <footer>
           <button type="button" class="top__button" ref={(el) => queueMicrotask(() => el.focus())} onClick={() => say(false)}>{tr("approve-no")}</button>
