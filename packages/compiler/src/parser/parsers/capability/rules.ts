@@ -1,0 +1,124 @@
+/** What each kind of capability requires. */
+
+import { syntaxError } from "@sam-lang/diagnostics";
+import { CapabilityKind } from "@sam-lang/spec";
+import type { CapabilityPropertyNode } from "../../ast";
+import type { Token } from "../../../lexer/tokens";
+import { VCS_PROVIDERS, VCS_MODES, VCS_PUBLISH_VALUES, VCS_KEEP_VALUES, VCS_SHARE_VALUES, FORGE_PROVIDERS, FORGE_AUTH_VALUES, SANDBOX_PROVIDERS } from "./keys";
+
+export function validateCapability(
+  kindToken: Token,
+  nameToken: Token,
+  properties: CapabilityPropertyNode[],
+): void {
+  const byName = new Map(properties.map((prop) => [prop.name, prop]));
+  const provider = byName.get("provider");
+
+  if (!provider) {
+    syntaxError(
+      `SyntaxError: Missing required property 'provider' in ${kindToken.value} '${nameToken.value}'.`,
+    );
+  }
+
+  const providerName = String(provider.value.value);
+  const label = `${kindToken.value} '${nameToken.value}'`;
+
+  switch (kindToken.value) {
+    case CapabilityKind.VCS:
+      assertOneOf(providerName, VCS_PROVIDERS, "provider", label);
+      if (byName.has("mode")) {
+        assertOneOf(
+          String(byName.get("mode")?.value.value),
+          VCS_MODES,
+          "mode",
+          label,
+        );
+      }
+      if (byName.has("publish")) {
+        assertOneOf(
+          String(byName.get("publish")?.value.value),
+          VCS_PUBLISH_VALUES,
+          "publish",
+          label,
+        );
+      }
+      if (byName.has("keep")) {
+        assertOneOf(
+          String(byName.get("keep")?.value.value),
+          VCS_KEEP_VALUES,
+          "keep",
+          label,
+        );
+      }
+      if (byName.has("share")) {
+        assertOneOf(String(byName.get("share")?.value.value), VCS_SHARE_VALUES, "share", label);
+      }
+      if (
+        byName.has("draft") &&
+        byName.get("draft")?.value.type !== "BooleanLiteral"
+      ) {
+        syntaxError(
+          `SyntaxError: 'draft' in ${label} must be true or false.`,
+        );
+      }
+      assertStringOrEnv(byName.get("root"), "root", label);
+      assertStringOrEnv(byName.get("base"), "base", label);
+      if (
+        byName.has("verify") &&
+        byName.get("verify")?.value.type !== "StringList"
+      ) {
+        syntaxError(
+          `SyntaxError: 'verify' in ${label} must be a list of strings, e.g. verify: ["bun test"].`,
+        );
+      }
+      break;
+
+    case CapabilityKind.FORGE:
+      assertOneOf(providerName, FORGE_PROVIDERS, "provider", label);
+      if (byName.has("auth")) {
+        assertOneOf(
+          String(byName.get("auth")?.value.value),
+          FORGE_AUTH_VALUES,
+          "auth",
+          label,
+        );
+      }
+      assertStringOrEnv(byName.get("repository"), "repository", label);
+      break;
+
+    case CapabilityKind.SANDBOX:
+      assertOneOf(providerName, SANDBOX_PROVIDERS, "provider", label);
+      assertStringOrEnv(byName.get("image"), "image", label);
+      assertStringOrEnv(byName.get("memory"), "memory", label);
+      break;
+  }
+}
+
+function assertOneOf(
+  value: string,
+  allowed: Set<string>,
+  property: string,
+  label: string,
+): void {
+  if (!allowed.has(value)) {
+    syntaxError(
+      `SyntaxError: Invalid '${property}' value '${value}' in ${label}. Expected one of: ${[...allowed].join(", ")}.`,
+    );
+  }
+}
+
+function assertStringOrEnv(
+  property: CapabilityPropertyNode | undefined,
+  name: string,
+  label: string,
+): void {
+  if (
+    property &&
+    property.value.type !== "StringLiteral" &&
+    property.value.type !== "EnvLiteral"
+  ) {
+    syntaxError(
+      `SyntaxError: '${name}' in ${label} must be a string or env("...").`,
+    );
+  }
+}

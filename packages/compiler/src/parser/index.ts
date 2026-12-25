@@ -9,7 +9,7 @@ import {
 } from "./ast";
 import { parseAgent } from "./parsers/agent";
 import { parseApi } from "./parsers/parseApi";
-import { parseCapability } from "./parsers/parseCapability";
+import { parseCapability } from "./parsers/capability";
 import { parseCheck } from "./parsers/parseCheck";
 import { parseFlow } from "./parsers/parseFlow";
 import { parseProvider } from "./parsers/parseProvider";
