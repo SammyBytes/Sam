@@ -45,6 +45,7 @@ export const TOP_LEVEL_KEYWORDS = [
   "agent",
   "flow",
   "check",
+  "api",
   ...Object.values(CapabilityKind),
 ] as const;
 

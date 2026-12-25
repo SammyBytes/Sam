@@ -2,6 +2,7 @@ import type { ProgramNode, SemanticModel } from "@sam-lang/compiler";
 import {
   AGENT_PROPERTIES,
   AGENT_PROPERTY_VALUES,
+  API_PROPERTIES,
   buildSemanticModel,
   CAPABILITY_PROPERTY_NAMES,
   CAPABILITY_PROPERTY_VALUES,
@@ -15,6 +16,7 @@ import {
   TOP_LEVEL_KEYWORDS,
   visibleBindingsAt,
 } from "@sam-lang/compiler";
+import { API_METHODS } from "@sam-lang/spec";
 import {
   CompletionItemKind,
   type CompletionItem,
@@ -36,6 +38,7 @@ interface DeclaredSymbols {
   capabilities: string[];
   schemas: string[];
   providers: string[];
+  apis: string[];
 }
 
 /** A word prefix and the range an editor should replace. */
@@ -54,6 +57,7 @@ const DECLARATION_KINDS = new Set([
   "check",
   "permissions",
   "schema",
+  "api",
 ]);
 
 const EXPRESSION_KEYWORDS = [
@@ -64,6 +68,8 @@ const EXPRESSION_KEYWORDS = [
   "loop",
   "use",
   "check",
+  "call",
+  "approve",
   "return",
   "yield",
   "stop",
@@ -148,6 +154,11 @@ function propertyItems(frame: Frame, word: Word): CompletionItem[] {
       item(name, CompletionItemKind.Property, "provider property", word, "1"),
     );
   }
+  if (frame.kind === "api") {
+    return API_PROPERTIES.map((name) =>
+      item(name, CompletionItemKind.Property, "api property", word, "1"),
+    );
+  }
   if (frame.kind === "check") {
     return [...CHECK_PROPERTIES].map((name) =>
       item(name, CompletionItemKind.Property, "check property", word, "1"),
@@ -166,6 +177,10 @@ function valueItems(
   symbols: DeclaredSymbols,
   word: Word,
 ): CompletionItem[] {
+  if (frame?.kind === "api") {
+    if (property === "returns") return typeArgumentItems(null, symbols, word);
+    return property === "method" ? enumItems(API_METHODS, "api", word) : [];
+  }
   if (property === "capabilities") {
     return symbols.capabilities.map((name) =>
       item(name, CompletionItemKind.Reference, "capability", word, "3"),
@@ -257,6 +272,7 @@ function topLevelItems(
     lastWord === "schema" ||
     lastWord === "flow" ||
     lastWord === "check" ||
+    lastWord === "api" ||
     lastWord === "vcs" ||
     lastWord === "forge" ||
     lastWord === "sandbox"
@@ -282,6 +298,11 @@ function expressionItems(
   if (lastWord === "use") {
     return symbols.agents.map((name) =>
       item(name, CompletionItemKind.Class, "agent", word, "3"),
+    );
+  }
+  if (lastWord === "call") {
+    return symbols.apis.map((name) =>
+      item(name, CompletionItemKind.Function, "api", word, "3"),
     );
   }
   if (lastWord === "check") {
@@ -363,6 +384,7 @@ function collectSymbols(
     capabilities: [],
     schemas: [],
     providers: [],
+    apis: [],
   };
 
   if (program) {
@@ -379,6 +401,9 @@ function collectSymbols(
           break;
         case "SchemaDeclaration":
           symbols.schemas.push(node.name);
+          break;
+        case "ApiDeclaration":
+          symbols.apis.push(node.name);
           break;
         case "ProviderDeclaration":
           symbols.providers.push(node.name);
@@ -398,6 +423,9 @@ function collectSymbols(
     /\b(?:vcs|forge|sandbox)\s+([A-Za-z_]\w*)\s*\{/g,
   )) {
     if (match[1]) symbols.capabilities.push(match[1]);
+  }
+  for (const match of text.matchAll(/\bapi\s+([A-Za-z_]\w*)\s*\(/g)) {
+    if (match[1]) symbols.apis.push(match[1]);
   }
   for (const match of text.matchAll(/\bschema\s+([A-Za-z_]\w*)/g)) {
     if (match[1]) symbols.schemas.push(match[1]);

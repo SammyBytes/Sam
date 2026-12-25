@@ -32,6 +32,7 @@
         { "include": "#declaration-agent" },
         { "include": "#declaration-provider" },
         { "include": "#declaration-check" },
+        { "include": "#declaration-api" },
         { "include": "#declaration-capability" },
         { "include": "#declaration-edition" }
       ]
@@ -83,6 +84,13 @@
       "captures": {
         "2": { "name": "keyword.declaration.check.sam" },
         "3": { "name": "entity.name.function.check.sam" }
+      }
+    },
+    "declaration-api": {
+      "match": "^(\\s*)(api)\\s+([A-Za-z_]\\w*)(?=\\s*\\()",
+      "captures": {
+        "2": { "name": "keyword.declaration.api.sam" },
+        "3": { "name": "entity.name.function.api.sam" }
       }
     },
     "declaration-capability": {
@@ -184,7 +192,15 @@
       "patterns": [
         { "include": "#keyword-let" },
         { "include": "#keyword-modifier" },
-        { "include": "#keyword-control" }
+        { "include": "#keyword-control" },
+        { "include": "#keyword-contextual" }
+      ]
+    },
+    "keyword-contextual": {
+      "patterns": [
+        { "name": "keyword.control.call.sam", "match": "\\bcall\\b(?= +[A-Za-z_])" },
+        { "name": "keyword.control.approve.sam", "match": "\\bapprove\\b(?= +\")" },
+        { "name": "keyword.modifier.sensitive.sam", "match": "(?<=(?:string|\\]) +)sensitive\\b" }
       ]
     },
     "keyword-let": {

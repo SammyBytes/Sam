@@ -8,6 +8,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Editor completion for `api`, `call` and `approve`, and highlighting for `api`, `call`, `approve` and `sensitive`.
 - `[audit]` in `sam.toml` records every `sam run` in its own file under `.sam/audit`: agent calls, `api` calls and
   approvals with their hashes, chained so that an edit shows. `content = true` also keeps what was sent and answered,
   after data protection. `sam audit <file>` verifies a record. A flow cannot opt out, and `sam compile` refuses such a
