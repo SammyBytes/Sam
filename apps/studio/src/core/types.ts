@@ -8,7 +8,7 @@ export type Condition = { ref: string; op: "true" | "false" | "==" | "!=" | ">" 
 export type Step = {
   id: string; kind: Kind; name: string; x: number; y: number;
   prompt: string; provider: ProviderId; model: string; budget: number;
-  fields: Field[]; command: string; icon: string; writes: string; memory: boolean; cond: Condition; list: string; item: string; rounds: number; result: string;
+  fields: Field[]; command: string; icon: string; writes: string; memory: boolean; cond: Condition; list: string; item: string; rounds: number; result: string; /** Minutes an "ask first" card waits for its answer. */ wait?: number;
   /** Tokens it may use in a run; without it, no limit. */
   tokenLimit?: number;
   /** What happens at the limit when nobody takes over: stop (the default) or warn and go on. */

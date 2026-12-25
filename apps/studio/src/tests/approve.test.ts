@@ -1,5 +1,5 @@
 // The "ask first" card: what the file says, and that `sam` asks what the card says.
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, jest, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,6 +10,7 @@ import { emptyFlow } from "../core/presets";
 import { problems } from "../core/rules";
 import { question, toSb } from "../core/sb";
 import { setLanguage } from "../menu/i18n";
+import { ask, forget, MOST_MINUTES, type Reply, waitMinutes } from "../state/approval";
 
 setLanguage("es");
 
@@ -58,4 +59,38 @@ describe("ask first", () => {
     expect(events.find((e) => e.type === "approval:request")).toMatchObject({ message: question(typed), data: "hola" });
     expect(events.at(-1)).toMatchObject({ type: "run:end", ok: approved });
   }, 30_000);
+});
+
+describe("the deadline", () => {
+  const waiting = (minutes?: number) => {
+    jest.useFakeTimers();
+    const replies: Reply[] = [];
+    ask({ message: "¿Sigo?", data: "" }, minutes, (reply) => replies.push(reply));
+    return replies;
+  };
+  afterEach(() => {
+    forget();
+    jest.useRealTimers();
+  });
+
+  test("an hour unless the card says otherwise, a week at most", () => {
+    expect([waitMinutes(), waitMinutes(0), waitMinutes(-3), waitMinutes(5), waitMinutes(1e9)]).toEqual([60, 60, 1, 5, MOST_MINUTES]);
+  });
+
+  test("past it, the answer is a no", () => {
+    const replies = waiting(2);
+
+    jest.advanceTimersByTime(119_000);
+    expect(replies).toEqual([]);
+    jest.advanceTimersByTime(1_000);
+    expect(replies).toEqual(["expired"]);
+  });
+
+  test("a question taken down never answers", () => {
+    const replies = waiting();
+
+    forget();
+    jest.advanceTimersByTime(MOST_MINUTES * 60_000);
+    expect(replies).toEqual([]);
+  });
 });
