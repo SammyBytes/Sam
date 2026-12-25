@@ -1,5 +1,6 @@
 import type { Diagnostic, SourceSpan } from "@sam-lang/diagnostics";
 import type { AgentNode, ApiCallExpressionNode, ApiNode, FlowNode, ProgramNode, SchemaNode, UseExpressionNode } from "../parser/ast";
+import { declaredToAct } from "./agentReach";
 import { visit } from "./visit";
 
 /** What is known about a value inside one flow. */
@@ -112,7 +113,7 @@ function analyzeFlow(flow: FlowNode, declarations: Declarations, report: Report)
     if (input.untrusted && input.sensitive) {
       labels.exposed.add(use.agentName);
       const agent = declarations.agents.get(use.agentName);
-      if (agent && canAct(agent)) {
+      if (agent && declaredToAct(agent)) {
         report(`Agent '${use.agentName}' reads untrusted text, sees sensitive data and can change files or reach the network.`, use.span);
       }
     }
@@ -157,12 +158,4 @@ function merge(target: Labels, source: Labels | undefined): void {
   target.untrusted ||= source.untrusted;
   target.sensitive ||= source.sensitive;
   for (const agent of source.exposed) target.exposed.add(agent);
-}
-
-/** Writing to the workspace, or a tool that can reach the network. */
-function canAct(agent: AgentNode): boolean {
-  return agent.properties.some(({ name, value }) => {
-    if (value.type === "PermissionsBlock") return value.value.allowWrites === true;
-    return name === "allowed_tools" && value.type === "StringLiteral" && /\b(Bash|WebFetch|WebSearch)\b/.test(value.value);
-  });
 }
