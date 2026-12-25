@@ -21,6 +21,8 @@
     "create:github-app": "bun run scripts/create-github-app.ts",
     "typecheck": "bunx tsc --noEmit -p packages/diagnostics/tsconfig.json && bunx tsc --noEmit -p packages/formatter/tsconfig.json && bunx tsc --noEmit -p packages/runtime/tsconfig.json && bunx tsc --noEmit -p packages/compiler/tsconfig.json && bunx tsc --noEmit -p packages/analysis/tsconfig.json && bunx tsc --noEmit -p packages/lsp/tsconfig.json && bunx tsc --noEmit -p packages/cli/tsconfig.json && bunx tsc --noEmit -p editors/vscode/tsconfig.json && bunx tsc --noEmit -p apps/studio/tsconfig.json && bunx tsc --noEmit -p apps/website/tsconfig.json",
     "review:diff": "bun scripts/review-diff.ts",
+    "roadmap:check": "bun scripts/roadmap/check.ts",
+    "roadmap:draft": "bun scripts/roadmap/draft.ts",
     "review:design": "bun scripts/design-review.ts",
     "test:blind": "bun scripts/blind/run.ts --cases scripts/blind/cases/run-events.json"
   },

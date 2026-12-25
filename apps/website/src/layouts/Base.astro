@@ -21,6 +21,8 @@ const sections = [
   { url: `${home}#studio`, name: "Studio" },
   { url: `${home}#origen`, name: t("nav-story") },
   { url: href(lang, "guides/"), name: t("nav-docs") },
+  { url: href(lang, "blog/"), name: "Blog" },
+  { url: href(lang, "roadmap/"), name: "Roadmap" },
 ];
 const absolute = (l: Lang) => new URL(href(l, page), Astro.site).href;
 ---

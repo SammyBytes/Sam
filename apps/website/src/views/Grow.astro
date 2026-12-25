@@ -1,0 +1,55 @@
+---
+// The history and the plan as one living tree.
+import { day, posts } from "../data/posts";
+import { roots, steps } from "../data/grow";
+import { history } from "../data/history";
+import { branches, features, revisions, stage } from "../data/roadmap";
+import { href, translator, type Lang } from "../i18n";
+
+const { lang } = Astro.props as { lang: Lang };
+const t = translator(lang);
+const notes = posts(lang);
+const words: Record<string, { name: string; text: string; url?: string }> = {};
+for (const h of history) {
+  const post = notes.find((p) => `v${p.version}` === h.name);
+  words[h.id] = { name: h.name, text: t(`hist-${h.id}`), url: post && href(lang, `blog/${post.slug}/`) };
+}
+for (const f of features) words[f.id] = { name: t(`road-${f.id}-title`), text: t(`road-${f.id}-title`) };
+for (const b of branches) words[`b-${b}`] = { name: b === "later" || b === "ideas" ? t(`road-branch-${b}`) : `v${b}`, text: t(`road-stage-${stage(b)}`) };
+for (const r of roots) words[`root-${r}`] = { name: t("grow-root"), text: t(`grow-root-${r}`) };
+words.now = { name: "0.x", text: t("grow-now") };
+words.v1 = { name: "v1.0", text: t("grow-v1") };
+const moments = [
+  ...history.map((h) => `${day(h.date, lang)} · ${h.name}`),
+  ...revisions.map((r, n) => `${day(r.date, lang)} · ${n === 0 ? t("road-rev-first") : n === revisions.length - 1 ? t("road-rev-today") : t("road-rev-change")}`),
+];
+---
+<section class="row grow" id="grow" data-moments={JSON.stringify(moments)}>
+  <div class="when">
+    <button type="button" class="btn" data-play={t("grow-play")} data-pause={t("grow-pause")} aria-pressed="false">{t("grow-play")}</button>
+    <input type="range" min="0" max={steps - 1} value="0" aria-label={t("grow-timeline")}>
+    <output>{moments[0]}</output>
+    <button type="button" class="btn" data-whole aria-pressed="false">{t("grow-whole")}</button>
+  </div>
+  <div class="stage">
+    <svg role="img" tabindex="0" aria-label={t("grow-label")}></svg>
+    <div class="zoom">
+      <button type="button" data-in aria-label={t("grow-in")}>+</button>
+      <button type="button" data-out aria-label={t("grow-out")}>−</button>
+    </div>
+    <p class="hint">{t("grow-hint")}</p>
+  </div>
+  <ul class="legend">
+    <li class="release">{t("road-state-shipped")}</li>
+    <li class="ready">{t("road-state-ready")}</li>
+    <li class="partial">{t("road-state-partial")}</li>
+    <li class="planned">{t("road-state-planned")}</li>
+    <li class="idea">{t("road-state-idea")}</li>
+    <li class="pre">{t("grow-key-pre")}</li>
+    <li class="stable">v1.0 · {t("grow-v1")}</li>
+  </ul>
+  <script type="application/json" set:html={JSON.stringify(words)} />
+</section>
+<script>
+  import "../scripts/grow";
+</script>
