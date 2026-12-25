@@ -7,6 +7,7 @@ import {
   CheckConfigError,
   applyConfig,
   findConfigPath,
+  loadAllowedHosts,
   loadConfig,
 } from "./config";
 
@@ -161,5 +162,24 @@ describe("applyConfig", () => {
     ).toEqual([
       { ...diagnostic, code: "lint/agent/hardcoded-model", severity: "info" },
     ]);
+  });
+});
+
+describe("[api] allowed_hosts", () => {
+  const project = async (toml: string) => {
+    const dir = await mkdtemp(join(tmpdir(), "sam-hosts-"));
+    await Bun.write(join(dir, "sam.toml"), toml);
+    return dir;
+  };
+
+  test("is read from the project", async () => {
+    expect(await loadAllowedHosts(await project('[api]\nallowed_hosts = ["crm.example.com"]'))).toEqual(["crm.example.com"]);
+    expect(await loadAllowedHosts(await project("[check.rules]"))).toBeUndefined();
+  });
+
+  test("a typo is an error instead of allowing every host", async () => {
+    for (const toml of ['[api]\nallowed_host = ["x"]', '[api]\nallowed_hosts = "x"']) {
+      await expect(loadAllowedHosts(await project(toml))).rejects.toThrow("Invalid config");
+    }
   });
 });

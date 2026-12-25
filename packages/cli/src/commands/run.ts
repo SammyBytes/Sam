@@ -14,6 +14,7 @@ import {
   validatePolicyNames,
   type DryRunOutcomePolicy,
 } from "./run/dryRunPolicy";
+import { loadAllowedHosts } from "@sam-lang/analysis";
 import { executeProgram } from "./run/execute";
 import { MissingSourceFileError, readPipedStdin, readSource } from "./run/input";
 import { formatUsageReport, reportResult, summarizeResult } from "./run/output";
@@ -43,18 +44,20 @@ function readDryRunOutcomes(args: {
   dryRun?: boolean;
   dryRunCheck?: string;
   dryRunAgent?: string;
+  dryRunApi?: string;
 }): DryRunOutcomePolicy | undefined {
-  if (args.dryRunCheck === undefined && args.dryRunAgent === undefined) {
+  if (args.dryRunCheck === undefined && args.dryRunAgent === undefined && args.dryRunApi === undefined) {
     return undefined;
   }
   if (!args.dryRun) {
-    failUsage("--dry-run-check and --dry-run-agent require --dry-run.");
+    failUsage("--dry-run-check, --dry-run-agent and --dry-run-api require --dry-run.");
   }
 
   try {
     return {
       checks: parseOutcomeSelector(args.dryRunCheck, "--dry-run-check"),
       agents: parseOutcomeSelector(args.dryRunAgent, "--dry-run-agent"),
+      apis: parseOutcomeSelector(args.dryRunApi, "--dry-run-api"),
     };
   } catch (error) {
     if (error instanceof InvalidDryRunOutcomeError) failUsage(error.message);
@@ -124,6 +127,10 @@ export default defineCommand({
       description:
         "Synthetic agent outcome: pass, fail, or comma-separated Name:outcome entries",
     },
+    dryRunApi: {
+      type: "string",
+      description: "Outcome of `api` calls in a dry run: pass, fail or Name:outcome",
+    },
   },
   async run({ args, rawArgs }) {
     const sourcePath = resolve(args.file);
@@ -180,6 +187,13 @@ export default defineCommand({
       }
     }
 
+    let apiAllowedHosts: readonly string[] | undefined;
+    try {
+      apiAllowedHosts = await loadAllowedHosts(program.sourceDir);
+    } catch (error) {
+      failUsage(errorMessage(error));
+    }
+
     const streamEvents = args.events === true || args.eventsVerbose === true;
     if (streamEvents && args.json) {
       failUsage(
@@ -207,6 +221,7 @@ export default defineCommand({
       outcome = await executeProgram(program, {
         dryRun: args.dryRun,
         dryRunOutcomes,
+        apiAllowedHosts,
         events: tap,
         tokenLimit,
         onTokenLimit: onTokenLimit as "stop" | "warn" | undefined,
@@ -247,6 +262,7 @@ export default defineCommand({
       report: args.report,
       json: args.json,
       dryRun: outcome.dryRun,
+      apiCalls: outcome.apiCalls,
     });
   },
 });

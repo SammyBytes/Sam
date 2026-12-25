@@ -1,3 +1,4 @@
+import { apiVariableName } from "../generateApi";
 import type { ExpressionNode } from "../../../parser/ast";
 import { checkVariableName } from "../generateCheck";
 import {
@@ -58,6 +59,11 @@ export function generateExpression(
     case "CheckExpression": {
       const optionsArg = callOptions(context, expression);
       return `await runCheck(${checkVariableName(expression.checkName)}${optionsArg})`;
+    }
+    case "ApiCallExpression": {
+      const args = expression.arguments.map((arg) => generateExpression(arg, context)).join(", ");
+      const signal = context.signalName ? `, { signal: ${context.signalName} }` : "";
+      return `await sam.call(${apiVariableName(expression.apiName)}, [${args}]${signal})`;
     }
     case "CallExpression": {
       if (

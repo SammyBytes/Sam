@@ -28,7 +28,7 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 - [ ] 3. Adapters: internal model and capability descriptors, no behavior change
 - [x] 4. `api`: language (parser, validation, formatter, check, plan, LSP hover and symbols)
 - [ ] 4b. LSP completion and editor highlighting for `api` and `call`
-- [ ] 5. `api`: runtime, dry run, host allow-list
+- [x] 5. `api`: runtime, dry run, host allow-list
 - [ ] 6. `sensitive` fields and the data protector
 - [ ] 7. `approve`
 - [ ] 8. Rule of two (warning)

@@ -28,6 +28,8 @@ import {
   type RunnerSupervisorOptions,
 } from "./runnerSupervisor";
 import { protectSecrets } from "./secrets";
+import { createApiClient } from "../api/client";
+import type { ApiCallRecord } from "../api/types";
 
 /** Host options shared by every builtin in a runtime instance. */
 export interface RuntimeOptions {
@@ -58,6 +60,10 @@ export interface RuntimeOptions {
   runnerSupervisor?: RunnerSupervisor;
   /** Configuration for the supervisor the runtime creates on its own. */
   runnerSupervisorOptions?: RunnerSupervisorOptions;
+  /** Hosts `call` may reach (`[api] allowed_hosts`). Every host when omitted. */
+  apiAllowedHosts?: readonly string[];
+  /** Told about each `call` that was sent. */
+  onApiCall?: (record: ApiCallRecord) => void;
 }
 
 export function createRuntime(
@@ -91,6 +97,7 @@ export function createRuntime(
   });
 
   return {
+    call: createApiClient({ allowedHosts: runtimeOptions.apiAllowedHosts, onCall: runtimeOptions.onApiCall }),
     async use<TSchema>(
       agentName: string,
       inputPrompt: string,

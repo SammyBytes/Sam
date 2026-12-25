@@ -3,6 +3,7 @@ export {
   CheckConfigError,
   applyConfig,
   findConfigPath,
+  loadAllowedHosts,
   loadConfig,
   type CheckConfig,
   type ConfiguredSeverity,

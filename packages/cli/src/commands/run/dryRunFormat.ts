@@ -33,6 +33,10 @@ function describe(request: DryRunRequest): string {
     return `check${name} ${JSON.stringify(request.command)} cwd=${request.cwd} timeout=${request.timeoutMs}ms${outcome}`;
   }
 
+  if (request.kind === "api") {
+    return `call ${request.api} ${request.method} ${request.path}${outcome}`;
+  }
+
   const target = request.provider
     ? `provider=${request.provider} model=${request.model}`
     : `runner=${request.runner}`;

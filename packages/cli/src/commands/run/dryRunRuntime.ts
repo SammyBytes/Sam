@@ -68,6 +68,16 @@ export function createDryRunRuntime(
   return {
     ...base,
 
+    // nothing is sent: the answer is shaped by `returns`
+    call: async (api) => {
+      const outcome = outcomeFor(policy?.apis ?? PASS, api.name);
+      collector.record({ kind: "api", api: api.name, method: api.method, path: api.path, outcome });
+      if (outcome === "fail") {
+        return err({ code: "API_HTTP_ERROR", apiName: api.name, message: `Api '${api.name}' was forced to fail by --dry-run-api.` });
+      }
+      return ok(api.returns ? mockValueFromSchema(api.returns) : null);
+    },
+
     use: async <TSchema>(
       agentName: string,
       inputPrompt: string,
