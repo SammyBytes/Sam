@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { branch, foliage } from "../data/bark";
-import { narrow, roots, scene, steps } from "../data/grow";
+import { camera, narrow, roots, scene, steps } from "../data/grow";
 import { history } from "../data/history";
 import { change, features, isReleased } from "../data/roadmap";
 
@@ -36,6 +36,17 @@ describe("growing tree", () => {
         if (change(f, revision)?.kind === "moved" && place(f.id, step) && place(f.id, step - 1))
           expect(place(f.id, step)!.y).not.toBe(place(f.id, step - 1)!.y);
     }
+  });
+
+  test("the camera never loses the newest growth above the window", () => {
+    for (const [width, height] of [[1180, 640], [720, 460], [390, 590]] as const)
+      for (let step = 0; step < steps; step++) {
+        const target = scene(width, step);
+        const eye = camera(target, width, height, step);
+        const windowTop = eye.cy - height / (2 * eye.z);
+        const highest = Math.min(...target.items.filter((i) => i.kind !== "root").map((i) => i.y));
+        expect({ width, step, inSight: highest - windowTop >= 20 }).toEqual({ width, step, inSight: true });
+      }
   });
 
   test("no two labels on the same side sit on each other", () => {
