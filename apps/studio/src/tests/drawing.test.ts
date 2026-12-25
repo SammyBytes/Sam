@@ -19,3 +19,9 @@ test("a JSON drawing from before is still read, and other files are not drawings
   expect(fromDrawing(JSON.stringify(old))?.name).toBe("a");
   for (const text of ["{}", "flow main() {}", "", null]) expect(fromDrawing(text)).toBeNull();
 });
+
+test("an 'ask first' card keeps how long it waits", () => {
+  const flow = starter(STARTERS[0]!.key);
+  flow.steps.ask = { ...flow.steps.start!, id: "ask", kind: "approve", prompt: "Send it?", wait: 30 };
+  expect(fromDrawing(toDrawing(flow))?.steps.ask).toMatchObject({ kind: "approve", prompt: "Send it?", wait: 30 });
+});

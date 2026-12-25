@@ -21,7 +21,7 @@ export type Runner = {
   antigravityModels: () => Promise<string[]>;
   /** Which of these have no key saved, by provider and profile. */
   lacking: (needed: Needed[]) => Promise<Needed[]>;
-  start: (folder: string, run: { name: string; flow: string; sb: string; input: string; needed: Needed[]; tokenLimit?: number; onTokenLimit?: "warn" }, onLine: (line: string) => void) => { done: Promise<void>; stop: () => void };
+  start: (folder: string, run: { name: string; flow: string; sb: string; input: string; needed: Needed[]; tokenLimit?: number; onTokenLimit?: "warn" }, onLine: (line: string) => void) => { done: Promise<void>; stop: () => void; answer: (id: number, approved: boolean) => void };
 };
 
 declare global {

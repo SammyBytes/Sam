@@ -33,7 +33,12 @@ export function prefill(flow: Flow, id: string): Flow {
     const answer = step.kind === "check" ? "ok" : step.fields.find(isYesNo)?.name;
     if (answer) return patch(flow, loop.id, { cond: { ref: `${step.name}.${answer}`, op: "true", value: "" } });
   }
-  if (step.kind === "end" && !step.result) return near[0] ? patch(flow, id, { result: near[0].ref }) : flow;
+  // inside a "for each", the person is asked about each thing
+  if (step.kind === "approve" && !step.result) {
+    const item = near.find((d) => d.step.kind === "each" && d.field === d.step.item);
+    if (item) return patch(flow, id, { result: item.ref });
+  }
+  if ((step.kind === "end" || step.kind === "approve") && !step.result) return near[0] ? patch(flow, id, { result: near[0].ref }) : flow;
   return flow;
 }
 
@@ -46,7 +51,7 @@ export function problems(flow: Flow): { id: string; text: string; short: string 
     const known = new Set(dataFor(flow, s.id).map((d) => d.ref));
     // the agent or its permissions changed since the stand-in was picked
     if (s.kind === "agent" && s.standIn && !standInOf(s)) need(tr("pick-stand-in"));
-    const used = [...(s.kind === "agent" ? [...s.prompt.matchAll(/\{([^{}]+\.[^{}]+)\}/g)].map((m) => m[1]!) : []), ...(s.kind === "if" && s.cond.ref ? [s.cond.ref] : []), ...(s.kind === "each" && s.list ? [s.list] : []), ...(s.kind === "end" ? resultsOf(s.result) : [])];
+    const used = [...(s.kind === "agent" ? [...s.prompt.matchAll(/\{([^{}]+\.[^{}]+)\}/g)].map((m) => m[1]!) : []), ...(s.kind === "if" && s.cond.ref ? [s.cond.ref] : []), ...(s.kind === "each" && s.list ? [s.list] : []), ...(s.kind === "end" ? resultsOf(s.result) : []), ...(s.kind === "approve" && s.result ? [s.result] : [])];
     // a repetition is stopped by what its last turn certainly made, or by what was there before it
     const atEnd = s.kind === "repeat" ? scopes(flow).get(`${s.id}:until`) : undefined;
     const inside = new Set([...(atEnd ?? [])].flatMap((other) => answersOf(flow.steps[other]!).map((a) => a.ref)));
@@ -57,6 +62,7 @@ export function problems(flow: Flow): { id: string; text: string; short: string 
     else if (s.kind === "agent" && !s.prompt.trim()) need(tr("rule-say-what"));
     else if (s.kind === "agent" && s.fields.some((f) => f.type === "object" && !f.fields.length)) need(tr("rule-inside-field", { name: s.fields.find((f) => f.type === "object" && !f.fields.length)!.name }));
     else if (s.kind === "check" && !s.command.trim()) need(tr("rule-command"));
+    else if (s.kind === "approve" && !s.prompt.trim()) need(tr("rule-question"));
     else if (s.kind === "if" && !s.cond.ref) need(tr("rule-data"));
     else if (s.kind === "if" && !["true", "false"].includes(s.cond.op) && !s.cond.value.trim()) need(tr("rule-value"));
     else if (s.kind === "each" && !s.list) need(tr("rule-list"));

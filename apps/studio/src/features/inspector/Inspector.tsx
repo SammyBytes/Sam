@@ -3,11 +3,13 @@
 import { createSignal, Show } from "solid-js";
 import { rename as renameStep } from "../../core/graph";
 import { KIND } from "../../core/presets";
-import { change, flow, now } from "../../state/store";
+import { advices, change, flow, now } from "../../state/store";
+import { Advices } from "./Advices";
 import { KeyPaste } from "../providers/KeyPaste";
 import { ProfilePick } from "../providers/ProfilePick";
 import { Mark } from "../../ui/Mark";
 import { AgentPanel } from "./agent/AgentPanel";
+import { ApprovePanel } from "./ApprovePanel";
 import { CheckPanel } from "./CheckPanel";
 import { DecisionPanel } from "./DecisionPanel";
 import { EachPanel } from "./EachPanel";
@@ -46,12 +48,14 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
           <button type="button" class="bench__close" aria-label={tr("close")} onClick={props.onClose}>{tr("done")}</button>
         </header>
         <div class="bench__body">
+          <Advices list={advices().filter((a) => a.id === props.id)} />
           <Show when={step().kind === "start"}><StartPanel /></Show>
           <Show when={step().kind === "agent"}><AgentPanel id={props.id} rename={rename} shaping={shaping()} onShaping={setShaping} /></Show>
           <Show when={step().kind === "check"}><CheckPanel id={props.id} /></Show>
           <Show when={step().kind === "if"}><DecisionPanel id={props.id} /></Show>
           <Show when={step().kind === "each"}><EachPanel id={props.id} /></Show>
           <Show when={step().kind === "repeat"}><RepeatPanel id={props.id} /></Show>
+          <Show when={step().kind === "approve"}><ApprovePanel id={props.id} /></Show>
           <Show when={step().kind === "end"}><EndPanel id={props.id} /></Show>
         </div>
         {/* what it takes to use it for real comes after what it does */}

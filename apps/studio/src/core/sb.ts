@@ -51,6 +51,9 @@ export function keysNeeded(flow: Flow): Needed[] {
   return [...found.values()];
 }
 
+/** The question as it goes between quotes in the file, and as `sam` will ask it. */
+export const question = (text: string): string => text.replace(/["\\\s]+/g, " ").trim();
+
 /** `mock` swaps every agent for the built-in stand-in: the same flow, no AI and no cost. */
 export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}): string {
   const steps = Object.values(flow.steps);
@@ -138,7 +141,11 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
       // an agent that fails ends the flow with its error, before anything reads an answer that is not there
       lines.push(`${pad}if (!${names.value(s.id)}.ok) {`, `${pad}  return ${names.value(s.id)}`, `${pad}}`);
     } else if (s.kind === "check") lines.push(`${pad}let ${names.value(s.id)} = check ${names.block(s.id)}`);
-    else if (s.kind === "end") lines.push(`${pad}return ${handed(s.result)}`);
+    else if (s.kind === "approve") {
+      const shown = s.result ? ref(s.result) : input;
+      // a no ends the flow there, with its reason
+      lines.push(`${pad}let ${names.value(s.id)} = approve "${question(s.prompt)}" (${shown})`, `${pad}if (!${names.value(s.id)}.ok) {`, `${pad}  return ${names.value(s.id)}`, `${pad}}`);
+    } else if (s.kind === "end") lines.push(`${pad}return ${handed(s.result)}`);
     else if (s.kind === "if") {
       const c = s.cond;
       const left = c.ref ? ref(c.ref) : "true";

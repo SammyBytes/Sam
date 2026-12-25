@@ -69,7 +69,8 @@ The following always runs on the user's machine:
   (`packages/runtime/src/engine/processExecutor.ts`). The process runs with
   `workspace` as `cwd` (or the worktree when a `vcs` capability uses
   `mode: worktree`), a detached process group, stdin ignored, piped
-  stdout/stderr, and an explicit environment: a copy of `process.env`, `PWD` set
+  stdout/stderr, and an explicit environment: `process.env` without Sam's
+  credentials (see section 4), `PWD` set
   to the workspace, and adapter overrides applied. The runner is not
   sandboxed.
 - Runtime `check` commands via the platform shell (`/bin/sh -c` on POSIX or
@@ -421,6 +422,20 @@ adapter. A configured but broken app fails with `GITHUB_APP_AUTH_FAILED`
 instead of falling back to a personal account; `auth: app` with no app
 configured fails with `CAPABILITY_ERROR`. See [`github-app.md`](./github-app.md).
 
+### What child processes do not receive
+
+The `git commit` and `git push` of a publish get the same filtering, except
+`GH_TOKEN` and `GITHUB_TOKEN`, because repository hooks run inside them.
+
+Agents and `check` commands get Sam's environment **without** the values given to
+providers as `api_key` (under any variable name) and without `SAM_GITHUB_APP_*`.
+`claude` keeps `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`, which it signs in
+with. **Every other variable is still inherited**, and an agent with a shell can
+read it, so start `sam` with only what it needs.
+
+`claude` agents run with `--strict-mcp-config` and load no MCP server from the
+machine. `opencode` still loads the ones in its own configuration.
+
 ## 5. Untrusted Input & Prompt-Injection Mitigation
 
 `ci/sam/pr-review.sb` and `.github/workflows/pr-review.yml` are the repository's
@@ -706,3 +721,73 @@ The following gaps are relevant to security and data handling:
   can still contain prompt-injection text; it must be trusted operator input.
 - GitHub API transport failures and non-retry behavior are not covered by
   integration tests; the adapter tests inject fake `fetch` implementations.
+
+## Sensitive data
+
+Sam keeps no lists of names or patterns. Mark a field and its values never reach a model:
+
+```sb
+schema Claim {
+  claimId: string,
+  nationalId: string sensitive
+}
+```
+
+The values come from `api` responses and agent answers that use the schema. Prompts carry `<nationalId_1>` instead;
+`call` and the result get the real value back.
+
+Free text needs your own tool, configured in `sam.toml`:
+
+```toml
+[data]
+protector = "https://dlp.internal/protect"   # or a command: ["dlp", "--json"]
+```
+
+It receives `{"text": "..."}` and answers `{"text": "...", "replacements": {"<name_1>": "Ana"}}`. It needs `https`
+(or `http` on this machine). If it fails, the model is not called (`DATA_PROTECTION_FAILED`).
+
+Limits: without a protector, unmarked text goes as it is. A model with tools or file access can read data that never
+passed through Sam, files it writes keep the placeholders, and a model may infer a value from its context. The output
+of `sam compile` keeps marked fields hidden but does not use the protector.
+
+## Human approval
+
+```sb
+let ok = approve "Send this reply?" (draft.value)
+if (!ok.ok) { return ok }
+```
+
+The question is fixed in the source, so a model cannot word it. The data is shown as it will be used, with control,
+bidirectional and invisible characters written as `\u{…}`. With no terminal to answer, the result is
+`APPROVAL_DENIED`.
+
+`approve` alone does not bind the data shown to what is sent later. To enforce it, a project sets:
+
+```toml
+[approval]
+required = true
+```
+
+Then `sam run` shows the destination and body of every `api` call that is not a `GET`, and sends it only on a yes,
+whatever the program says. `sam compile` writes `required` and `[api] allowed_hosts` into its output. That output
+has nobody to ask, so there every `approve`, and every write that needs one, is denied. Approval does not cover what an agent does with its own tools.
+
+## Audit record
+
+```toml
+[audit]
+dir = ".sam/audit"   # default
+content = false      # default
+```
+
+With this table every `sam run` writes one file, readable by its owner: each agent call (model, runner or provider,
+permissions, outcome, duration), `api` call and approval, with hashes of inputs and outputs. `content = true` also
+stores them, with marked data hidden. A run that cannot write its record stops.
+
+```bash
+sam audit .sam/audit/<file>.jsonl
+```
+
+It shows edited, removed or reordered entries, and a run that did not finish. It cannot show a file that was rewritten
+as a whole or deleted: keep the `head` that `sam run --json` reports somewhere else for that. Tool calls an agent makes
+on its own are not recorded, only the tools it was allowed.

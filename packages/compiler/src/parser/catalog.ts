@@ -17,9 +17,9 @@ import {
   PERMISSION_AUTH_VALUES,
   PERMISSION_PROPERTIES,
   REASONING_EFFORT_VALUES,
-} from "./parsers/parseAgent";
+} from "./parsers/agent";
 import { CHECK_PROPERTIES } from "./parsers/parseCheck";
-import { CAPABILITY_PROPERTY_NAMES } from "./parsers/parseCapability";
+import { CAPABILITY_PROPERTY_NAMES } from "./parsers/capability";
 import { PROVIDER_PROPERTIES } from "./parsers/parseProvider";
 
 /**
@@ -34,6 +34,8 @@ import { PROVIDER_PROPERTIES } from "./parsers/parseProvider";
 export { AGENT_PROPERTIES, PERMISSION_PROPERTIES };
 export { CAPABILITY_PROPERTY_NAMES };
 export { CHECK_PROPERTIES };
+export { API_METHODS } from "@sam-lang/spec";
+export { API_PROPERTIES } from "./parsers/parseApi";
 export { PROVIDER_PROPERTIES };
 
 /** Top-level declaration keywords, including the capability kinds. */
@@ -44,6 +46,7 @@ export const TOP_LEVEL_KEYWORDS = [
   "agent",
   "flow",
   "check",
+  "api",
   ...Object.values(CapabilityKind),
 ] as const;
 

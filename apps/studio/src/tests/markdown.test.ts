@@ -16,3 +16,8 @@ test("an unfinished fence and HTML are only text", () => {
   expect(blocks("```\nopen")).toEqual([{ kind: "code", text: "open" }]);
   expect(blocks("<img src=x onerror=alert(1)>")[0]).toMatchObject({ kind: "paragraph", spans: [{ kind: "text" }] });
 });
+
+test("a link stays as written, and a round bullet is a list", () => {
+  expect(spans("[a](http://b)")).toEqual([{ kind: "text", text: "[a](http://b)" }]);
+  expect(blocks("• uno")[0]).toMatchObject({ kind: "list", ordered: false });
+});

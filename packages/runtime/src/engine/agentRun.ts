@@ -1,0 +1,46 @@
+import type z from "zod";
+import type { AgentError } from "../errors";
+import type { DataGuard } from "../privacy/guard";
+import { shield } from "../privacy/shield";
+import { err, type Result } from "../result";
+import type { UseOptions } from "../types";
+import { executeAgent } from "./agentAction";
+import type { AgentConfig } from "./agents/agentConfig";
+import type { CapabilityConfig } from "./capabilities";
+import type { ProviderConfig } from "./provider/providerConfig";
+import type { Recorder } from "./recorder";
+import type { createTokenBudget } from "./tokenBudget";
+
+/** What every agent call of one runtime shares. */
+export interface AgentHost {
+  agents: Map<string, AgentConfig>;
+  providers: Map<string, ProviderConfig>;
+  capabilities: Map<string, CapabilityConfig>;
+  budget: ReturnType<typeof createTokenBudget>;
+  guard: DataGuard;
+  recorder: Recorder;
+  /** Handed to the executor on every call. */
+  execution: Omit<NonNullable<Parameters<typeof executeAgent>[4]>, "signal" | "onRetry">;
+}
+
+/** One agent call: budget, data protection, the runner itself and its record. */
+export function createAgentRun(host: AgentHost) {
+  return async (agentName: string, inputPrompt: string, schema: z.ZodTypeAny | undefined, options?: UseOptions): Promise<Result<string, AgentError>> => {
+    const asked = host.agents.get(agentName);
+    if (!asked) {
+      return err<AgentError>({ code: "AGENT_NOT_FOUND", agentName, message: `Agent ${agentName} not found.` });
+    }
+    const turn = host.budget.before(asked);
+    if (!turn.ok) return err(turn.error);
+    const safe = await shield(host.guard, turn.agent, inputPrompt);
+    if (!safe.ok) return err(safe.error);
+    const { agent, prompt } = safe.value;
+
+    const started = Date.now();
+    const execution = { ...host.execution, signal: options?.signal, onRetry: options?.onRetry };
+    const result = await executeAgent(agent, host.providers, prompt, schema, execution, host.capabilities);
+    host.budget.after(agent);
+    await host.recorder.agent({ agent, input: prompt, schema, result, durationMs: Date.now() - started });
+    return result;
+  };
+}

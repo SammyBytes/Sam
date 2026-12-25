@@ -38,7 +38,7 @@ function parseRetryAfterMs(headerValue: string | null): number | null {
   return null;
 }
 
-function combineSignals(
+export function combineSignals(
   signals: Array<AbortSignal | undefined>,
 ): AbortSignal | undefined {
   const active = signals.filter(

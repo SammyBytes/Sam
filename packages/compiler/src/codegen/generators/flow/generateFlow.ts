@@ -1,7 +1,6 @@
-import type { FlowNode } from "../../../parser/ast";
-import { emitTsType, type GenerateContext } from "./context";
-import { generateStatement } from "./generateStatement";
-import { collectDeclaredNames, createNameAllocator } from "./names";
+import { lowerFlow } from "../../../ir";
+import type { FlowNode, TypeAnnotation } from "../../../parser/ast";
+import { emitBody } from "./emitStatement";
 
 /**
  * Emits the TypeScript function for one `.sb` flow.
@@ -14,30 +13,15 @@ export function generateFlow(
   flowNames: Set<string> = new Set(),
   options: { instrument?: boolean } = {},
 ): string {
-  const functionName = flowNode.name;
-  const functionIsPrivate = flowNode.isPrivate;
+  const flow = lowerFlow(flowNode, flowNames, options);
+  const params = flow.params.map(({ name, type }) => (type ? `${name}: ${emitTsType(type)}` : name)).join(", ");
+  const exported = flow.isPrivate ? "" : "export ";
 
-  const functionParams = flowNode.params
-    .map((param) => {
-      const paramType = param.type ? `: ${emitTsType(param.type)}` : "";
-      return `${param.name}${paramType}`;
-    })
-    .join(", ");
+  return `${exported}async function ${flow.name}(${params}) {\n${emitBody(flow.body, 1).join("\n")}\n}`;
+}
 
-  const context: GenerateContext = {
-    flowNames,
-    flowName: flowNode.name,
-    instrument: options.instrument ?? false,
-    temps: createNameAllocator(collectDeclaredNames(flowNode)),
-    returnMode: "flow",
-  };
-
-  const functionBody =
-    flowNode.body.length === 0
-      ? ""
-      : flowNode.body
-          .map((statement) => generateStatement(statement, 1, context))
-          .join("\n");
-
-  return `${!functionIsPrivate ? "export " : ""}async function ${functionName}(${functionParams}) {\n${functionBody}\n}`;
+function emitTsType(type: TypeAnnotation): string {
+  if (type.kind === "ArrayType") return `${emitTsType(type.elementType)}[]`;
+  if (type.kind === "EnumType") return type.values.map((value) => JSON.stringify(value)).join(" | ");
+  return type.name;
 }

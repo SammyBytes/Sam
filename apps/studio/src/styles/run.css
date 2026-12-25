@@ -117,3 +117,15 @@
 .log__note { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--surface-active); border-radius: 10px; font-size: 12.5px; color: var(--text-secondary); }
 /* the real run's panel scrolls as a whole: the result is not cut into a small box of its own inside it */
 .bench--run .log .log__final { max-height: none; overflow: visible; margin-top: 10px; }
+
+/* exactly what is being approved, however long */
+.ask__data { max-height: 40vh; overflow: auto; }
+
+/* an answer with its lists and code; line breaks stay where the agent put them */
+
+/* a flow that runs but likely not as meant */
+.advice { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--hue-decide); background: color-mix(in srgb, var(--hue-decide) 10%, transparent); font-size: 13px; line-height: 1.45; }
+.advice p { flex: 1 0 100%; margin: 0; }
+.advice button { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--hue-decide); font-size: 12.5px; font-weight: 600; }
+.ask .advice { margin: 0; }
+.badge--advice { background: color-mix(in srgb, var(--hue-decide) 18%, transparent); color: var(--hue-decide); }

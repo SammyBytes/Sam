@@ -4,7 +4,7 @@ import type {
   ProgramNode,
   ProviderNode,
 } from "../parser/ast";
-import { collectAgentUses } from "./walk";
+import { collectAgentUses } from "./visit";
 
 /**
  * Warns when a schema-backed `use` relies on a provider that does not enforce

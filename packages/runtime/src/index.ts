@@ -2,7 +2,11 @@ export * from "./engine/agentAction";
 
 export * from "./engine/agents/agentConfig";
 export { mockValueFromSchema } from "./engine/agents/mockValue";
+export * from "./api";
+export * from "./approval";
+export * from "./audit";
 export * from "./errors";
+export * from "./privacy";
 export * from "./types";
 
 export * from "./events";

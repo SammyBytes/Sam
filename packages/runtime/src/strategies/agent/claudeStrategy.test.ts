@@ -44,6 +44,10 @@ describe("ClaudeStrategy", () => {
     expect(args).not.toContain("--json-schema");
   });
 
+  test("never loads the machine's MCP servers", () => {
+    expect(argsFor()).toContain("--strict-mcp-config");
+  });
+
   test("appends the system prompt and maps reasoning effort", () => {
     const args = argsFor({
       systemPrompt: "Be terse.",
