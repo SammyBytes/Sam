@@ -1,5 +1,9 @@
-import type { FlowNode, StatementNode } from "../../../parser/ast";
-import type { NameAllocator } from "./context";
+import type { FlowNode, StatementNode } from "../../parser/ast";
+
+/** Allocates deterministic helper names. */
+export interface NameAllocator {
+  take(preferred: string): string;
+}
 
 /**
  * Allocates deterministic, collision-free identifiers for generated helpers.

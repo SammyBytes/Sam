@@ -20,6 +20,10 @@ const ts = generateCode(ast, { sourceDir: ".", useGlobalRuntime: true });
 declaration (add new kinds there); `imports.ts` and `runtimeCall.ts` write the
 header and the `createRuntime` line.
 
+Flows are lowered to the IR (`../ir`) first; `generators/flow/emit*.ts` only
+write that IR as TypeScript. Decisions about names, loops and `return` belong in
+the lowering, not here.
+
 ## What it guarantees
 
 - Deterministic, collision-free variable names.
