@@ -69,7 +69,8 @@ The following always runs on the user's machine:
   (`packages/runtime/src/engine/processExecutor.ts`). The process runs with
   `workspace` as `cwd` (or the worktree when a `vcs` capability uses
   `mode: worktree`), a detached process group, stdin ignored, piped
-  stdout/stderr, and an explicit environment: a copy of `process.env`, `PWD` set
+  stdout/stderr, and an explicit environment: `process.env` without Sam's
+  credentials (see section 4), `PWD` set
   to the workspace, and adapter overrides applied. The runner is not
   sandboxed.
 - Runtime `check` commands via the platform shell (`/bin/sh -c` on POSIX or
@@ -420,6 +421,20 @@ environment and the publish path. Nothing is written to disk by the token
 adapter. A configured but broken app fails with `GITHUB_APP_AUTH_FAILED`
 instead of falling back to a personal account; `auth: app` with no app
 configured fails with `CAPABILITY_ERROR`. See [`github-app.md`](./github-app.md).
+
+### What child processes do not receive
+
+The `git commit` and `git push` of a publish get the same filtering, except
+`GH_TOKEN` and `GITHUB_TOKEN`, because repository hooks run inside them.
+
+Agents and `check` commands get Sam's environment **without** the values given to
+providers as `api_key` (under any variable name) and without `SAM_GITHUB_APP_*`.
+`claude` keeps `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`, which it signs in
+with. **Every other variable is still inherited**, and an agent with a shell can
+read it, so start `sam` with only what it needs.
+
+`claude` agents run with `--strict-mcp-config` and load no MCP server from the
+machine. `opencode` still loads the ones in its own configuration.
 
 ## 5. Untrusted Input & Prompt-Injection Mitigation
 
