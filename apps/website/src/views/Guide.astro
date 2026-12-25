@@ -11,7 +11,7 @@ const { html, headings } = render(slug, lang, href(lang, "guides/"));
   <div class="row guide">
     <aside class="side"><div>
       {slugs.map((s) => <a href={href(lang, `guides/${s}/`)} aria-current={s === slug ? "page" : undefined}>{t(`guide-${s}-title`)}</a>)}
-      {headings.length > 1 && <div class="toc"><b>{t("guides-on-page")}</b>{headings.map((h) => <a href={`#${h.id}`} set:html={h.text} />)}</div>}
+      {headings.length > 1 && <div class="toc"><b>{t("guides-on-page")}</b>{headings.map((h) => <a href={`#${h.id}`}>{h.text}</a>)}</div>}
     </div></aside>
     <article class="doc">
       {lang === "es" && slug !== "start" && <p class="notice">{t("guides-english")}</p>}

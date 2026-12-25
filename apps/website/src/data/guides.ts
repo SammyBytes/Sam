@@ -48,9 +48,10 @@ export function render(slug: string, lang: Lang, guides: string): { html: string
     renderer: {
       heading({ tokens, depth }) {
         const inner = this.parser.parseInline(tokens);
-        const text = inner.replace(/<[^>]+>/g, "");
+        // plain text, for the anchor and the list of sections
+        const text = this.parser.parseInline(tokens, this.parser.textRenderer);
         // the same anchors GitHub gives, so links written in the documents keep working
-        const base = text.toLowerCase().replace(/&[a-z#0-9]+;/g, "").replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
+        const base = text.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
         const n = used.get(base) ?? 0;
         used.set(base, n + 1);
         const id = n ? `${base}-${n}` : base;
