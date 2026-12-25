@@ -139,6 +139,7 @@ export async function executeProgram(
           dryRunCollector,
           usageCollector,
           options.dryRunOutcomes,
+          options.requireApproval,
         )
       : runtime;
     return options.events ? options.events.wrapRuntime(effective) : effective;

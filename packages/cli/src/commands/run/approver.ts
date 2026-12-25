@@ -17,6 +17,8 @@ export function terminalApprover({ input, output }: Terminal = { input: process.
 
   return async ({ message, data }, signal) => {
     const lines = createInterface({ input, output });
+    // Ctrl+C means stop the run, not "no, carry on"
+    lines.once("SIGINT", () => process.kill(process.pid, "SIGINT"));
     try {
       const answer = await new Promise<string>((resolve) => {
         lines.once("close", () => resolve(""));

@@ -748,7 +748,7 @@ It receives `{"text": "..."}` and answers `{"text": "...", "replacements": {"<na
 
 Limits: without a protector, unmarked text goes as it is. A model with tools or file access can read data that never
 passed through Sam, files it writes keep the placeholders, and a model may infer a value from its context. The output
-of `sam compile`, run on its own, does not read `sam.toml`: marked fields are still hidden, the protector is not used.
+of `sam compile` keeps marked fields hidden but does not use the protector.
 
 ## Human approval
 
@@ -769,5 +769,5 @@ required = true
 ```
 
 Then `sam run` shows the destination and body of every `api` call that is not a `GET`, and sends it only on a yes,
-whatever the program says. The output of `sam compile`, run on its own, denies every `approve` and does not read
-`sam.toml`. Approval does not cover what an agent does with its own tools.
+whatever the program says. `sam compile` writes `required` and `[api] allowed_hosts` into its output. That output
+has nobody to ask, so there every `approve`, and every write that needs one, is denied. Approval does not cover what an agent does with its own tools.

@@ -27,6 +27,7 @@ describe("approve", () => {
 
   test("writes out characters that would change what the screen shows", () => {
     expect(printable("pay \u001b[2K\u202e001\u200b\r\nok")).toBe("pay \\u{1b}[2K\\u{202e}001\\u{200b}\\u{d}\nok");
+    expect(printable("a\ufe0f\u3164b é")).toBe("a\\u{fe0f}\\u{3164}b é");
   });
 
   test("asks one question at a time", async () => {

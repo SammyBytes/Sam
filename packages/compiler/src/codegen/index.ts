@@ -22,6 +22,23 @@ export interface CodegenOptions {
    * output and compiled binaries stay unchanged.
    */
   instrument?: boolean;
+  /**
+   * Project policy written into the program, so compiled output keeps it
+   * without reading `sam.toml`.
+   */
+  apiAllowedHosts?: readonly string[];
+  requireApproval?: boolean;
+}
+
+/** The options object of `createRuntime`, or `undefined` when there is nothing to set. */
+function runtimeSettings(options?: CodegenOptions): string | undefined {
+  const entries = Object.entries({
+    workspace: options?.sourceDir || undefined,
+    apiAllowedHosts: options?.apiAllowedHosts,
+    requireApproval: options?.requireApproval || undefined,
+  }).filter(([, value]) => value !== undefined);
+  if (entries.length === 0) return undefined;
+  return `{ ${entries.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(", ")} }`;
 }
 
 export const generateCode = (
@@ -206,18 +223,14 @@ export const generateCode = (
   if (needsRuntime) {
     const agentsBody = agents.length > 0 ? `\n  ${agents.join(",\n  ")}\n` : "";
     const providerArg = providers.length > 0 ? "providers" : "[]";
-    const workspace = options?.sourceDir
-      ? `{ workspace: ${JSON.stringify(options.sourceDir)} }`
-      : "undefined";
+    const settings = runtimeSettings(options);
 
     if (capabilities.length > 0) {
       sections.push(
-        `const sam = createRuntime([${agentsBody}], ${providerArg}, ${workspace}, capabilities);`,
+        `const sam = createRuntime([${agentsBody}], ${providerArg}, ${settings ?? "undefined"}, capabilities);`,
       );
-    } else if (options?.sourceDir) {
-      sections.push(
-        `const sam = createRuntime([${agentsBody}], ${providerArg}, { workspace: ${JSON.stringify(options.sourceDir)} });`,
-      );
+    } else if (settings) {
+      sections.push(`const sam = createRuntime([${agentsBody}], ${providerArg}, ${settings});`);
     } else {
       const runtimeArgs =
         providers.length > 0 ? `[${agentsBody}], providers` : `[${agentsBody}]`;

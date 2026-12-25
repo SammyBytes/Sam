@@ -1,3 +1,4 @@
+import { loadAllowedHosts, loadApprovalRequired } from "@sam-lang/analysis";
 import { defineCommand } from "citty";
 import { dirname, resolve } from "node:path";
 import { generateCode, Parser, tokenize } from "@sam-lang/compiler";
@@ -43,7 +44,13 @@ export default defineCommand({
     let output: string;
     try {
       const ast = new Parser(tokenize(source)).parse();
-      output = generateCode(ast, { sourceDir: dirname(sourcePath) });
+      const sourceDir = dirname(sourcePath);
+      // the project's policy travels with the output, which does not read sam.toml
+      output = generateCode(ast, {
+        sourceDir,
+        apiAllowedHosts: await loadAllowedHosts(sourceDir),
+        requireApproval: await loadApprovalRequired(sourceDir),
+      });
     } catch (error) {
       process.stderr.write(`${errorMessage(error)}\n`);
       process.exit(ExitCode.Compile);

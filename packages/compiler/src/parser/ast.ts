@@ -431,7 +431,7 @@ export interface ApiNode {
   nameSpan?: SourceSpan;
 }
 
-/** `call Name(args)`. */
+/** `approve "question" (value)`. */
 export interface ApproveExpressionNode {
   type: "ApproveExpression";
   /** The question, fixed in the source. */
@@ -440,6 +440,7 @@ export interface ApproveExpressionNode {
   span?: SourceSpan;
 }
 
+/** `call Name(args)`. */
 export interface ApiCallExpressionNode {
   type: "ApiCallExpression";
   apiName: string;

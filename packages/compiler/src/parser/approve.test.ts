@@ -20,3 +20,12 @@ describe("approve", () => {
     expect(() => parse('flow main() { let ok = approve "Send?"  return ok }')).toThrow("data to approve");
   });
 });
+
+test("compiled output keeps the project's policy", () => {
+  const code = generateCode(parse("flow main() { return 1 } agent A { runner: mock, workspace: \".\" }"), {
+    apiAllowedHosts: ["crm.example.com"],
+    requireApproval: true,
+  });
+
+  expect(code).toContain('{ apiAllowedHosts: ["crm.example.com"], requireApproval: true }');
+});

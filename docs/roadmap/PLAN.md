@@ -54,3 +54,4 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 | 03:55 | Review of task 5 (five bugs, fixed) | 0.58 |
 | 03:20 | Review of task 3 (found a lost error guard, fixed) | 0.55 |
 | 04:40 | Review of task 6 (four bugs, fixed) | 0.56 |
+| 05:40 | Review of task 7 (compiled output skipped policy, fixed) | 0.46 |

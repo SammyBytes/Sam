@@ -44,6 +44,7 @@ export function createDryRunRuntime(
   collector: DryRunCollector,
   usage: UsageCollector,
   policy?: DryRunOutcomePolicy,
+  requireApproval = false,
 ): Runtime {
   const findAgent = (name: string): AgentConfig | undefined =>
     agents.find((agent) => agent.name === name);
@@ -77,6 +78,12 @@ export function createDryRunRuntime(
 
     // nothing is sent: the answer is shaped by `returns`
     call: async (api) => {
+      if (requireApproval && api.method !== "GET") {
+        const message = `Api '${api.name}' wants to ${api.method}`;
+        const answer = outcomeFor(policy?.approvals ?? PASS, message);
+        collector.record({ kind: "approve", message, outcome: answer });
+        if (answer === "fail") return err({ code: "APPROVAL_DENIED", apiName: api.name, message: `Api '${api.name}' was not approved; nothing was sent.` });
+      }
       const outcome = outcomeFor(policy?.apis ?? PASS, api.name);
       collector.record({ kind: "api", api: api.name, method: api.method, path: api.path, outcome });
       if (outcome === "fail") {
