@@ -1,5 +1,6 @@
 import type {
   AgentNode,
+  ApiNode,
   CheckNode,
   ExpressionNode,
   FlowNode,
@@ -36,6 +37,22 @@ export interface PlanCheckStep {
 }
 
 /** Both sides of a conditional, at least one of which contains a call. */
+export interface PlanApiStep {
+  kind: "api";
+  id?: string;
+  name: string;
+}
+
+/** Where an `api` sends data, so it can be read before anything runs. */
+export interface PlanApi {
+  name: string;
+  method: string;
+  /** The URL, or `env(NAME)` when it is only known at run time. */
+  destination: string;
+  /** Variable holding the credential. A literal one is never printed. */
+  credential?: string;
+}
+
 export interface PlanBranchStep {
   /** Stable node id shared with `sam run --events`. */
   id?: string;
@@ -69,6 +86,7 @@ export interface PlanForStep {
 export type PlanStep =
   | PlanAgentStep
   | PlanCheckStep
+  | PlanApiStep
   | PlanBranchStep
   | PlanLoopStep
   | PlanForStep;
@@ -80,6 +98,8 @@ export interface PlanReport {
   agents: number;
   /** Number of check call sites, not loop repetitions. */
   checks: number;
+  /** Declared `api`s. Absent when the program has none. */
+  apis?: PlanApi[];
   steps: PlanStep[];
 }
 
@@ -125,8 +145,10 @@ export function planFlow(
   }
 
   const steps = walkStatements(flow.body, context);
+  const apis = program.body.filter((node) => node.type === "ApiDeclaration").map(describeApi);
   return {
     flow: flow.name,
+    ...(apis.length > 0 ? { apis } : {}),
     agents: countKind(steps, "agent"),
     checks: countKind(steps, "check"),
     steps,
@@ -214,6 +236,11 @@ function walkExpression(
         },
       ];
     }
+    case "ApiCallExpression":
+      return [
+        ...expression.arguments.flatMap((item) => walkExpression(item, context)),
+        { kind: "api", ...idOf(context, expression), name: expression.apiName },
+      ];
     case "TemplateLiteral":
       return expression.expressions.flatMap((item) =>
         walkExpression(item, context),
@@ -275,6 +302,16 @@ function walkFor(
       body,
     },
   ];
+}
+
+function describeApi(api: ApiNode): PlanApi {
+  const base = api.baseUrl.type === "EnvLiteral" ? `env(${api.baseUrl.value})` : api.baseUrl.value.replace(/\/$/, "");
+  return {
+    name: api.name,
+    method: api.method,
+    destination: `${base}${api.path}`,
+    ...(api.token?.type === "EnvLiteral" ? { credential: api.token.value } : {}),
+  };
 }
 
 function agentStep(

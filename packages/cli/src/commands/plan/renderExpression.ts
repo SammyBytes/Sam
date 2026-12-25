@@ -46,6 +46,8 @@ export function renderExpression(node: ExpressionNode): string {
     }
     case "CheckExpression":
       return `check ${node.checkName}`;
+    case "ApiCallExpression":
+      return `call ${node.apiName}(${node.arguments.map(renderExpression).join(", ")})`;
     case "LoopExpression":
       return `loop with { max_rounds: ${renderExpression(node.maxRounds)} }`;
     case "ForStatement":

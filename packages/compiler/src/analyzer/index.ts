@@ -1,6 +1,7 @@
 import { sortDiagnostics, type Diagnostic } from "@sam-lang/diagnostics";
 import type { ProgramNode } from "../parser/ast";
 import { analyzeAgent } from "./agent";
+import { analyzeApi } from "./api";
 import { analyzeProvider } from "./provider";
 import { analyzeSchemaEnforcement } from "./schema";
 
@@ -25,6 +26,8 @@ export function analyze(program: ProgramNode): Diagnostic[] {
   for (const node of program.body) {
     if (node.type === "ProviderDeclaration") {
       diagnostics.push(...analyzeProvider(node));
+    } else if (node.type === "ApiDeclaration") {
+      diagnostics.push(...analyzeApi(node));
     } else if (node.type === "AgentDeclaration") {
       diagnostics.push(...analyzeAgent(node));
     }

@@ -6,6 +6,7 @@ import {
 } from "@sam-lang/spec";
 import type {
   AgentNode,
+  ApiNode,
   CapabilityNode,
   ExpressionNode,
   FlowNode,
@@ -17,6 +18,7 @@ import type {
   TypeAnnotation,
 } from "../ast";
 import type { LoopContext, ValidationContext } from "./context";
+import { validateApi } from "./api";
 import { validateFallbacks } from "./fallbacks";
 
 const PRIMITIVE_TYPES = new Set(["string", "number", "boolean"]);
@@ -98,6 +100,7 @@ function validateForLoop(
 
   validateStatements(loopNode.body, {
     flowName: ctx.flowName,
+    apiArity: ctx.apiArity,
     declaredSymbols: loopSymbols,
     loopStack: [...ctx.loopStack, loopContext],
   });
@@ -142,6 +145,7 @@ function validateLoopExpression(
 
   validateStatements(loopNode.body, {
     flowName: ctx.flowName,
+    apiArity: ctx.apiArity,
     declaredSymbols: new Map(ctx.declaredSymbols),
     loopStack: [...ctx.loopStack, loopContext],
   });
@@ -234,12 +238,14 @@ function validateStatements(
         validateExpression(stmt.condition, ctx);
         validateStatements(stmt.thenBranch, {
           flowName: ctx.flowName,
+          apiArity: ctx.apiArity,
           declaredSymbols: ctx.declaredSymbols,
           loopStack: ctx.loopStack,
         });
         if (stmt.elseBranch) {
           validateStatements(stmt.elseBranch, {
             flowName: ctx.flowName,
+            apiArity: ctx.apiArity,
             declaredSymbols: ctx.declaredSymbols,
             loopStack: ctx.loopStack,
           });
@@ -321,6 +327,18 @@ function validateExpression(
           `SemanticError: Flow '${ctx.flowName}' references an undeclared check '${expr.checkName}'.`,
         );
       }
+      break;
+    }
+
+    case "ApiCallExpression": {
+      const expected = ctx.apiArity.get(expr.apiName);
+      if (expected === undefined) {
+        semanticError(`SemanticError: Flow '${ctx.flowName}' calls an undeclared api '${expr.apiName}'.`);
+      }
+      if (expr.arguments.length !== expected) {
+        semanticError(`SemanticError: Flow '${ctx.flowName}' calls '${expr.apiName}' with ${expr.arguments.length} argument(s); it takes ${expected}.`);
+      }
+      for (const arg of expr.arguments) validateExpression(arg, ctx);
       break;
     }
 
@@ -462,6 +480,7 @@ export function validateProgram(program: ProgramNode): void {
   const schemasNames = new Set<string>();
   const schemas: SchemaNode[] = [];
   const capabilities = new Map<string, CapabilityNode>();
+  const apis: ApiNode[] = [];
 
   for (const node of program.body) {
     const kind = node.type.replace("Declaration", "");
@@ -476,6 +495,7 @@ export function validateProgram(program: ProgramNode): void {
     if (node.type === "ProviderDeclaration") providers.add(node.name);
     if (node.type === "AgentDeclaration") agents.push(node);
     if (node.type === "FlowDeclaration") flows.push(node);
+    if (node.type === "ApiDeclaration") apis.push(node);
     if (node.type === "CapabilityDeclaration") {
       capabilities.set(node.name, node);
     }
@@ -525,6 +545,14 @@ export function validateProgram(program: ProgramNode): void {
       );
     }
   }
+  for (const api of apis) {
+    for (const param of api.params) {
+      validateTypeAnnotation(param.type, schemasNames, `Api '${api.name}' parameter '${param.name}'`);
+    }
+    validateApi(api, schemasNames);
+  }
+  const apiArity = new Map(apis.map((api) => [api.name, api.params.length]));
+
   for (const flow of flows) {
     const flowSymbols = new Map(declaredSymbols);
     for (const param of flow.params) {
@@ -538,6 +566,7 @@ export function validateProgram(program: ProgramNode): void {
     validateStatements(flow.body, {
       flowName: flow.name,
       declaredSymbols: flowSymbols,
+      apiArity,
       loopStack: [],
     });
   }

@@ -6,6 +6,11 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `api` declarations and `call Name(...)`: `sam check`, `fmt` and `plan` understand them; `plan` lists where each one
+  sends data. Running them follows in the next step.
+
 ### Security
 
 - Agents and `check` commands no longer receive the keys your program gives to its providers, nor the

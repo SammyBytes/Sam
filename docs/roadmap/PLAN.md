@@ -26,7 +26,8 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 - [x] 1. Review flow `ci/sam/epic-review.sb`
 - [x] 2. Bun 1.5 evaluation (`docs/roadmap/bun-1.5.md`)
 - [ ] 3. Adapters: internal model and capability descriptors, no behavior change
-- [ ] 4. `api`: language (parser, validation, formatter, check, plan, LSP)
+- [x] 4. `api`: language (parser, validation, formatter, check, plan, LSP hover and symbols)
+- [ ] 4b. LSP completion and editor highlighting for `api` and `call`
 - [ ] 5. `api`: runtime, dry run, host allow-list
 - [ ] 6. `sensitive` fields and the data protector
 - [ ] 7. `approve`
