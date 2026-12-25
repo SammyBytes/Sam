@@ -1,3 +1,4 @@
+import { publishEnv, withheldNames } from "./secrets";
 import type { RetryInfo } from "./../events";
 import type { AgentActivity } from "../strategies/agent/agentStrategy";
 import type z from "zod";
@@ -312,6 +313,8 @@ async function runInWorkspace(
   }
 
   const envOverrides: Record<string, string | undefined> = {
+    // an agent gets no credential of Sam's beyond the ones it signs in with
+    ...Object.fromEntries(withheldNames(process.env, strategy.ownCredentials).map((name) => [name, undefined])),
     ...strategy.buildEnv?.(),
     ...(githubEnv.value ?? {}),
   };
@@ -343,7 +346,7 @@ async function runInWorkspace(
       forge,
       session: worktreeResult.value,
       output,
-      env: { ...process.env, ...(githubEnv.value ?? {}) },
+      env: publishEnv(process.env, githubEnv.value ?? {}),
       appAuth: Boolean(githubEnv.value),
       signal: options?.signal,
       fetchImpl: options?.forgeFetch,

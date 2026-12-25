@@ -30,6 +30,11 @@ export interface IAgentStrategy {
    */
   getBinaryName(): string;
   /**
+   * Variables this runner signs in with. It receives them even when the program
+   * also uses them as a provider key.
+   */
+  readonly ownCredentials?: readonly string[];
+  /**
    * Optionally normalizes raw stdout before Sam parses it as JSON. Strategies
    * that use an envelope output format (for example Claude Code's JSON mode)
    * implement this to return the model's actual answer.

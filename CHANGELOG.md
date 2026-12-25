@@ -6,13 +6,11 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
-### Fixed
+### Security
 
-- Studio: Claude agents that only read are held to the project's folder (`permission_mode: "dontAsk"`); in
-  `plan` they could read any file on the computer.
-- Studio: what agents answer is shown formatted (headings, lists, code, tables) instead of raw markdown.
-- Studio: usable on small screens at a large scale: the window can shrink to 480×320, the project list starts
-  as a rail, and a step's panel takes the whole height.
+- Agents and `check` commands no longer receive the keys your program gives to its providers, nor the
+  `SAM_GITHUB_APP_*` credentials. Neither do the git hooks run while publishing. Claude keeps `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`.
+- `claude` agents run with `--strict-mcp-config`: they no longer load the MCP servers configured on the machine.
 
 ### Added
 
@@ -26,8 +24,19 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Changed
 
+- **May break:** a `check` that used a provider's key, an `opencode` agent that signed in with a key your program also
+  declares for a provider (use `opencode auth login`), and a Claude agent that relied on an MCP server from the
+  machine through `allowed_tools`.
 - Studio keeps drawings in `main.ui.sb` instead of `flow.json`. Old projects convert on their next save and keep
   the JSON as `.bak`; earlier versions of Studio cannot open a converted project.
+
+### Fixed
+
+- Studio: Claude agents that only read are held to the project's folder (`permission_mode: "dontAsk"`); in
+  `plan` they could read any file on the computer.
+- Studio: what agents answer is shown formatted (headings, lists, code, tables) instead of raw markdown.
+- Studio: usable on small screens at a large scale: the window can shrink to 480×320, the project list starts
+  as a rail, and a step's panel takes the whole height.
 
 ## [0.14.0] - 2026-12-24
 

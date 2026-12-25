@@ -61,6 +61,8 @@ function resultLine(raw: string): string {
  * result envelope.
  */
 export class ClaudeStrategy implements IAgentStrategy {
+  readonly ownCredentials = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"] as const;
+
   getBinaryName(): string {
     return resolveClaudeBinary();
   }
@@ -118,6 +120,9 @@ export class ClaudeStrategy implements IAgentStrategy {
     if ("bare" in agent && agent.bare) {
       args.push("--bare");
     }
+
+    // Only the servers Sam passes, never the ones configured on this machine.
+    args.push("--strict-mcp-config");
 
     // Sam never resumes sessions, so do not leave transcripts behind.
     args.push("--no-session-persistence");

@@ -1,3 +1,4 @@
+import { withoutSecrets } from "../engine/secrets";
 import { inSharedCopy } from "../engine/worktree/sharedWorktree";
 import { resolve } from "node:path";
 
@@ -74,6 +75,7 @@ export async function runCheck(
     const proc = Bun.spawn({
       cmd,
       cwd,
+      env: withoutSecrets(process.env),
       stdin: "ignore",
       stdout: "pipe",
       stderr: "pipe",

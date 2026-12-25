@@ -27,6 +27,7 @@ import {
   type RunnerSupervisor,
   type RunnerSupervisorOptions,
 } from "./runnerSupervisor";
+import { protectSecrets } from "./secrets";
 
 /** Host options shared by every builtin in a runtime instance. */
 export interface RuntimeOptions {
@@ -65,6 +66,7 @@ export function createRuntime(
   runtimeOptions: RuntimeOptions = {},
   capabilities: CapabilityConfig[] = [],
 ): Runtime {
+  protectSecrets(providers.map((p) => p.apiKey));
   const agentMap = new Map(agents.map((a) => [a.name, a]));
   const providerMap = new Map(providers.map((p) => [p.name, p]));
   const capabilityMap = new Map(
