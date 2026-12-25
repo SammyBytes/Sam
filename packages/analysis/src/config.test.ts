@@ -9,6 +9,7 @@ import {
   findConfigPath,
   loadAllowedHosts,
   loadApprovalRequired,
+  loadAuditConfig,
   loadConfig,
   loadDataProtector,
 } from "./config";
@@ -218,6 +219,27 @@ describe("[approval] required", () => {
     expect(await loadApprovalRequired(await project("[check.rules]"))).toBe(false);
     for (const toml of ["[approval]\nrequire = true", '[approval]\nrequired = "yes"']) {
       await expect(loadApprovalRequired(await project(toml))).rejects.toThrow("Invalid config");
+    }
+  });
+});
+
+describe("[audit]", () => {
+  const project = async (toml: string) => {
+    const dir = await mkdtemp(join(tmpdir(), "sam-audit-config-"));
+    await Bun.write(join(dir, "sam.toml"), toml);
+    return dir;
+  };
+
+  test("records under .sam/audit without content unless asked", async () => {
+    const dir = await project("[audit]");
+
+    expect(await loadAuditConfig(dir)).toEqual({ directory: join(dir, ".sam", "audit"), content: false });
+    expect(await loadAuditConfig(await project("[check.rules]"))).toBeUndefined();
+  });
+
+  test("a typo, or a folder that holds the project, is an error", async () => {
+    for (const toml of ["[audit]\ncontents = true", '[audit]\ncontent = "yes"', '[audit]\ndir = "."', '[audit]\ndir = ".."']) {
+      await expect(loadAuditConfig(await project(toml))).rejects.toThrow("Invalid config");
     }
   });
 });

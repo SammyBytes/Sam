@@ -8,6 +8,10 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- `[audit]` in `sam.toml` records every `sam run` in its own file under `.sam/audit`: agent calls, `api` calls and
+  approvals with their hashes, chained so that an edit shows. `content = true` also keeps what was sent and answered,
+  after data protection. `sam audit <file>` verifies a record. A flow cannot opt out, and `sam compile` refuses such a
+  project.
 - `sam serve`: flows that wait for events, configured in `sam.toml` with webhooks and schedules. Every webhook needs a
   secret (bearer or HMAC signature), it listens on `127.0.0.1` by default, each event runs as its own `sam run`, and a
   flow that can write starts only with `allow_writes = true`. `sam serve --check` validates everything and exits.

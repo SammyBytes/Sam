@@ -85,6 +85,8 @@ export interface ReportOptions {
   dryRun?: DryRunReport;
   /** `call`s that were sent. */
   apiCalls?: ApiCallRecord[];
+  /** Where the run was recorded. */
+  audit?: { file: string; head: string };
 }
 
 /**
@@ -119,6 +121,7 @@ export function reportResult(
       ...(stopReason === undefined ? {} : { stop_reason: stopReason }),
       ...(options.dryRun ? { dry_run: options.dryRun } : {}),
       ...(options.apiCalls ? { api_calls: options.apiCalls } : {}),
+      ...(options.audit ? { audit: options.audit } : {}),
     };
     console.log(JSON.stringify(envelope, null, 2));
     if (failed) process.exitCode = exitCode;

@@ -253,3 +253,39 @@ export async function loadApprovalRequired(startDir: string): Promise<boolean> {
   }
   return approval.required;
 }
+
+/** Where runs are recorded, and whether their content is kept. */
+export interface AuditConfig {
+  directory: string;
+  content: boolean;
+}
+
+/**
+ * `[audit]` of the nearest `sam.toml`. With the table present every `sam run`
+ * is recorded, whatever the program says.
+ *
+ * @throws {@link CheckConfigError} on a malformed table: a typo must not switch the record off.
+ */
+export async function loadAuditConfig(startDir: string): Promise<AuditConfig | undefined> {
+  const path = await findConfigPath(startDir);
+  if (path === undefined) return undefined;
+
+  const raw = await readToml(path);
+  const audit = isTable(raw) ? raw.audit : undefined;
+  if (audit === undefined) return undefined;
+  const valid =
+    isTable(audit) &&
+    Object.keys(audit).every((key) => key === "dir" || key === "content") &&
+    (audit.dir === undefined || (typeof audit.dir === "string" && audit.dir !== "")) &&
+    (audit.content === undefined || typeof audit.content === "boolean");
+  if (!valid) throw new CheckConfigError(`Invalid config in ${path}: [audit] takes 'dir' (text) and 'content' (true or false)`);
+
+  const { dir = ".sam/audit", content = false } = audit as { dir?: string; content?: boolean };
+  const root = dirname(path);
+  const directory = resolve(root, dir);
+  // the folder gets a `.gitignore` that hides everything in it
+  if (directory === root || root.startsWith(join(directory, "/"))) {
+    throw new CheckConfigError(`Invalid config in ${path}: [audit] 'dir' needs a folder of its own, not the project's`);
+  }
+  return { directory, content };
+}

@@ -771,3 +771,23 @@ required = true
 Then `sam run` shows the destination and body of every `api` call that is not a `GET`, and sends it only on a yes,
 whatever the program says. `sam compile` writes `required` and `[api] allowed_hosts` into its output. That output
 has nobody to ask, so there every `approve`, and every write that needs one, is denied. Approval does not cover what an agent does with its own tools.
+
+## Audit record
+
+```toml
+[audit]
+dir = ".sam/audit"   # default
+content = false      # default
+```
+
+With this table every `sam run` writes one file, readable by its owner: each agent call (model, runner or provider,
+permissions, outcome, duration), `api` call and approval, with hashes of inputs and outputs. `content = true` also
+stores them, with marked data hidden. A run that cannot write its record stops.
+
+```bash
+sam audit .sam/audit/<file>.jsonl
+```
+
+It shows edited, removed or reordered entries, and a run that did not finish. It cannot show a file that was rewritten
+as a whole or deleted: keep the `head` that `sam run --json` reports somewhere else for that. Tool calls an agent makes
+on its own are not recorded, only the tools it was allowed.
