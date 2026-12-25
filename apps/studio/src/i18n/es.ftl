@@ -797,3 +797,7 @@ approve-no = Denegar
 your-answer = Tu respuesta
 which-question = ¿Qué preguntar?
 rule-question = Falta la pregunta
+approve-wait = Cuántos minutos esperar
+approve-wait-note = Si nadie responde a tiempo, cuenta como no. Máximo 7 días.
+approve-until = Si no respondes antes del { $when }, se deniega.
+approve-expired = Venció el plazo: denegado
