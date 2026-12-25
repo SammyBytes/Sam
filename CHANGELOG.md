@@ -8,6 +8,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Fixed
 
+- Studio: Claude agents that only read are held to the project's folder (`permission_mode: "dontAsk"`); in
+  `plan` they could read any file on the computer.
 - Studio: what agents answer is shown formatted (headings, lists, code, tables) instead of raw markdown.
 - Studio: usable on small screens at a large scale: the window can shrink to 480×320, the project list starts
   as a rail, and a step's panel takes the whole height.

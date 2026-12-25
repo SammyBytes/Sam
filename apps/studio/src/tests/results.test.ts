@@ -42,3 +42,11 @@ test("renaming a step keeps every chosen piece", () => {
   expect(resultsOf(end.result)).toHaveLength(2);
   expect(end.result).toContain("Other.");
 });
+
+test("a Claude agent that only reads is held to the project's folder", () => {
+  const sb = toSb(starter("fix"));
+  const blocks = sb.split("\n}").filter((b) => b.includes("\nagent ") || b.startsWith("agent "));
+  const writers = blocks.filter((b) => b.includes("allow_writes"));
+  expect(blocks.length).toBeGreaterThan(writers.length);
+  for (const b of blocks) expect(b).toContain(writers.includes(b) ? 'permission_mode: "acceptEdits"' : 'permission_mode: "dontAsk"');
+});

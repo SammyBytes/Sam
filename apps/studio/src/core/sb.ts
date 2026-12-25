@@ -93,7 +93,9 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
     const own = providerOf(of.provider);
     const model = JSON.stringify(a.model);
     const who = p.local ? [`  runner: ${p.id},`, ...(a.model === "default" ? [] : [`  model: ${model},`]), `  workspace: ".",`] : [`  provider: ${blockOf(a)},`, `  model: ${model},`];
-    const may = !p.canWrite ? [] : !own.canWrite ? [`  permission_mode: "plan",`] : of.writes ? [...copy, `  permission_mode: "acceptEdits",`, `  permissions { allow_writes: true, allow_paths: "${of.writes}" },`] : [...copy, `  permission_mode: "plan",`];
+    // Claude Code in `plan` reads any file on the computer; in `dontAsk` it is held to the project's folder
+    const reading = a.provider === "claude" ? "dontAsk" : "plan";
+    const may = !p.canWrite ? [] : !own.canWrite ? [`  permission_mode: "${reading}",`] : of.writes ? [...copy, `  permission_mode: "acceptEdits",`, `  permissions { allow_writes: true, allow_paths: "${of.writes}" },`] : [...copy, `  permission_mode: "${reading}",`];
     // said up front: an agent that tries to run something is refused, and may then never approve
     const limits = p.canWrite ? [`  system_prompt: ${JSON.stringify(tr("no-commands"))},`] : [];
     lines.push(`agent ${block} {`, ...who, ...limits, ...may, ...(a.provider === "claude" ? [`  max_budget_usd: ${of.budget},`] : []), ...extra, `  timeout: 300`, "}", "");
