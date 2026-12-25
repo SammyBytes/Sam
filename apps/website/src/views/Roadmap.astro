@@ -1,4 +1,5 @@
 ---
+import Grow from "./Grow.astro";
 import Base from "../layouts/Base.astro";
 import { branches, change, features, revisions } from "../data/roadmap";
 import { day, posts } from "../data/posts";
@@ -30,7 +31,9 @@ const plan = features.map((f) => ({
 }));
 ---
 <Base lang={lang} page="roadmap/" title={`${t("road-title")} · Sam`}>
-  <header class="row hero"><h1>{t("road-title")}</h1><p>{t("road-lead")}</p></header>
+  <header class="row hero roadmap-hero"><h1>{t("road-title")}</h1><p>{t("road-lead")}</p></header>
+  <Grow lang={lang} />
+  <div class="title detail"><h2>{t("road-detail")}</h2></div>
   <div class="row when">
     <span>{t("road-see")}</span>
     <div role="group" aria-label={t("road-see")}>

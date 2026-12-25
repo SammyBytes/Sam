@@ -192,3 +192,19 @@ nav .menu div a{display:block;padding:15px 20px;border-top:1px solid var(--line)
 .limb ul{grid-template-columns:1fr;margin:0;padding-left:calc(6px + var(--gap))}
 .leaf:nth-child(n of :not([hidden]))::before{left:auto;right:100%;border-right:0;border-left:2px solid var(--trunk);border-radius:14px 0 0 0}
 }
+/* the growing tree */
+.grow .when{justify-content:flex-start;border-bottom:1px solid var(--line)}.grow .when .btn{padding:6px 14px}.grow .btn[aria-pressed=true]{border-color:var(--v)}
+.grow input{flex:1;min-width:140px;accent-color:var(--v)}.grow output{min-width:30ch;color:var(--ink)}
+.roadmap-hero{padding:36px 24px 28px}.roadmap-hero p{margin-bottom:0}
+.grow>svg{height:min(640px,calc(100vh - 170px));min-height:420px;overflow:hidden;background:radial-gradient(rgb(255 255 255/.07) 1px,transparent 1px) 0 0/16px 16px}
+.wood{fill:none;stroke:#6b51b8;stroke-width:5;stroke-linecap:round}.wood.hope{stroke-width:2;stroke-dasharray:4 7}.wood.fork{stroke-width:3;stroke:#4d3d80}
+.twig{fill:none;stroke:#4d3d80;stroke-width:1.5;stroke-dasharray:1}.twig.studio,.twig.version,.twig.stable{display:none}
+.thing text{font:13px var(--sans);fill:var(--ink)}.thing .v{font-family:var(--mono);font-weight:500}.thing .s,.thing.pre text,.thing.studio text{fill:var(--muted)}
+.thing .dot{fill:var(--v);stroke:var(--bg);stroke-width:2}.thing.pre .dot,.thing.studio .dot{fill:var(--bg);stroke:var(--v)}
+.thing a{cursor:pointer}.thing a:hover .s{fill:var(--v)}.thing a .v{fill:var(--v);text-decoration:underline}
+.thing .pill{fill:var(--bg);stroke:#6b51b8}.thing.version text,.thing.stable text{font-family:var(--mono)}.thing.stable .pill{stroke:var(--ok);stroke-dasharray:4 4}
+.blade{fill:var(--muted)}.ready .blade{fill:var(--v)}.partial .blade{fill:var(--warn)}.shipped .blade{fill:var(--ok)}.idea .blade{fill:none;stroke:var(--muted)}
+.legend{list-style:none;display:flex;flex-wrap:wrap;gap:8px 24px;padding:12px 20px;border-top:1px solid var(--line);font:.75rem var(--mono);color:var(--muted)}
+.legend li::before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;border:2px solid var(--v);border-radius:50%}
+.legend .release::before{background:var(--v)}.legend .hope::before{width:16px;height:0;border-width:2px 0 0;border-style:dashed;border-radius:0;vertical-align:middle}.legend .stable::before{border-color:var(--ok);border-style:dashed}
+@media(max-width:860px){.grow .when{justify-content:center}.grow output{min-width:0;flex-basis:100%;text-align:center;order:3}.grow input{order:2;flex-basis:100%}}

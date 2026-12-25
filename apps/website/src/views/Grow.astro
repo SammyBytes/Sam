@@ -1,0 +1,43 @@
+---
+// The history and the plan as one living tree.
+import { day, posts } from "../data/posts";
+import { steps } from "../data/grow";
+import { history } from "../data/history";
+import { branches, features, revisions } from "../data/roadmap";
+import { href, translator, type Lang } from "../i18n";
+
+const { lang } = Astro.props as { lang: Lang };
+const t = translator(lang);
+const notes = posts(lang);
+const words: Record<string, { name: string; text: string; url?: string }> = {};
+for (const h of history) {
+  const post = notes.find((p) => `v${p.version}` === h.name);
+  words[h.id] = { name: h.name, text: t(`hist-${h.id}`), url: post && href(lang, `blog/${post.slug}/`) };
+}
+for (const f of features) words[f.id] = { name: t(`road-${f.id}-title`), text: t(`road-${f.id}-title`) };
+for (const b of branches) words[`b-${b}`] = { name: b === "later" || b === "ideas" ? t(`road-branch-${b}`) : `v${b}`, text: t(`road-stage-${b.replaceAll(".", "-")}`) };
+words.v1 = { name: "v1.0", text: t("grow-v1") };
+const moments = [
+  ...history.map((h) => `${day(h.date, lang)} · ${h.name}`),
+  ...revisions.map((r) => `${day(r.date, lang)} · ${t(`road-rev-${r.id}`)}`),
+];
+---
+<section class="row grow" id="grow" data-moments={JSON.stringify(moments)}>
+  <div class="when">
+    <button type="button" class="btn" data-play={t("grow-play")} data-pause={t("grow-pause")} aria-pressed="false">{t("grow-play")}</button>
+    <input type="range" min="0" max={steps - 1} value="0" aria-label={t("grow-timeline")}>
+    <output>{moments[0]}</output>
+    <button type="button" class="btn" data-whole aria-pressed="false">{t("grow-whole")}</button>
+  </div>
+  <svg role="img" aria-label={t("grow-label")}></svg>
+  <ul class="legend">
+    <li class="release">{t("grow-key-release")}</li>
+    <li class="pre">{t("grow-key-pre")}</li>
+    <li class="hope">{t("grow-key-plan")}</li>
+    <li class="stable">v1.0 · {t("grow-v1")}</li>
+  </ul>
+  <script type="application/json" set:html={JSON.stringify(words)} />
+</section>
+<script>
+  import "../scripts/grow";
+</script>
