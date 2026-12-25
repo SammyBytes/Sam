@@ -9,6 +9,8 @@ import { isSupported } from "./params";
 export interface Loaded {
   routes: Map<string, Route>;
   schedules: { name: string; cron: Cron; trigger: TriggerConfig }[];
+  /** What a person sends to answer a question; present when runs wait. */
+  approvalSecret?: string;
 }
 
 /** Shorter secrets can be guessed. */
@@ -45,6 +47,16 @@ export async function loadTriggers(config: ServeConfig, env: Record<string, stri
       const flow = await loadFlow(schedule);
       if (flow.params.length > 0) throw new Error("a scheduled flow cannot take parameters");
       loaded.schedules.push({ name: schedule.name, cron: parseCron(schedule.cron, schedule.timezone), trigger: schedule });
+    });
+  }
+
+  if (config.approval) {
+    await attempt("approval", async () => {
+      const secret = env[config.approval!.secretEnv] ?? "";
+      if (secret.length < MIN_SECRET) throw new Error(`${config.approval!.secretEnv} must hold a secret of at least ${MIN_SECRET} characters`);
+      // whoever sends events must not be able to approve what they cause
+      if ([...loaded.routes.values()].some((route) => route.secret === secret)) throw new Error("it must not be the same secret as a webhook's");
+      loaded.approvalSecret = secret;
     });
   }
 

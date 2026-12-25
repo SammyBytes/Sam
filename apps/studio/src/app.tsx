@@ -27,6 +27,7 @@ import { animate } from "./state/motion";
 import { askRun, run, stopRun } from "./state/rehearsal";
 import { confirming, history } from "./state/execution";
 import { HistoryPanel } from "./features/run/HistoryPanel";
+import { ApprovalAsk } from "./features/run/ApprovalAsk";
 import { ExecuteAsk } from "./features/run/ExecuteAsk";
 import { RealPanel } from "./features/run/RealPanel";
 import { ReviewPanel } from "./features/run/ReviewPanel";
@@ -82,6 +83,7 @@ export function App() {
       <Show when={!run().on && !reviewing() && open() && selected()} keyed>{(id) => <><Layer close={() => setOpen(false)} /><Inspector id={id} onClose={() => setOpen(false)} onRemove={() => drop(id)} /></>}</Show>
       <Show when={run().asking}><AskRun /></Show>
       <Show when={confirming()}><ExecuteAsk /></Show>
+      <ApprovalAsk />
       <Show when={history() && !run().on}><HistoryPanel /></Show>
       <Show when={testing() && run().real}><RealPanel /></Show>
       <Show when={reviewing() && !run().on}><ReviewPanel /></Show>

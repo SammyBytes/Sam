@@ -87,6 +87,11 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
       const ok = yesNo(`${step.name}.ok`, round);
       values[`${step.name}.ok`] = ok;
       settle(key, { answer: [{ label: tr("field-result"), value: ok ? tr("passed") : tr("failed") }] });
+    } else if (step.kind === "approve") {
+      // a rehearsal says yes: what is being tried is the rest of the flow
+      const key = log(step, { read: step.prompt });
+      await wait(520);
+      settle(key, { answer: [{ label: tr("your-answer"), value: tr("yes") }] });
     } else if (step.kind === "if") {
       const key = log(step, { read: conditionText(step) });
       await wait(520);

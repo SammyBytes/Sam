@@ -10,7 +10,7 @@ const WITH_VALUE = new Set([
 ]);
 
 /** Flags that take no value, or carry it after `=`. */
-const SWITCHES = new Set(["--report", "--json", "--events", "--events-verbose", "--no-stdin", "--args-stdin", "--dry-run"]);
+const SWITCHES = new Set(["--report", "--json", "--events", "--events-verbose", "--no-stdin", "--args-stdin", "--approve-stdin", "--dry-run"]);
 
 /**
  * Extracts the values that belong to the flow from the raw CLI arguments.

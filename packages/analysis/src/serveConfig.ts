@@ -26,6 +26,14 @@ export interface ScheduleConfig extends TriggerConfig {
   timezone: string;
 }
 
+/** Present when runs wait for a person instead of being denied at once. */
+export interface ApprovalConfig {
+  /** Environment variable that holds what a person needs to answer. */
+  secretEnv: string;
+  /** An unanswered question is denied after this long. */
+  timeoutMs: number;
+}
+
 export interface ServeConfig {
   /** Folder of `sam.toml`; queued events are kept under it. */
   directory: string;
@@ -35,6 +43,7 @@ export interface ServeConfig {
   queueLimit: number;
   shutdownTimeoutMs: number;
   retentionMs: number;
+  approval?: ApprovalConfig;
   webhooks: WebhookConfig[];
   schedules: ScheduleConfig[];
 }
@@ -42,7 +51,10 @@ export interface ServeConfig {
 type Table = Record<string, unknown>;
 
 const UNITS: Record<string, number> = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
-const SERVE_KEYS = ["host", "port", "concurrency", "queue_limit", "shutdown_timeout", "retention", "webhook", "schedule"];
+const SERVE_KEYS = ["host", "port", "concurrency", "queue_limit", "shutdown_timeout", "retention", "approval", "webhook", "schedule"];
+const APPROVAL_KEYS = ["secret_env", "timeout"];
+/** Longer than this and a forgotten question would hold a run for too long. */
+const MAX_APPROVAL_MS = 7 * 86_400_000;
 const TRIGGER_KEYS = ["file", "token_limit", "max_runs_per_day", "allow_writes"];
 const WEBHOOK_KEYS = [...TRIGGER_KEYS, "path", "secret_env", "auth", "signature_header", "timestamp_header"];
 const SCHEDULE_KEYS = [...TRIGGER_KEYS, "name", "cron", "timezone"];
@@ -72,6 +84,7 @@ function parseServe(serve: Reader, directory: string): ServeConfig {
     queueLimit: serve.count("queue_limit") ?? 100,
     shutdownTimeoutMs: serve.duration("shutdown_timeout") ?? 30_000,
     retentionMs: serve.duration("retention") ?? 7 * UNITS.d!,
+    approval: parseApproval(serve),
     webhooks: serve.tables("webhook", WEBHOOK_KEYS).map((table) => parseWebhook(table, directory)),
     schedules: serve.tables("schedule", SCHEDULE_KEYS).map((table) => parseSchedule(table, directory)),
   };
@@ -79,6 +92,14 @@ function parseServe(serve: Reader, directory: string): ServeConfig {
   unique(serve, config.webhooks.map((webhook) => webhook.path), "webhook path");
   unique(serve, config.schedules.map((schedule) => schedule.name), "schedule name");
   return config;
+}
+
+function parseApproval(serve: Reader): ApprovalConfig | undefined {
+  const table = serve.table("approval", APPROVAL_KEYS);
+  if (!table) return undefined;
+  const timeoutMs = table.duration("timeout") ?? UNITS.h!;
+  if (timeoutMs <= 0 || timeoutMs > MAX_APPROVAL_MS) table.fail("'timeout' must be between 1s and 7d");
+  return { secretEnv: table.required("secret_env"), timeoutMs };
 }
 
 function parseTrigger(table: Reader, directory: string): TriggerConfig {
@@ -92,7 +113,7 @@ function parseTrigger(table: Reader, directory: string): TriggerConfig {
 
 function parseWebhook(table: Reader, directory: string): WebhookConfig {
   const path = table.required("path");
-  if (!/^\/[\w\-/]*$/.test(path) || path.startsWith("/runs")) table.fail(`has an invalid path '${path}' ('/runs' is reserved)`);
+  if (!/^\/[\w\-/]*$/.test(path) || /^\/(runs|approvals)/.test(path)) table.fail(`has an invalid path '${path}' ('/runs' and '/approvals' are reserved)`);
   const auth = table.text("auth") ?? "bearer";
   if (auth !== "bearer" && auth !== "hmac-sha256") table.fail(`'auth' is "bearer" or "hmac-sha256"`);
   const signatureHeader = table.text("signature_header");
@@ -117,12 +138,12 @@ function unique(reader: Reader, values: string[], what: string): void {
 /** Typed access to one TOML table. */
 class Reader {
   constructor(
-    private readonly table: Table,
+    private readonly values: Table,
     private readonly name: string,
     private readonly path: string,
     allowed: readonly string[],
   ) {
-    const unknown = Object.keys(table).find((key) => !allowed.includes(key));
+    const unknown = Object.keys(values).find((key) => !allowed.includes(key));
     if (unknown) this.fail(`has an unknown key '${unknown}'`);
   }
 
@@ -131,7 +152,7 @@ class Reader {
   }
 
   text(key: string): string | undefined {
-    const value = this.table[key];
+    const value = this.values[key];
     if (value === undefined) return undefined;
     if (typeof value !== "string" || value === "") this.fail(`'${key}' must be text`);
     return value as string;
@@ -142,14 +163,14 @@ class Reader {
   }
 
   count(key: string, minimum = 1): number | undefined {
-    const value = this.table[key];
+    const value = this.values[key];
     if (value === undefined) return undefined;
     if (!Number.isInteger(value) || (value as number) < minimum) this.fail(`'${key}' must be a whole number from ${minimum}`);
     return value as number;
   }
 
   flag(key: string): boolean | undefined {
-    const value = this.table[key];
+    const value = this.values[key];
     if (value !== undefined && typeof value !== "boolean") this.fail(`'${key}' must be true or false`);
     return value as boolean | undefined;
   }
@@ -161,8 +182,15 @@ class Reader {
     return Number(amount) * UNITS[unit!]!;
   }
 
+  table(key: string, allowed: readonly string[]): Reader | undefined {
+    const value = this.values[key];
+    if (value === undefined) return undefined;
+    if (!isTable(value)) this.fail(`'${key}' must be written as [serve.${key}]`);
+    return new Reader(value as Table, `serve.${key}`, this.path, allowed);
+  }
+
   tables(key: string, allowed: readonly string[]): Reader[] {
-    const value = this.table[key] ?? [];
+    const value = this.values[key] ?? [];
     if (!Array.isArray(value) || !value.every(isTable)) this.fail(`'${key}' must be written as [[serve.${key}]]`);
     return (value as Table[]).map((table) => new Reader(table, `serve.${key}`, this.path, allowed));
   }

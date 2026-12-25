@@ -1,4 +1,5 @@
 import type { ServeConfig, TriggerConfig } from "@sam-lang/analysis";
+import { createApprovals } from "./approvals";
 import { createDispatcher, type Dispatcher, type Worker } from "./dispatcher";
 import { createHandler, MAX_BODY_BYTES } from "./http";
 import type { Loaded } from "./load";
@@ -8,12 +9,17 @@ import { processWorker } from "./worker";
 const MINUTE_MS = 60_000;
 
 /** Starts listening and the schedules. `stop` waits for running flows. */
-export async function startServer(config: ServeConfig, loaded: Loaded, worker?: Worker) {
+/** @param command - How to start `sam` again; tests run it from source. */
+export async function startServer(config: ServeConfig, loaded: Loaded, worker?: Worker, command?: string[]) {
   const store = await openStore(config.directory);
   await store.prune(config.retentionMs);
+  const approvals = config.approval && createApprovals(config.approval.timeoutMs, (pending) => {
+    console.error(`sam serve: '${pending.trigger}' is waiting for approval ${pending.id} (\`sam approvals\` shows it)`);
+  });
+  const secrets = [...config.webhooks.map((webhook) => webhook.secretEnv), ...(config.approval ? [config.approval.secretEnv] : [])];
   const dispatcher = await createDispatcher({
     store,
-    worker: worker ?? processWorker(triggersOf(loaded), config.webhooks.map((webhook) => webhook.secretEnv), config.directory),
+    worker: worker ?? processWorker(triggersOf(loaded), secrets, config.directory, { command, approvals }),
     concurrency: config.concurrency,
     queueLimit: config.queueLimit,
   });
@@ -21,7 +27,7 @@ export async function startServer(config: ServeConfig, loaded: Loaded, worker?: 
     hostname: config.host,
     port: config.port,
     maxRequestBodySize: MAX_BODY_BYTES,
-    fetch: createHandler(loaded.routes, dispatcher, store),
+    fetch: createHandler(loaded.routes, dispatcher, store, approvals && { approvals, secret: loaded.approvalSecret! }),
     error: () => Response.json({ error: "Internal error." }, { status: 500 }),
   });
   const clock = everyMinute(async (now) => {
@@ -34,6 +40,8 @@ export async function startServer(config: ServeConfig, loaded: Loaded, worker?: 
     dispatcher,
     async stop(): Promise<void> {
       clock.stop();
+      // nobody can answer once the server is closed
+      approvals?.close();
       server.stop();
       await dispatcher.stop(config.shutdownTimeoutMs);
     },

@@ -5,7 +5,7 @@ import { SAMPLE, freeName } from "./projects";
 /** An agent that may be installed on this computer. */
 export type Agent = { id: "claude" | "antigravity" | "opencode" | "ollama"; installed: boolean; version: string | null; running: boolean | null; models?: string[] };
 
-export type Running = { done: Promise<void>; stop: () => void };
+export type Running = { done: Promise<void>; stop: () => void; answer: (id: number, approved: boolean) => void };
 
 /** An agent's copy of the project: its branch and what it has done. */
 export type Change = { path: string; branch: string; base: string; commits: string[]; files: { path: string; status: string; added: number; removed: number }[];
@@ -62,6 +62,7 @@ const native: Backend = {
     return {
       done: invoke<void>("run_project", { runId, folder, ...run, onLine: channel }),
       stop: () => void invoke("cancel_run", { runId }),
+      answer: (id, approved) => void invoke("answer_run", { runId, id, approved }),
     };
   },
   saveKey: (name, value) => invoke<void>("save_key", { name, value }),
@@ -103,6 +104,7 @@ export function demoBackend(): Backend {
     // a browser has no agents: it plays each one in the file answering with made-up text
     runProject: (_folder, run, onLine) => {
       let stopped = false;
+      let answered: (approved: boolean) => void = () => {};
       // as if the writer had just left these on its branch
       if (run.sb.includes("vcs Worktree")) pending = made;
       const say = (event: object) => !stopped && onLine(JSON.stringify(event));
@@ -112,9 +114,15 @@ export function demoBackend(): Backend {
           await new Promise((r) => setTimeout(r, 600));
           say({ type: "step:end", name, ok: true, output: "Respuesta de demostración: el navegador no llama a ningún agente.", usage: { inputTokens: 12000, outputTokens: 350 } });
         }
+        const asked = /approve "([^"]*)"/.exec(run.sb)?.[1];
+        if (asked !== undefined && !stopped) {
+          const reply = new Promise<boolean>((resolve) => (answered = resolve));
+          say({ type: "approval:request", id: 1, message: asked, data: run.input });
+          if (!(await reply)) return void say({ type: "run:end", ok: false, error: { message: "No aprobado" } });
+        }
         say({ type: "run:end", ok: true, result: "Fin de la demostración." });
       };
-      return { done: play(), stop: () => void (stopped = true) };
+      return { done: play(), stop: () => { stopped = true; answered(false); }, answer: (_id: number, approved: boolean) => answered(approved) };
     },
     saveKey: async (name) => void keychain.add(name),
     removeKey: async (name) => void keychain.delete(name),

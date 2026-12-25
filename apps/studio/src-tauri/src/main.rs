@@ -53,12 +53,20 @@ fn cancel_run(running: State<'_, Running>, run_id: String) -> Result<(), String>
     }
 }
 
+/// Answers the question a run is waiting on. Only a number and a yes or no reach its input.
+#[tauri::command]
+fn answer_run(running: State<'_, Running>, run_id: String, id: u64, approved: bool) -> Result<(), String> {
+    let mut all = running.0.lock().map_err(|e| e.to_string())?;
+    let Some(child) = all.get_mut(&run_id) else { return Ok(()) };
+    child.write(format!("{{\"id\":{id},\"approved\":{approved}}}\n").as_bytes()).map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(Running::default())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![cancel_run, projects::home_folder, projects::default_project_folder, projects::pick_folder, projects::folder_names, projects::new_project, projects::folders_exist, projects::show_folder, projects::read_project_flow, projects::save_project_flow, projects::list_flows, projects::remove_flow, projects::save_run, projects::list_runs, detect::detect_agents,
+        .invoke_handler(tauri::generate_handler![cancel_run, answer_run, projects::home_folder, projects::default_project_folder, projects::pick_folder, projects::folder_names, projects::new_project, projects::folders_exist, projects::show_folder, projects::read_project_flow, projects::save_project_flow, projects::list_flows, projects::remove_flow, projects::save_run, projects::list_runs, detect::detect_agents,
             detect::agy_quota,
             detect::agy_models, keys::save_key, keys::remove_key, keys::saved_keys, run::run_project, copies::project_has_history, copies::agent_changes,
             copies::folder_changes, copies::change_diff, copies::apply_changes, copies::discard_changes])
