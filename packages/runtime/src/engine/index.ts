@@ -116,6 +116,23 @@ export function createRuntime(
   const guard = createDataGuard(runtimeOptions.protector);
   const { audit } = runtimeOptions;
   const ask = createApprove(runtimeOptions.approver);
+
+  /** Stored content gets the same protection as what a model receives. */
+  const forRecord = async (value: unknown): Promise<string> => {
+    const safe = await guard.outbound(typeof value === "string" ? value : (JSON.stringify(value) ?? ""));
+    return safe.ok ? safe.value : "[withheld: the data protector failed]";
+  };
+
+  /** Marked values that first appear in an answer must be known before it is stored. */
+  const learnAnswer = async (schema: z.ZodTypeAny | undefined, answer: string): Promise<void> => {
+    if (!schema) return;
+    try {
+      const parsed = await schema.safeParseAsync(parseAnswer(answer));
+      if (parsed.success) guard.learn(schema, guard.restore(parsed.data));
+    } catch {
+      // not JSON: `use` reports it
+    }
+  };
   const approve: Approve = async (message, data, options) => {
     const answer = await ask(message, data, options);
     await audit?.record({
@@ -124,7 +141,7 @@ export function createRuntime(
       approved: answer.ok,
       by: runtimeOptions.approverName,
       dataHash: fingerprint(data),
-      ...(audit.content ? { data: guard.hideText(data) } : {}),
+      ...(audit.content ? { data: await forRecord(data) } : {}),
     });
     return answer;
   };
@@ -165,7 +182,16 @@ export function createRuntime(
       capabilityMap,
     );
     budget.after(agent);
-    await audit?.record(agentEntry(agent, safe.value.prompt, result, Date.now() - started, audit.content));
+    if (audit) {
+      const durationMs = Date.now() - started;
+      let output: string | undefined;
+      if (audit.content && result.ok) {
+        await learnAnswer(schema, result.value);
+        output = await forRecord(result.value);
+      }
+      const content = audit.content ? { input: safe.value.prompt, ...(output === undefined ? {} : { output }) } : {};
+      await audit.record({ ...agentEntry(agent, safe.value.prompt, result, durationMs), ...content });
+    }
     return result;
   };
 
@@ -182,7 +208,7 @@ export function createRuntime(
         ok: result.ok,
         ...(result.ok ? { outputHash: fingerprint(result.value) } : { error: result.error.code }),
         inputHash: fingerprint(args),
-        ...(audit.content ? { input: guard.hideText(args) } : {}),
+        ...(audit.content ? { input: await forRecord(args) } : {}),
       });
       return result;
     },
@@ -200,10 +226,7 @@ export function createRuntime(
 
       let parsedJson: unknown;
       try {
-        const cleanedData = result.value
-          .replace(/^```json\s*|\s*```$/g, "")
-          .trim();
-        parsedJson = JSON.parse(cleanedData);
+        parsedJson = parseAnswer(result.value);
       } catch (jsonError) {
         return err({
           code: "PARSE_ERROR",
@@ -278,8 +301,13 @@ export function createRuntime(
   };
 }
 
+/** The JSON of an answer, with or without a code fence. */
+function parseAnswer(answer: string): unknown {
+  return JSON.parse(answer.replace(/^```json\s*|\s*```$/g, "").trim());
+}
+
 /** What the record keeps of one agent call: who, with what reach, and the hashes of what went in and out. */
-function agentEntry(agent: AgentConfig, input: string, result: Result<string, AgentError>, durationMs: number, content: boolean): AuditEntry {
+function agentEntry(agent: AgentConfig, input: string, result: Result<string, AgentError>, durationMs: number): AuditEntry {
   const local = "runner" in agent ? agent : undefined;
   return {
     kind: "agent",
@@ -290,7 +318,6 @@ function agentEntry(agent: AgentConfig, input: string, result: Result<string, Ag
     ...(result.ok ? { outputHash: fingerprint(result.value) } : { error: result.error.code }),
     inputHash: fingerprint(input),
     durationMs,
-    ...(content ? { input, ...(result.ok ? { output: result.value } : {}) } : {}),
   };
 }
 

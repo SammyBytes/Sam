@@ -281,5 +281,11 @@ export async function loadAuditConfig(startDir: string): Promise<AuditConfig | u
   if (!valid) throw new CheckConfigError(`Invalid config in ${path}: [audit] takes 'dir' (text) and 'content' (true or false)`);
 
   const { dir = ".sam/audit", content = false } = audit as { dir?: string; content?: boolean };
-  return { directory: resolve(dirname(path), dir), content };
+  const root = dirname(path);
+  const directory = resolve(root, dir);
+  // the folder gets a `.gitignore` that hides everything in it
+  if (directory === root || root.startsWith(join(directory, "/"))) {
+    throw new CheckConfigError(`Invalid config in ${path}: [audit] 'dir' needs a folder of its own, not the project's`);
+  }
+  return { directory, content };
 }

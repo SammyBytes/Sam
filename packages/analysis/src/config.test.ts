@@ -237,8 +237,8 @@ describe("[audit]", () => {
     expect(await loadAuditConfig(await project("[check.rules]"))).toBeUndefined();
   });
 
-  test("a typo is an error", async () => {
-    for (const toml of ["[audit]\ncontents = true", '[audit]\ncontent = "yes"']) {
+  test("a typo, or a folder that holds the project, is an error", async () => {
+    for (const toml of ["[audit]\ncontents = true", '[audit]\ncontent = "yes"', '[audit]\ndir = "."', '[audit]\ndir = ".."']) {
       await expect(loadAuditConfig(await project(toml))).rejects.toThrow("Invalid config");
     }
   });
