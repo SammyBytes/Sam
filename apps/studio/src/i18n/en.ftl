@@ -814,3 +814,7 @@ screen-none = This tool does not say what it is doing until it finishes.
 screen-seen = See what it did
 peek-working = Working…
 peek-done = Done
+at-once = At the same time:
+web-label = May search the web
+web-note = What it reads in your files could end up in a search. Turn it on only when the answer needs the internet.
+rule-each-at-once = Once for each { $item }, { $n } at a time

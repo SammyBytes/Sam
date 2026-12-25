@@ -98,7 +98,7 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
     const may = !p.canWrite ? [] : !own.canWrite ? [`  permission_mode: "${reading}",`] : of.writes ? [...copy, `  permission_mode: "acceptEdits",`, `  permissions { allow_writes: true, allow_paths: "${of.writes}" },`] : [...copy, `  permission_mode: "${reading}",`];
     // said up front: an agent that tries to run something is refused, and may then never approve
     const limits = p.canWrite ? [`  system_prompt: ${JSON.stringify(tr("no-commands"))},`] : [];
-    lines.push(`agent ${block} {`, ...who, ...limits, ...may, ...(a.provider === "claude" ? [`  max_budget_usd: ${of.budget},`] : []), ...extra, `  timeout: 300`, "}", "");
+    lines.push(`agent ${block} {`, ...who, ...limits, ...may, ...(a.provider === "claude" && of.web ? [`  allowed_tools: "WebSearch, WebFetch",`] : []), ...(a.provider === "claude" ? [`  max_budget_usd: ${of.budget},`] : []), ...extra, `  timeout: 300`, "}", "");
   };
   const limitOf = (a: Step) => (a.tokenLimit ? [`  token_limit: ${a.tokenLimit},`, ...(a.atLimit === "warn" ? [`  on_token_limit: "warn",`] : [])] : []);
   for (const a of agents) {
@@ -152,7 +152,7 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
       lines.push(`${pad}}`);
       return walk(join, pad, stop);
     } else if (s.kind === "each") {
-      lines.push(`${pad}let ${names.value(s.id)} = for ${names.item(s.id)} in ${s.list ? ref(s.list) : "[]"} {`);
+      lines.push(`${pad}let ${names.value(s.id)} = for ${names.item(s.id)} in ${s.list ? ref(s.list) : "[]"}${s.parallel && s.parallel > 1 ? ` with { parallel: ${s.parallel}, ordered: true }` : ""} {`);
       walk(next(flow, id, "body"), pad + "  ", stop);
       lines.push(`${pad}  yield ${made(s, names.item(s.id))}`, `${pad}}`);
     } else if (s.kind === "repeat") {

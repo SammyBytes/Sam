@@ -13,6 +13,10 @@ export type Step = {
   tokenLimit?: number;
   /** What happens at the limit when nobody takes over: stop (the default) or warn and go on. */
   atLimit?: "stop" | "warn";
+  /** "For each": how many go at the same time; without it, one after another. */
+  parallel?: number;
+  /** A Claude agent that may search and read the web. */
+  web?: boolean;
   /** Who takes over at the limit, with a limit of its own. */
   standIn?: { provider: ProviderId; model: string; limit: number; atLimit?: "stop" | "warn" };
   /** The key chosen for this agent; without one it uses the person's usual key. Only counts for the provider it was chosen for. */

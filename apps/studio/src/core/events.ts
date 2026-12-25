@@ -7,11 +7,11 @@ import { type Flow } from "./types";
 export type Activity = { kind: "text" | "thinking" | "tool"; text: string };
 
 export type RunEvent =
-  | { type: "step:start"; name: string; prompt: string }
-  | { type: "step:retry"; name: string; reason: string }
-  | { type: "step:activity"; name: string; activity: Activity }
+  | { type: "step:start"; name: string; prompt: string; worker?: number }
+  | { type: "step:retry"; name: string; worker?: number; reason: string }
+  | { type: "step:activity"; name: string; worker?: number; activity: Activity }
   | { type: "notice"; kind: "near" | "reached" | "handover" | "over"; agent: string; to: string; used: number; limit: number }
-  | { type: "step:end"; name: string; ok: boolean; output: unknown; error: string; cost: number | null; tokens?: number }
+  | { type: "step:end"; name: string; worker?: number; ok: boolean; output: unknown; error: string; cost: number | null; tokens?: number }
   | { type: "run:end"; ok: boolean; result: unknown; error: string; cost: number | null; tokens?: number };
 
 type Obj = Record<string, unknown>;
@@ -42,16 +42,18 @@ export function readEvent(line: string): RunEvent | null {
   }
   if (!isObj(e)) return null;
   const name = str(e.name);
+  // which of several going at once: without it their answers would be mixed up
+  const worker = typeof e.worker === "number" ? { worker: e.worker } : {};
   if (e.type === "notice" && (e.kind === "near" || e.kind === "reached" || e.kind === "handover" || e.kind === "over")) {
     return { type: e.type, kind: e.kind, agent: str(e.agent), to: str(e.to), used: Number(e.used) || 0, limit: Number(e.limit) || 0 };
   }
-  if (e.type === "step:start" && name) return { type: e.type, name, prompt: str(e.prompt) };
+  if (e.type === "step:start" && name) return { type: e.type, name, prompt: str(e.prompt), ...worker };
   if (e.type === "step:activity" && name) {
     const a = (e.activity ?? {}) as { kind?: unknown; text?: unknown };
-    return { type: e.type, name, activity: { kind: a.kind === "tool" || a.kind === "thinking" ? a.kind : "text", text: str(a.text) } };
+    return { type: e.type, name, activity: { kind: a.kind === "tool" || a.kind === "thinking" ? a.kind : "text", text: str(a.text) }, ...worker };
   }
-  if (e.type === "step:retry" && name) return { type: e.type, name, reason: str(e.reason) };
-  if (e.type === "step:end" && name) return { type: e.type, name, ok: e.ok === true, output: e.output, error: why(e.error), cost: costOf(e.usage), ...spent(e.usage) };
+  if (e.type === "step:retry" && name) return { type: e.type, name, reason: str(e.reason), ...worker };
+  if (e.type === "step:end" && name) return { type: e.type, name, ok: e.ok === true, output: e.output, error: why(e.error), cost: costOf(e.usage), ...spent(e.usage), ...worker };
   if (e.type === "run:end") {
     return { type: e.type, ok: e.ok === true, result: e.result, error: why(e.error), cost: costOf(e.usage), ...spent(e.usage) };
   }

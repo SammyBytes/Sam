@@ -56,7 +56,8 @@ export function rule(id: string): string {
   const s = flow().steps[id];
   if (!s) return "";
   if (s.kind === "repeat") return s.cond.ref ? tr("rule-until", { what: says(s.cond.ref), n: s.rounds }) : tr("rule-times", { n: s.rounds });
-  return s.list ? tr("rule-each", { item: s.item }) : tr("choose-which-list");
+  if (!s.list) return tr("choose-which-list");
+  return (s.parallel ?? 1) > 1 ? tr("rule-each-at-once", { item: s.item, n: s.parallel! }) : tr("rule-each", { item: s.item });
 }
 
 export const answered = (id: string) => {

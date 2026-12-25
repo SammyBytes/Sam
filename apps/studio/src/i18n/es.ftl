@@ -814,3 +814,7 @@ screen-none = Esta herramienta no cuenta lo que hace hasta que termina.
 screen-seen = Ver lo que hizo
 peek-working = Trabajando…
 peek-done = Listo
+at-once = A la vez:
+web-label = Puede buscar en internet
+web-note = Lo que lea de tus archivos podría acabar en una búsqueda. Actívalo solo si la respuesta necesita internet.
+rule-each-at-once = Una vez por cada { $item }, { $n } a la vez
