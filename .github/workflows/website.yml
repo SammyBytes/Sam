@@ -5,7 +5,9 @@ on:
     branches: [main]
     paths:
       - "apps/website/**"
-      - "apps/studio/src/core/logos.ts"
+      - "apps/studio/**"
+      - "docs/**"
+      - "README.md"
       - "packages/compiler/**"
       - ".github/workflows/website.yml"
   workflow_dispatch:

@@ -84,3 +84,6 @@ scripts/blind/.out/
 
 # Astro
 .astro/
+
+# built from apps/studio for the website playground
+apps/website/public/studio/

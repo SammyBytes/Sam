@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
+    "dev": "bun scripts/studio.ts && astro dev",
+    "build": "bun scripts/studio.ts && astro build",
     "preview": "astro preview"
   },
   "dependencies": {
@@ -14,6 +14,7 @@
     "@fontsource/ibm-plex-sans": "5.3.1",
     "@fontsource/ibm-plex-serif": "5.3.1",
     "astro": "7.5.3",
-    "cookie": "2.0.2"
+    "cookie": "2.0.2",
+    "marked": "18.4.4"
   }
 }

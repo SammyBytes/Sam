@@ -15,7 +15,7 @@ const names = [["claude", "Claude"], ["openai", "OpenAI"], ["antigravity", "Anti
   <header class="row hero">
     <h1>{t("hero-title")}<br><em>{t("hero-accent")}</em></h1>
     <p>{t("hero-lead")}</p>
-    <div class="actions"><a class="btn main" href={download}>{t("hero-download")} <kbd>D</kbd></a><a class="btn" data-key="p" href="#probar">{t("hero-try")} <kbd>P</kbd></a></div>
+    <div class="actions"><a class="btn main" href={download}>{t("hero-download")} <kbd>D</kbd></a><a class="btn" data-key="p" href={href(lang, "playground/")}>{t("hero-try")} <kbd>P</kbd></a></div>
     <span class="fine">{t("hero-fine")}</span>
   </header>
   <div class="row stream"><svg id="stream" role="img" aria-label={t("stream-label")}></svg></div>
@@ -34,7 +34,7 @@ const names = [["claude", "Claude"], ["openai", "OpenAI"], ["antigravity", "Anti
   </section>
 
   <section class="row" id="probar">
-    <div class="title"><span class="tag">{t("try-tag")}</span><h2>{t("try-title")}</h2><p>{t("try-lead")}</p></div>
+    <div class="split"><div><span class="tag">{t("try-tag")}</span><h2>{t("try-title")}</h2><p>{t("try-lead")}</p></div><div><a class="btn main" href={href(lang, "playground/")}>{t("play-create")}</a></div></div>
     <div class="explore">
       <div class="list" id="list">
         {cases[lang].map((c) => <div class="item"><button>{c.title}</button><div class="fold"><div><p>{c.story}</p></div></div></div>)}

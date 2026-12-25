@@ -1,0 +1,32 @@
+---
+import Base from "../layouts/Base.astro";
+import { translator, type Lang } from "../i18n";
+
+const { lang } = Astro.props as { lang: Lang };
+const t = translator(lang);
+const editor = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/studio/editor.html`;
+---
+<Base lang={lang} page="playground/" title={t("meta-play")} wide>
+  <div class="play">
+    <div class="playbar">
+      <div><h1>{t("play-title")}</h1><p>{t("play-lead")} {t("play-code")}</p><p class="small">{t("play-small")}</p></div>
+      <button class="btn" id="reset">{t("play-reset")}</button>
+    </div>
+    <iframe id="studio" title="Sam Studio" data-src={editor}></iframe>
+  </div>
+  <script>
+    const frame = document.getElementById("studio") as HTMLIFrameElement;
+    // Studio reads its language from the browser; the tour is skipped so the board is free at once
+    localStorage.setItem("sam-proto-language", document.documentElement.lang);
+    localStorage.setItem("sam-studio.tour", "1");
+    frame.src = frame.dataset.src!;
+    document.getElementById("reset")!.addEventListener("click", () => {
+      // emptied first: the editor saves what it holds as it is unloaded
+      frame.addEventListener("load", () => {
+        localStorage.removeItem("sam-proto-flow");
+        frame.src = frame.dataset.src!;
+      }, { once: true });
+      frame.src = "about:blank";
+    });
+  </script>
+</Base>

@@ -9,8 +9,8 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "../styles/site.css";
 import { href, translator, type Lang } from "../i18n";
 
-type Props = { lang: Lang; page: "" | "download/"; title: string };
-const { lang, page, title } = Astro.props;
+type Props = { lang: Lang; page: string; title: string; wide?: boolean };
+const { lang, page, title, wide = false } = Astro.props;
 const t = translator(lang);
 const other: Lang = lang === "en" ? "es" : "en";
 const home = href(lang);
@@ -34,16 +34,16 @@ const absolute = (l: Lang) => new URL(href(l, page), Astro.site).href;
 <nav><div class="frame">
   <a class="logo" href={home}>sam<i>.</i></a>
   <a class="link" href={`${home}#recorrido`}>{t("nav-how")}</a>
-  <a class="link" href={`${home}#probar`}>{t("nav-try")}</a>
+  <a class="link" href={href(lang, "playground/")}>Playground</a>
   <a class="link" href={`${home}#studio`}>Studio</a>
   <a class="link" href={`${home}#origen`}>{t("nav-story")}</a>
-  <a class="link" href="https://github.com/SammyBytes/Sam/tree/main/docs">{t("nav-docs")}</a>
+  <a class="link" href={href(lang, "guides/")}>{t("nav-docs")}</a>
   <a class="lang" href={href(other, page)} hreflang={other}>{t("nav-other-label")}</a>
   <a class="btn main" data-key="d" href={href(lang, "download/")}>{t("nav-download")} <kbd>D</kbd></a>
   <i class="progress" id="progress"></i>
 </div></nav>
-<main class="frame"><slot /></main>
-<footer class="row"><div class="frame"><span>{t("footer-open")}</span><a href="https://github.com/SammyBytes/Sam">GitHub</a></div></footer>
+{wide ? <main><slot /></main> : <main class="frame"><slot /></main>}
+{!wide && <footer class="row"><div class="frame"><span>{t("footer-open")}</span><a href="https://github.com/SammyBytes/Sam">GitHub</a></div></footer>}
 <script>
   // shortcuts shown on the buttons, and the reading line under the menu
   addEventListener("keydown", (event) => {
