@@ -1,7 +1,7 @@
 import { type ProviderId } from "./providers";
 import { type Field } from "./schema";
 
-export type Kind = "start" | "agent" | "check" | "if" | "each" | "repeat" | "end";
+export type Kind = "start" | "agent" | "check" | "if" | "each" | "repeat" | "approve" | "end";
 
 export type Condition = { ref: string; op: "true" | "false" | "==" | "!=" | ">" | "<"; value: string };
 

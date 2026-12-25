@@ -35,7 +35,7 @@ kbd { font-family: var(--font-code); font-size: 11px; padding: 2px 6px; border-r
 }
 [data-kind="agent"] { --kind: var(--hue-agent); }
 [data-kind="check"] { --kind: var(--hue-check); }
-[data-kind="if"] { --kind: var(--hue-decide); }
+[data-kind="if"], [data-kind="approve"] { --kind: var(--hue-decide); }
 [data-kind="each"] { --kind: var(--hue-each); }
 [data-kind="repeat"] { --kind: var(--hue-repeat); }
 [data-kind="end"], [data-kind="start"] { --kind: var(--hue-bright); }
