@@ -306,10 +306,10 @@ exit code `9` (`Budget`). When exhaustion is reported in a successful result
 envelope, the runtime records that envelope's usage before returning the error;
 when it appears as an execution error, no usage is recorded.
 
-There is no runtime-enforced per-flow budget and no budget enforcement for
-runners other than Claude. Extending budgets to other runners or to a whole flow
-is a separate change with its own policy work; usage capture is its
-prerequisite.
+There is no runtime-enforced budget in money for a whole flow, or for runners
+other than Claude. Tokens can be capped for any agent (`token_limit`) and for a
+run (`sam run --token-limit`); see
+[`agent-capabilities.md`](./agent-capabilities.md).
 
 ## 10. Implementation status
 

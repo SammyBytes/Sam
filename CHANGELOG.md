@@ -6,6 +6,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-24
+
 ### Removed
 
 - Studio: the earlier interface (and its native commands); the new design is the whole app.
