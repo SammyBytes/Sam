@@ -1,7 +1,8 @@
 # Proposal: `api`, HTTP calls made by Sam
 
-**Status: proposed, not implemented.** The compiler does not accept any of the
-syntax below.
+**Status: implemented in the compiler and CLI** (Studio card pending). The
+`[api] allowed_hosts` list is applied by `sam run`; the output of `sam compile`
+run on its own does not read `sam.toml`.
 
 ## 1. Problem
 

@@ -29,7 +29,7 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 - [ ] 3b. One `AgentRequest` for process and HTTP adapters; Studio reads descriptors (with epic 2)
 - [x] 4. `api`: language (parser, validation, formatter, check, plan, LSP hover and symbols)
 - [ ] 4b. LSP completion and editor highlighting for `api` and `call`
-- [ ] 5. `api`: runtime, dry run, host allow-list
+- [x] 5. `api`: runtime, dry run, host allow-list
 - [ ] 6. `sensitive` fields and the data protector
 - [ ] 7. `approve`
 - [ ] 8. Rule of two (warning)
@@ -51,4 +51,5 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 | --- | --- | --- |
 | 03:00 | Review of PR #211 (found the publish hooks leak, fixed) | 0.57 |
 | 03:35 | Review of task 4 (unmatched brace in path, fixed) | 0.60 |
+| 03:55 | Review of task 5 (five bugs, fixed) | 0.58 |
 | 03:20 | Review of task 3 (found a lost error guard, fixed) | 0.55 |

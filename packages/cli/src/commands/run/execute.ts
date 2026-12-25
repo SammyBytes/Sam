@@ -7,6 +7,8 @@ import { generateCode } from "@sam-lang/compiler";
 import {
   chunk,
   createRuntime,
+  type ApiCallRecord,
+  defineApi,
   createUsageCollector,
   type EventTap,
   FileReadError,
@@ -30,12 +32,16 @@ export interface ExecuteProgramOptions {
   events?: EventTap;
   /** Start no further agent once the run has used this many tokens. */
   tokenLimit?: number;
+  /** Hosts `call` may reach; every host when omitted. */
+  apiAllowedHosts?: readonly string[];
   /** What happens at `tokenLimit`. */
   onTokenLimit?: "stop" | "warn";
 }
 
 /** Result of executing a prepared program, including runtime-owned usage. */
 export interface ExecuteOutcome {
+  /** Each `call` that was sent, when there was one. */
+  apiCalls?: ApiCallRecord[];
   /** Whatever the entry flow returned. */
   result: unknown;
   /** Aggregated token and cost usage for this run. */
@@ -85,6 +91,7 @@ export async function executeProgram(
     ? options.events.wrapUsage(baseUsage)
     : baseUsage;
   const dryRunCollector = options.dryRun ? new DryRunCollector() : undefined;
+  const apiCalls: ApiCallRecord[] = [];
   let runtime: ReturnType<typeof createRuntime> | undefined;
 
   const createRuntimeWithUsage: typeof createRuntime = (
@@ -101,6 +108,8 @@ export async function executeProgram(
         usage: usageCollector,
         tokenLimit: options.tokenLimit,
         onTokenLimit: options.onTokenLimit,
+        apiAllowedHosts: options.apiAllowedHosts,
+        onApiCall: (record) => apiCalls.push(record),
         // always on stderr, and in the event stream for whoever reads that
         onNotice: (notice) => {
           console.warn(`sam: ${notice.message}`);
@@ -129,6 +138,7 @@ export async function executeProgram(
   const outcome = (result: unknown): ExecuteOutcome => ({
     result,
     usage: usageCollector.report(),
+    ...(apiCalls.length > 0 ? { apiCalls } : {}),
     ...(dryRunCollector ? { dryRun: dryRunCollector.report() } : {}),
   });
 
@@ -137,6 +147,7 @@ export async function executeProgram(
       z,
       createRuntime: createRuntimeWithUsage,
       chunk,
+      defineApi,
       runCheck: options.events
         ? options.events.wrapCheck(checkRunner)
         : checkRunner,

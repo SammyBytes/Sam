@@ -1,6 +1,7 @@
 import type { ProgramNode } from "../parser/ast";
 import { generateFlow } from "./generators/flow/generateFlow";
 import { generateAgent } from "./generators/generateAgent";
+import { generateApi } from "./generators/generateApi";
 import { generateCapability } from "./generators/generateCapability";
 import { generateCheck } from "./generators/generateCheck";
 import { generateProvider } from "./generators/generateProvider";
@@ -32,6 +33,7 @@ export const generateCode = (
   const providers: string[] = [];
   const capabilities: string[] = [];
   const checks: string[] = [];
+  const apis: string[] = [];
   const flows: string[] = [];
   const flowNames: Set<string> = new Set();
   const providerNames: Set<string> = new Set();
@@ -98,8 +100,10 @@ export const generateCode = (
         break;
       }
 
-      case "ApiDeclaration":
-        throw new Error(`CodegenError: api '${node.name}' can be checked and planned, but running it is not supported yet.`);
+      case "ApiDeclaration": {
+        apis.push(generateApi(node));
+        break;
+      }
 
       default:
         break;
@@ -112,7 +116,8 @@ export const generateCode = (
     flows.length === 0 &&
     providers.length === 0 &&
     capabilities.length === 0 &&
-    checks.length === 0
+    checks.length === 0 &&
+    apis.length === 0
   ) {
     return "";
   }
@@ -125,9 +130,11 @@ export const generateCode = (
     flows.length > 0 ||
     providers.length > 0 ||
     capabilities.length > 0 ||
-    checks.length > 0;
+    checks.length > 0 ||
+    apis.length > 0;
   const runtimeSymbols = ["createRuntime", "chunk"];
   if (checks.length > 0) runtimeSymbols.push("runCheck");
+  if (apis.length > 0) runtimeSymbols.push("defineApi");
 
   if (options?.useGlobalRuntime) {
     if (schemas.length > 0) {
@@ -173,6 +180,10 @@ export const generateCode = (
 
   if (checks.length > 0) {
     sections.push(checks.join("\n"));
+  }
+
+  if (apis.length > 0) {
+    sections.push(apis.join("\n"));
   }
 
   if (providers.length > 0) {

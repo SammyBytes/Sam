@@ -2,6 +2,7 @@ import { sortDiagnostics, type Diagnostic } from "@sam-lang/diagnostics";
 import type { ProgramNode } from "../parser/ast";
 import { analyzeAgent } from "./agent";
 import { analyzeApi } from "./api";
+import { analyzeModelTargets } from "./modelTarget";
 import { analyzeProvider } from "./provider";
 import { analyzeSchemaEnforcement } from "./schema";
 
@@ -34,6 +35,7 @@ export function analyze(program: ProgramNode): Diagnostic[] {
   }
 
   diagnostics.push(...analyzeSchemaEnforcement(program));
+  diagnostics.push(...analyzeModelTargets(program));
 
   return sortDiagnostics(diagnostics);
 }

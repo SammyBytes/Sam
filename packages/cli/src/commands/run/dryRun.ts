@@ -26,8 +26,17 @@ export interface DryRunCheckRequest {
   outcome: SyntheticOutcome;
 }
 
+/** One `call` that a dry run would send. Arguments are not recorded. */
+export interface DryRunApiRequest {
+  kind: "api";
+  api: string;
+  method: string;
+  path: string;
+  outcome: SyntheticOutcome;
+}
+
 /** A planned effect, captured without executing it. */
-export type DryRunRequest = DryRunAgentRequest | DryRunCheckRequest;
+export type DryRunRequest = DryRunAgentRequest | DryRunCheckRequest | DryRunApiRequest;
 
 /** The plan produced by a dry run. */
 export interface DryRunReport {

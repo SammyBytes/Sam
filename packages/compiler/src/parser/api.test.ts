@@ -64,7 +64,20 @@ describe("api", () => {
     expect(codes).toContain("lint/literal-secret");
   });
 
-  test("is not run until the runtime supports it", () => {
-    expect(() => generateCode(parse(API(GET)))).toThrow("not supported yet");
+  test("warns when a model picks the record", () => {
+    const flow = (argument: string) => parse(`${API(GET)} agent A { runner: mock, workspace: "." }
+      flow main(id: string) { let found = use A<Receipt>(id)  let pick = found.value.id  let r = call Call(${argument})  return r }`);
+
+    expect(analyze(flow("pick")).map((d) => d.code)).toContain("lint/model-chosen-target");
+    expect(analyze(flow("id")).map((d) => d.code)).not.toContain("lint/model-chosen-target");
+  });
+
+  test("generates a call that reads the token from the environment only", () => {
+    const code = generateCode(parse(`${API(`${GET}, token: env("CRM_TOKEN"), returns: Receipt`)}
+      flow main(id: string) { let r = call Call(id)  return r }`));
+
+    expect(code).toContain('const api$Call = defineApi({ name: "Call"');
+    expect(code).toContain('token: Bun.env.CRM_TOKEN ?? ""');
+    expect(code).toContain("await sam.call(api$Call, [id])");
   });
 });

@@ -1,4 +1,5 @@
 import { semanticError } from "@sam-lang/diagnostics";
+import { isSafeBaseUrl } from "@sam-lang/spec";
 import type { ApiNode, TypeAnnotation } from "../ast";
 
 /** `{name}` segments of an api path, in order. */
@@ -20,19 +21,11 @@ export function validateApi(api: ApiNode, schemas: ReadonlySet<string>): void {
 type Fail = (reason: string) => never;
 
 function validateAddress({ baseUrl, path }: ApiNode, fail: Fail): void {
-  if (baseUrl.type === "StringLiteral" && !isSafeBase(baseUrl.value)) {
+  if (baseUrl.type === "StringLiteral" && !isSafeBaseUrl(baseUrl.value)) {
     fail("needs an 'https' base_url; 'http' is accepted only for localhost and 127.0.0.1.");
   }
   if (!path.startsWith("/") || path.startsWith("//")) fail("needs a 'path' that starts with a single '/'.");
   if (/[{}]/.test(path.replace(/\{[^{}]*\}/g, ""))) fail("has an unmatched '{' or '}' in its path.");
-}
-
-/** Whether a base URL may carry data: https, or http on this machine. */
-function isSafeBase(value: string): boolean {
-  if (!URL.canParse(value)) return false;
-  const url = new URL(value);
-  if (url.username || url.password || url.search || url.hash) return false;
-  return url.protocol === "https:" || (url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname));
 }
 
 function validateParameters(api: ApiNode, fail: Fail): void {

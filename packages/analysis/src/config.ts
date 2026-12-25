@@ -85,16 +85,15 @@ export async function loadConfig(
     return { rules: {} };
   }
 
-  let raw: unknown;
-  try {
-    raw = Bun.TOML.parse(await file.text());
-  } catch (error) {
-    throw new CheckConfigError(
-      `Invalid TOML in ${path}: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
+  return { ...parseConfig(await readToml(path), path), path };
+}
 
-  return { ...parseConfig(raw, path), path };
+async function readToml(path: string): Promise<unknown> {
+  try {
+    return Bun.TOML.parse(await Bun.file(path).text());
+  } catch (error) {
+    throw new CheckConfigError(`Invalid TOML in ${path}: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 /** Validates the `[check]` table. */
@@ -170,4 +169,30 @@ export function applyConfig(
 
     return [{ ...diagnostic, severity }];
   });
+}
+
+/**
+ * `[api] allowed_hosts` of the nearest `sam.toml`, which limits where `call`
+ * may send whatever a program says.
+ *
+ * @returns `undefined` when the project does not restrict hosts.
+ * @throws {@link CheckConfigError} on a malformed list: a typo must not open every host.
+ */
+export async function loadAllowedHosts(startDir: string): Promise<string[] | undefined> {
+  const path = await findConfigPath(startDir);
+  if (path === undefined) return undefined;
+
+  const raw = await readToml(path);
+  const api = isTable(raw) ? raw.api : undefined;
+  if (api === undefined) return undefined;
+  if (!isTable(api)) throw new CheckConfigError(`Invalid config in ${path}: 'api' must be a table`);
+
+  const unknown = Object.keys(api).find((key) => key !== "allowed_hosts");
+  if (unknown) throw new CheckConfigError(`Invalid config in ${path}: unknown key 'api.${unknown}'`);
+  const hosts = api.allowed_hosts;
+  if (hosts === undefined) return undefined;
+  if (!Array.isArray(hosts) || !hosts.every((host) => typeof host === "string")) {
+    throw new CheckConfigError(`Invalid config in ${path}: 'api.allowed_hosts' must be a list of hosts`);
+  }
+  return hosts;
 }
