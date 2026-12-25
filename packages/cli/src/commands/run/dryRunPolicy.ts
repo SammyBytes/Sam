@@ -23,12 +23,17 @@ export interface OutcomeSelector {
 export interface DryRunOutcomePolicy {
   checks: OutcomeSelector;
   agents: OutcomeSelector;
+  /** Absent means every call passes. */
+  apis?: OutcomeSelector;
+  /** Absent means every approval is given. */
+  approvals?: OutcomeSelector;
 }
 
 /** Names declared in the parsed program, used to reject typos. */
 export interface DeclaredNames {
   checks: readonly string[];
   agents: readonly string[];
+  apis?: readonly string[];
 }
 
 /** The selector text was not a valid `pass`, `fail` or `Name:outcome` list. */
@@ -131,6 +136,7 @@ export function validatePolicyNames(
 ): void {
   validateSelectorNames(policy.checks, declared.checks, "--dry-run-check", "check");
   validateSelectorNames(policy.agents, declared.agents, "--dry-run-agent", "agent");
+  if (policy.apis) validateSelectorNames(policy.apis, declared.apis ?? [], "--dry-run-api", "api");
 }
 
 function validateSelectorNames(

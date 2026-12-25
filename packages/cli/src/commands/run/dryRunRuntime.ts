@@ -44,6 +44,7 @@ export function createDryRunRuntime(
   collector: DryRunCollector,
   usage: UsageCollector,
   policy?: DryRunOutcomePolicy,
+  requireApproval = false,
 ): Runtime {
   const findAgent = (name: string): AgentConfig | undefined =>
     agents.find((agent) => agent.name === name);
@@ -67,6 +68,29 @@ export function createDryRunRuntime(
 
   return {
     ...base,
+
+    // nobody is asked: the answer comes from --dry-run-approve
+    approve: async (message, data) => {
+      const outcome = outcomeFor(policy?.approvals ?? PASS, message);
+      collector.record({ kind: "approve", message, outcome });
+      return outcome === "pass" ? ok(data) : err({ code: "APPROVAL_DENIED", message: `Not approved: ${message}` });
+    },
+
+    // nothing is sent: the answer is shaped by `returns`
+    call: async (api) => {
+      if (requireApproval && api.method !== "GET") {
+        const message = `Api '${api.name}' wants to ${api.method}`;
+        const answer = outcomeFor(policy?.approvals ?? PASS, message);
+        collector.record({ kind: "approve", message, outcome: answer });
+        if (answer === "fail") return err({ code: "APPROVAL_DENIED", apiName: api.name, message: `Api '${api.name}' was not approved; nothing was sent.` });
+      }
+      const outcome = outcomeFor(policy?.apis ?? PASS, api.name);
+      collector.record({ kind: "api", api: api.name, method: api.method, path: api.path, outcome });
+      if (outcome === "fail") {
+        return err({ code: "API_HTTP_ERROR", apiName: api.name, message: `Api '${api.name}' was forced to fail by --dry-run-api.` });
+      }
+      return ok(api.returns ? mockValueFromSchema(api.returns) : null);
+    },
 
     use: async <TSchema>(
       agentName: string,

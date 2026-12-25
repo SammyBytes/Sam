@@ -13,5 +13,7 @@ export interface LoopContext {
 export interface ValidationContext {
   flowName: string;
   declaredSymbols: Map<string, string>;
+  /** Parameter count of every declared `api`. */
+  apiArity: ReadonlyMap<string, number>;
   loopStack: LoopContext[]; // Stack to track nested loops and their contexts (support for deeply nested loops)
 }

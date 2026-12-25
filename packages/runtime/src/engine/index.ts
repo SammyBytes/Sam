@@ -1,64 +1,29 @@
 import type z from "zod";
-import type { AgentError } from "../errors";
-import {
-  err,
-  type Result,
-  ok,
-  type ParallelResult,
-  type WorkerOutcome,
-} from "../result";
-import type { Runtime, UseOptions } from "../types";
+import { createApiClient } from "../api/client";
+import type { ApiRequest } from "../api/request";
+import type { ApiDefinition } from "../api/types";
+import { createApprove, type Approve } from "../approval/approval";
 import { readWorkspaceFile } from "../builtins/file";
-import { executeAgent } from "./agentAction";
+import type { AgentError } from "../errors";
+import { createDataGuard } from "../privacy/guard";
+import { ok, type ParallelResult, type Result, type WorkerOutcome } from "../result";
+import type { Runtime, UseOptions } from "../types";
+import { createUsageCollector, type FlowUsageReport, type UsageCollector } from "../usage/usage";
+import { createAgentRun } from "./agentRun";
 import type { AgentConfig } from "./agents/agentConfig";
+import { readAnswer } from "./answer";
 import type { CapabilityConfig } from "./capabilities";
+import type { RuntimeOptions } from "./options";
+import { parallelExecute } from "./parallelExecutor";
+import type { ProviderConfig } from "./provider/providerConfig";
+import { createRecorder } from "./recorder";
+import { createRunnerSupervisor } from "./runnerSupervisor";
+import { protectSecrets } from "./secrets";
+import { createTokenBudget } from "./tokenBudget";
 import { DirectoryCopies } from "./worktree/directoryCopies";
 import { SharedWorktrees } from "./worktree/sharedWorktree";
-import { parallelExecute } from "./parallelExecutor";
-import { createTokenBudget, type TokenNotice } from "./tokenBudget";
-import type { ProviderConfig } from "./provider/providerConfig";
-import {
-  createUsageCollector,
-  type FlowUsageReport,
-  type UsageCollector,
-} from "../usage/usage";
-import {
-  createRunnerSupervisor,
-  type RunnerSupervisor,
-  type RunnerSupervisorOptions,
-} from "./runnerSupervisor";
-import { protectSecrets } from "./secrets";
 
-/** Host options shared by every builtin in a runtime instance. */
-export interface RuntimeOptions {
-  /** Absolute directory used to resolve `file("...")` paths. */
-  workspace?: string;
-  /** Injected HTTP client for forge operations; defaults to global `fetch`. */
-  forgeFetch?: typeof fetch;
-  /** Injected forge API base URL; defaults to the provider endpoint. */
-  forgeApiBaseUrl?: string;
-  /**
-   * Collector shared by this runtime instance. Hosts that run several flows
-   * can pass their own collector and reset it between runs.
-   */
-  usage?: UsageCollector;
-  /**
-   * Once the run has used this many tokens (every kind, as reported), no further agent is started. The call that
-   * crosses it finishes: no runner says what it spent before it is done. Calls already running side by side go on.
-   */
-  tokenLimit?: number;
-  /** At `tokenLimit`: start nothing else (default), or go on and say so on every call. */
-  onTokenLimit?: "stop" | "warn";
-  /** Told about limits: close to one, reached, handed over, gone past. Printed to stderr when omitted. */
-  onNotice?: (notice: TokenNotice) => void;
-  /**
-   * Supervisor shared by this runtime instance. When omitted, the runtime
-   * creates one from {@link RuntimeOptions.runnerSupervisorOptions}.
-   */
-  runnerSupervisor?: RunnerSupervisor;
-  /** Configuration for the supervisor the runtime creates on its own. */
-  runnerSupervisorOptions?: RunnerSupervisorOptions;
-}
+export type { RuntimeOptions } from "./options";
 
 export function createRuntime(
   agents: AgentConfig[],
@@ -90,77 +55,63 @@ export function createRuntime(
     notify: runtimeOptions.onNotice ?? ((notice) => console.warn(`sam: ${notice.message}`)),
   });
 
+  const guard = createDataGuard(runtimeOptions.protector);
+  const recorder = createRecorder(runtimeOptions.audit, guard, runtimeOptions.approverName);
+  const ask = createApprove(runtimeOptions.approver);
+  const approve: Approve = async (message, data, options) => {
+    const answer = await ask(message, data, options);
+    await recorder.approval(message, data, answer.ok);
+    return answer;
+  };
+  const send = createApiClient({
+    allowedHosts: runtimeOptions.apiAllowedHosts,
+    onCall: runtimeOptions.onApiCall,
+    confirm: runtimeOptions.requireApproval ? confirmWrites(approve) : undefined,
+  });
+
+  const runAgent = createAgentRun({
+    agents: agentMap,
+    providers: providerMap,
+    capabilities: capabilityMap,
+    budget,
+    guard,
+    recorder,
+    execution: {
+      forgeFetch: runtimeOptions.forgeFetch,
+      forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
+      recordUsage,
+      supervisor: runnerSupervisor,
+      shared,
+      directories,
+    },
+  });
+
   return {
+    approve,
+
+    async call(api, args, options) {
+      const result = await send(api, args, options);
+      if (result.ok) guard.learn(api.returns, result.value);
+      await recorder.api(api, args, result);
+      return result;
+    },
+
     async use<TSchema>(
       agentName: string,
       inputPrompt: string,
       schema: z.ZodType<TSchema>,
       options?: UseOptions,
     ): Promise<Result<TSchema, AgentError>> {
-      const asked = agentMap.get(agentName);
-      if (!asked) {
-        return err({
-          code: "AGENT_NOT_FOUND",
-          agentName,
-          message: `Agent ${agentName} not found.`,
-        });
-      }
-
-      const turn = budget.before(asked);
-      if (!turn.ok) return err(turn.error);
-      const agent = turn.agent;
-
-      const result = await executeAgent(
-        agent,
-        providerMap,
-        inputPrompt,
-        schema,
-        {
-          signal: options?.signal,
-          forgeFetch: runtimeOptions.forgeFetch,
-          forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
-          recordUsage,
-          supervisor: runnerSupervisor,
-          onRetry: options?.onRetry,
-          shared,
-          directories,
-        },
-        capabilityMap,
-      );
-      budget.after(agent);
+      const result = await runAgent(agentName, inputPrompt, schema, options);
       if (!result.ok) {
         return result;
       }
 
-      let parsedJson: unknown;
-      try {
-        const cleanedData = result.value
-          .replace(/^```json\s*|\s*```$/g, "")
-          .trim();
-        parsedJson = JSON.parse(cleanedData);
-      } catch (jsonError) {
-        return err({
-          code: "PARSE_ERROR",
-          agentName,
-          rawOutput: result.value,
-          message: `Failed to parse JSON output from agent '${agentName}': ${jsonError instanceof Error ? jsonError.message : String(jsonError)}`,
-        });
-      }
-
-      const parseResult = await schema.safeParseAsync(parsedJson);
-      if (!parseResult.success) {
-        return err({
-          code: "VALIDATION_ERROR",
-          agentName,
-          rawOutput: result.value,
-          issues: parseResult.error.issues,
-          message: `Output from agent '${agentName}' failed schema validation.`,
-        });
-      }
-      return ok(parseResult.data, {
-        vcs: result.vcs,
-        forge: result.forge,
-      });
+      const answer = await readAnswer(agentName, result.value, schema);
+      if (!answer.ok) return answer;
+      const data = guard.restore(answer.value);
+      guard.learn(schema, data);
+      return ok(data, { vcs: result.vcs, forge: result.forge });
     },
 
     async useUnsafe(
@@ -168,38 +119,8 @@ export function createRuntime(
       inputPrompt: string,
       options?: UseOptions,
     ): Promise<Result<string, AgentError>> {
-      const asked = agentMap.get(agentName);
-      if (!asked) {
-        return err({
-          code: "AGENT_NOT_FOUND",
-          agentName,
-          message: `Agent ${agentName} not found.`,
-        });
-      }
-
-      const turn = budget.before(asked);
-      if (!turn.ok) return err(turn.error);
-      const agent = turn.agent;
-
-      const result = await executeAgent(
-        agent,
-        providerMap,
-        inputPrompt,
-        undefined,
-        {
-          signal: options?.signal,
-          forgeFetch: runtimeOptions.forgeFetch,
-          forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
-          recordUsage,
-          supervisor: runnerSupervisor,
-          onRetry: options?.onRetry,
-          shared,
-          directories,
-        },
-        capabilityMap,
-      );
-      budget.after(agent);
-      return result;
+      const result = await runAgent(agentName, inputPrompt, undefined, options);
+      return result.ok ? { ...result, value: guard.restore(result.value) } : result;
     },
 
     async file(path: string): Promise<string> {
@@ -237,5 +158,14 @@ export function createRuntime(
     ): Promise<ParallelResult<TOutput>> {
       return parallelExecute(iterable, options, workerFn);
     },
+  };
+}
+
+/** Shows where a write goes and what it carries. Headers hold the token, so they stay out. */
+function confirmWrites(approve: Approve) {
+  return async (api: ApiDefinition, request: ApiRequest, signal?: AbortSignal): Promise<boolean> => {
+    const body = request.body === undefined ? undefined : JSON.parse(request.body);
+    const answer = await approve(`Api '${api.name}' wants to ${api.method}`, { url: request.url, body }, { signal });
+    return answer.ok;
   };
 }

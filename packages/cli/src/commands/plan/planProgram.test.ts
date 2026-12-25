@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Parser, tokenize, type ProgramNode } from "@sam-lang/compiler";
-import { planFlow } from "./planProgram";
+import { planFlow } from "./program";
 import { formatPlan } from "./formatPlan";
 import { renderExpression, staticString } from "./renderExpression";
 
@@ -286,5 +286,19 @@ flow main(x: string) {
     expect(steps.map((step) => step.kind)).toEqual(["check", "branch", "for"]);
     for (const step of steps) expect(step.id).toMatch(/^main:\d+:\d+$/);
     expect(plan(source, { full: true }).checks).toBe(1);
+  });
+});
+
+describe("plan and api", () => {
+  test("lists where each api sends data and never prints a literal token", () => {
+    const program = new Parser(
+      tokenize(`api Send(text: string) { method: "POST", base_url: "https://x.example/", path: "/p", body: text, token: "sk-literal" }
+        flow main(t: string) { let r = call Send(t)  return r }`),
+    ).parse();
+    const report = planFlow(program, program.body.find((node) => node.type === "FlowDeclaration") as never);
+
+    expect(report.apis).toEqual([{ name: "Send", method: "POST", destination: "https://x.example/p" }]);
+    expect(report.steps).toMatchObject([{ kind: "api", name: "Send" }]);
+    expect(formatPlan(report)).not.toContain("sk-literal");
   });
 });

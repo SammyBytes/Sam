@@ -14,6 +14,9 @@ import {
   validatePolicyNames,
   type DryRunOutcomePolicy,
 } from "./run/dryRunPolicy";
+import { loadAllowedHosts, loadApprovalRequired, loadAuditConfig, loadDataProtector } from "@sam-lang/analysis";
+import { approvalChannel } from "./run/approvalChannel";
+import { terminalApprover } from "./run/approver";
 import { executeProgram } from "./run/execute";
 import { MissingSourceFileError, readPipedStdin, readSource } from "./run/input";
 import { formatUsageReport, reportResult, summarizeResult } from "./run/output";
@@ -25,6 +28,19 @@ import {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+async function readArgsFromStdin(channel?: ReturnType<typeof approvalChannel>): Promise<string[]> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse((channel ? ((await channel.nextLine()) ?? "") : await Bun.stdin.text()));
+  } catch {
+    parsed = undefined;
+  }
+  if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === "string")) {
+    failUsage("--args-stdin expects a JSON array of strings on stdin.");
+  }
+  return parsed as string[];
 }
 
 function failUsage(message: string): never {
@@ -43,18 +59,22 @@ function readDryRunOutcomes(args: {
   dryRun?: boolean;
   dryRunCheck?: string;
   dryRunAgent?: string;
+  dryRunApi?: string;
+  dryRunApprove?: string;
 }): DryRunOutcomePolicy | undefined {
-  if (args.dryRunCheck === undefined && args.dryRunAgent === undefined) {
+  if (args.dryRunCheck === undefined && args.dryRunAgent === undefined && args.dryRunApi === undefined && args.dryRunApprove === undefined) {
     return undefined;
   }
   if (!args.dryRun) {
-    failUsage("--dry-run-check and --dry-run-agent require --dry-run.");
+    failUsage("The --dry-run-* flags require --dry-run.");
   }
 
   try {
     return {
       checks: parseOutcomeSelector(args.dryRunCheck, "--dry-run-check"),
       agents: parseOutcomeSelector(args.dryRunAgent, "--dry-run-agent"),
+      apis: parseOutcomeSelector(args.dryRunApi, "--dry-run-api"),
+      approvals: parseOutcomeSelector(args.dryRunApprove, "--dry-run-approve"),
     };
   } catch (error) {
     if (error instanceof InvalidDryRunOutcomeError) failUsage(error.message);
@@ -114,6 +134,14 @@ export default defineCommand({
       description:
         "Read the flow input from piped stdin when no arguments are given (--no-stdin: never)",
     },
+    argsStdin: {
+      type: "boolean",
+      description: "Read the flow arguments from stdin as a JSON array of strings, keeping them out of the process list",
+    },
+    approveStdin: {
+      type: "boolean",
+      description: "For hosts: write `approve` questions to stdout and read the answers from stdin",
+    },
     dryRunCheck: {
       type: "string",
       description:
@@ -123,6 +151,14 @@ export default defineCommand({
       type: "string",
       description:
         "Synthetic agent outcome: pass, fail, or comma-separated Name:outcome entries",
+    },
+    dryRunApprove: {
+      type: "string",
+      description: "Answer of `approve` in a dry run: pass or fail",
+    },
+    dryRunApi: {
+      type: "string",
+      description: "Outcome of `api` calls in a dry run: pass, fail or Name:outcome",
     },
   },
   async run({ args, rawArgs }) {
@@ -150,8 +186,10 @@ export default defineCommand({
       process.exit(ExitCode.Internal);
     }
 
-    const flowArgs = extractFlowArgs(rawArgs, args.file);
-    const stdinText = await readPipedStdin(flowArgs, args.stdin !== false);
+    // with --approve-stdin, stdin is a conversation: the arguments are its first line
+    const channel = args.approveStdin ? approvalChannel(Bun.stdin.stream(), (line) => process.stdout.write(`${line}\n`)) : undefined;
+    const flowArgs = args.argsStdin ? await readArgsFromStdin(channel) : extractFlowArgs(rawArgs, args.file);
+    const stdinText = args.argsStdin || channel ? undefined : await readPipedStdin(flowArgs, args.stdin !== false);
 
     let program: ReturnType<typeof prepareProgram>;
     try {
@@ -178,6 +216,19 @@ export default defineCommand({
         if (error instanceof InvalidDryRunOutcomeError) failUsage(error.message);
         throw error;
       }
+    }
+
+    let apiAllowedHosts: readonly string[] | undefined;
+    let dataProtector: Awaited<ReturnType<typeof loadDataProtector>>;
+    let requireApproval = false;
+    let auditConfig: Awaited<ReturnType<typeof loadAuditConfig>>;
+    try {
+      apiAllowedHosts = await loadAllowedHosts(program.sourceDir);
+      dataProtector = await loadDataProtector(program.sourceDir);
+      requireApproval = await loadApprovalRequired(program.sourceDir);
+      auditConfig = await loadAuditConfig(program.sourceDir);
+    } catch (error) {
+      failUsage(errorMessage(error));
     }
 
     const streamEvents = args.events === true || args.eventsVerbose === true;
@@ -207,6 +258,12 @@ export default defineCommand({
       outcome = await executeProgram(program, {
         dryRun: args.dryRun,
         dryRunOutcomes,
+        apiAllowedHosts,
+        dataProtector,
+        requireApproval,
+        auditConfig,
+        approver: channel?.approver ?? terminalApprover(),
+        approverName: channel ? "approval-channel" : undefined,
         events: tap,
         tokenLimit,
         onTokenLimit: onTokenLimit as "stop" | "warn" | undefined,
@@ -220,6 +277,8 @@ export default defineCommand({
         usage: null,
       });
       throw error;
+    } finally {
+      channel?.close();
     }
 
     if (tap) {
@@ -247,6 +306,8 @@ export default defineCommand({
       report: args.report,
       json: args.json,
       dryRun: outcome.dryRun,
+      apiCalls: outcome.apiCalls,
+      audit: outcome.audit,
     });
   },
 });

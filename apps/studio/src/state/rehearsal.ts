@@ -11,7 +11,9 @@ export type Entry = { key: number; id: string; name: string; kind: Step["kind"];
 
 export type Run = { on: boolean; asking: boolean; input: string; choices: Record<string, boolean | number>; entries: Entry[]; wires: string[]; live: string; cost: number; tokens?: number; notes?: string[]; done: boolean; result: string; skipped: string[];
   /** A run with real agents: nothing is made up, and it can fail. */
-  real?: boolean; error?: string };
+  real?: boolean; error?: string;
+  /** Cards a real run went through without their saying so. */
+  passed?: string[] };
 
 const idle = (): Run => ({ on: false, asking: false, input: SAMPLE, choices: {}, entries: [], wires: [], live: "", cost: 0, done: false, result: "", skipped: [] });
 
@@ -87,6 +89,11 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
       const ok = yesNo(`${step.name}.ok`, round);
       values[`${step.name}.ok`] = ok;
       settle(key, { answer: [{ label: tr("field-result"), value: ok ? tr("passed") : tr("failed") }] });
+    } else if (step.kind === "approve") {
+      // a rehearsal says yes: what is being tried is the rest of the flow
+      const key = log(step, { read: step.prompt });
+      await wait(520);
+      settle(key, { answer: [{ label: tr("your-answer"), value: tr("yes") }] });
     } else if (step.kind === "if") {
       const key = log(step, { read: conditionText(step) });
       await wait(520);

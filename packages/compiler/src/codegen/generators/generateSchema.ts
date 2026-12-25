@@ -21,7 +21,7 @@ function emitZodType(type: TypeAnnotation): string {
 export function generateSchema(schemaNode: SchemaNode): string {
   const fieldsCode = schemaNode.fields
     .map((field) => {
-      const zodType = emitZodType(field.fieldType);
+      const zodType = field.sensitive ? `sensitive(${emitZodType(field.fieldType)})` : emitZodType(field.fieldType);
       return `  ${field.name}: ${zodType},`;
     })
     .join("\n");

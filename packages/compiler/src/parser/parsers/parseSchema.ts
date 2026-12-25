@@ -1,4 +1,5 @@
-import type { FieldNode, SchemaNode } from "../ast";
+import { semanticError } from "@sam-lang/diagnostics";
+import type { FieldNode, SchemaNode, TypeAnnotation } from "../ast";
 import type { IParserContext } from "../types";
 import { spanFrom } from "../span";
 import { parseTypeAnnotation } from "./flow/parseTypeAnnotation";
@@ -17,10 +18,13 @@ export function parseSchema(context: IParserContext): SchemaNode {
     context.consume("COLON", "Expected ':' after field name");
     const fieldType = parseTypeAnnotation(context);
 
+    const sensitive = parseSensitive(context, fieldType);
+
     fields.push({
       type: "FieldDefinition",
       name: fieldNameToken.value,
       fieldType,
+      ...(sensitive ? { sensitive: true } : {}),
       span: spanFrom(fieldNameToken, context.previous()),
     });
 
@@ -41,4 +45,17 @@ export function parseSchema(context: IParserContext): SchemaNode {
     span: spanFrom(schemaStart, closingBrace),
     nameSpan: spanFrom(nameToken),
   };
+}
+
+/** `sensitive` after a type. A field may still be called that: a name is followed by `:`. */
+function parseSensitive(context: IParserContext, type: TypeAnnotation): boolean {
+  const next = context.peek();
+  if (next.value !== "sensitive" || context.peekNext()?.type === "COLON") return false;
+  context.advance();
+
+  const base = type.kind === "ArrayType" ? type.elementType : type;
+  if (base.kind !== "BaseType" || base.name !== "string") {
+    throw semanticError("Only 'string' and 'string[]' fields can be sensitive.", spanFrom(next));
+  }
+  return true;
 }

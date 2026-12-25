@@ -1,0 +1,69 @@
+/** Below this length a value is only replaced where it stands alone, so ordinary words survive. */
+const SHORT = 3;
+
+/** The values one run keeps away from models, and the placeholders that stand for them. */
+export interface Vault {
+  /** Registers a value under a placeholder, and returns the placeholder in use. */
+  add(field: string, value: string, preferred?: string): string;
+  hide(text: string): string;
+  /** Puts the real values back in every string of `value`. */
+  restore<T>(value: T): T;
+}
+
+export function createVault(): Vault {
+  const placeholders = new Map<string, string>();
+  const values = new Map<string, string>();
+
+  return {
+    add(field, value, preferred) {
+      const known = placeholders.get(value);
+      if (known) return known;
+
+      let placeholder = preferred && !values.has(preferred) ? preferred : "";
+      for (let index = 1; !placeholder || values.has(placeholder); index++) placeholder = `<${field}_${index}>`;
+      placeholders.set(value, placeholder);
+      values.set(placeholder, value);
+      return placeholder;
+    },
+
+    hide(text) {
+      // one pass, so a value is never looked for inside a placeholder just written
+      const found = matcher([...placeholders.keys()]);
+      if (!found) return text;
+      // placeholders already in the text are kept as they are
+      const known = [...values.keys()].map(escape);
+      const pattern = new RegExp([...known, found.pattern.source].join("|"), "gu");
+      return text.replace(pattern, (match) => (values.has(match) ? match : placeholders.get(found.values.get(match)!)!));
+    },
+
+    restore<T>(value: T): T {
+      return mapStrings(value, (text) => [...values].reduce((result, [placeholder, real]) => result.replaceAll(placeholder, () => real), text)) as T;
+    },
+  };
+}
+
+/** One pattern for every value, longest first so a value that contains another is replaced whole. */
+function matcher(secrets: string[]): { pattern: RegExp; values: Map<string, string> } | undefined {
+  const values = new Map<string, string>();
+  for (const value of secrets) {
+    // a value inside JSON.stringify output is escaped
+    for (const form of [value, JSON.stringify(value).slice(1, -1)]) values.set(form, value);
+  }
+  if (values.size === 0) return undefined;
+
+  const alternatives = [...values.keys()]
+    .sort((left, right) => right.length - left.length)
+    .map((form) => (form.length >= SHORT ? escape(form) : `(?<![\\p{L}\\p{N}<_])${escape(form)}(?![\\p{L}\\p{N}>_])`));
+  return { pattern: new RegExp(alternatives.join("|"), "gu"), values };
+}
+
+export function escape(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function mapStrings(value: unknown, change: (text: string) => string): unknown {
+  if (typeof value === "string") return change(value);
+  if (Array.isArray(value)) return value.map((item) => mapStrings(item, change));
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, mapStrings(item, change)]));
+}

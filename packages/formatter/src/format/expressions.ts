@@ -67,7 +67,7 @@ function formatPrimary(context: FormatContext): void {
     case "DURATION":
     case "BOOLEAN":
     case "IDENTIFIER":
-      consume(context);
+      formatName(context);
       return;
     case "LBRACKET":
       formatArray(context);
@@ -96,6 +96,18 @@ function formatPrimary(context: FormatContext): void {
         `Formatter cannot format token ${token.type} at line ${token.line}, column ${token.column}`,
       );
   }
+}
+
+/** A name, or the contextual `call Name(...)`; the arguments follow as a member. */
+function formatName(context: FormatContext): void {
+  const word = consume(context);
+  const next = peek(context);
+  const followedBy = word.value === "call" ? "IDENTIFIER" : word.value === "approve" ? "STRING" : undefined;
+  if (next.type !== followedBy || next.line !== word.line) return;
+  context.writer.space();
+  consume(context);
+  // the parenthesis of `approve "..." (value)` is not a call of the string
+  if (followedBy === "STRING") context.writer.space();
 }
 
 function formatArguments(

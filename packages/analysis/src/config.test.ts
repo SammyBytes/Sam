@@ -7,7 +7,11 @@ import {
   CheckConfigError,
   applyConfig,
   findConfigPath,
+  loadAllowedHosts,
+  loadApprovalRequired,
+  loadAuditConfig,
   loadConfig,
+  loadDataProtector,
 } from "./config";
 
 const cleanups: string[] = [];
@@ -161,5 +165,81 @@ describe("applyConfig", () => {
     ).toEqual([
       { ...diagnostic, code: "lint/agent/hardcoded-model", severity: "info" },
     ]);
+  });
+});
+
+describe("[api] allowed_hosts", () => {
+  const project = async (toml: string) => {
+    const dir = await mkdtemp(join(tmpdir(), "sam-hosts-"));
+    await Bun.write(join(dir, "sam.toml"), toml);
+    return dir;
+  };
+
+  test("is read from the project", async () => {
+    expect(await loadAllowedHosts(await project('[api]\nallowed_hosts = ["crm.example.com"]'))).toEqual(["crm.example.com"]);
+    expect(await loadAllowedHosts(await project("[check.rules]"))).toBeUndefined();
+  });
+
+  test("a typo is an error instead of allowing every host", async () => {
+    for (const toml of ['[api]\nallowed_host = ["x"]', '[api]\nallowed_hosts = "x"']) {
+      await expect(loadAllowedHosts(await project(toml))).rejects.toThrow("Invalid config");
+    }
+  });
+});
+
+describe("[data] protector", () => {
+  const project = async (toml: string) => {
+    const dir = await mkdtemp(join(tmpdir(), "sam-data-"));
+    await Bun.write(join(dir, "sam.toml"), toml);
+    return dir;
+  };
+
+  test("is a URL or a command", async () => {
+    expect(await loadDataProtector(await project('[data]\nprotector = "https://dlp.internal/protect"\non_error = "deny"'))).toMatchObject({ target: "https://dlp.internal/protect" });
+    expect(await loadDataProtector(await project('[data]\nprotector = ["dlp", "--json"]'))).toMatchObject({ target: ["dlp", "--json"] });
+    expect(await loadDataProtector(await project("[check.rules]"))).toBeUndefined();
+  });
+
+  test("a typo is an error instead of sending data unprotected", async () => {
+    for (const toml of ['[data]\nprotecter = "x"', '[data]\non_error = "allow"\nprotector = "x"', "[data]"]) {
+      await expect(loadDataProtector(await project(toml))).rejects.toThrow("Invalid config");
+    }
+  });
+});
+
+describe("[approval] required", () => {
+  const project = async (toml: string) => {
+    const dir = await mkdtemp(join(tmpdir(), "sam-approval-"));
+    await Bun.write(join(dir, "sam.toml"), toml);
+    return dir;
+  };
+
+  test("is off unless the project asks, and a typo is an error", async () => {
+    expect(await loadApprovalRequired(await project("[approval]\nrequired = true"))).toBe(true);
+    expect(await loadApprovalRequired(await project("[check.rules]"))).toBe(false);
+    for (const toml of ["[approval]\nrequire = true", '[approval]\nrequired = "yes"']) {
+      await expect(loadApprovalRequired(await project(toml))).rejects.toThrow("Invalid config");
+    }
+  });
+});
+
+describe("[audit]", () => {
+  const project = async (toml: string) => {
+    const dir = await mkdtemp(join(tmpdir(), "sam-audit-config-"));
+    await Bun.write(join(dir, "sam.toml"), toml);
+    return dir;
+  };
+
+  test("records under .sam/audit without content unless asked", async () => {
+    const dir = await project("[audit]");
+
+    expect(await loadAuditConfig(dir)).toEqual({ directory: join(dir, ".sam", "audit"), content: false });
+    expect(await loadAuditConfig(await project("[check.rules]"))).toBeUndefined();
+  });
+
+  test("a typo, or a folder that holds the project, is an error", async () => {
+    for (const toml of ["[audit]\ncontents = true", '[audit]\ncontent = "yes"', '[audit]\ndir = "."', '[audit]\ndir = ".."']) {
+      await expect(loadAuditConfig(await project(toml))).rejects.toThrow("Invalid config");
+    }
   });
 });

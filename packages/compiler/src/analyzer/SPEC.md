@@ -32,13 +32,15 @@ directive targets the next line.
 
 | Code | Severity | Produces |
 |---|---|---|
-| `lint/literal-secret` | error | A provider `api_key` written as a string literal instead of `env(...)`. |
+| `lint/literal-secret` | error | A provider `api_key` or `api` `token` written as a string literal instead of `env(...)`. |
 | `lint/hardcoded-model` | warning | An agent `model` written as a string literal. |
 | `lint/absurd-timeout` | warning | An agent `timeout` above one hour. |
 | `lint/absurd-max-tokens` | warning | An agent `max_tokens` above 200000 or below 64. |
 | `lint/reasoning-budget` | warning | `reasoning_effort: medium` or `high` with `max_tokens` below 512. |
 | `lint/retries-clamped` | warning | An agent `retries` above the runtime limit of 5. |
 | `lint/unenforced-schema` | warning | A schema-backed `use` whose provider does not set `strict_schema: true`. |
+| `lint/rule-of-two` | warning | Untrusted text and sensitive data reach a step that can also write or send, with no `approve`. |
+| `lint/model-chosen-target` | warning | An `api` path placeholder filled from agent output. |
 
 Codes are stable and are never reused. `--strict` promotion belongs to the host,
 not to this module.

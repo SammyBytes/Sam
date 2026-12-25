@@ -14,6 +14,16 @@ const ts = generateCode(ast, { sourceDir: ".", useGlobalRuntime: true });
 - `generateAgent`, `generateProvider`, `generateSchema`, `generateFlow`.
 - `systemPromptFile` — loads and sanitizes a prompt at compile time.
 
+## Layout
+
+`index.ts` orders the sections; `declarations.ts` has one emitter per kind of
+declaration (add new kinds there); `imports.ts` and `runtimeCall.ts` write the
+header and the `createRuntime` line.
+
+Flows are lowered to the IR (`../ir`) first; `generators/flow/emit*.ts` only
+write that IR as TypeScript. Decisions about names, loops and `return` belong in
+the lowering, not here.
+
 ## What it guarantees
 
 - Deterministic, collision-free variable names.

@@ -7,7 +7,8 @@ export type DeclarationKind =
   | "agent"
   | "flow"
   | "check"
-  | "capability";
+  | "capability"
+  | "api";
 
 /** Kinds of names declared inside a declaration. */
 export type MemberKind = "field" | "property" | "parameter";
@@ -22,6 +23,7 @@ export type BindingKind = "parameter" | "let" | "iterator";
 export type ReferenceKind =
   | "agent"
   | "check"
+  | "api"
   | "schema"
   | "provider"
   | "capability"

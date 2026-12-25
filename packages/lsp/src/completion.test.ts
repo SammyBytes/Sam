@@ -248,3 +248,24 @@ describe("completionAt", () => {
     expect(labels(complete(text))).toEqual(["Worktree"]);
   });
 });
+
+describe("completion for api, call and approve", () => {
+  const at = (text: string) => {
+    const offset = text.indexOf("|");
+    const source = text.slice(0, offset) + text.slice(offset + 1);
+    const before = text.slice(0, offset).split("\n");
+    return labels(completionAt(source, { line: before.length - 1, character: before.at(-1)!.length }, programFor(source)));
+  };
+  const API = 'schema Claim { id: string }\napi Get() { method: "GET", base_url: "https://x.example", path: "/c" }\n';
+
+  test("offers api properties, methods, schemas and names to call", () => {
+    expect(at("api Get() {\n  |\n}")).toContain("idempotency_header");
+    expect(at("api Get() {\n  method: |\n}")).toContain("POST");
+    expect(at("schema Claim { id: string }\napi Get() {\n  returns: |\n}")).toContain("Claim");
+    expect(at(`${API}flow main() { let r = call | }`)).toContain("Get");
+    // while the document does not parse yet
+    expect(at(`${API}flow main() { let r = call |`)).toContain("Get");
+    expect(at("ap|")).toContain("api");
+    expect(at(`${API}flow main() { | }`)).toEqual(expect.arrayContaining(["call", "approve"]));
+  });
+});
