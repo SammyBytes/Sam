@@ -2,7 +2,7 @@ import type {
   PlanAgentStep,
   PlanReport,
   PlanStep,
-} from "./planProgram";
+} from "./program";
 
 /** Renders the static plan for humans. */
 export function formatPlan(report: PlanReport): string {
