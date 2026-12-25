@@ -32,6 +32,11 @@ export function prefill(flow: Flow, id: string): Flow {
     const answer = step.kind === "check" ? "ok" : step.fields.find(isYesNo)?.name;
     if (answer) return patch(flow, loop.id, { cond: { ref: `${step.name}.${answer}`, op: "true", value: "" } });
   }
+  // inside a "for each", the person is asked about each thing
+  if (step.kind === "approve" && !step.result) {
+    const item = near.find((d) => d.step.kind === "each" && d.field === d.step.item);
+    if (item) return patch(flow, id, { result: item.ref });
+  }
   if ((step.kind === "end" || step.kind === "approve") && !step.result) return near[0] ? patch(flow, id, { result: near[0].ref }) : flow;
   return flow;
 }
