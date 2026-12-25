@@ -424,6 +424,9 @@ configured fails with `CAPABILITY_ERROR`. See [`github-app.md`](./github-app.md)
 
 ### What child processes do not receive
 
+The `git commit` and `git push` of a publish get the same filtering, except
+`GH_TOKEN` and `GITHUB_TOKEN`, because repository hooks run inside them.
+
 Agents and `check` commands get Sam's environment **without** the values given to
 providers as `api_key` (under any variable name) and without `SAM_GITHUB_APP_*`.
 `claude` keeps `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`, which it signs in
