@@ -145,3 +145,7 @@ host such as a visual editor can show progress live.
 `--on-token-limit warn` goes on past `--token-limit`, saying so before every call; `stop` is the default. Limit notices
 go to stderr, and with `--events` also as `notice` events (`kind`: `near` at 80%, `reached`, `handover`, `over`; `agent`,
 `to`, `used`, `limit`, `message`). Agents can have limits of their own: see `docs/agent-capabilities.md`.
+
+`--approve-stdin` is for hosts: `approve` questions leave as one JSON line
+(`approval:request`) on stdout and `{"id", "approved"}` lines come back on
+stdin. Anything but `true` denies, and so does closing stdin.

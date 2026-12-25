@@ -15,6 +15,7 @@ import {
   type DryRunOutcomePolicy,
 } from "./run/dryRunPolicy";
 import { loadAllowedHosts, loadApprovalRequired, loadAuditConfig, loadDataProtector } from "@sam-lang/analysis";
+import { approvalChannel } from "./run/approvalChannel";
 import { terminalApprover } from "./run/approver";
 import { executeProgram } from "./run/execute";
 import { MissingSourceFileError, readPipedStdin, readSource } from "./run/input";
@@ -29,10 +30,10 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-async function readArgsFromStdin(): Promise<string[]> {
+async function readArgsFromStdin(channel?: ReturnType<typeof approvalChannel>): Promise<string[]> {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(await Bun.stdin.text());
+    parsed = JSON.parse((channel ? ((await channel.nextLine()) ?? "") : await Bun.stdin.text()));
   } catch {
     parsed = undefined;
   }
@@ -137,6 +138,10 @@ export default defineCommand({
       type: "boolean",
       description: "Read the flow arguments from stdin as a JSON array of strings, keeping them out of the process list",
     },
+    approveStdin: {
+      type: "boolean",
+      description: "For hosts: write `approve` questions to stdout and read the answers from stdin",
+    },
     dryRunCheck: {
       type: "string",
       description:
@@ -181,8 +186,10 @@ export default defineCommand({
       process.exit(ExitCode.Internal);
     }
 
-    const flowArgs = args.argsStdin ? await readArgsFromStdin() : extractFlowArgs(rawArgs, args.file);
-    const stdinText = args.argsStdin ? undefined : await readPipedStdin(flowArgs, args.stdin !== false);
+    // with --approve-stdin, stdin is a conversation: the arguments are its first line
+    const channel = args.approveStdin ? approvalChannel(Bun.stdin.stream(), (line) => process.stdout.write(`${line}\n`)) : undefined;
+    const flowArgs = args.argsStdin ? await readArgsFromStdin(channel) : extractFlowArgs(rawArgs, args.file);
+    const stdinText = args.argsStdin || channel ? undefined : await readPipedStdin(flowArgs, args.stdin !== false);
 
     let program: ReturnType<typeof prepareProgram>;
     try {
@@ -255,7 +262,8 @@ export default defineCommand({
         dataProtector,
         requireApproval,
         auditConfig,
-        approver: terminalApprover(),
+        approver: channel?.approver ?? terminalApprover(),
+        approverName: channel ? "approval-channel" : undefined,
         events: tap,
         tokenLimit,
         onTokenLimit: onTokenLimit as "stop" | "warn" | undefined,
@@ -269,6 +277,8 @@ export default defineCommand({
         usage: null,
       });
       throw error;
+    } finally {
+      channel?.close();
     }
 
     if (tap) {
