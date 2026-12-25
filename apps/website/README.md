@@ -9,6 +9,8 @@ bun run --filter @sam-lang/website build   # → apps/website/dist
 
 - Words: `src/i18n/*.ftl` (Fluent), the same keys in both languages. Playground examples: `src/data/cases.ts` and `src/cases/`.
 - **After a release**, update `src/data/releases.ts`: the download page links straight to those files.
+- **Blog:** one post per release, the same file name in `src/posts/en/` and `src/posts/es/` (header: `date`, `version`, `title`, `summary`).
+- **Roadmap:** `src/data/roadmap.ts`. When the plan changes, add a revision and a place for every feature, with its `road-rev-<id>` message, so the move shows on the page instead of replacing the past.
 - `public/studio-*.jpg` are screenshots of Sam Studio.
 - `/playground/` is Studio's own editor, built into `public/studio/` by `scripts/studio.ts` (not committed).
 - Guides are the repository's documents (`src/data/guides.ts`), plus `src/guides/start.*.md`.
