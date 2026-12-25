@@ -8,22 +8,7 @@ const { lang } = Astro.props as { lang: Lang };
 const t = translator(lang);
 const download = href(lang, "download/");
 const asset = (name: string) => `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${name}`;
-const list = (prefix: string, suffix = "") => [1, 2, 3].map((i) => t(`${prefix}-${i}${suffix}`));
 
-// what the page's script draws and says
-const data = {
-  cases: cases[lang],
-  logos: LOGOS,
-  words: {
-    stream: { ins: list("stream-in"), insShort: [t("stream-in-1"), t("stream-in-2"), t("stream-in-3-short")], mid: list("stream-mid"), outs: list("stream-out"), outsShort: list("stream-out", "-short") },
-    journey: ["in", "write", "check", "fix", "ready"].map((n) => [t(`node-${n}`), t(`node-${n}-text`)]),
-    check: { loading: t("check-loading"), problem: t("check-problem"), ok: t("check-ok") },
-    art: {
-      fanIn: t("fan-in"), fanItem: t("fan-item"), fanOut: t("fan-out"), swapStep: t("swap-step"), fileName: t("file-name"),
-      fileOne: t("file-one"), fileTeam: t("file-team"), fileColleague: t("file-colleague"), homeComputer: t("home-computer"), homeAi: t("home-ai"),
-    },
-  },
-};
 const names = [["claude", "Claude"], ["openai", "OpenAI"], ["antigravity", "Antigravity"], ["opencode", "OpenCode"], ["openrouter", "OpenRouter"], ["groq", "Groq"], ["ollama", "Ollama"]] as const;
 ---
 <Base lang={lang} page="" title={t("meta-home")}>
@@ -94,6 +79,5 @@ const names = [["claude", "Claude"], ["openai", "OpenAI"], ["antigravity", "Anti
     <h2>{t("end-title")}</h2>
     <div class="actions"><a class="btn main" href={download}>{t("hero-download")} <kbd>D</kbd></a><a class="btn" href={`${download}#cli`}>{t("end-cli")}</a></div>
   </section>
-  <script type="application/json" id="data" set:html={JSON.stringify(data).replace(/</g, "\\u003c")} />
   <script>import "../scripts/home";</script>
 </Base>

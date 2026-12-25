@@ -1,7 +1,23 @@
 // The home page's drawings, its scroll story and its playground. Words and examples come in the page, in its language.
 // @ts-nocheck: DOM drawing code carried over from the approved prototype
-type Words = Record<string, any>;
-const { cases: CASES, logos: LOGOS, words: W } = JSON.parse(document.getElementById("data")!.textContent!) as { cases: any[]; logos: Record<string, string>; words: Words };
+import { LOGOS } from "../../../studio/src/core/logos";
+import { cases } from "../data/cases";
+import { translator } from "../i18n";
+
+// built from the same modules as the page: nothing drawn here is read back out of the document
+const lang = document.documentElement.lang === "es" ? "es" : "en";
+const t = translator(lang);
+const CASES = cases[lang];
+const list = (prefix: string, suffix = "") => [1, 2, 3].map((i) => t(`${prefix}-${i}${suffix}`));
+const W = {
+  stream: { ins: list("stream-in"), insShort: [t("stream-in-1"), t("stream-in-2"), t("stream-in-3-short")], mid: list("stream-mid"), outs: list("stream-out"), outsShort: list("stream-out", "-short") },
+  journey: ["in", "write", "check", "fix", "ready"].map((n) => [t(`node-${n}`), t(`node-${n}-text`)]),
+  check: { loading: t("check-loading"), problem: t("check-problem"), ok: t("check-ok") },
+  art: {
+    fanIn: t("fan-in"), fanItem: t("fan-item"), fanOut: t("fan-out"), swapStep: t("swap-step"), fileName: t("file-name"),
+    fileOne: t("file-one"), fileTeam: t("file-team"), fileColleague: t("file-colleague"), homeComputer: t("home-computer"), homeAi: t("home-ai"),
+  },
+};
 const $=id=>document.getElementById(id), calm=matchMedia('(prefers-reduced-motion: reduce)').matches, narrow=matchMedia('(max-width: 860px)');
 const logo=(id,attr='')=>`<svg viewBox="0 0 24 24" ${attr} aria-hidden="true"><path fill-rule="evenodd" d="${LOGOS[id]}"/></svg>`;
 // the checker is fetched only when the page has loaded
