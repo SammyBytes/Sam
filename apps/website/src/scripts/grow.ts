@@ -1,6 +1,6 @@
 // The tree that grows: draws data/grow.ts, tweens from one moment to the next, and lets you move around it.
 import { branch, foliage, outline, type Blade, type Point } from "../data/bark";
-import { narrow, scene, steps, trunkAt, type Item, type Scene } from "../data/grow";
+import { camera, narrow, scene, steps, trunkAt, type Item, type Scene } from "../data/grow";
 import { history } from "../data/history";
 
 type Words = Record<string, { name: string; text: string; url?: string }>;
@@ -83,8 +83,11 @@ const dress = (item: Item, d: Drawn) => {
   }
   if (rect) {
     const w = Math.max(100, t.getComputedTextLength() + 26);
-    rect.setAttribute("x", String(-w / 2));
+    // on a phone the trunk is near the edge: the long sign hangs to its right
+    const left = small && item.kind === "now" ? -60 : -w / 2;
+    rect.setAttribute("x", String(left));
     rect.setAttribute("width", String(w));
+    t.setAttribute("x", String(left + w / 2));
   }
 };
 
@@ -142,22 +145,6 @@ const draw = () => {
   }
 };
 
-/** Where the camera wants to be: close on a sapling, further back as it grows. */
-const camera = (target: Scene) => {
-  const w = svg.clientWidth, h = svg.clientHeight;
-  const bottom = 175, top = target.top - 50;
-  const middle = trunkAt(width, 0) + (narrow(width) ? w / 2 - 74 : 0);
-  if (overview) {
-    const z = Math.min(1, h / (bottom - top));
-    return { cx: narrow(width) ? w / (2 * z) - 10 : middle, cy: (top + bottom) / 2, z };
-  }
-  const z = Math.max(1, Math.min(narrow(width) ? 1 : 1.5, h / (bottom - top)));
-  const tip = step >= firstPlan ? target.items.find((i) => i.id === "now")!.y : Math.min(...target.items.map((i) => i.y));
-  // the ground stays at the foot of the window until the tree outgrows it
-  const cy = Math.min(bottom - h / (2 * z), tip + (h / z) * (step >= firstPlan ? -0.1 : 0.22));
-  return { cx: middle, cy, z };
-};
-
 let target: Scene;
 const go = (to: number, duration = 700) => {
   step = to;
@@ -171,7 +158,7 @@ const go = (to: number, duration = 700) => {
     d.item = item;
     if (redress) dress(item, d);
   }
-  const eye = camera(target);
+  const eye = camera(target, width, svg.clientHeight, step, overview);
   const start = performance.now();
   const camBefore = { ...view }, before = { ...shape };
   const studio = target.studio;
@@ -206,6 +193,11 @@ const playing = (on: boolean) => {
   play.setAttribute("aria-pressed", String(on));
   play.textContent = on ? play.dataset.pause! : play.dataset.play!;
 };
+/** Someone took hold of the tree: stop growing, or it would carry on out of their sight. */
+const hold = () => {
+  free = true;
+  if (timer) playing(false);
+};
 const look = (all: boolean) => {
   overview = all;
   free = false;
@@ -214,9 +206,11 @@ const look = (all: boolean) => {
 const advance = () => {
   if (step === steps - 1) {
     playing(false);
-    // the reward for watching: step back and see all of it
-    look(true);
-    go(step, 1400);
+    // the reward for watching: step back and see all of it, where there is room to read it
+    if (!narrow(svg.clientWidth)) {
+      look(true);
+      go(step, 1400);
+    }
     return;
   }
   go(step + 1);
@@ -237,13 +231,13 @@ const zoom = (factor: number, px = svg.clientWidth / 2, py = svg.clientHeight / 
   view.cx += dx / view.z - dx / z;
   view.cy += dy / view.z - dy / z;
   view.z = z;
-  free = true;
+  hold();
   frameIt();
 };
 const move = (dx: number, dy: number) => {
   view.cx -= dx / view.z;
   view.cy -= dy / view.z;
-  free = true;
+  hold();
   frameIt();
 };
 
@@ -256,6 +250,11 @@ svg.addEventListener("pointermove", (e) => {
   // a few pixels of play, so that a click on a version is still a click
   if (!held.moved && Math.hypot(dx, dy) < 5) return;
   if (!held.moved) {
+    // a finger going up or down is scrolling the page, not moving the tree
+    if (e.pointerType === "touch" && Math.abs(dy) >= Math.abs(dx)) {
+      held = null;
+      return;
+    }
     svg.setPointerCapture(e.pointerId);
     svg.classList.add("holding");
     held.moved = true;
@@ -299,6 +298,11 @@ if (still) {
   go(steps - 1, 0);
 } else {
   go(0, 0);
-  const seen = new IntersectionObserver(([entry]) => { if (entry!.isIntersecting) { seen.disconnect(); start(); } }, { threshold: 0.6 });
+  const seen = new IntersectionObserver(([entry]) => {
+    if (!entry!.isIntersecting) return;
+    seen.disconnect();
+    // not if the visitor has already taken the timeline or the tree into their own hands
+    if (step === 0 && !free) start();
+  }, { threshold: 0.6 });
   seen.observe(svg);
 }
