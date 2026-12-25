@@ -7,7 +7,7 @@ export type Download = { system: System; label: string; name: string; url: strin
 
 const studioTag = "studio-v0.1.0-alpha.2";
 const studioVersion = "0.1.0-alpha.2";
-const cliTag = "v0.13.0";
+const cliTag = "v0.14.0";
 
 const make = (tag: string, system: System, label: string, name: string, megabytes: number, note: Note): Download => ({ system, label, name, url: file(tag, name), megabytes, note });
 
