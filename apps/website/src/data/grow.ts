@@ -111,3 +111,33 @@ export function scene(width: number, step: number): Scene {
   }
   return { items, trunk, planned, top, studio };
 }
+
+/** The point in the middle of the window, and how close it is. */
+export type Eye = { cx: number; cy: number; z: number };
+
+/**
+ * Where to look in a `width` by `height` window: close on a sapling and further back as it grows,
+ * always with the newest growth in sight. `whole` steps back to see all of it.
+ */
+export function camera(target: Scene, width: number, height: number, step: number, whole = false): Eye {
+  const small = narrow(width);
+  // the ground, with the roots under it
+  const bottom = 175;
+  const across = (z: number) => (small ? trunkAt(width, 0) - 74 + width / (2 * z) : trunkAt(width, 0));
+  if (whole) {
+    const top = target.top - 50;
+    const z = Math.min(1, height / (bottom - top));
+    return { cx: across(z), cy: (top + bottom) / 2, z };
+  }
+  if (step >= history.length) {
+    // the plan appears all at once above the trunk, so frame it from its highest point down
+    const top = target.top - 40;
+    const today = target.items.find((i) => i.kind === "now")!.y + 90;
+    const z = Math.max(0.7, Math.min(1, height / (today - top)));
+    return { cx: across(z), cy: top + height / (2 * z), z };
+  }
+  const z = Math.max(1, Math.min(small ? 1 : 1.5, height / (bottom - target.top + 50)));
+  const tip = Math.min(...target.items.map((i) => i.y));
+  // the ground stays at the foot of the window until the tree outgrows it
+  return { cx: across(z), cy: Math.min(bottom - height / (2 * z), tip + (height / z) * 0.22), z };
+}
