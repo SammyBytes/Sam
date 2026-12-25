@@ -57,16 +57,19 @@ signature_header = "X-Signature"   # hex, optionally prefixed with "sha256="
 timestamp_header = "X-Timestamp"   # optional, in seconds; signs "<time>.<body>"
 ```
 
-Set `timestamp_header` when the sender has one: it rejects events replayed more
+A signed event is known by its signature, so an identical one starts no second
+run while its record is kept. Set `timestamp_header` when the sender has one: it rejects events replayed more
 than five minutes later. `GET /runs/<id>` always takes the secret as a bearer.
 
 ## What to know before exposing it
 
 - It does not do TLS. Put it behind a reverse proxy.
 - Secrets need at least 16 characters and are not passed to the runs.
-- An event body is untrusted input. A flow that can write (an agent with
-  `allow_writes`, a shell or a capability, or a non-`GET` `api`) starts only
-  if its trigger says `allow_writes = true`.
+- An event body is untrusted input. A flow that may write starts only if its
+  trigger says `allow_writes = true`. It may write if it has a non-`GET` `api`
+  or an agent that is not certainly read-only: read-only means `runner: mock`,
+  an HTTP provider, or `permission_mode: "plan"`, without capabilities or a
+  shell in `allowed_tools`.
 - Nobody is at a terminal, so `approve` denies.
 - Events and results are kept in `.sam/serve/`, readable by the owner only, and
   removed after `retention`.

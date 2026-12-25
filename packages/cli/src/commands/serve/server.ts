@@ -13,7 +13,7 @@ export async function startServer(config: ServeConfig, loaded: Loaded, worker?: 
   await store.prune(config.retentionMs);
   const dispatcher = await createDispatcher({
     store,
-    worker: worker ?? processWorker(triggersOf(loaded), config.webhooks.map((webhook) => webhook.secretEnv)),
+    worker: worker ?? processWorker(triggersOf(loaded), config.webhooks.map((webhook) => webhook.secretEnv), config.directory),
     concurrency: config.concurrency,
     queueLimit: config.queueLimit,
   });
@@ -60,12 +60,20 @@ export async function startDue(loaded: Loaded, dispatcher: Dispatcher, now: Date
   }
 }
 
-/** Calls `tick` at the start of each minute. Minutes missed while stopped are not caught up. */
+/** Calls `tick` once in each minute. Minutes missed while stopped are not caught up. */
 function everyMinute(tick: (now: Date) => Promise<void>) {
   let timer: ReturnType<typeof setTimeout>;
+  let last = Math.floor(Date.now() / MINUTE_MS);
+  const once = async (now: Date) => {
+    const minute = Math.floor(now.getTime() / MINUTE_MS);
+    // a timer can fire a little early and land in the minute already done
+    if (minute === last) return;
+    last = minute;
+    await tick(now);
+  };
   const schedule = () => {
     timer = setTimeout(() => {
-      tick(new Date()).catch((error) => console.error(`sam serve: ${error instanceof Error ? error.message : error}`));
+      once(new Date()).catch((error) => console.error(`sam serve: ${error instanceof Error ? error.message : error}`));
       schedule();
     }, MINUTE_MS - (Date.now() % MINUTE_MS));
   };

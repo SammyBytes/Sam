@@ -42,7 +42,7 @@ export function createHandler(routes: Map<string, Route>, dispatcher: Dispatcher
     const converted = toArgs(route.flow, parseJson(body));
     if (!converted.ok) return reply(400, { error: converted.error });
 
-    const key = request.headers.get("idempotency-key") ?? undefined;
+    const key = dedupeKey(route.webhook, request.headers);
     const accepted = await dispatcher.submit(route.webhook.path, route.webhook, converted.args, key);
     if ("id" in accepted) return reply(202, { run: accepted.id });
     const [code, error] = REFUSALS[accepted.refused];
@@ -57,6 +57,15 @@ export function createHandler(routes: Map<string, Route>, dispatcher: Dispatcher
     const { state, createdAt, exitCode, result } = record;
     return reply(200, { run: id, state, createdAt, exitCode, result });
   }
+}
+
+/**
+ * A signed event is known by its signature: whoever captured it can change
+ * `Idempotency-Key`, which the signature does not cover.
+ */
+function dedupeKey(webhook: WebhookConfig, headers: Headers): string | undefined {
+  if (webhook.auth === "hmac-sha256") return `signature:${headers.get(webhook.signatureHeader!)?.replace(/^sha256=/, "")}`;
+  return headers.get("idempotency-key") ?? undefined;
 }
 
 function parseJson(text: string): unknown {

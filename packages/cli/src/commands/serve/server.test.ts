@@ -3,8 +3,11 @@ import { mkdtemp, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadServeConfig } from "@sam-lang/analysis";
+import { Parser, tokenize } from "@sam-lang/compiler";
+import { createHmac } from "node:crypto";
 import type { Worker } from "./dispatcher";
-import { loadTriggers } from "./load";
+import { canWrite, loadTriggers } from "./load";
+import { openStore } from "./store";
 import { startDue, startServer } from "./server";
 import { samCommand, processWorker } from "./worker";
 
@@ -120,7 +123,7 @@ describe("sam serve", () => {
     const made = await project();
     const loaded = await made.loaded();
     const triggers = new Map([["/claims", loaded.routes.get("/claims")!.webhook]]);
-    const work = processWorker(triggers, ["CLAIMS_SECRET"], samCommand(cli));
+    const work = processWorker(triggers, ["CLAIMS_SECRET"], made.dir, samCommand(cli));
 
     const outcome = await work({ id: "1", trigger: "/claims", state: "running", createdAt: 0, args: ["--not-a-flag", "5"] }, new AbortController().signal);
     delete process.env.CLAIMS_SECRET;
@@ -136,6 +139,42 @@ describe("sam serve", () => {
     await expect(loadTriggers(weak.config, { CLAIMS_SECRET: "short" })).rejects.toThrow("at least 16");
     await expect((await project("", { "claims.sb": writes })).loaded()).rejects.toThrow("allow_writes = true");
     await expect((await project("", { "claims.sb": writes }, "allow_writes = true")).loaded()).resolves.toBeDefined();
+  });
+
+  test("starts one run for a signed event, however often it is replayed", async () => {
+    let runs = 0;
+    const { server } = await serve(async () => (runs++, { exitCode: 0, result: null }), "", 'auth = "hmac-sha256"\nsignature_header = "x-signature"');
+    const body = JSON.stringify(EVENT);
+    const signature = createHmac("sha256", SECRET).update(body).digest("hex");
+
+    for (const key of ["a", "b"]) {
+      await fetch(`${server.url}/claims`, { method: "POST", headers: { "x-signature": signature, "idempotency-key": key }, body });
+    }
+    await server.dispatcher.idle();
+
+    expect(runs).toBe(1);
+  });
+
+  test("keeps the daily count when retention is short, but drops the data", async () => {
+    const { server, post, dir, status } = await serve(done, 'retention = "0s"', "max_runs_per_day = 1");
+    const id = await runId(await post(EVENT));
+    await server.dispatcher.idle();
+    await (await openStore(dir)).prune(0);
+
+    expect(await Bun.file(join(dir, ".sam", "serve", `${id}.json`)).json()).toMatchObject({ args: [] });
+    expect((await post(EVENT)).status).toBe(429);
+    expect((await status(id)).status).toBe(200);
+  });
+
+  test("treats an agent as able to write unless it is certainly read-only", () => {
+    const writes = (agent: string) => canWrite(new Parser(tokenize(agent)).parse());
+
+    for (const safe of ['runner: mock, workspace: "."', 'runner: claude, workspace: ".", permission_mode: "plan"']) {
+      expect(writes(`agent A { ${safe} }`)).toBe(false);
+    }
+    for (const risky of ['runner: claude, workspace: "."', 'runner: opencode, workspace: "."', 'runner: claude, workspace: ".", permission_mode: "auto"']) {
+      expect(writes(`agent A { ${risky} }`)).toBe(true);
+    }
   });
 
   test("starts a due schedule once, skipping it while it is still going", async () => {

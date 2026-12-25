@@ -1,6 +1,6 @@
 import type { ServeConfig, TriggerConfig } from "@sam-lang/analysis";
 import { loadApprovalRequired } from "@sam-lang/analysis";
-import { analyze, generateCode, Parser, resolveEntryFlow, tokenize, type FlowNode, type ProgramNode } from "@sam-lang/compiler";
+import { analyze, generateCode, Parser, resolveEntryFlow, tokenize, type AgentNode, type FlowNode, type ProgramNode } from "@sam-lang/compiler";
 import { dirname } from "node:path";
 import { parseCron, type Cron } from "./cron";
 import type { Route } from "./http";
@@ -59,7 +59,7 @@ async function loadFlow(trigger: TriggerConfig): Promise<FlowNode> {
   generateCode(program, { sourceDir: dirname(trigger.file), requireApproval: await loadApprovalRequired(dirname(trigger.file)) });
 
   if (!trigger.allowWrites && canWrite(program)) {
-    throw new Error("the flow can write (an agent with allow_writes or a shell, or a writing api); add allow_writes = true to accept that");
+    throw new Error('the flow may write (a writing api, or an agent without permission_mode: "plan"); add allow_writes = true to accept that');
   }
   return resolveEntryFlow(program, undefined);
 }
@@ -68,11 +68,24 @@ async function loadFlow(trigger: TriggerConfig): Promise<FlowNode> {
 export function canWrite(program: ProgramNode): boolean {
   return program.body.some((node) => {
     if (node.type === "ApiDeclaration") return node.method !== "GET";
-    if (node.type !== "AgentDeclaration") return false;
-    return node.properties.some(({ name, value }) => {
-      if (name === "capabilities") return true;
-      if (value.type === "PermissionsBlock") return value.value.allowWrites === true;
-      return name === "allowed_tools" && value.type === "StringLiteral" && /\b(Bash|Edit|Write)\b/.test(value.value);
-    });
+    return node.type === "AgentDeclaration" && !isReadOnly(node);
   });
+}
+
+/**
+ * Only what is certainly read-only: the mock runner, an HTTP provider, or a
+ * runner told `permission_mode: "plan"`. A runner left to its own settings,
+ * such as `opencode`, may write.
+ */
+function isReadOnly(agent: AgentNode): boolean {
+  const text = new Map<string, string>();
+  for (const { name, value } of agent.properties) {
+    if (name === "capabilities") return false;
+    if (value.type === "PermissionsBlock" && value.value.allowWrites === true) return false;
+    if (value.type === "StringLiteral" || value.type === "Identifier") text.set(name, value.value);
+  }
+  if (/\b(Bash|Edit|Write)\b/.test(text.get("allowed_tools") ?? "")) return false;
+
+  const runner = text.get("runner");
+  return runner === undefined || runner === "mock" || text.get("permission_mode") === "plan";
 }

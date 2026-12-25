@@ -1,6 +1,8 @@
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
+const DAY_MS = 86_400_000;
+
 export type RunState = "queued" | "running" | "done" | "failed" | "interrupted";
 
 export interface RunRecord {
@@ -30,21 +32,29 @@ export async function openStore(directory: string) {
   for (const record of await readAll(root)) records.set(record.id, record);
 
   const save = async (record: RunRecord): Promise<void> => {
-    records.set(record.id, record);
     const file = join(root, `${record.id}.json`);
     // a crash while writing must not leave half a record
     await writeFile(`${file}.tmp`, JSON.stringify(record), { mode: 0o600 });
     await rename(`${file}.tmp`, file);
+    records.set(record.id, record);
   };
 
   return {
     save,
     get: (id: string) => records.get(id),
     all: () => [...records.values()].sort((left, right) => left.createdAt - right.createdAt),
-    /** Drops finished runs older than `retentionMs`. */
+    /**
+     * After `retentionMs` a finished run loses its data. The record itself stays
+     * at least a day, because the daily limit is counted from records.
+     */
     async prune(retentionMs: number, now = Date.now()): Promise<void> {
       for (const record of records.values()) {
-        if (record.state === "queued" || record.state === "running" || now - record.createdAt < retentionMs) continue;
+        const age = now - record.createdAt;
+        if (record.state === "queued" || record.state === "running" || age < retentionMs) continue;
+        if (age < DAY_MS) {
+          if (record.args.length > 0 || record.result !== undefined) await save({ ...record, args: [], result: undefined });
+          continue;
+        }
         records.delete(record.id);
         await rm(join(root, `${record.id}.json`), { force: true });
       }
