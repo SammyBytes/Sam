@@ -1,0 +1,77 @@
+name: Roadmap
+
+# When the version or the changelog changes on main, draft what the website says about it and open a
+# draft pull request. A person reviews it; release.yml refuses to publish until it is merged.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "CHANGELOG.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: roadmap
+  cancel-in-progress: true
+
+jobs:
+  draft:
+    name: Draft the website update
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GROQ_BASE_URL: https://api.groq.com/openai/v1
+      GROQ_MODEL: openai/gpt-oss-20b
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+
+      - name: Is the website behind?
+        id: site
+        run: |
+          echo "version=$(bun -e 'console.log((await Bun.file("package.json").json()).version)')" >> "$GITHUB_OUTPUT"
+          if bun scripts/roadmap/check.ts; then echo "behind=false" >> "$GITHUB_OUTPUT"; else echo "behind=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Draft it with Sam
+        if: steps.site.outputs.behind == 'true'
+        run: |
+          if [ -z "$GROQ_API_KEY" ]; then
+            echo "::error::GROQ_API_KEY is not configured: run 'bun run roadmap:draft' yourself and open a pull request"
+            exit 1
+          fi
+          bun install --frozen-lockfile
+          bun run roadmap:draft
+
+      - name: Open a draft pull request
+        if: steps.site.outputs.behind == 'true'
+        env:
+          VERSION: ${{ steps.site.outputs.version }}
+        run: |
+          branch="roadmap/v$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add apps/website
+          git commit -m "docs(website): release notes and roadmap for v$VERSION"
+          # a branch already there may hold someone's edits: never overwrite it
+          if git ls-remote --exit-code origin "$branch" > /dev/null; then
+            echo "::notice::$branch already exists; delete it to draft again"
+            exit 0
+          fi
+          git push origin "$branch"
+          gh pr create --draft --base main --head "$branch" \
+            --title "docs(website): release notes and roadmap for v$VERSION" \
+            --body "Drafted by \`ci/sam/roadmap.sb\`. Compare every claim with the CHANGELOG before merging: merging publishes the website." \
+            || echo "::warning::The branch $branch was pushed; open the pull request by hand (or allow Actions to create pull requests in the repository settings)."
