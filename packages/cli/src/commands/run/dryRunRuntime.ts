@@ -68,6 +68,13 @@ export function createDryRunRuntime(
   return {
     ...base,
 
+    // nobody is asked: the answer comes from --dry-run-approve
+    approve: async (message, data) => {
+      const outcome = outcomeFor(policy?.approvals ?? PASS, message);
+      collector.record({ kind: "approve", message, outcome });
+      return outcome === "pass" ? ok(data) : err({ code: "APPROVAL_DENIED", message: `Not approved: ${message}` });
+    },
+
     // nothing is sent: the answer is shaped by `returns`
     call: async (api) => {
       const outcome = outcomeFor(policy?.apis ?? PASS, api.name);

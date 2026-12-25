@@ -750,3 +750,24 @@ Limits: without a protector, unmarked text goes as it is. A model with tools or 
 passed through Sam, files it writes keep the placeholders, and a model may infer a value from its context. The output
 of `sam compile`, run on its own, does not read `sam.toml`: marked fields are still hidden, the protector is not used.
 
+## Human approval
+
+```sb
+let ok = approve "Send this reply?" (draft.value)
+if (!ok.ok) { return ok }
+```
+
+The question is fixed in the source, so a model cannot word it. The data is shown as it will be used, with control,
+bidirectional and invisible characters written as `\u{…}`. With no terminal to answer, the result is
+`APPROVAL_DENIED`.
+
+`approve` alone does not bind the data shown to what is sent later. To enforce it, a project sets:
+
+```toml
+[approval]
+required = true
+```
+
+Then `sam run` shows the destination and body of every `api` call that is not a `GET`, and sends it only on a yes,
+whatever the program says. The output of `sam compile`, run on its own, denies every `approve` and does not read
+`sam.toml`. Approval does not cover what an agent does with its own tools.

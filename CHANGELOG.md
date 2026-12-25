@@ -8,6 +8,9 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- `approve "question" (value)`: asks the person at the terminal, showing the exact data, with control and invisible
+  characters written out. Without a terminal it denies. `[approval] required = true` in `sam.toml` also asks before
+  every `api` call that is not a `GET`, and a program cannot opt out. `--dry-run-approve` picks the answer in a dry run.
 - `sensitive` on a `string` schema field: its values are replaced by placeholders such as `<nationalId_1>` before
   anything reaches a model, and restored in `api` calls and results. `[data] protector` in `sam.toml` plugs in your
   own tool for free text; if it fails, the model is not called. Both apply under `sam run`.

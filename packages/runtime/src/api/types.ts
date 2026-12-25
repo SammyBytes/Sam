@@ -27,6 +27,7 @@ export type ApiErrorCode =
   | "API_HTTP_ERROR"
   | "API_RESPONSE_INVALID"
   | "API_CALL_LIMIT"
+  | "APPROVAL_DENIED"
   | "TIMEOUT_ERROR";
 
 /** A failed call. It never carries a request or response body. */

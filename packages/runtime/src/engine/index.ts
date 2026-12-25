@@ -29,6 +29,9 @@ import {
 } from "./runnerSupervisor";
 import { protectSecrets } from "./secrets";
 import { createApiClient } from "../api/client";
+import type { ApiRequest } from "../api/request";
+import type { ApiDefinition } from "../api/types";
+import { createApprove, type Approve, type Approver } from "../approval/approval";
 import type { ApiCallRecord } from "../api/types";
 import { createDataGuard } from "../privacy/guard";
 import type { Protector } from "../privacy/protector";
@@ -65,6 +68,10 @@ export interface RuntimeOptions {
   runnerSupervisorOptions?: RunnerSupervisorOptions;
   /** Hosts `call` may reach (`[api] allowed_hosts`). Every host when omitted. */
   apiAllowedHosts?: readonly string[];
+  /** Answers `approve`. Without one, every question is denied. */
+  approver?: Approver;
+  /** Ask before every `api` call that writes, whatever the program says (`[approval] required`). */
+  requireApproval?: boolean;
   /** The operator's tool that sees every text bound for a model. */
   protector?: Protector;
   /** Told about each `call` that was sent. */
@@ -102,9 +109,16 @@ export function createRuntime(
   });
 
   const guard = createDataGuard(runtimeOptions.protector);
-  const send = createApiClient({ allowedHosts: runtimeOptions.apiAllowedHosts, onCall: runtimeOptions.onApiCall });
+  const approve = createApprove(runtimeOptions.approver);
+  const send = createApiClient({
+    allowedHosts: runtimeOptions.apiAllowedHosts,
+    onCall: runtimeOptions.onApiCall,
+    confirm: runtimeOptions.requireApproval ? confirmWrites(approve) : undefined,
+  });
 
   return {
+    approve,
+
     async call(api, args, options) {
       const result = await send(api, args, options);
       if (result.ok) guard.learn(api.returns, result.value);
@@ -262,5 +276,14 @@ export function createRuntime(
     ): Promise<ParallelResult<TOutput>> {
       return parallelExecute(iterable, options, workerFn);
     },
+  };
+}
+
+/** Shows where a write goes and what it carries. Headers hold the token, so they stay out. */
+function confirmWrites(approve: Approve) {
+  return async (api: ApiDefinition, request: ApiRequest, signal?: AbortSignal): Promise<boolean> => {
+    const body = request.body === undefined ? undefined : JSON.parse(request.body);
+    const answer = await approve(`Api '${api.name}' wants to ${api.method}`, { url: request.url, body }, { signal });
+    return answer.ok;
   };
 }

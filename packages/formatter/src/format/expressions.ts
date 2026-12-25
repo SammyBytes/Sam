@@ -102,9 +102,12 @@ function formatPrimary(context: FormatContext): void {
 function formatName(context: FormatContext): void {
   const word = consume(context);
   const next = peek(context);
-  if (word.value !== "call" || next.type !== "IDENTIFIER" || next.line !== word.line) return;
+  const followedBy = word.value === "call" ? "IDENTIFIER" : word.value === "approve" ? "STRING" : undefined;
+  if (next.type !== followedBy || next.line !== word.line) return;
   context.writer.space();
   consume(context);
+  // the parenthesis of `approve "..." (value)` is not a call of the string
+  if (followedBy === "STRING") context.writer.space();
 }
 
 function formatArguments(

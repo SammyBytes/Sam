@@ -36,6 +36,12 @@ export interface PlanCheckStep {
   command?: string;
 }
 
+export interface PlanApproveStep {
+  kind: "approve";
+  id?: string;
+  message: string;
+}
+
 export interface PlanApiStep {
   kind: "api";
   id?: string;
@@ -87,6 +93,7 @@ export type PlanStep =
   | PlanAgentStep
   | PlanCheckStep
   | PlanApiStep
+  | PlanApproveStep
   | PlanBranchStep
   | PlanLoopStep
   | PlanForStep;
@@ -236,6 +243,11 @@ function walkExpression(
         },
       ];
     }
+    case "ApproveExpression":
+      return [
+        ...walkExpression(expression.value, context),
+        { kind: "approve", ...idOf(context, expression), message: expression.message },
+      ];
     case "ApiCallExpression":
       return [
         ...expression.arguments.flatMap((item) => walkExpression(item, context)),

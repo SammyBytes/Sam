@@ -31,7 +31,7 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 - [ ] 4b. LSP completion and editor highlighting for `api` and `call`
 - [x] 5. `api`: runtime, dry run, host allow-list
 - [x] 6. `sensitive` fields and the data protector
-- [ ] 7. `approve`
+- [x] 7. `approve`
 - [ ] 8. Rule of two (warning)
 - [ ] 9. `serve`: webhooks, queue, persistence
 - [ ] 10. `serve`: schedules and signatures

@@ -231,6 +231,7 @@ export function errorCategory(code: string): ErrorCategory {
       return "usage";
     case "API_CONFIG_ERROR":
     case "API_HOST_NOT_ALLOWED":
+    case "APPROVAL_DENIED":
     case "DATA_PROTECTION_FAILED":
       return "permission";
     case "API_CALL_LIMIT":

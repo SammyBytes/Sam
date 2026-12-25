@@ -10,6 +10,7 @@ import {
   createRuntime,
   sensitive,
   type ApiCallRecord,
+  type Approver,
   type ProtectorTarget,
   defineApi,
   createUsageCollector,
@@ -37,6 +38,10 @@ export interface ExecuteProgramOptions {
   tokenLimit?: number;
   /** The operator's `[data] protector`, when the project sets one. */
   dataProtector?: { target: ProtectorTarget; directory: string };
+  /** Answers `approve`; every question is denied without one. */
+  approver?: Approver;
+  /** `[approval] required` of the project. */
+  requireApproval?: boolean;
   /** Hosts `call` may reach; every host when omitted. */
   apiAllowedHosts?: readonly string[];
   /** What happens at `tokenLimit`. */
@@ -114,6 +119,8 @@ export async function executeProgram(
         tokenLimit: options.tokenLimit,
         onTokenLimit: options.onTokenLimit,
         apiAllowedHosts: options.apiAllowedHosts,
+        approver: options.approver,
+        requireApproval: options.requireApproval,
         protector: options.dataProtector === undefined ? undefined : createProtector(options.dataProtector.target, options.dataProtector.directory),
         onApiCall: (record) => apiCalls.push(record),
         // always on stderr, and in the event stream for whoever reads that

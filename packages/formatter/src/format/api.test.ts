@@ -17,3 +17,9 @@ flow main(call:string){let r=call Get(call)  return r}`;
 test("keeps the sensitive mark", () => {
   expect(formatSource("schema C{id:string,account:string sensitive}")).toContain("account: string sensitive\n");
 });
+
+test("formats approve", () => {
+  const source = 'flow main(a:string){let ok=approve "Send?" (a)  return ok}';
+
+  expect(formatSource(source)).toContain('let ok = approve "Send?" (a)\n');
+});

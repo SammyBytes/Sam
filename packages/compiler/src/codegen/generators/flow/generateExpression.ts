@@ -65,6 +65,10 @@ export function generateExpression(
       const signal = context.signalName ? `, { signal: ${context.signalName} }` : "";
       return `await sam.call(${apiVariableName(expression.apiName)}, [${args}]${signal})`;
     }
+    case "ApproveExpression": {
+      const signal = context.signalName ? `, { signal: ${context.signalName} }` : "";
+      return `await sam.approve(${JSON.stringify(expression.message)}, ${generateExpression(expression.value, context)}${signal})`;
+    }
     case "CallExpression": {
       if (
         expression.callee.type === "Identifier" &&

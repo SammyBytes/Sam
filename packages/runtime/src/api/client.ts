@@ -12,6 +12,8 @@ export interface ApiClientOptions {
   allowedHosts?: readonly string[];
   sleep?: (ms: number) => Promise<void>;
   onCall?: (record: ApiCallRecord) => void;
+  /** Asked before every call that is not a `GET`. */
+  confirm?: (api: ApiDefinition, request: ApiRequest, signal?: AbortSignal) => Promise<boolean>;
 }
 
 /** Registers the token so no agent or check inherits it, before anything runs. */
@@ -28,7 +30,7 @@ interface Sent {
 }
 
 /** The `call` of one run: it counts against each api's `max_calls`. */
-export function createApiClient({ allowedHosts, onCall, sleep = (ms) => Bun.sleep(ms) }: ApiClientOptions = {}): ApiCall {
+export function createApiClient({ allowedHosts, onCall, confirm, sleep = (ms) => Bun.sleep(ms) }: ApiClientOptions = {}): ApiCall {
   const made = new Map<string, number>();
 
   return async (api, args, options) => {
@@ -38,6 +40,9 @@ export function createApiClient({ allowedHosts, onCall, sleep = (ms) => Bun.slee
 
     const request = buildRequest(api, args, allowedHosts);
     if (!request.ok) return request;
+    if (confirm && api.method !== "GET" && !(await confirm(api, request.value, options?.signal))) {
+      return err(apiError(api, "APPROVAL_DENIED", "was not approved; nothing was sent."));
+    }
     // one key per call, so a retry cannot be taken for a new request
     if (api.idempotencyHeader) request.value.headers[api.idempotencyHeader] = crypto.randomUUID();
 

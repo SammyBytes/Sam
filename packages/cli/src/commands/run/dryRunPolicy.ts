@@ -25,6 +25,8 @@ export interface DryRunOutcomePolicy {
   agents: OutcomeSelector;
   /** Absent means every call passes. */
   apis?: OutcomeSelector;
+  /** Absent means every approval is given. */
+  approvals?: OutcomeSelector;
 }
 
 /** Names declared in the parsed program, used to reject typos. */
