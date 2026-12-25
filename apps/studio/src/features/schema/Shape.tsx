@@ -62,7 +62,12 @@ function Row(props: { id: string; owner: Props; fresh: boolean }) {
   );
 }
 
-const example = (): Field[] => [field(tr("field-approved"), "boolean"), field(tr("name-priority"), "choice", { options: [tr("level-high"), tr("level-mid"), tr("level-low")] }), field(tr("name-findings"), "object", { list: true, fields: [field(tr("name-title"), "string"), field(tr("name-hours"), "number")] })];
+// ready answers, named by what they are for: building one field by field is the other way
+const TEMPLATES: { id: "verdict" | "tasks" | "summary"; fields: () => Field[] }[] = [
+  { id: "verdict", fields: () => [field(tr("field-approved"), "boolean"), field(tr("name-problems"), "string", { list: true })] },
+  { id: "tasks", fields: () => [field(tr("name-tasks"), "string", { list: true })] },
+  { id: "summary", fields: () => [field(tr("name-summary"), "string"), field(tr("name-points"), "string", { list: true })] },
+];
 
 export function Shape(props: Props) {
   const [fresh, setFresh] = createSignal("");
@@ -74,9 +79,14 @@ export function Shape(props: Props) {
   return (
     <div class="fields" onClick={() => props.onFocus?.()}>
       <For each={props.fields.map((f) => f.id)}>{(id) => <Row id={id} owner={props} fresh={untrack(fresh) === id} />}</For>
+      <Show when={!props.nested && props.fields.length === 0}>
+        <p class="help">{tr("answer-why")}</p>
+        <div class="templates">
+          <For each={TEMPLATES}>{(t) => <button type="button" onClick={() => props.onChange(t.fields())}><b>{tr(`template-${t.id}`)}</b><small>{tr(`template-${t.id}-hint`)}</small></button>}</For>
+        </div>
+      </Show>
       <p class="fields__add">{props.nested ? (props.fields.length ? tr("add-inside-field") : tr("what-inside")) : props.fields.length ? tr("add-field") : tr("press-type")}</p>
       <Kinds small={props.nested} onPick={add} />
-      <Show when={!props.nested && props.fields.length === 0}><button type="button" class="link" onClick={() => props.onChange(example())}>{tr("or-example")}</button></Show>
     </div>
   );
 }

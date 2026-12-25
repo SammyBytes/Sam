@@ -1,3 +1,4 @@
+import { resultsOf } from "./results";
 import { standInOf } from "./limits";
 import { answersOf, dataFor, isJudge, pretty } from "./data";
 import { after, bodyOf, patch, renameItem, scopes } from "./graph";
@@ -45,7 +46,7 @@ export function problems(flow: Flow): { id: string; text: string; short: string 
     const known = new Set(dataFor(flow, s.id).map((d) => d.ref));
     // the agent or its permissions changed since the stand-in was picked
     if (s.kind === "agent" && s.standIn && !standInOf(s)) need(tr("pick-stand-in"));
-    const used = [...(s.kind === "agent" ? [...s.prompt.matchAll(/\{([^{}]+\.[^{}]+)\}/g)].map((m) => m[1]!) : []), ...(s.kind === "if" && s.cond.ref ? [s.cond.ref] : []), ...(s.kind === "each" && s.list ? [s.list] : []), ...(s.kind === "end" && s.result ? [s.result] : [])];
+    const used = [...(s.kind === "agent" ? [...s.prompt.matchAll(/\{([^{}]+\.[^{}]+)\}/g)].map((m) => m[1]!) : []), ...(s.kind === "if" && s.cond.ref ? [s.cond.ref] : []), ...(s.kind === "each" && s.list ? [s.list] : []), ...(s.kind === "end" ? resultsOf(s.result) : [])];
     // a repetition is stopped by what its last turn certainly made, or by what was there before it
     const atEnd = s.kind === "repeat" ? scopes(flow).get(`${s.id}:until`) : undefined;
     const inside = new Set([...(atEnd ?? [])].flatMap((other) => answersOf(flow.steps[other]!).map((a) => a.ref)));

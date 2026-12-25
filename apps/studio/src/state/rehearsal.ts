@@ -1,3 +1,4 @@
+import { resultsOf } from "../core/results";
 import { createSignal } from "solid-js";
 import { conditionText, isJudge, pretty, says } from "../core/data";
 import { bodyOf, next, outputs } from "../core/graph";
@@ -125,8 +126,8 @@ export async function startRun(flow: Flow, input: string, choices: Record<string
       if (produced.length) last = step.kind === "each" ? show(produced) : latest;
       if (alive()) settle(key, { note: undefined, answer: [{ label: step.kind === "each" ? tr("elements") : tr("rounds"), value: step.kind === "each" ? String(turns) : stopped ? tr("good-at", { n: turns }) : tr("never-good", { n: turns }) }] });
     } else if (step.kind === "end") {
-      const value = values[step.result];
-      last = value === undefined ? last : show(value);
+      const given = resultsOf(step.result).filter((r) => values[r] !== undefined);
+      if (given.length) last = resultsOf(step.result).length < 2 ? show(values[given[0]!]) : given.map((r) => `## ${pretty(r)}\n${show(values[r])}`).join("\n\n");
       settle(log(step), { answer: [{ label: "entrega", value: last }] });
       put({ result: last });
     }

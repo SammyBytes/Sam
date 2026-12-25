@@ -1,3 +1,4 @@
+import { mapResults } from "./results";
 import { type Flow, type Kind, type Link, type Step } from "./types";
 import { tr } from "../i18n";
 
@@ -67,7 +68,7 @@ export function rename(flow: Flow, id: string, name: string): Flow {
   if (old === name) return flow;
   const move = (text: string) => text.replaceAll(`{${old}.`, `{${name}.`);
   const ref = (r: string) => (r.startsWith(`${old}.`) ? `${name}.${r.slice(old.length + 1)}` : r);
-  return { ...flow, steps: Object.fromEntries(Object.entries(flow.steps).map(([key, s]) => [key, { ...s, name: key === id ? name : s.name, prompt: move(s.prompt), list: ref(s.list), result: ref(s.result), cond: { ...s.cond, ref: ref(s.cond.ref) } }])) };
+  return { ...flow, steps: Object.fromEntries(Object.entries(flow.steps).map(([key, s]) => [key, { ...s, name: key === id ? name : s.name, prompt: move(s.prompt), list: ref(s.list), result: mapResults(s.result, ref), cond: { ...s.cond, ref: ref(s.cond.ref) } }])) };
 }
 
 /** Where the two sides of a decision meet again: what follows runs whichever way it went. */

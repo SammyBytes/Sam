@@ -1,4 +1,5 @@
-import { dataFor, isJudge } from "./data";
+import { resultsOf } from "./results";
+import { dataFor, isJudge, pretty } from "./data";
 import { meet, next, outputs } from "./graph";
 import { everyAgent, standInOf } from "./limits";
 import { type ProviderId, providerOf } from "./providers";
@@ -75,6 +76,13 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
   };
   // a `${` typed by the person is text, not a piece of data
   const text = (prompt: string) => "`" + prompt.replace(/[`\\]/g, "").replace(/\$\{/g, "$ {").replace(/\{([^{}]+\.[^{}]+)\}/g, (_, r: string) => "${" + ref(r) + "}") + "`";
+  // several pieces of data are handed over as one text, each under its own title
+  const handed = (result: string): string => {
+    const all = resultsOf(result);
+    if (all.length < 2) return all[0] ? ref(all[0]) : input;
+    const title = (r: string) => pretty(r).replace(/[`\\]/g, "").replace(/\$\{/g, "$ {");
+    return "`" + all.map((r) => `## ${title(r)}\n\${\${ref(r)}}`).join("\n\n") + "`";
+  };
   const lines: string[] = [];
   for (const a of agents.filter((s) => s.fields.length)) lines.push(...schemaBlocks(`${names.block(a.id)}Answer`, a.fields));
   // once anyone writes, every agent that could works in the run's copy, so each sees what came before
@@ -128,7 +136,7 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
       // an agent that fails ends the flow with its error, before anything reads an answer that is not there
       lines.push(`${pad}if (!${names.value(s.id)}.ok) {`, `${pad}  return ${names.value(s.id)}`, `${pad}}`);
     } else if (s.kind === "check") lines.push(`${pad}let ${names.value(s.id)} = check ${names.block(s.id)}`);
-    else if (s.kind === "end") lines.push(`${pad}return ${s.result ? ref(s.result) : input}`);
+    else if (s.kind === "end") lines.push(`${pad}return ${handed(s.result)}`);
     else if (s.kind === "if") {
       const c = s.cond;
       const left = c.ref ? ref(c.ref) : "true";

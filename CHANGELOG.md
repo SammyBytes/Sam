@@ -17,6 +17,8 @@ All notable changes to Sam are documented in this file. The format follows
 - `.ui.sb`: the drawing of a flow in Sam's own style, read and written by `@sam-lang/compiler/ui`. `sam check`
   validates it; `compile`, `run` and `fmt` leave it alone.
 - Studio: **Export** shows the flow's program, how to run it outside Studio and the keys it needs.
+- Studio: what other steps give is offered as buttons under the instructions; ready answers (verdict, task
+  list, summary); the end can give back several pieces of data at once.
 
 ### Changed
 

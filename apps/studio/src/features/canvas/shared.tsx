@@ -1,3 +1,4 @@
+import { resultsOf } from "../../core/results";
 import { For, createMemo } from "solid-js";
 import { conditionText, pretty, says } from "../../core/data";
 import { H, W, isLoop, outY, rect } from "../../core/geometry";
@@ -41,7 +42,7 @@ export function summary(id: string): string {
   if (s.kind === "agent") return s.prompt.replace(/\s+/g, " ").trim() || tr("what-to-do");
   if (s.kind === "check") return s.command || tr("which-command");
   if (s.kind === "if") return conditionText(s);
-  if (s.kind === "end") return s.result ? tr("gives", { what: `{${s.result}}` }) : tr("gives-last");
+  if (s.kind === "end") return s.result ? tr("gives", { what: resultsOf(s.result).map((r) => `{${r}}`).join(", ") }) : tr("gives-last");
   return tr("example", { input: run().input });
 }
 
