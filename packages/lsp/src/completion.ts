@@ -2,6 +2,7 @@ import type { ProgramNode, SemanticModel } from "@sam-lang/compiler";
 import {
   AGENT_PROPERTIES,
   AGENT_PROPERTY_VALUES,
+  API_METHODS,
   API_PROPERTIES,
   buildSemanticModel,
   CAPABILITY_PROPERTY_NAMES,
@@ -16,7 +17,6 @@ import {
   TOP_LEVEL_KEYWORDS,
   visibleBindingsAt,
 } from "@sam-lang/compiler";
-import { API_METHODS } from "@sam-lang/spec";
 import {
   CompletionItemKind,
   type CompletionItem,

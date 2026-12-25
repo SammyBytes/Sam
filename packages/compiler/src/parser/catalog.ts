@@ -34,6 +34,7 @@ import { PROVIDER_PROPERTIES } from "./parsers/parseProvider";
 export { AGENT_PROPERTIES, PERMISSION_PROPERTIES };
 export { CAPABILITY_PROPERTY_NAMES };
 export { CHECK_PROPERTIES };
+export { API_METHODS } from "@sam-lang/spec";
 export { API_PROPERTIES } from "./parsers/parseApi";
 export { PROVIDER_PROPERTIES };
 
