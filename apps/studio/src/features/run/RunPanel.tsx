@@ -10,6 +10,7 @@ import { Mark } from "../../ui/Mark";
 import { tr } from "../../i18n";
 import { Layer } from "../../ui/layers";
 import { Close } from "../../ui/Close";
+import { Markdown } from "../../ui/Markdown";
 
 /** The decision that ended the path with nothing behind it, if any. */
 function deadEnd(flow: Flow, entries: ReturnType<typeof run>["entries"]): { id: string; out: string; word: string } | null {
@@ -108,7 +109,7 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
                   </Show>
                   <div class="log__row" data-kind={entry().kind} data-on={on() ? "" : undefined} data-inside={entry().turn ? "" : undefined} onClick={() => setSelected(entry().id)}>
                     <span class="log__head"><Show when={entry().kind === "agent" && flow().steps[entry().id]} fallback={<span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={KIND[entry().kind].icon} /></svg></span>}><Mark id={flow().steps[entry().id]!.provider} /></Show><b>{entry().name}</b><span class="log__verdict" data-tone={tone(entry())}>{verdict(entry())}</span></span>
-                    <Show when={told(entry())}><span class="log__told">{told(entry())}</span></Show>
+                    <Show when={told(entry())}><Markdown class="log__told" text={told(entry())} /></Show>
                     <Show when={entry().kind === "if" && run().done}><button type="button" class="log__flip" onClick={() => flip(entry().id)}>{tr("see-other-way")}</button></Show>
                   </div>
                 </Show>
@@ -119,7 +120,7 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
         <Show when={run().done}>
           <div class="log__final">
             <small>{end() ? tr("by-way-ends", { way: end()!.word }) : tr("flow-gives")}</small>
-            <Show when={run().result !== run().input} fallback={<p>{tr("nothing-new")}</p>}><p>{run().result}</p></Show>
+            <Show when={run().result !== run().input} fallback={<p>{tr("nothing-new")}</p>}><Markdown text={run().result} /></Show>
             <div>
               <button type="button" onClick={() => void navigator.clipboard.writeText(run().result).then(() => setCopied(true))}>{copied() ? tr("copied") : tr("copy")}</button>
               <Show when={end()}><button type="button" onClick={() => props.onAdd(end()!.id, end()!.out)}>{tr("add-on-way", { way: end()!.word })}</button></Show>
