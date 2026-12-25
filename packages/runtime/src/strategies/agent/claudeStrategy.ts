@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { z } from "zod";
-import type { IAgentStrategy } from "./agentStrategy";
+import type { AgentActivity, IAgentStrategy } from "./agentStrategy";
 import type { AgentConfig } from "../../engine/agents/agentConfig";
 import type { RunnerUsage } from "../../usage/usage";
 
@@ -34,6 +34,22 @@ function resolveClaudeBinary(): string {
   );
   return existsSync(native) ? native : "claude";
 }
+const short = (text: string): string => (text.length > 500 ? `${text.slice(0, 500)}…` : text);
+
+/** The envelope: the whole output, or in a stream the last line that is a result, wherever its `type` sits. */
+function resultLine(raw: string): string {
+  const trimmed = raw.trim();
+  const found = trimmed.split("\n").findLast((line) => {
+    if (!line.includes('"result"')) return false;
+    try {
+      return (JSON.parse(line) as { type?: unknown } | null)?.type === "result";
+    } catch {
+      return false;
+    }
+  });
+  return found ?? trimmed;
+}
+
 
 /**
  * Runs an agent with the Claude Code CLI in non-interactive print mode.
@@ -45,6 +61,8 @@ function resolveClaudeBinary(): string {
  * result envelope.
  */
 export class ClaudeStrategy implements IAgentStrategy {
+  readonly ownCredentials = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"] as const;
+
   getBinaryName(): string {
     return resolveClaudeBinary();
   }
@@ -73,6 +91,12 @@ export class ClaudeStrategy implements IAgentStrategy {
     // that owns the default.
     if ("runner" in agent) {
       args.push("--permission-mode", agent.permissionMode ?? "plan");
+      // Claude Code leaves Glob and Grep out unless asked, and in `dontAsk` it refuses most shell commands: with
+      // these it can still look around. Named in `--tools`, not allowed: outside the folder they are refused.
+      if (agent.permissionMode === "dontAsk") {
+        const extra = splitList(agent.allowedTools ?? "").map((tool) => tool.split("(")[0]!);
+        args.push("--tools", [...new Set(["Bash", "Read", "Edit", "Write", "Glob", "Grep", "WebFetch", "WebSearch", ...extra])].join(","));
+      }
     }
 
     if ("maxTurns" in agent && agent.maxTurns !== undefined) {
@@ -103,6 +127,9 @@ export class ClaudeStrategy implements IAgentStrategy {
       args.push("--bare");
     }
 
+    // Only the servers Sam passes, never the ones configured on this machine.
+    args.push("--strict-mcp-config");
+
     // Sam never resumes sessions, so do not leave transcripts behind.
     args.push("--no-session-persistence");
 
@@ -119,9 +146,37 @@ export class ClaudeStrategy implements IAgentStrategy {
     return args;
   }
 
+  streamArgs(args: string[]): string[] {
+    const at = args.indexOf("--output-format");
+    // Claude Code asks for `--verbose` with this format
+    return at < 0 ? args : [...args.slice(0, at), "--verbose", "--output-format", "stream-json", ...args.slice(at + 2)];
+  }
+
+  activity(line: string): AgentActivity[] {
+    let event: { type?: unknown; message?: { content?: unknown } };
+    try {
+      event = JSON.parse(line) as typeof event;
+    } catch {
+      return [];
+    }
+    // only what the model says and does: tool results hold the files it read
+    if (event?.type !== "assistant" || !Array.isArray(event.message?.content)) return [];
+    return (event.message.content as Record<string, unknown>[]).flatMap((block): AgentActivity[] => {
+      if (block.type === "text" && block.text) return [{ kind: "text", text: short(String(block.text)) }];
+      if (block.type === "thinking" && block.thinking) return [{ kind: "thinking", text: short(String(block.thinking)) }];
+      // the structured answer is the result itself, shown when the step ends
+      if (block.type !== "tool_use" || block.name === "StructuredOutput") return [];
+      const input = (block.input ?? {}) as Record<string, unknown>;
+      const on = input.file_path ?? input.path ?? input.pattern ?? input.command ?? input.url ?? input.query;
+      return [{ kind: "tool", text: short(on === undefined ? String(block.name) : `${String(block.name)} ${String(on)}`) }];
+    });
+  }
+
   detectBudgetExhaustion(
-    rawOutput: string,
+    output: string,
   ): { budgetUsd?: number } | undefined {
+    // in a stream only the result speaks: a file the agent read may name the same error
+    const rawOutput = resultLine(output);
     if (!rawOutput.includes("error_max_budget_usd")) {
       return undefined;
     }
@@ -131,7 +186,7 @@ export class ClaudeStrategy implements IAgentStrategy {
   }
 
   extractUsage(rawStdout: string): RunnerUsage | undefined {
-    const trimmed = rawStdout.trim();
+    const trimmed = resultLine(rawStdout);
     if (!trimmed) return undefined;
 
     let parsed: unknown;
@@ -173,7 +228,7 @@ export class ClaudeStrategy implements IAgentStrategy {
   }
 
   extractOutput(rawStdout: string): string {
-    const trimmed = rawStdout.trim();
+    const trimmed = resultLine(rawStdout);
     if (!trimmed) return trimmed;
 
     let parsed: unknown;

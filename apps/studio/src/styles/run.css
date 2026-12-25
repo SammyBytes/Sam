@@ -117,3 +117,10 @@
 .log__note { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--surface-active); border-radius: 10px; font-size: 12.5px; color: var(--text-secondary); }
 /* the real run's panel scrolls as a whole: the result is not cut into a small box of its own inside it */
 .bench--run .log .log__final { max-height: none; overflow: visible; margin-top: 10px; }
+/* an agent at work: a small read-only terminal */
+.screen { max-height: 180px; overflow: auto; margin: 6px 0 2px 34px; padding: 8px 10px; border-radius: 10px; background: var(--surface-base); border: 1px solid var(--surface-overlay); font: 12px/1.5 var(--font-code); user-select: text; }
+.screen p { display: grid; grid-template-columns: 14px minmax(0, 1fr); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.screen p[data-kind="tool"] { color: var(--data); }
+.screen p[data-kind="thinking"] { color: var(--text-tertiary); font-style: italic; }
+.log__seen summary { margin-left: 34px; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
+.log__quiet { padding-left: 34px; margin: 0; font-size: 12px; color: var(--text-tertiary); }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { IAgentStrategy } from "./agentStrategy";
+import type { AgentActivity, IAgentStrategy } from "./agentStrategy";
 import type { AgentConfig } from "../../engine/agents/agentConfig";
 import type { RunnerUsage } from "../../usage/usage";
 
@@ -125,6 +125,18 @@ export class OpenCodeStrategy implements IAgentStrategy {
     }
     args.push(promptParts.join("\n\n"));
     return args;
+  }
+
+  /** Only what it writes: OpenCode's tool events have not been checked against a run. */
+  activity(line: string): AgentActivity[] {
+    let event: OpenCodeEvent | null;
+    try {
+      event = JSON.parse(line) as OpenCodeEvent | null;
+    } catch {
+      return [];
+    }
+    const text = event?.type === "text" ? event.part?.text : undefined;
+    return text ? [{ kind: "text", text: text.length > 500 ? `${text.slice(0, 500)}…` : text }] : [];
   }
 
   extractOutput(rawStdout: string): string {

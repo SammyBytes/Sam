@@ -1,4 +1,6 @@
+import { publishEnv, withheldNames } from "./secrets";
 import type { RetryInfo } from "./../events";
+import type { AgentActivity } from "../strategies/agent/agentStrategy";
 import type z from "zod";
 import fs from "node:fs";
 import type { AgentError } from "../errors";
@@ -47,6 +49,8 @@ export interface ExecuteOptions {
   supervisor?: RunnerSupervisor;
   /** Reports a failed HTTP attempt that is about to be retried. */
   onRetry?: (info: RetryInfo) => void;
+  /** Receives what a local agent does while it runs, when its tool can say it. */
+  onActivity?: (activity: AgentActivity) => void;
   /** The run's shared worktrees, for `vcs { share: run }`. */
   shared?: SharedWorktrees;
   directories?: DirectoryCopies;
@@ -279,7 +283,10 @@ async function runInWorkspace(
   }
 
   const binary = strategy.getBinaryName();
-  const args = strategy.buildArgs(effectiveAgent, inputPrompt, schema);
+  const show = options?.onActivity;
+  const read = show && strategy.activity?.bind(strategy);
+  const built = strategy.buildArgs(effectiveAgent, inputPrompt, schema);
+  const args = read && strategy.streamArgs ? strategy.streamArgs(built) : built;
 
   const usesGithubApp =
     publish === "pr" &&
@@ -306,6 +313,8 @@ async function runInWorkspace(
   }
 
   const envOverrides: Record<string, string | undefined> = {
+    // an agent gets no credential of Sam's beyond the ones it signs in with
+    ...Object.fromEntries(withheldNames(process.env, strategy.ownCredentials).map((name) => [name, undefined])),
     ...strategy.buildEnv?.(),
     ...(githubEnv.value ?? {}),
   };
@@ -337,7 +346,7 @@ async function runInWorkspace(
       forge,
       session: worktreeResult.value,
       output,
-      env: { ...process.env, ...(githubEnv.value ?? {}) },
+      env: publishEnv(process.env, githubEnv.value ?? {}),
       appAuth: Boolean(githubEnv.value),
       signal: options?.signal,
       fetchImpl: options?.forgeFetch,
@@ -349,7 +358,7 @@ async function runInWorkspace(
     effectiveAgent,
     binary,
     args,
-    options,
+    read ? { ...options, onLine: (line: string) => read(line).forEach(show) } : options,
     envOverrides,
   );
 

@@ -1,7 +1,8 @@
 import type { TokenNotice } from "./engine/tokenBudget";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { CheckResult, CheckSpec } from "./builtins/check";
-import type { Runtime } from "./types";
+import type { AgentActivity } from "./strategies/agent/agentStrategy";
+import type { Runtime, UseOptions } from "./types";
 import {
   mergeUsage,
   type FlowUsageReport,
@@ -73,6 +74,15 @@ export type RuntimeEventBody =
       attempt: number;
       reason: string;
       delay_ms: number;
+      worker?: number;
+    }
+  /** Verbose only: something a running agent did or wrote. */
+  | {
+      type: "step:activity";
+      node?: string;
+      kind: StepKind;
+      name: string;
+      activity: AgentActivity;
       worker?: number;
     }
   | {
@@ -180,7 +190,7 @@ export function createEventTap(
     name: string,
     node: string | undefined,
     prompt: string,
-    run: (onRetry: (info: RetryInfo) => void) => Promise<R>,
+    run: (hooks: Pick<UseOptions, "onRetry" | "onActivity">) => Promise<R>,
   ): Promise<R> {
     const started = performance.now();
     const scope: Scope = { ...scopes.getStore(), usage: { value: undefined } };
@@ -205,7 +215,11 @@ export function createEventTap(
         ...worker(),
       });
     try {
-      result = await scopes.run(scope, () => run(onRetry));
+      // prompts and answers are content: what the agent does is too
+      const onActivity = verbose
+        ? (activity: AgentActivity): void => emit({ type: "step:activity", ...(node ? { node } : {}), kind: "agent", name, activity, ...worker() })
+        : undefined;
+      result = await scopes.run(scope, () => run({ onRetry, ...(onActivity ? { onActivity } : {}) }));
       return result;
     } finally {
       const failure = result && !result.ok ? (result as unknown as {
@@ -248,12 +262,12 @@ export function createEventTap(
       return {
         ...base,
         use: (agentName, inputPrompt, schema, options) =>
-          trackAgent(agentName, options?.node, inputPrompt, (onRetry) =>
-            base.use(agentName, inputPrompt, schema, { ...options, onRetry }),
+          trackAgent(agentName, options?.node, inputPrompt, (hooks) =>
+            base.use(agentName, inputPrompt, schema, { ...options, ...hooks }),
           ),
         useUnsafe: (agentName, inputPrompt, options) =>
-          trackAgent(agentName, options?.node, inputPrompt, (onRetry) =>
-            base.useUnsafe(agentName, inputPrompt, { ...options, onRetry }),
+          trackAgent(agentName, options?.node, inputPrompt, (hooks) =>
+            base.useUnsafe(agentName, inputPrompt, { ...options, ...hooks }),
           ),
         mark: (node, phase) => {
           emit({ type: "mark", node, phase, ...worker() });

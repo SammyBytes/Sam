@@ -135,3 +135,10 @@ describe("OpenCodeStrategy.extractUsage", () => {
     expect(new OpenCodeStrategy().extractUsage(raw)).toBeUndefined();
   });
 });
+
+test("OpenCode tells what it writes while it runs", () => {
+  const strategy = new OpenCodeStrategy();
+  expect(strategy.activity('{"type":"text","part":{"text":"reading"}}')).toEqual([{ kind: "text", text: "reading" }]);
+  expect(strategy.activity('{"type":"step_finish","part":{}}')).toEqual([]);
+  expect(strategy.activity("noise")).toEqual([]);
+});

@@ -144,3 +144,7 @@ test("a stand-in is written with the same permissions and its own limit, and onl
   expect(standInsFor(flow.steps[id]!)).not.toContain("openai");
   expect(standInOf({ ...flow.steps[id]!, provider: "openai", writes: "" })).toBeUndefined();
 });
+
+test("what an agent does is read from its event", () => {
+  expect(readEvent('{"type":"step:activity","name":"A","activity":{"kind":"tool","text":"Read a.txt"}}')).toEqual({ type: "step:activity", name: "A", activity: { kind: "tool", text: "Read a.txt" } });
+});
