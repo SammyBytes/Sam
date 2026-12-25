@@ -1,4 +1,4 @@
-<!-- source: 4be600309bee5fc2 -->
+<!-- source: d56fd24901afb725 -->
 # Despliegue en CI y límites de coste
 
 Esta guía explica cómo ejecutar Sam sin supervisión en CI, cómo manejar secretos
@@ -20,7 +20,7 @@ Bun, Node.js ni `node_modules` en la máquina. Fija una etiqueta de versión en
 lugar de `latest` para que CI no cambie sin que lo sepas:
 
 ```bash
-VERSION=v0.13.0
+VERSION=v0.14.0
 ASSET=sam-linux-x64
 
 curl -fsSL -o "$ASSET" \
@@ -220,9 +220,10 @@ Ten presentes estos huecos al diseñar presupuestos de CI:
   `costUsd` en `null` (se imprime `cost unknown`); Claude y `opencode` solo
   informan coste cuando su propia salida JSON lo incluye. Usa además los límites
   de gasto de la cuenta del proveedor.
-- El runtime recoge el uso; no detiene un flujo cuando el gasto acumulado cruza
-  un umbral. Los bucles acotados, `chunk()`, `max_input_chars`, los tiempos
-  máximos y los de los trabajos de CI son las únicas paradas automáticas.
+- Nada detiene una ejecución por **dinero** acumulado. Los tokens sí se pueden
+  limitar, con `sam run --token-limit <n>` o el `token_limit` de un agente (ver
+  [`agent-capabilities.md`](./agent-capabilities.md)); el gasto solo se conoce al
+  terminar una llamada, así que la que cruza el límite acaba.
 - Los reintentos solo registran el uso de la respuesta final correcta; los
   intentos fallidos no se cuentan. Un runner local que sale bien sin uso legible
   registra un valor a cero (`costUsd: 0`), que no demuestra que la llamada fuera
