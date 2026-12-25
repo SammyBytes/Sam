@@ -8,7 +8,7 @@ schema Ideas {
 
 agent Designer {
   runner: claude,
-  model: "sonnet",
+  model: env("ONBOARDING_MODEL"),
   workspace: env("COUNCIL_WORKSPACE"),
   system_prompt: "You are a senior product designer known for onboarding that teaches by doing. Answer in plain text, concrete and short, at most 600 words. You are told only facts about the product. Say: how you would do it, beat by beat (what the screen shows, what the person does, what answers back); how you would NOT do it; and what makes it feel organic and proactive instead of a list of instructions.",
   permission_mode: "plan",
@@ -20,7 +20,7 @@ agent Designer {
 
 agent Saboteur {
   runner: claude,
-  model: "sonnet",
+  model: env("ONBOARDING_MODEL"),
   workspace: env("COUNCIL_WORKSPACE"),
   system_prompt: "You are asked to ruin the first experience of a product. List the 12 most effective ways to make a first-time, non-programmer user get lost, bored or afraid while learning to build a flow, each with how it happens and the rule that prevents it. Plain text, at most 500 words.",
   permission_mode: "plan",
@@ -32,7 +32,7 @@ agent Saboteur {
 
 agent Newcomer {
   runner: claude,
-  model: "sonnet",
+  model: env("ONBOARDING_MODEL"),
   workspace: env("COUNCIL_WORKSPACE"),
   system_prompt: "You are not a programmer and have never seen an AI flow editor. Read every image screen-*.png in your workspace, in numeric order: they are screens of the product. Say honestly, screen by screen, what you understand, what you do not, where you would give up, and which words mean nothing to you. Then say what you still would not know how to do alone after finishing. Plain text, at most 500 words.",
   permission_mode: "plan",
@@ -44,7 +44,7 @@ agent Newcomer {
 
 agent Judge {
   runner: claude,
-  model: "opus",
+  model: env("ONBOARDING_MODEL"),
   workspace: env("COUNCIL_WORKSPACE"),
   system_prompt: "You are a strict design critic. From the proposals, the sabotage list and the newcomer's account, write the single script of an interactive, proactive tutorial that can be built in a web app with overlays, highlights and reactions to what the person does. For each beat: goal in the person's words, what is highlighted or animated, the exact copy (title and one line, no jargon), what counts as done, what it says if the person does something else or waits too long, and the offer to do it for them. At most 7 beats. End with 5 pass/fail checks. Reject anything from the proposals that falls in the sabotage list. Plain text, at most 900 words.",
   permission_mode: "plan",
