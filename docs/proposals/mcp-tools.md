@@ -122,11 +122,14 @@ server, and exposing a Sam flow as an MCP server.
    server for tests.
 4. Studio.
 
-## 11. Open decisions
+## 11. Decisions
 
-1. Strict configuration on every `claude` agent (recommended), or only on agents
-   with `tools`?
-2. Should reports list each tool call? It needs Claude's streaming output.
+Taken on 2026-12-25: `--strict-mcp-config` applies to **every** `claude` agent,
+with or without `tools`.
+
+Still open:
+
+1. Should reports list each tool call? It needs Claude's streaming output.
    Recommended: yes, after step 3, since auditors will ask.
-3. Should an organisation be able to restrict servers in `sam.toml`, together
+2. Should an organisation be able to restrict servers in `sam.toml`, together
    with the host allow-list of the `api` proposal?
