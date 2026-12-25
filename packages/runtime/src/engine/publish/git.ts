@@ -39,7 +39,8 @@ export function runGit(
   });
 
   return {
-    exitCode: result.exitCode,
+    // null when a signal ended the process
+    exitCode: result.exitCode ?? 1,
     stdout: result.stdout.toString(),
     stderr: result.stderr.toString(),
   };
