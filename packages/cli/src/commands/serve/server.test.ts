@@ -125,7 +125,7 @@ describe("sam serve", () => {
     const made = await project();
     const loaded = await made.loaded();
     const triggers = new Map([["/claims", loaded.routes.get("/claims")!.webhook]]);
-    const work = processWorker(triggers, ["CLAIMS_SECRET"], made.dir, samCommand(cli));
+    const work = processWorker(triggers, ["CLAIMS_SECRET"], made.dir, { command: samCommand(cli) });
 
     const outcome = await work({ id: "1", trigger: "/claims", state: "running", createdAt: 0, args: ["--not-a-flag", "5"] }, new AbortController().signal);
     delete process.env.CLAIMS_SECRET;

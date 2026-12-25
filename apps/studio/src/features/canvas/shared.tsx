@@ -41,6 +41,7 @@ export function summary(id: string): string {
   if (s.kind === "agent") return s.prompt.replace(/\s+/g, " ").trim() || tr("what-to-do");
   if (s.kind === "check") return s.command || tr("which-command");
   if (s.kind === "if") return conditionText(s);
+  if (s.kind === "approve") return s.prompt.replace(/\s+/g, " ").trim() || tr("which-question");
   if (s.kind === "end") return s.result ? tr("gives", { what: `{${s.result}}` }) : tr("gives-last");
   return tr("example", { input: run().input });
 }

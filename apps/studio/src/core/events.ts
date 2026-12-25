@@ -5,6 +5,7 @@ import { type Flow } from "./types";
 
 export type RunEvent =
   | { type: "step:start"; name: string; prompt: string }
+  | { type: "approval:request"; id: number; message: string; data: string }
   | { type: "step:retry"; name: string; reason: string }
   | { type: "notice"; kind: "near" | "reached" | "handover" | "over"; agent: string; to: string; used: number; limit: number }
   | { type: "step:end"; name: string; ok: boolean; output: unknown; error: string; cost: number | null; tokens?: number }
@@ -41,6 +42,7 @@ export function readEvent(line: string): RunEvent | null {
   if (e.type === "notice" && (e.kind === "near" || e.kind === "reached" || e.kind === "handover" || e.kind === "over")) {
     return { type: e.type, kind: e.kind, agent: str(e.agent), to: str(e.to), used: Number(e.used) || 0, limit: Number(e.limit) || 0 };
   }
+  if (e.type === "approval:request" && typeof e.id === "number") return { type: e.type, id: e.id, message: str(e.message), data: str(e.data) };
   if (e.type === "step:start" && name) return { type: e.type, name, prompt: str(e.prompt) };
   if (e.type === "step:retry" && name) return { type: e.type, name, reason: str(e.reason) };
   if (e.type === "step:end" && name) return { type: e.type, name, ok: e.ok === true, output: e.output, error: why(e.error), cost: costOf(e.usage), ...spent(e.usage) };

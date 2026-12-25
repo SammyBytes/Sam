@@ -8,6 +8,7 @@ import { KeyPaste } from "../providers/KeyPaste";
 import { ProfilePick } from "../providers/ProfilePick";
 import { Mark } from "../../ui/Mark";
 import { AgentPanel } from "./agent/AgentPanel";
+import { ApprovePanel } from "./ApprovePanel";
 import { CheckPanel } from "./CheckPanel";
 import { DecisionPanel } from "./DecisionPanel";
 import { EachPanel } from "./EachPanel";
@@ -52,6 +53,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
           <Show when={step().kind === "if"}><DecisionPanel id={props.id} /></Show>
           <Show when={step().kind === "each"}><EachPanel id={props.id} /></Show>
           <Show when={step().kind === "repeat"}><RepeatPanel id={props.id} /></Show>
+          <Show when={step().kind === "approve"}><ApprovePanel id={props.id} /></Show>
           <Show when={step().kind === "end"}><EndPanel id={props.id} /></Show>
         </div>
         {/* what it takes to use it for real comes after what it does */}

@@ -1,6 +1,7 @@
 import type { WebhookConfig } from "@sam-lang/analysis";
 import type { FlowNode } from "@sam-lang/compiler";
 import { isAuthentic, isBearer } from "./auth";
+import type { Approvals } from "./approvals";
 import type { Dispatcher, Refusal } from "./dispatcher";
 import { toArgs } from "./params";
 import type { Store } from "./store";
@@ -22,11 +23,19 @@ const REFUSALS: Record<Refusal, [number, string]> = {
 const reply = (status: number, body: unknown) => Response.json(body, { status });
 const notFound = () => reply(404, { error: "Not found." });
 
-/** `POST <webhook path>` queues a run; `GET /runs/<id>` reports it. */
-export function createHandler(routes: Map<string, Route>, dispatcher: Dispatcher, store: Store) {
+/** Where a person answers, and the secret that lets them. */
+export interface ApprovalRoutes {
+  approvals: Approvals;
+  secret: string;
+}
+
+/** `POST <webhook path>` queues a run; `GET /runs/<id>` reports it; `/approvals` answers questions. */
+export function createHandler(routes: Map<string, Route>, dispatcher: Dispatcher, store: Store, person?: ApprovalRoutes) {
   return async (request: Request): Promise<Response> => {
     const { pathname } = new URL(request.url);
     if (request.method === "GET" && pathname.startsWith("/runs/")) return status(pathname.slice("/runs/".length), request.headers);
+
+    if (pathname === "/approvals" || pathname.startsWith("/approvals/")) return person ? answering(person, request, pathname) : notFound();
 
     const route = routes.get(pathname);
     if (!route || request.method !== "POST") return notFound();
@@ -57,6 +66,17 @@ export function createHandler(routes: Map<string, Route>, dispatcher: Dispatcher
     const { state, createdAt, exitCode, result } = record;
     return reply(200, { run: id, state, createdAt, exitCode, result });
   }
+}
+
+/** Without the secret there is nothing to see. */
+async function answering({ approvals, secret }: ApprovalRoutes, request: Request, pathname: string): Promise<Response> {
+  if (!isBearer(request.headers, secret)) return notFound();
+  if (request.method === "GET" && pathname === "/approvals") return reply(200, { approvals: approvals.list() });
+  if (request.method !== "POST") return notFound();
+
+  const body = parseJson(await request.text()) as { approved?: unknown } | undefined;
+  if (typeof body?.approved !== "boolean") return reply(400, { error: 'Send {"approved": true} or {"approved": false}.' });
+  return approvals.decide(pathname.slice("/approvals/".length), body.approved) ? reply(200, { approved: body.approved }) : notFound();
 }
 
 /**
