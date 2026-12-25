@@ -35,3 +35,10 @@ export const [carried, setCarried] = createSignal({ x: 0, y: 0 });
 export const [sheet, setSheet] = createSignal<"help" | "code" | null>(null);
 
 export const [menu, setMenu] = createSignal(false);
+
+/** Where a right click asked for its menu; `card` when it was on a step. */
+export type Spot = { x: number; y: number; card?: string };
+export const [context, setContext] = createSignal<Spot | null>(null);
+
+/** The agent whose models the add menu is showing, by name; the tutorial follows what is on screen. */
+export const [modelsOf, setModelsOf] = createSignal<string | null>(null);

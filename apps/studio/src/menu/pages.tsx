@@ -9,7 +9,8 @@ import { AgentMark, brandOf } from "./AgentMark";
 import { backend } from "./backend";
 import { Icon, Tile, when } from "./parts";
 import { AGENT_NAMES, AGENT_SITES, agentState, addProfile, freeName, matching, nameProblem, short, type Profile, type Provider } from "./projects";
-import { example, openExample, agents, detect, closeDialog, create, current, openFolder, openProject, projects, providers, setCreating, keepProfiles, LAYOUTS, setLayout, variant, home, say, page } from "./state";
+import { example, openExample, agents, detect, closeDialog, create, current, openFolder, openProject, projects, providers, setCreating, keepProfiles, LAYOUTS, setLayout, variant, home, say, page, tutorial, takeGuide, go } from "./state";
+import { finished } from "./lessonsDone";
 
 function Start() {
   return (
@@ -33,11 +34,48 @@ function Examples() {
   );
 }
 
+function Tutorial() {
+  return (
+    <section class="tutorial">
+      <div><h2>{t("tutorial")}</h2><p>{t("tutorial-text")}</p></div>
+      <span class="tutorial__go">
+        <button type="button" class="button button--primary" data-tutorial="" onClick={() => void tutorial()}>{t("tutorial-start")}</button>
+        <button type="button" class="button" onClick={() => go("learn")}>{t("tutorial-all")}</button>
+      </span>
+    </section>
+  );
+}
+
+const LESSONS = [1, 2, 3, 4, 5, 6, 7];
+
+export function Learn() {
+  // read when the page is shown: a lesson is marked inside its editor
+  const done = finished();
+  return (
+    <div class="page page--narrow">
+      <header class="page__head"><h1>{t("learn")}</h1></header>
+      <p class="lead">{t("learn-lead")}</p>
+      <ol class="lessons">
+        <For each={LESSONS}>
+          {(n) => (
+            <li data-done={done.includes(n) ? "" : undefined}>
+              <span class="lessons__n">{done.includes(n) ? "✓" : n}</span>
+              <div><b>{t(`lesson-${n}`)}</b><small>{t(`lesson-${n}-text`)}</small></div>
+              <button type="button" class={["button", { "button--primary": !done.includes(n) && LESSONS.find((x) => !done.includes(x)) === n }]} data-lesson={n} onClick={() => void tutorial(n)}>{t(done.includes(n) ? "lesson-again" : "lesson-start")}</button>
+            </li>
+          )}
+        </For>
+      </ol>
+    </div>
+  );
+}
+
 export function Help() {
   return (
     <div class="page page--narrow">
       <header class="page__head"><h1>{t("help")}</h1></header>
-      <For each={["what", "rehearse", "files", "keys", "guide"]}>{(part) => <section class="provider"><h2>{t(`help-${part}`)}</h2><p class="lead">{t(`help-${part}-text`)}</p></section>}</For>
+      <Tutorial />
+      <For each={["what", "rehearse", "files", "keys"]}>{(part) => <section class="provider"><h2>{t(`help-${part}`)}</h2><p class="lead">{t(`help-${part}-text`)}</p></section>}</For>
       <Examples />
     </div>
   );
@@ -48,6 +86,8 @@ export function Home() {
   const found = () => matching(projects(), text());
   return (
     <div class="page">
+      {/* until the guide has been seen once, the first thing to find */}
+      <Show when={localStorage.getItem("sam-guide-seen-2") !== "1"}><Tutorial /></Show>
       <Show
         when={projects().length}
         fallback={
@@ -87,7 +127,7 @@ export function Home() {
 function ready(frame: HTMLIFrameElement): void {
   const inside = frame.contentWindow!;
   inside.addEventListener("keydown", (key) => { if ((key.ctrlKey || key.metaKey) && key.shiftKey && key.code.startsWith("Digit")) shortcut(key); });
-  void inside.document.fonts.ready.then(() => setTimeout(() => (frame.dataset.ready = ""), 120));
+  void inside.document.fonts.ready.then(() => inside.requestAnimationFrame(() => (frame.dataset.ready = "")));
 }
 
 const asked = (id: string) => {
@@ -106,7 +146,7 @@ export function Editors() {
         {(id) => {
           const [folder, name] = id.split("\n") as [string, string];
           // set once: a new address would load the frame again, and lose its run
-          const src = untrack(() => `editor.html?project=${encodeURIComponent(folder)}${name ? `&flow=${encodeURIComponent(name)}` : asked(folder)}`);
+          const src = untrack(() => `editor.html?project=${encodeURIComponent(folder)}${name ? `&flow=${encodeURIComponent(name)}` : asked(folder)}${takeGuide(folder)}`);
           return <iframe class="editor-frame" hidden={shown() !== id} onLoad={(e) => ready(e.currentTarget)} title={t("flow-editor")} src={src} />;
         }}
       </For>

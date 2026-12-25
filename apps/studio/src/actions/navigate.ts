@@ -1,3 +1,4 @@
+import { mayOpen } from "../features/guide/lessons";
 import { GAP_X, placeAfter, rect } from "../core/geometry";
 import { next, outputs } from "../core/graph";
 import { cameraNow, focusOn, makeSpace } from "../state/camera";
@@ -12,7 +13,7 @@ export const snap = (v: number) => Math.round(v / 8) * 8;
 
 export function select(id: string | null, edit = false): void {
   if (run().on) return void setSelected(id);
-  const bench = id !== null && (edit || open());
+  const bench = id !== null && (edit || open()) && mayOpen();
   setSelected(id);
   setOpen(bench);
   if (id && bench) makeSpace(id);

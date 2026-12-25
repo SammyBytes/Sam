@@ -1,3 +1,4 @@
+import { givingBack } from "../../ui/layers";
 import { ModelName } from "../providers/Models";
 import { For, Show, createMemo } from "solid-js";
 import { cardStart } from "../../actions/pointer";
@@ -43,7 +44,7 @@ export function Card(props: { id: string }) {
         tabindex="0"
         role="button"
         aria-label={`${KIND[step().kind].label}: ${step().name}`}
-        onFocus={() => setSelected(props.id)}
+        onFocus={() => { if (!givingBack()) setSelected(props.id); }}
       >
         <div class="card__in">
           <header class="card__head">

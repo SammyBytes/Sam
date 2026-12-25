@@ -1,0 +1,28 @@
+edition "2026"
+
+// The tutorial as built, judged blind from screenshots of it in order. Nobody here saw how it was made.
+schema Report {
+  verdict: string,
+  score: number,
+  problems: string
+}
+
+agent BlindTester {
+  runner: claude,
+  model: env("ONBOARDING_MODEL"),
+  workspace: env("COUNCIL_WORKSPACE"),
+  system_prompt: "Read every image screen-*.png in your workspace, in numeric order: they are a tutorial inside a desktop app, meant for a person who is not a programmer and knows nothing about AI flows. Be a harsh, honest critic. Would that person understand what to do at each screen, why, and be able to build a flow alone afterwards? Look also for overlapping or hidden elements, text that contradicts the screen, and anything confusing or scary. score is 0 to 10. verdict is ship, polish or rework. problems is one string: each concrete problem with its screen number and a fix, separated by ' | ', worst first, or 'none'.",
+  permission_mode: "plan",
+  disallowed_tools: "Bash, Edit, Write, WebFetch, WebSearch",
+  max_turns: 16,
+  max_budget_usd: 1.0,
+  timeout: 360
+}
+
+flow main(context: string) {
+  let report = use BlindTester<Report>(context)
+  if (!report.ok) {
+    return report
+  }
+  return report.value
+}
