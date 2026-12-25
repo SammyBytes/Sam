@@ -1,15 +1,27 @@
 import { describe, expect, test } from "bun:test";
-import { narrow, scene, steps } from "../data/grow";
+import { branch, foliage } from "../data/bark";
+import { narrow, roots, scene, steps } from "../data/grow";
 import { history } from "../data/history";
 import { branches, features } from "../data/roadmap";
 
 const widths = [360, 720, 1180];
 
+describe("shapes", () => {
+  test("foliage is the same every time, and a branch not yet grown has no length", () => {
+    expect(foliage("v0-1-0", 8, 20, 10)).toEqual(foliage("v0-1-0", 8, 20, 10));
+    expect(foliage("v0-2-0", 8, 20, 10)).not.toEqual(foliage("v0-1-0", 8, 20, 10));
+    const curve = [{ x: 0, y: 0 }, { x: 0, y: -10 }, { x: 10, y: -20 }, { x: 40, y: -20 }] as const;
+    expect(branch([...curve], 4, 1, 0)).not.toContain("40");
+    expect(branch([...curve], 4, 1, 1)).toContain("40 ");
+    expect(branch([...curve], 4, 1)).not.toContain("NaN");
+  });
+});
+
 describe("growing tree", () => {
   test("starts with one version and only grows while history lasts", () => {
-    expect(scene(1180, 0).items.map((i) => i.id)).toEqual(["v0-1-0"]);
+    expect(scene(1180, 0).items.map((i) => i.id)).toEqual([...roots.map((r) => `root-${r}`), "v0-1-0"]);
     for (let n = 1; n < history.length; n++) {
-      expect(scene(1180, n).items.length).toBe(n + 1);
+      expect(scene(1180, n).items.length).toBe(roots.length + n + 1);
       expect(scene(1180, n).top).toBeLessThanOrEqual(scene(1180, n - 1).top);
     }
   });

@@ -5,8 +5,11 @@ import { branches, features, revisions } from "./roadmap";
 /** One step per published version, then one per revision of the plan. */
 export const steps = history.length + revisions.length;
 
-export type Kind = "release" | "pre" | "studio" | "version" | "leaf" | "stable";
-/** `x,y` is where it sits, `fromX,fromY` where its twig leaves the wood. y grows downwards; the ground is 0. */
+/** What Sam stands on, shallowest first. */
+export const roots = ["curiosity", "lexer", "parser", "schemas", "bun"] as const;
+
+export type Kind = "release" | "pre" | "studio" | "version" | "leaf" | "stable" | "now" | "root";
+/** `x,y` is where it sits, `fromX,fromY` where its branch leaves the wood. y grows downwards; the ground is 0. */
 export type Item = { id: string; kind: Kind; x: number; y: number; fromX: number; fromY: number; side: 1 | -1; state?: string };
 export type Scene = {
   items: Item[];
@@ -18,59 +21,72 @@ export type Scene = {
 const ROW = 40, SMALL = 28, LEAF = 30;
 export const narrow = (width: number) => width < 720;
 
+/** No tree grows ruler-straight. */
+export const trunkAt = (width: number, y: number): number =>
+  narrow(width) ? 74 + Math.sin(y / 130) * 4 : Math.round(width / 2) + Math.sin(y / 170) * 16;
+
 /** Versions from the ground up, then those with no number, then ideas. */
 const upwards = branches.filter((b) => b !== "0.14.0").reverse();
 
 export function scene(width: number, step: number): Scene {
   const small = narrow(width);
-  const trunkX = small ? 74 : Math.round(width / 2);
-  const studioX = small ? 30 : trunkX - 250;
-  const reach = small ? 24 : 56;
   const items: Item[] = [];
-  let y = -30, side: 1 | -1 = -1, trunk = 0;
+  let y = -70, side: 1 | -1 = -1, trunk = 0;
   let studio: Scene["studio"] = null;
-
   const next = (): 1 | -1 => (small ? 1 : (side = side === 1 ? -1 : 1));
+
+  roots.forEach((root, i) => {
+    const s = next();
+    const depth = 40 + i * 27;
+    const out = small ? 34 : 90 + i * 34;
+    items.push({ id: `root-${root}`, kind: "root", x: trunkAt(width, 0) + s * out, y: depth, fromX: trunkAt(width, 0) + s * 5, fromY: -2, side: s });
+  });
+  side = -1;
 
   history.forEach((release, n) => {
     if (n > step) return;
     y -= release.kind === "release" ? ROW : SMALL;
     if (release.kind === "studio") {
       if (!studio) {
-        // room for the branch to leave the trunk above the last version's words
+        // room for the limb to leave the trunk above the last version's words
         y -= ROW;
-        studio = { x: studioX, from: trunk - 4, to: y };
+        studio = { x: small ? 30 : trunkAt(width, trunk) - 260 * Math.min(1, width / 1180), from: trunk - 4, to: y };
       }
       studio.to = y;
-      items.push({ id: release.id, kind: "studio", x: studioX, y, fromX: studioX, fromY: y, side: -1 });
+      items.push({ id: release.id, kind: "studio", x: studio.x, y, fromX: studio.x, fromY: y, side: -1 });
       return;
     }
     trunk = y;
-    // beside the Studio branch, the trunk's own leaves keep to the right
+    // beside the Studio limb, the trunk's own branches keep to the right
     const s: 1 | -1 = release.date >= "2026-12-20" ? (side = 1) : next();
-    items.push({ id: release.id, kind: release.kind, x: trunkX + s * reach, y: y - 8, fromX: trunkX, fromY: y + 10, side: s });
+    // the oldest branches are the longest, as on a real tree
+    const reach = small ? 30 : (300 - n * 9 + (n % 3) * 26) * Math.min(1, width / 1180);
+    const fromY = y + (small ? 34 : 54);
+    items.push({ id: release.id, kind: release.kind, x: trunkAt(width, y) + s * reach, y, fromX: trunkAt(width, fromY), fromY, side: s });
   });
 
   let planned = trunk, top = y;
   const revision = step - history.length;
   if (revision >= 0) {
-    y -= 20;
+    y -= ROW + 4;
+    items.push({ id: "now", kind: "now", x: trunkAt(width, y), y, fromX: trunkAt(width, y), fromY: y, side: 1 });
     for (const branch of upwards) {
       const here = features.filter((f) => f.at[revision] === branch);
       if (!here.length) continue;
-      y -= ROW + 8;
+      y -= ROW + 16;
       const node = y;
-      items.push({ id: `b-${branch}`, kind: "version", x: trunkX, y: node, fromX: trunkX, fromY: node, side: 1 });
-      y -= 6;
+      items.push({ id: `b-${branch}`, kind: "version", x: trunkAt(width, node), y: node, fromX: trunkAt(width, node), fromY: node, side: 1 });
+      y -= 8;
       here.forEach((f, i) => {
         const s: 1 | -1 = small || i % 2 === 0 ? 1 : -1;
         // a pair shares a height, one leaf to each side
         if (small || i % 2 === 0) y -= LEAF;
-        items.push({ id: f.id, kind: "leaf", x: trunkX + s * reach, y, fromX: trunkX, fromY: node, side: s, state: f.state });
+        const reach = small ? 34 : 90 + ((i * 53) % 110);
+        items.push({ id: f.id, kind: "leaf", x: trunkAt(width, node) + s * reach, y, fromX: trunkAt(width, node), fromY: node, side: s, state: f.state });
       });
     }
-    y -= ROW + 16;
-    items.push({ id: "v1", kind: "stable", x: trunkX, y, fromX: trunkX, fromY: y, side: 1 });
+    y -= ROW + 24;
+    items.push({ id: "v1", kind: "stable", x: trunkAt(width, y), y, fromX: trunkAt(width, y), fromY: y, side: 1 });
     planned = top = y;
   }
   return { items, trunk, planned, top, studio };
