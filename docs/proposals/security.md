@@ -142,9 +142,10 @@ S1, then S3 and S4a, then S2, S4b and S5, then S6. All of them build on
 [`adapters.md`](./adapters.md): a control counts only where the adapter
 enforces it.
 
-## 7. Open decisions
+## 7. Decisions
 
-1. Should S2 be an error by default in the first version? Recommended: warning,
-   until its false positives are known.
-2. Should an organisation be able to require S3 and S5 in `sam.toml` so a flow
-   cannot opt out? Recommended: yes.
+Taken on 2026-12-25:
+
+1. S2 starts as a warning, until its false positives are known.
+2. An organisation can require S3 and S5 in `sam.toml`, and a flow cannot opt
+   out.
