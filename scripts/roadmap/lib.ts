@@ -27,7 +27,7 @@ export function problems(site: Site, version: string): string[] {
   // a pre-release only has to be on the tree
   if (version.includes("-")) return found;
   for (const lang of languages)
-    if (!site.posts[lang].some((post) => new RegExp(`^version: ${version.replaceAll(".", "\\.")}$`, "m").test(post))) found.push(`no ${lang} release post for ${version}`);
+    if (!site.posts[lang].some((post) => post.split(/\r?\n/).includes(`version: ${version}`))) found.push(`no ${lang} release post for ${version}`);
   for (const f of site.plan.features) {
     const at = f.at.at(-1);
     if (isVersion(at) && compare(at, version) <= 0 && f.state !== "shipped")

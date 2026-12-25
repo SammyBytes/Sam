@@ -2,7 +2,6 @@ edition "2026"
 
 // Drafts what the website says about a release. Run it through scripts/roadmap/draft.ts, which
 // builds the input and only writes a draft that passes the checks.
-
 provider Groq {
   protocol: "openai-compatible",
   base_url: env("GROQ_BASE_URL"),
