@@ -36,7 +36,6 @@ export interface PlanCheckStep {
   command?: string;
 }
 
-/** Both sides of a conditional, at least one of which contains a call. */
 export interface PlanApiStep {
   kind: "api";
   id?: string;
@@ -53,6 +52,7 @@ export interface PlanApi {
   credential?: string;
 }
 
+/** Both sides of a conditional, at least one of which contains a call. */
 export interface PlanBranchStep {
   /** Stable node id shared with `sam run --events`. */
   id?: string;

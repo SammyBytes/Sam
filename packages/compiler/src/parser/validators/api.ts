@@ -24,6 +24,7 @@ function validateAddress({ baseUrl, path }: ApiNode, fail: Fail): void {
     fail("needs an 'https' base_url; 'http' is accepted only for localhost and 127.0.0.1.");
   }
   if (!path.startsWith("/") || path.startsWith("//")) fail("needs a 'path' that starts with a single '/'.");
+  if (/[{}]/.test(path.replace(/\{[^{}]*\}/g, ""))) fail("has an unmatched '{' or '}' in its path.");
 }
 
 /** Whether a base URL may carry data: https, or http on this machine. */

@@ -35,6 +35,7 @@ describe("api", () => {
     ['path: "//evil.example/x"', "single '/'"],
     ['path: "/a/{other}"', "no parameter"],
     ['path: "/a"', "never sends"],
+    ['path: "/{claimId}/{suffix"', "unmatched"],
     ['body: claimId', "with GET"],
     ['token_header: "X-Key"', "without 'token'"],
     ['retries: 6', "from 0 to 5"],
