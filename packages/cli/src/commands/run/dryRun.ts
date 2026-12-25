@@ -35,8 +35,15 @@ export interface DryRunApiRequest {
   outcome: SyntheticOutcome;
 }
 
+/** A question a dry run would ask. */
+export interface DryRunApproveRequest {
+  kind: "approve";
+  message: string;
+  outcome: SyntheticOutcome;
+}
+
 /** A planned effect, captured without executing it. */
-export type DryRunRequest = DryRunAgentRequest | DryRunCheckRequest | DryRunApiRequest;
+export type DryRunRequest = DryRunAgentRequest | DryRunCheckRequest | DryRunApiRequest | DryRunApproveRequest;
 
 /** The plan produced by a dry run. */
 export interface DryRunReport {

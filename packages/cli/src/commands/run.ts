@@ -14,7 +14,8 @@ import {
   validatePolicyNames,
   type DryRunOutcomePolicy,
 } from "./run/dryRunPolicy";
-import { loadAllowedHosts, loadDataProtector } from "@sam-lang/analysis";
+import { loadAllowedHosts, loadApprovalRequired, loadDataProtector } from "@sam-lang/analysis";
+import { terminalApprover } from "./run/approver";
 import { executeProgram } from "./run/execute";
 import { MissingSourceFileError, readPipedStdin, readSource } from "./run/input";
 import { formatUsageReport, reportResult, summarizeResult } from "./run/output";
@@ -45,12 +46,13 @@ function readDryRunOutcomes(args: {
   dryRunCheck?: string;
   dryRunAgent?: string;
   dryRunApi?: string;
+  dryRunApprove?: string;
 }): DryRunOutcomePolicy | undefined {
-  if (args.dryRunCheck === undefined && args.dryRunAgent === undefined && args.dryRunApi === undefined) {
+  if (args.dryRunCheck === undefined && args.dryRunAgent === undefined && args.dryRunApi === undefined && args.dryRunApprove === undefined) {
     return undefined;
   }
   if (!args.dryRun) {
-    failUsage("--dry-run-check, --dry-run-agent and --dry-run-api require --dry-run.");
+    failUsage("The --dry-run-* flags require --dry-run.");
   }
 
   try {
@@ -58,6 +60,7 @@ function readDryRunOutcomes(args: {
       checks: parseOutcomeSelector(args.dryRunCheck, "--dry-run-check"),
       agents: parseOutcomeSelector(args.dryRunAgent, "--dry-run-agent"),
       apis: parseOutcomeSelector(args.dryRunApi, "--dry-run-api"),
+      approvals: parseOutcomeSelector(args.dryRunApprove, "--dry-run-approve"),
     };
   } catch (error) {
     if (error instanceof InvalidDryRunOutcomeError) failUsage(error.message);
@@ -127,6 +130,10 @@ export default defineCommand({
       description:
         "Synthetic agent outcome: pass, fail, or comma-separated Name:outcome entries",
     },
+    dryRunApprove: {
+      type: "string",
+      description: "Answer of `approve` in a dry run: pass or fail",
+    },
     dryRunApi: {
       type: "string",
       description: "Outcome of `api` calls in a dry run: pass, fail or Name:outcome",
@@ -189,9 +196,11 @@ export default defineCommand({
 
     let apiAllowedHosts: readonly string[] | undefined;
     let dataProtector: Awaited<ReturnType<typeof loadDataProtector>>;
+    let requireApproval = false;
     try {
       apiAllowedHosts = await loadAllowedHosts(program.sourceDir);
       dataProtector = await loadDataProtector(program.sourceDir);
+      requireApproval = await loadApprovalRequired(program.sourceDir);
     } catch (error) {
       failUsage(errorMessage(error));
     }
@@ -225,6 +234,8 @@ export default defineCommand({
         dryRunOutcomes,
         apiAllowedHosts,
         dataProtector,
+        requireApproval,
+        approver: terminalApprover(),
         events: tap,
         tokenLimit,
         onTokenLimit: onTokenLimit as "stop" | "warn" | undefined,

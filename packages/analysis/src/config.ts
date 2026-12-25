@@ -234,3 +234,22 @@ export async function loadDataProtector(startDir: string): Promise<DataProtector
   }
   return fail("'data.protector' must be a URL, a command or a list with a command and its arguments");
 }
+
+/**
+ * `[approval] required` of the nearest `sam.toml`: ask before every `api` call
+ * that writes. A program cannot opt out.
+ *
+ * @throws {@link CheckConfigError} on a malformed table: a typo must not switch approval off.
+ */
+export async function loadApprovalRequired(startDir: string): Promise<boolean> {
+  const path = await findConfigPath(startDir);
+  if (path === undefined) return false;
+
+  const raw = await readToml(path);
+  const approval = isTable(raw) ? raw.approval : undefined;
+  if (approval === undefined) return false;
+  if (!isTable(approval) || Object.keys(approval).some((key) => key !== "required") || typeof approval.required !== "boolean") {
+    throw new CheckConfigError(`Invalid config in ${path}: [approval] takes only 'required = true' or 'false'`);
+  }
+  return approval.required;
+}

@@ -342,6 +342,10 @@ function validateExpression(
       break;
     }
 
+    case "ApproveExpression":
+      validateExpression(expr.value, ctx);
+      break;
+
     case "ForStatement":
       validateForLoop(expr, true, ctx);
       break;

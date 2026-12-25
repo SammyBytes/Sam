@@ -125,6 +125,18 @@ describe("api client", () => {
     expect(code(await call({ allowedHosts: ["CRM.invalid:443"] })(https, []))).not.toBe("API_HOST_NOT_ALLOWED");
   });
 
+  test("asks before a write, and sends nothing on a no", async () => {
+    const asked: string[] = [];
+    const run = call({ confirm: async (_, request) => (asked.push(request.url), false) });
+
+    await run(api(), ["1"]);
+    const write = await run(api({ method: "DELETE" }), ["1"]);
+
+    expect(code(write)).toBe("APPROVAL_DENIED");
+    expect(asked).toHaveLength(1);
+    expect(seen.map((request) => request.method)).toEqual(["GET"]);
+  });
+
   test("records each call without its data", async () => {
     const records: unknown[] = [];
     await call({ onCall: (record) => records.push(record) })(api({ token: "tok-123456789" }), ["private-id"]);

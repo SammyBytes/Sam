@@ -1,8 +1,7 @@
 # Proposal: `api`, HTTP calls made by Sam
 
-**Status: implemented in the compiler and CLI** (Studio card pending). The
-`[api] allowed_hosts` list is applied by `sam run`; the output of `sam compile`
-run on its own does not read `sam.toml`.
+**Status: implemented in the compiler and CLI** (Studio card pending). `sam compile`
+writes the `[api] allowed_hosts` list into its output.
 
 ## 1. Problem
 

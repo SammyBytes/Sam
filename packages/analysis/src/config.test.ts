@@ -8,6 +8,7 @@ import {
   applyConfig,
   findConfigPath,
   loadAllowedHosts,
+  loadApprovalRequired,
   loadConfig,
   loadDataProtector,
 } from "./config";
@@ -201,6 +202,22 @@ describe("[data] protector", () => {
   test("a typo is an error instead of sending data unprotected", async () => {
     for (const toml of ['[data]\nprotecter = "x"', '[data]\non_error = "allow"\nprotector = "x"', "[data]"]) {
       await expect(loadDataProtector(await project(toml))).rejects.toThrow("Invalid config");
+    }
+  });
+});
+
+describe("[approval] required", () => {
+  const project = async (toml: string) => {
+    const dir = await mkdtemp(join(tmpdir(), "sam-approval-"));
+    await Bun.write(join(dir, "sam.toml"), toml);
+    return dir;
+  };
+
+  test("is off unless the project asks, and a typo is an error", async () => {
+    expect(await loadApprovalRequired(await project("[approval]\nrequired = true"))).toBe(true);
+    expect(await loadApprovalRequired(await project("[check.rules]"))).toBe(false);
+    for (const toml of ["[approval]\nrequire = true", '[approval]\nrequired = "yes"']) {
+      await expect(loadApprovalRequired(await project(toml))).rejects.toThrow("Invalid config");
     }
   });
 });

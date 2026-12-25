@@ -170,6 +170,7 @@ export type ExpressionNode =
   | UseExpressionNode
   | CheckExpressionNode
   | ApiCallExpressionNode
+  | ApproveExpressionNode
   | { type: "ArrayExpression"; elements: ExpressionNode[] }
   | ForStatementNode
   | LoopExpressionNode;
@@ -428,6 +429,15 @@ export interface ApiNode {
   maxCalls: number;
   span?: SourceSpan;
   nameSpan?: SourceSpan;
+}
+
+/** `approve "question" (value)`. */
+export interface ApproveExpressionNode {
+  type: "ApproveExpression";
+  /** The question, fixed in the source. */
+  message: string;
+  value: ExpressionNode;
+  span?: SourceSpan;
 }
 
 /** `call Name(args)`. */

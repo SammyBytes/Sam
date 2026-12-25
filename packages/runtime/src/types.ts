@@ -1,3 +1,4 @@
+import type { Approve } from "./approval/approval";
 import type { ApiCall } from "./api/client";
 import type { ParallelResult, Result, WorkerOutcome } from "./result";
 import type { AgentError } from "./errors";
@@ -29,6 +30,8 @@ export type Runtime = {
   file: (path: string) => Promise<string>;
   /** `call Api(...)`: an HTTP request made by Sam from a declared `api`. */
   call: ApiCall;
+  /** `approve "question" (value)`: a person's yes before going on. */
+  approve: Approve;
   /**
    * Reports a control-flow position (`if` branch, `for`/`loop` round). It is a
    * no-op unless a host decorates the runtime to observe it.

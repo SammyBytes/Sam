@@ -39,6 +39,8 @@ function renderStep(step: PlanStep, depth: number): string[] {
       ];
     case "api":
       return [`${indent}call ${step.name}`];
+    case "approve":
+      return [`${indent}approve ${JSON.stringify(step.message)}`];
     case "branch": {
       const lines = [`${indent}if (${step.condition})`];
       for (const child of step.then) lines.push(...renderStep(child, depth + 1));

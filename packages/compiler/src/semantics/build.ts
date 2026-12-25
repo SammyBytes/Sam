@@ -351,6 +351,9 @@ function walkExpression(expression: ExpressionNode, context: WalkContext): void 
       for (const argument of expression.arguments) walkExpression(argument, context);
       break;
     }
+    case "ApproveExpression":
+      walkExpression(expression.value, context);
+      break;
     case "BinaryExpression":
       walkExpression(expression.left, context);
       walkExpression(expression.right, context);

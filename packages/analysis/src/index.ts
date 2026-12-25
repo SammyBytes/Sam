@@ -4,6 +4,7 @@ export {
   applyConfig,
   findConfigPath,
   loadAllowedHosts,
+  loadApprovalRequired,
   loadConfig,
   loadDataProtector,
   type CheckConfig,
