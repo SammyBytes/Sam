@@ -5,6 +5,7 @@ import { readEvent, type RunEvent, shortTokens } from "../core/events";
 import { show } from "../core/samples";
 import { cardsByBlock, keysNeeded, question, toSb } from "../core/sb";
 import { type Flow } from "../core/types";
+import { ask, forget } from "./approval";
 import { watch } from "./branches";
 import { disk, flowName } from "./disk";
 import { readPast, type Past } from "../core/past";
@@ -17,10 +18,6 @@ const answerOf = (output: unknown): { label: string; value: string }[] => {
   if (typeof output === "object" && !Array.isArray(output)) return Object.entries(output).map(([label, value]) => ({ label, value: show(value) }));
   return [{ label: "respuesta", value: show(output) }];
 };
-
-/** A question of the running flow, waiting for the person. */
-export type Question = { message: string; data: string; answer: (approved: boolean) => void };
-export const [asked, setAsked] = createSignal<Question | null>(null);
 
 /** How each event changes the log. Kept apart from the run itself so it can be tested with plain lines. */
 export function follow(flow: Flow) {
@@ -68,7 +65,7 @@ let cut: (() => void) | undefined;
 
 /** Stops the agents and leaves what they did on screen. */
 export function halt(): void {
-  setAsked(null);
+  forget();
   cut?.();
   put({ done: true, live: "", error: tr("run-stopped") });
 }
@@ -100,11 +97,11 @@ export async function execute(folder: string, flow: Flow, input: string, tokenLi
     const card = Object.values(flow.steps).find((s) => s.kind === "approve" && question(s.prompt) === event.message);
     const key = -event.id;
     if (card) say({ entries: [...log.entries, { key, id: card.id, name: card.name, kind: card.kind, state: "running", read: event.message, answer: [] }] });
-    setAsked({ message: event.message, data: event.data, answer: (approved) => {
-      setAsked(null);
-      run.answer(event.id, approved);
-      say({ entries: log.entries.map((e) => (e.key === key ? { ...e, state: "done", answer: [{ label: tr("your-answer"), value: approved ? tr("yes") : tr("no") }] } : e)) });
-    } });
+    ask(event, card?.wait, (reply) => {
+      run.answer(event.id, reply === "yes");
+      const value = tr(reply === "expired" ? "approve-expired" : reply);
+      say({ entries: log.entries.map((e) => (e.key === key ? { ...e, state: "done", answer: [{ label: tr("your-answer"), value }] } : e)) });
+    });
   });
   cut = () => { log = { ...log, error: tr("run-stopped") }; stopped = true; run.stop(); };
   onStop(cut);
@@ -114,7 +111,7 @@ export async function execute(folder: string, flow: Flow, input: string, tokenLi
   } catch (error) {
     if (!stopped) say({ done: true, live: "", error: String(error) });
   } finally {
-    setAsked(null);
+    forget();
     rest?.();
     const past: Past = { at: Date.now(), input, result: log.result, error: log.error, cost: log.cost, tokens: log.tokens, notes: log.notes, entries: log.entries };
     disk()?.keepRun(folder, flowName, past.at, JSON.stringify(past));

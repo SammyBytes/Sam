@@ -797,3 +797,7 @@ approve-no = Deny
 your-answer = Your answer
 which-question = Which question?
 rule-question = The question is missing
+approve-wait = How many minutes to wait
+approve-wait-note = If nobody answers in time, it counts as a no. 7 days at most.
+approve-until = Without an answer by { $when }, it is denied.
+approve-expired = Time ran out: denied
