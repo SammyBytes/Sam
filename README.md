@@ -1,6 +1,6 @@
 # Sam (`.sb`)
 
-[![Version](https://img.shields.io/badge/version-0.13.0-blue.svg)](https://github.com/SammyBytes/Sam/releases)
+[![Version](https://img.shields.io/badge/version-0.14.0-blue.svg)](https://github.com/SammyBytes/Sam/releases)
 [![Runtime](https://img.shields.io/badge/runtime-Bun-000000.svg?logo=bun&logoColor=white)](https://bun.sh)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](./LICENSE-MIT)
 
@@ -211,7 +211,7 @@ mkdir -p ~/.local/bin
 cp dist/sam ~/.local/bin/sam
 
 sam --version
-# 0.13.0
+# 0.14.0
 
 ```
 
@@ -248,7 +248,7 @@ includes a `sam-vscode-<version>.vsix` asset whose version matches the `sam`
 binary. Download it and install it from the command line:
 
 ```bash
-code --install-extension sam-vscode-0.13.0.vsix
+code --install-extension sam-vscode-0.14.0.vsix
 ```
 
 Or use **Extensions → … → Install from VSIX…** in VS Code. Set `sam.serverPath`
@@ -330,6 +330,8 @@ written and the command exits `2`. Write failures exit `1`.
 | `<file>` | Path to the `.sb` source file. Required. |
 | `[args...]` | Positional flow arguments, coerced to the declared parameter types. |
 | `--flow`, `-f` | Select a specific public flow instead of automatic resolution. |
+| `--token-limit` | No further agent starts once the run has used that many tokens. |
+| `--on-token-limit` | At `--token-limit`: `stop` (default) or `warn` and go on. |
 | `--report` | Print token and cost usage to stderr, keeping stdout as the flow result. |
 | `--json` | Print the run envelope as one JSON object. |
 | `--dry-run` | Record planned agent and check calls without executing them. |
@@ -1269,6 +1271,7 @@ Step 1 proves who produced the checksum list, step 2 ties your file to it, and s
 * **v0.11.0 — Editor Completion** *(Done)*: contextual completion in `sam lsp` for declarations, properties, enum values, capability names, agent and check references, and schema types. The parser and completion share one catalog, so suggestions match validation.
 * **v0.12.0 — Shared Semantic Model & Navigation** *(Done)*: a deterministic semantic model in `@sam-lang/compiler` for declarations, lexical scopes, best-effort types and resolved references. The LSP consumes it for reference hovers, go to definition, find references and single-document rename, and for local binding and `use Agent<Schema>` completion.
 * **v0.13.0 — Hardening & Verifiable Releases** *(Done)*: formatter, LSP and `@sam-lang/spec` hardening; a published compatibility, deprecation and migration policy (binding from 1.0); refreshed architecture and security docs; a model compatibility matrix and CI cost guide; VS Code `.vsix` distribution; and releases signed with Sigstore, with SBOM and provenance.
+* **v0.14.0 — Antigravity & Token Limits** *(Done)*: the `antigravity` runner; token limits per agent and per run, with fallback agents; and file changes without git, on a copy of the folder.
 * **v1.0.0 — Stable** *(Planned, not scheduled)*: cut only when the criteria in [`docs/COMPATIBILITY.md`](./docs/COMPATIBILITY.md#7-criteria-for-cutting-100) hold, such as more than one verified model and a decided `sandbox`. Until then Sam stays `0.x` and may change between minor releases.
 
 Sam Studio, a self-hosted compiler written in Sam, the web runtime and the embedded agent harness are post-1.0 work: the TypeScript toolchain is stabilized first.

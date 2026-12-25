@@ -1,4 +1,4 @@
-<!-- source: eeaa12aa87940d24 -->
+<!-- source: 911f47e7ff6a367f -->
 # Sam (`.sb`)
 
 
@@ -209,7 +209,7 @@ mkdir -p ~/.local/bin
 cp dist/sam ~/.local/bin/sam
 
 sam --version
-# 0.13.0
+# 0.14.0
 
 ```
 
@@ -247,7 +247,7 @@ incluye un archivo `sam-vscode-<version>.vsix` con la misma versión que el
 binario `sam`. Descárgalo e instálalo desde la terminal:
 
 ```bash
-code --install-extension sam-vscode-0.13.0.vsix
+code --install-extension sam-vscode-0.14.0.vsix
 ```
 
 O usa **Extensiones → … → Instalar desde VSIX…** en VS Code. Define
@@ -329,6 +329,8 @@ Nunca sobrescribe: si alguno de los archivos existe, no escribe nada y sale con
 | `<file>` | Ruta del archivo `.sb`. Obligatorio. |
 | `[args...]` | Argumentos posicionales del flujo, convertidos a los tipos declarados. |
 | `--flow`, `-f` | Elige un flujo público concreto. |
+| `--token-limit` | Ningún agente nuevo arranca cuando la ejecución ha usado esos tokens. |
+| `--on-token-limit` | Al llegar a `--token-limit`: `stop` (por defecto) o `warn` y seguir. |
 | `--report` | Imprime tokens y coste en stderr; stdout queda para el resultado. |
 | `--json` | Imprime la ejecución completa como un objeto JSON. |
 | `--dry-run` | Anota las llamadas a agentes y comprobaciones previstas sin ejecutarlas. |
@@ -1266,6 +1268,7 @@ El paso 1 demuestra quién produjo la lista, el paso 2 liga tu archivo a ella y 
 * **v0.11.0, autocompletado** *(hecho)*: autocompletado según el contexto en `sam lsp` para declaraciones, propiedades, valores, capacidades, agentes, comprobaciones y tipos.
 * **v0.12.0, modelo semántico y navegación** *(hecho)*: modelo semántico determinista en `@sam-lang/compiler`; el LSP lo usa para información de referencias, ir a la definición, buscar referencias, renombrar y autocompletar.
 * **v0.13.0, endurecimiento y versiones verificables** *(hecho)*: formateador, LSP y `@sam-lang/spec` más sólidos; política publicada de compatibilidad (obligatoria desde la 1.0); documentos de arquitectura y seguridad al día; tabla de compatibilidad de modelos y guía de coste en CI; `.vsix`; y versiones firmadas con Sigstore, con SBOM y procedencia.
+* **v0.14.0, Antigravity y topes de tokens** *(hecho)*: runner `antigravity`; topes de tokens por agente y por ejecución, con agentes de relevo; y cambios de archivos sin git, sobre una copia de la carpeta.
 * **v1.0.0, estable** *(previsto, sin fecha)*: solo cuando se cumplan los criterios de [`docs/COMPATIBILITY.md`](./docs/COMPATIBILITY.md#7-criterios-para-publicar-100), como más de un modelo verificado y una decisión sobre `sandbox`. Hasta entonces Sam sigue en `0.x` y puede cambiar entre versiones menores.
 
 Sam Studio, un compilador escrito en Sam, el runtime web y el arnés de agentes integrado son trabajo posterior a la 1.0: primero se estabilizan las herramientas en TypeScript.

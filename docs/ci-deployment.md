@@ -18,7 +18,7 @@ do not need Bun, Node.js or `node_modules` on the runner. Pin a release tag
 rather than `latest` so CI does not change under you:
 
 ```bash
-VERSION=v0.13.0
+VERSION=v0.14.0
 ASSET=sam-linux-x64
 
 curl -fsSL -o "$ASSET" \
@@ -211,9 +211,10 @@ Be explicit about the gaps when designing CI budgets:
   `costUsd` as `null` (printed as `cost unknown`); Claude and `opencode` report
   cost only when their own JSON output includes it. Use the provider account's
   own spending limits alongside these controls.
-- The runtime collects usage; it does not stop a flow when cumulative spend
-  crosses a threshold. Bounded loops, `chunk()`, `max_input_chars`, timeouts
-  and CI job timeouts are the only automatic stops.
+- Nothing stops a run on cumulative **money**. Tokens can be capped, with
+  `sam run --token-limit <n>` or an agent's `token_limit` (see
+  [`agent-capabilities.md`](./agent-capabilities.md)); spend is only known when
+  a call ends, so the call that crosses the limit finishes.
 - Retries record usage only for the final successful response; failed attempts
   are not counted. A local runner that succeeds without a parseable usage
   envelope records a zeroed fallback (`costUsd: 0`), which is not evidence that

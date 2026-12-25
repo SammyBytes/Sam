@@ -1,4 +1,4 @@
-<!-- source: c3337a82a7d53340 -->
+<!-- source: e06e4d1f85fa593e -->
 # Contabilidad de uso
 
 Estado: implementado para los runners Claude, opencode, compatible con OpenAI y
@@ -312,9 +312,10 @@ código de salida `9` (`Budget`). Cuando el agotamiento llega en una respuesta
 correcta, el runtime registra su uso antes de devolver el error; cuando llega
 como error de ejecución, no se registra uso.
 
-El runtime no aplica ningún presupuesto por flujo ni presupuestos para runners
-distintos de Claude. Extenderlos a otros runners o a un flujo entero es un
-cambio aparte con su propio diseño; capturar el uso es su requisito previo.
+El runtime no aplica presupuestos en dinero para un flujo entero ni para
+runners distintos de Claude. Los tokens sí se pueden limitar en cualquier agente
+(`token_limit`) y en una ejecución (`sam run --token-limit`); ver
+[`agent-capabilities.md`](./agent-capabilities.md).
 
 ## 10. Estado de la implementación
 
