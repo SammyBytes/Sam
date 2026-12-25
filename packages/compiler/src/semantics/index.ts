@@ -25,4 +25,4 @@ export type {
   SemanticModel,
   TypeRef,
 } from "./model";
-export { buildSemanticModel } from "./build";
+export { buildSemanticModel } from "./builder";
