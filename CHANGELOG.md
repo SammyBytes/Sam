@@ -8,6 +8,9 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- `sam serve`: flows that wait for events, configured in `sam.toml` with webhooks and schedules. Every webhook needs a
+  secret (bearer or HMAC signature), it listens on `127.0.0.1` by default, each event runs as its own `sam run`, and a
+  flow that can write starts only with `allow_writes = true`. `sam serve --check` validates everything and exits.
 - `lint/rule-of-two` warns when untrusted text and `sensitive` data reach a step that can also write or send, with no
   `approve`. `sam check --strict` makes it an error.
 - `approve "question" (value)`: asks the person at the terminal, showing the exact data, with control and invisible
@@ -33,6 +36,10 @@ All notable changes to Sam are documented in this file. The format follows
 - **May break:** a `check` that used a provider's key, an `opencode` agent that signed in with a key your program also
   declares for a provider (use `opencode auth login`), and a Claude agent that relied on an MCP server from the
   machine through `allowed_tools`.
+
+### Fixed
+
+- The values of `--dry-run-api` and `--dry-run-approve` are no longer passed to the flow as arguments.
 
 ## [0.14.0] - 2026-12-24
 

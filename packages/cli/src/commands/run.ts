@@ -29,6 +29,19 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+async function readArgsFromStdin(): Promise<string[]> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await Bun.stdin.text());
+  } catch {
+    parsed = undefined;
+  }
+  if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === "string")) {
+    failUsage("--args-stdin expects a JSON array of strings on stdin.");
+  }
+  return parsed as string[];
+}
+
 function failUsage(message: string): never {
   console.error(message);
   process.exit(ExitCode.Usage);
@@ -120,6 +133,10 @@ export default defineCommand({
       description:
         "Read the flow input from piped stdin when no arguments are given (--no-stdin: never)",
     },
+    argsStdin: {
+      type: "boolean",
+      description: "Read the flow arguments from stdin as a JSON array of strings, keeping them out of the process list",
+    },
     dryRunCheck: {
       type: "string",
       description:
@@ -164,8 +181,8 @@ export default defineCommand({
       process.exit(ExitCode.Internal);
     }
 
-    const flowArgs = extractFlowArgs(rawArgs, args.file);
-    const stdinText = await readPipedStdin(flowArgs, args.stdin !== false);
+    const flowArgs = args.argsStdin ? await readArgsFromStdin() : extractFlowArgs(rawArgs, args.file);
+    const stdinText = args.argsStdin ? undefined : await readPipedStdin(flowArgs, args.stdin !== false);
 
     let program: ReturnType<typeof prepareProgram>;
     try {

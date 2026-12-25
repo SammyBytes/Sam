@@ -1,3 +1,17 @@
+/** Flags of `sam run` whose value is the next token. */
+const WITH_VALUE = new Set([
+  "--flow", "-f",
+  "--token-limit", "--tokenLimit",
+  "--on-token-limit", "--onTokenLimit",
+  "--dry-run-check", "--dryRunCheck",
+  "--dry-run-agent", "--dryRunAgent",
+  "--dry-run-api", "--dryRunApi",
+  "--dry-run-approve", "--dryRunApprove",
+]);
+
+/** Flags that take no value, or carry it after `=`. */
+const SWITCHES = new Set(["--report", "--json", "--events", "--events-verbose", "--no-stdin", "--args-stdin", "--dry-run"]);
+
 /**
  * Extracts the values that belong to the flow from the raw CLI arguments.
  *
@@ -16,46 +30,12 @@ export function extractFlowArgs(rawArgs: string[], fileArg: string): string[] {
 
   for (let i = 0; i < rawArgs.length; i++) {
     const token = rawArgs[i]!;
-    if (token === "--flow" || token === "-f") {
-      i++;
+    const flag = token.split("=", 1)[0]!;
+    if (WITH_VALUE.has(flag)) {
+      if (flag === token) i++;
       continue;
     }
-    if (token.startsWith("--flow=") || token.startsWith("-f=")) {
-      continue;
-    }
-    if (token === "--token-limit" || token === "--tokenLimit" || token === "--on-token-limit" || token === "--onTokenLimit") {
-      i++;
-      continue;
-    }
-    if (/^--(on-token-limit|onTokenLimit|token-limit|tokenLimit)=/.test(token)) {
-      continue;
-    }
-    if (token === "--report" || token.startsWith("--report=")) {
-      continue;
-    }
-    if (token === "--json" || token.startsWith("--json=")) {
-      continue;
-    }
-    if (
-      token === "--events" ||
-      token === "--events-verbose" ||
-      token === "--no-stdin"
-    ) {
-      continue;
-    }
-    if (token === "--dry-run" || token.startsWith("--dry-run=")) {
-      continue;
-    }
-    if (token === "--dry-run-check" || token === "--dry-run-agent") {
-      i++;
-      continue;
-    }
-    if (
-      token.startsWith("--dry-run-check=") ||
-      token.startsWith("--dry-run-agent=")
-    ) {
-      continue;
-    }
+    if (SWITCHES.has(flag)) continue;
     if (!fileConsumed && token === fileArg) {
       fileConsumed = true;
       continue;

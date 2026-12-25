@@ -14,3 +14,4 @@ export {
   analyzeSource,
   type AnalyzeSourceOptions,
 } from "./analyzeSource";
+export { loadServeConfig, type ScheduleConfig, type ServeConfig, type TriggerConfig, type WebhookConfig } from "./serveConfig";

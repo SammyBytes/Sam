@@ -1,0 +1,81 @@
+# `sam serve`: flows that wait for events
+
+The same `.sb` file works with `sam run` and `sam serve`. What starts it is
+deployment, so it lives in `sam.toml`.
+
+```toml
+[serve]
+host = "127.0.0.1"        # default
+port = 8787               # default
+concurrency = 2           # default 1
+queue_limit = 100         # default
+shutdown_timeout = "30s"  # default
+retention = "7d"          # default
+
+[[serve.webhook]]
+path = "/claims"
+file = "claims.sb"
+secret_env = "CLAIMS_SECRET"
+token_limit = 200000
+max_runs_per_day = 500
+
+[[serve.schedule]]
+name = "morning-report"
+cron = "0 7 * * *"
+timezone = "America/Santo_Domingo"
+file = "report.sb"
+```
+
+```bash
+export CLAIMS_SECRET="$(openssl rand -hex 32)"
+sam serve --check   # validate the configuration and every flow
+sam serve
+```
+
+## Webhooks
+
+```bash
+curl -X POST http://127.0.0.1:8787/claims \
+  -H "Authorization: Bearer $CLAIMS_SECRET" \
+  -H "Idempotency-Key: 6f1c" \
+  -d '{"claimId":"8841"}'
+# 202 {"run":"<id>"}
+
+curl http://127.0.0.1:8787/runs/<id> -H "Authorization: Bearer $CLAIMS_SECRET"
+# {"run":"<id>","state":"done","exitCode":0,"result":{…the sam run --json envelope…}}
+```
+
+The body's keys are the parameters of `flow main`: `string`, `number`,
+`boolean`, enums and lists of them. A missing, unknown or wrongly typed key is
+`400` and nothing runs. A repeated `Idempotency-Key` returns the first run.
+
+Providers that sign their webhooks use:
+
+```toml
+auth = "hmac-sha256"
+signature_header = "X-Signature"   # hex, optionally prefixed with "sha256="
+timestamp_header = "X-Timestamp"   # optional, in seconds; signs "<time>.<body>"
+```
+
+Set `timestamp_header` when the sender has one: it rejects events replayed more
+than five minutes later. `GET /runs/<id>` always takes the secret as a bearer.
+
+## What to know before exposing it
+
+- It does not do TLS. Put it behind a reverse proxy.
+- Secrets need at least 16 characters and are not passed to the runs.
+- An event body is untrusted input. A flow that can write (an agent with
+  `allow_writes`, a shell or a capability, or a non-`GET` `api`) starts only
+  if its trigger says `allow_writes = true`.
+- Nobody is at a terminal, so `approve` denies.
+- Events and results are kept in `.sam/serve/`, readable by the owner only, and
+  removed after `retention`.
+- `token_limit` and `max_runs_per_day` bound what a flood of events can spend.
+  Set both.
+
+## Restarts and schedules
+
+Queued runs continue after a restart. A run that was going is marked
+`interrupted` and is not repeated, since it may already have written somewhere.
+A schedule is skipped while its previous run is still going, and schedules
+missed while stopped are not caught up.

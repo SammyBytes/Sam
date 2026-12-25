@@ -94,7 +94,7 @@ export async function loadConfig(
   return { ...parseConfig(await readToml(path), path), path };
 }
 
-async function readToml(path: string): Promise<unknown> {
+export async function readToml(path: string): Promise<unknown> {
   try {
     return Bun.TOML.parse(await Bun.file(path).text());
   } catch (error) {
@@ -141,7 +141,7 @@ function parseConfig(raw: unknown, path: string): CheckConfig {
 }
 
 /** Narrows a TOML value to a table. */
-function isTable(value: unknown): value is Record<string, unknown> {
+export function isTable(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
