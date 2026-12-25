@@ -170,3 +170,4 @@ guide-usage-title = Usage and cost
 guide-usage-text = How tokens and cost are counted.
 guide-security-title = Security and data
 guide-security-text = What runs locally and what leaves your computer.
+nav-menu = Menu

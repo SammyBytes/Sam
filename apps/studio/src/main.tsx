@@ -15,6 +15,7 @@ import "./styles/schema.css";
 import "./styles/providers.css";
 import "./styles/run.css";
 import "./styles/sheets.css";
+import "./styles/narrow.css";
 // registers the keyboard shortcuts
 import "./features/keyboard";
 import { render } from "@solidjs/web";

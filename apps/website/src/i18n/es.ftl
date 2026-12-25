@@ -170,3 +170,4 @@ guide-usage-title = Uso y coste
 guide-usage-text = Cómo se cuentan los tokens y el coste.
 guide-security-title = Seguridad y datos
 guide-security-text = Qué corre en tu equipo y qué sale de él.
+nav-menu = Menú
