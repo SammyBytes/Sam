@@ -23,7 +23,7 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 ## Epic 1: features
 
 - [x] Agents and checks get no Sam keys nor machine MCP servers (PR #211)
-- [ ] 1. Review flow `ci/sam/epic-review.sb`
+- [x] 1. Review flow `ci/sam/epic-review.sb`
 - [x] 2. Bun 1.5 evaluation (`docs/roadmap/bun-1.5.md`)
 - [x] 3. Adapters: capability descriptors and execution split by context, no behavior change
 - [ ] 3b. One `AgentRequest` for process and HTTP adapters; Studio reads descriptors (with epic 2)
@@ -48,3 +48,4 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 
 | Time | What | USD |
 | --- | --- | --- |
+| 03:00 | Review of PR #211 (found the publish hooks leak, fixed) | 0.57 |
