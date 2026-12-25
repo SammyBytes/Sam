@@ -1,0 +1,23 @@
+import type { RetryInfo } from "../../events";
+import type { RunnerUsage } from "../../usage/usage";
+import type { RunnerSupervisor } from "../runnerSupervisor";
+import type { DirectoryCopies } from "../worktree/directoryCopies";
+import type { SharedWorktrees } from "../worktree/sharedWorktree";
+
+/** Per-call host options for a runner execution. */
+export interface ExecuteOptions {
+  signal?: AbortSignal;
+  /** Injected HTTP client for forge operations; defaults to global `fetch`. */
+  forgeFetch?: typeof fetch;
+  /** Injected forge API base URL; defaults to the provider endpoint. */
+  forgeApiBaseUrl?: string;
+  /** Reports one completed runner call to the run-scoped collector. */
+  recordUsage?: (agentName: string, usage: RunnerUsage) => void;
+  /** Bounds and tracks local runner processes. */
+  supervisor?: RunnerSupervisor;
+  /** Reports a failed HTTP attempt that is about to be retried. */
+  onRetry?: (info: RetryInfo) => void;
+  /** The run's shared worktrees, for `vcs { share: run }`. */
+  shared?: SharedWorktrees;
+  directories?: DirectoryCopies;
+}
