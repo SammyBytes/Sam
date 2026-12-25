@@ -11,7 +11,9 @@ export type Entry = { key: number; id: string; name: string; kind: Step["kind"];
 
 export type Run = { on: boolean; asking: boolean; input: string; choices: Record<string, boolean | number>; entries: Entry[]; wires: string[]; live: string; cost: number; tokens?: number; notes?: string[]; done: boolean; result: string; skipped: string[];
   /** A run with real agents: nothing is made up, and it can fail. */
-  real?: boolean; error?: string };
+  real?: boolean; error?: string;
+  /** Cards a real run went through without their saying so. */
+  passed?: string[] };
 
 const idle = (): Run => ({ on: false, asking: false, input: SAMPLE, choices: {}, entries: [], wires: [], live: "", cost: 0, done: false, result: "", skipped: [] });
 

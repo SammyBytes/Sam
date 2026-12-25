@@ -45,7 +45,7 @@ kbd { font-family: var(--font-code); font-size: 11px; padding: 2px 6px; border-r
 }
 .log__final { padding: 14px; border-radius: 14px; border: 1px solid var(--status-ok); background: var(--status-ok-bg); animation: rise var(--duration-slow) var(--ease-spring); }
 .log__final small { color: var(--status-ok); }
-.log__final p { margin: 6px 0 10px; font-size: 16px; line-height: 1.45; white-space: pre-wrap; }
+.log__final > p, .log__final > .md { margin: 6px 0 10px; font-size: 16px; line-height: 1.45; white-space: pre-wrap; }
 .log__final button { font-size: 13px; font-weight: 600; color: var(--status-ok); }
 .log__head { display: flex; align-items: center; gap: 8px; }
 @keyframes blink {
@@ -69,7 +69,7 @@ kbd { font-family: var(--font-code); font-size: 11px; padding: 2px 6px; border-r
 @keyframes drop-in {
   from { opacity: 0; transform: translateY(-10px) scale(0.98); }
 }
-.log__final div { display: flex; gap: 14px; flex-wrap: wrap; }
+.log__final > div:not(.md) { display: flex; gap: 14px; flex-wrap: wrap; }
 .log__row .log__head { width: 100%; text-align: left; gap: 8px; align-items: flex-start; }
 @keyframes back {
   to { stroke-dashoffset: -16; }

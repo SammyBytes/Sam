@@ -2,6 +2,7 @@
 import { createSignal } from "solid-js";
 import { pretty } from "../core/data";
 import { readEvent, type RunEvent, shortTokens } from "../core/events";
+import { passed } from "../core/passed";
 import { show } from "../core/samples";
 import { cardsByBlock, keysNeeded, question, toSb } from "../core/sb";
 import { type Flow } from "../core/types";
@@ -28,7 +29,7 @@ export function follow(flow: Flow) {
     const name = flow.steps[cards[block] ?? ""]?.name ?? block;
     return block.endsWith("_backup") ? tr("stand-in-of", { who: name }) : name;
   };
-  return (event: RunEvent, log: { entries: Entry[]; wires: string[]; cost: number; tokens?: number; notes?: string[] }) => {
+  return (event: RunEvent, log: { entries: Entry[]; wires: string[]; passed?: string[]; cost: number; tokens?: number; notes?: string[] }) => {
     if (event.type === "notice") {
       const what = { used: shortTokens(event.used), limit: shortTokens(event.limit) };
       const line = event.agent ? tr(`notice-${event.kind}`, { ...what, who: called(event.agent), to: event.to ? called(event.to) : "" }) : tr(`notice-run-${event.kind}`, what);
@@ -38,7 +39,8 @@ export function follow(flow: Flow) {
       // a failed flow hands back the failed step: that is the error, not a result
       const failed = !event.ok;
       const why = event.error || (event.result as { error?: { message?: string } } | undefined)?.error?.message;
-      return { done: true, live: "", result: failed || event.result === undefined ? "" : show(event.result), error: failed ? why || tr("flow-failed") : undefined, cost: event.cost ?? log.cost, tokens: event.tokens || log.tokens };
+      const went = passed(flow, new Set(log.entries.map((e) => e.id)), !failed);
+      return { passed: went.steps, wires: [...new Set([...log.wires, ...went.wires])], done: true, live: "", result: failed || event.result === undefined ? "" : show(event.result), error: failed ? why || tr("flow-failed") : undefined, cost: event.cost ?? log.cost, tokens: event.tokens || log.tokens };
     }
     if (event.type === "approval:request") return {};
     const step = flow.steps[cards[event.name] ?? ""];
