@@ -6,6 +6,12 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Studio: what agents answer is shown formatted (headings, lists, code, tables) instead of raw markdown.
+- Studio: usable on small screens at a large scale: the window can shrink to 480×320, the project list starts
+  as a rail, and a step's panel takes the whole height.
+
 ### Added
 
 - `.ui.sb`: the drawing of a flow in Sam's own style, read and written by `@sam-lang/compiler/ui`. `sam check`

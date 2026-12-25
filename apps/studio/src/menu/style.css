@@ -204,3 +204,9 @@ input::placeholder { color: var(--text-secondary); }
 .lessons small { color: var(--text-secondary); }
 .lessons__n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-full); border: 1px solid var(--border-subtle); color: var(--text-secondary); }
 .lessons li[data-done] .lessons__n { border-color: var(--status-ok); color: var(--status-ok); }
+/* a short window: the rail and the page give up their air before anything is cut off */
+@media (max-height: 520px) {
+  .side { padding-block: 6px; gap: 6px; overflow: hidden auto; scrollbar-width: none; }
+  .side__list { min-height: 96px; }
+  .foot { padding-top: 6px; }
+}

@@ -7,6 +7,7 @@ import { questions } from "./AskRun";
 import { run, startRun, stopRun } from "../../state/rehearsal";
 import { flow, now, selected, setSelected } from "../../state/store";
 import { Mark } from "../../ui/Mark";
+import { Markdown } from "../../ui/Markdown";
 import { tr } from "../../i18n";
 import { Layer } from "../../ui/layers";
 import { Close } from "../../ui/Close";
@@ -119,7 +120,7 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
         <Show when={run().done}>
           <div class="log__final">
             <small>{end() ? tr("by-way-ends", { way: end()!.word }) : tr("flow-gives")}</small>
-            <Show when={run().result !== run().input} fallback={<p>{tr("nothing-new")}</p>}><p>{run().result}</p></Show>
+            <Show when={run().result !== run().input} fallback={<p>{tr("nothing-new")}</p>}><Markdown text={run().result} /></Show>
             <div>
               <button type="button" onClick={() => void navigator.clipboard.writeText(run().result).then(() => setCopied(true))}>{copied() ? tr("copied") : tr("copy")}</button>
               <Show when={end()}><button type="button" onClick={() => props.onAdd(end()!.id, end()!.out)}>{tr("add-on-way", { way: end()!.word })}</button></Show>
