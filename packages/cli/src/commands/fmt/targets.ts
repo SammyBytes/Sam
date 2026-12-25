@@ -1,3 +1,4 @@
+import { isUiFile } from "@sam-lang/compiler";
 import { readdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { MissingSourceFileError } from "../run/input";
@@ -30,7 +31,8 @@ export async function resolveFormatTargets(
     throw new MissingSourceFileError(pathArg);
   }
 
-  if (info.isFile()) return [absolute];
+  // a drawing keeps the shape Studio writes it in
+  if (info.isFile()) return isUiFile(absolute) ? [] : [absolute];
   if (!info.isDirectory()) throw new MissingSourceFileError(pathArg);
 
   return collectSbFiles(absolute);
@@ -49,7 +51,7 @@ async function collectSbFiles(directory: string): Promise<string[]> {
       continue;
     }
 
-    if (entry.isFile() && entry.name.endsWith(".sb")) {
+    if (entry.isFile() && entry.name.endsWith(".sb") && !isUiFile(entry.name)) {
       files.push(path);
     }
   }

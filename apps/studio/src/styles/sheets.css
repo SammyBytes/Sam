@@ -12,3 +12,10 @@
 .sheet.move h2 { margin: 0; }
 .sheet.move footer { display: flex; justify-content: flex-end; gap: 8px; }
 .sheet.move footer button:disabled { opacity: 0.4; }
+.export { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.export h2 { margin: 0; }
+.export p { margin: 0; font-size: 13px; color: var(--text-secondary); }
+.export footer { display: flex; justify-content: flex-end; }
+.export__block header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.export__block h3 { margin: 0; font-size: 13px; }
+.sheet .export__block pre { padding: 10px 12px; border-radius: 10px; background: var(--surface-overlay); max-height: 240px; overflow: auto; overflow-wrap: anywhere; user-select: text; }

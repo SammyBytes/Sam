@@ -18,6 +18,7 @@
     "@fluent/bundle": "0.19.1",
     "@fontsource-variable/geist": "5.3.1",
     "@fontsource-variable/geist-mono": "5.3.1",
+    "@sam-lang/compiler": "workspace:*",
     "@solidjs/web": "2.0.6",
     "@tauri-apps/api": "2.13.0",
     "driver.js": "1.14.0",

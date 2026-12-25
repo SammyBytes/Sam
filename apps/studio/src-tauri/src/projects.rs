@@ -4,12 +4,15 @@ use serde::Serialize;
 use std::path::{Path, PathBuf};
 
 /// The files of a project. Nothing else in a folder is read or written.
-const FLOW: &str = "flow.json";
+const FLOW: &str = "main.ui.sb";
+/// Where drawings were kept before `.ui.sb`: still read, and set aside on the first save.
+const OLD_FLOW: &str = "flow.json";
 const OTHERS: &str = "flows";
 const MOST_RUNS_KEPT: usize = 50;
 const SB: &str = "main.sb";
 /// First line of every `main.sb` Studio writes: a file without it was written by someone, and is kept.
-const OURS: &str = "// Written by Sam Studio from flow.json: changes made here are lost.\n";
+const OURS: &str = "// Written by Sam Studio from main.ui.sb: changes made here are lost.\n";
+const OURS_BEFORE: &str = "// Written by Sam Studio from flow.json: changes made here are lost.\n";
 
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::DialogExt;
@@ -116,8 +119,9 @@ fn set_aside(file: &Path) -> Result<String, String> {
 fn files_of(name: &str) -> Result<(String, String), String> {
     if name.is_empty() {
         Ok((FLOW.to_owned(), SB.to_owned()))
-    } else if plain_name(name) {
-        Ok((format!("{OTHERS}/{name}.json"), format!("{OTHERS}/{name}.sb")))
+    } else if plain_name(name) && !name.ends_with(".ui") {
+        // a flow called `x.ui` would be written over the drawing of `x`
+        Ok((format!("{OTHERS}/{name}.ui.sb"), format!("{OTHERS}/{name}.sb")))
     } else {
         Err("Use letters, numbers, dots, dashes and underscores only.".to_owned())
     }
@@ -126,6 +130,11 @@ fn files_of(name: &str) -> Result<(String, String), String> {
 /// The `.sb` that runs a flow.
 pub(crate) fn sb_of(name: &str) -> Result<String, String> {
     Ok(files_of(name)?.1)
+}
+
+/// The JSON drawing a flow may still have.
+fn old_drawing(name: &str) -> String {
+    if name.is_empty() { OLD_FLOW.to_owned() } else { format!("{OTHERS}/{name}.json") }
 }
 
 /// Saves the drawing, and the `.sb` when there is a complete one. Returns the copies it had to make first.
@@ -140,9 +149,14 @@ fn save(folder: &Path, name: &str, flow: &str, sb: Option<&str>, keep_flow: bool
         copies.push(set_aside(&drawing)?);
     }
     replace(&drawing, flow)?;
+    let old = folder.join(old_drawing(name));
+    if old.is_file() {
+        copies.push(set_aside(&old)?);
+        std::fs::remove_file(&old).map_err(|e| format!("Could not remove {}: {e}", old.display()))?;
+    }
     if let Some(sb) = sb {
         let file = folder.join(&sb_name);
-        if file.is_file() && !std::fs::read_to_string(&file).is_ok_and(|old| old.starts_with(OURS)) {
+        if file.is_file() && !std::fs::read_to_string(&file).is_ok_and(|old| old.starts_with(OURS) || old.starts_with(OURS_BEFORE)) {
             copies.push(set_aside(&file)?);
         }
         replace(&file, &format!("{OURS}{sb}"))?;
@@ -153,7 +167,11 @@ fn save(folder: &Path, name: &str, flow: &str, sb: Option<&str>, keep_flow: bool
 /// A flow's drawing, or `None` when it has none yet.
 #[tauri::command]
 pub fn read_project_flow(folder: String, name: String) -> Result<Option<String>, String> {
-    let file = project(&folder)?.join(files_of(&name)?.0);
+    let folder = project(&folder)?;
+    let mut file = folder.join(files_of(&name)?.0);
+    if !file.is_file() {
+        file = folder.join(old_drawing(&name));
+    }
     if !file.is_file() {
         return Ok(None);
     }
@@ -179,8 +197,10 @@ fn others(folder: &Path) -> Vec<Drawn> {
         .flatten()
         .filter_map(|entry| {
             let path = entry.path();
-            let name = path.file_stem()?.to_str()?.to_owned();
-            if path.extension()? != "json" || !plain_name(&name) {
+            let file = path.file_name()?.to_str()?;
+            let name = file.strip_suffix(".ui.sb").or_else(|| file.strip_suffix(".json"))?.to_owned();
+            // the JSON of a flow that already has its `.ui.sb` is left over
+            if !plain_name(&name) || name.ends_with(".ui") || (file.ends_with(".json") && folder.join(OTHERS).join(format!("{name}.ui.sb")).is_file()) {
                 return None;
             }
             let flow = std::fs::read_to_string(&path).ok()?;
@@ -202,7 +222,7 @@ fn remove(folder: &Path, name: &str) -> Result<(), String> {
         return Err("The first flow of a project cannot be removed.".to_owned());
     }
     let (drawing, sb) = files_of(name)?;
-    for file in [drawing, sb] {
+    for file in [drawing, old_drawing(name), sb] {
         let file = folder.join(file);
         if file.is_file() {
             set_aside(&file)?;
@@ -296,7 +316,23 @@ mod tests {
         save(&folder, "", "{}", None, false).unwrap();
         assert_eq!(std::fs::read_to_string(folder.join(SB)).unwrap(), format!("{OURS}flow B() {{}}"));
         // a drawing that could not be read is kept too
-        assert_eq!(save(&folder, "", "{}", None, true).unwrap(), ["flow.json.bak"]);
+        assert_eq!(save(&folder, "", "{}", None, true).unwrap(), ["main.ui.sb.bak"]);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_json_drawing_is_set_aside_once_the_new_one_is_written() {
+        let folder = std::env::temp_dir().join(format!("sam-studio-move-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join(OTHERS)).unwrap();
+        std::fs::write(folder.join(OLD_FLOW), "{}").unwrap();
+        std::fs::write(folder.join(SB), format!("{OURS_BEFORE}flow A() {{}}")).unwrap();
+        assert_eq!(save(&folder, "", "ui \"a\" {}", Some("flow A() {}"), false).unwrap(), ["flow.json.bak"]);
+        assert!(folder.join(FLOW).is_file() && !folder.join(OLD_FLOW).exists());
+        // only the new drawing of a flow is listed, and no flow may be named after another's drawing
+        std::fs::write(folder.join("flows/x.json"), "{}").unwrap();
+        std::fs::write(folder.join("flows/x.ui.sb"), "ui \"x\" {}").unwrap();
+        assert_eq!(others(&folder).iter().map(|d| d.flow.clone()).collect::<Vec<_>>(), ["ui \"x\" {}"]);
+        assert!(files_of("x.ui").is_err());
         std::fs::remove_dir_all(folder).unwrap();
     }
 
@@ -328,7 +364,7 @@ mod tests {
         assert_eq!(std::fs::read_to_string(folder.join(".sam-studio/.gitignore")).unwrap(), "*\n");
 
         remove(&folder, "review").unwrap();
-        assert!(others(&folder).len() == 1 && folder.join("flows/review.json.bak").is_file());
+        assert!(others(&folder).len() == 1 && folder.join("flows/review.ui.sb.bak").is_file());
         assert!(remove(&folder, "").is_err());
         std::fs::remove_dir_all(folder).unwrap();
     }

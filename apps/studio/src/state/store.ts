@@ -3,6 +3,7 @@ import { advice } from "../core/advice";
 import { problems } from "../core/rules";
 import { example, upgrade } from "../core/compose";
 import { emptyFlow } from "../core/presets";
+import { fromDrawing, toDrawing } from "../core/drawing";
 import { toSb } from "../core/sb";
 import { lookForGit, usesGit } from "./runner";
 import { type Flow } from "../core/types";
@@ -17,8 +18,8 @@ const fresh = (): Flow => (project ? { ...emptyFlow(), name: flowName || project
 
 const read = (text: string | null): Flow | null => {
   try {
-    const flow = JSON.parse(text ?? "null") as Flow | null;
-    return flow?.steps?.start && Array.isArray(flow.links) ? upgrade(flow) : null;
+    const flow = fromDrawing(text);
+    return flow && Array.isArray(flow.links) ? upgrade(flow) : null;
   } catch {
     return null;
   }
@@ -88,7 +89,7 @@ const write = () => {
   if (!folder) return localStorage.setItem(KEY, JSON.stringify(current));
   // the `.sb` is only written when it would run; until then the last complete one stays
   const complete = Object.values(current.steps).some((s) => s.kind === "agent") && problems(current).length === 0;
-  folder.save(project!, flowName, JSON.stringify(current, null, 2), complete ? toSb(current, { git: usesGit() }) : null, unreadable);
+  folder.save(project!, flowName, toDrawing(current), complete ? toSb(current, { git: usesGit() }) : null, unreadable);
   unreadable = false;
 };
 

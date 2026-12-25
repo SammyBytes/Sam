@@ -1,5 +1,6 @@
 // The flows of each project and which one is in front. The first has no file name of its own.
 import { createSignal } from "solid-js";
+import { fromDrawing } from "../core/drawing";
 import { backend } from "./backend";
 import { freeName } from "./projects";
 
@@ -16,13 +17,9 @@ export const editorId = (folder: string, name: string) => `${folder}\n${name}`;
 
 /** The title a saved drawing carries; `undefined` when it is not a drawing of Studio's. */
 export function titleOf(text: string | null): string | undefined {
-  try {
-    const drawing = JSON.parse(text ?? "null") as { name?: unknown; steps?: { start?: unknown } } | null;
-    if (!drawing?.steps?.start) return undefined;
-    return typeof drawing.name === "string" ? drawing.name : "";
-  } catch {
-    return undefined;
-  }
+  const drawing = fromDrawing(text);
+  if (!drawing) return undefined;
+  return typeof drawing.name === "string" ? drawing.name : "";
 }
 
 /** Reads the project's flows from its folder. The one just made and not written yet stays. */

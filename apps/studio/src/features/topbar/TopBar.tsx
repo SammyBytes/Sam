@@ -51,6 +51,7 @@ export function TopBar() {
       <Show when={!empty() && offLeft()}><button type="button" class="offstage" onClick={() => focusOn("start")}>{tr("back-input")}</button></Show>
       <Show when={!empty()}><button type="button" class="top__button" title={tr("see-all-key")} onClick={fit}>{tr("see-all")}</button></Show>
       <Show when={runner() && project && !run().on}><button type="button" class="top__button" onClick={() => { setOpen(false); setSelected(null); void showHistory(project!); }}>{tr("history")}</button></Show>
+      <Show when={!empty() && !run().on}><button type="button" class="top__button" title={tr("export-title")} onClick={() => setSheet("code")}>{tr("export")}</button></Show>
       <button type="button" class="top__button" data-connections="" data-missing={lacking() > 0 ? "" : undefined} onClick={() => showConnections()}>{lacking() > 0 ? tr("connections-lacking", { n: lacking() }) : tr("connections")}</button>
       <div class="top__more" ref={(el) => (more = el)}>
         <button type="button" class="top__button" aria-label={tr("more")} aria-expanded={menu() ? "true" : "false"} onClick={() => setMenu(!menu())}>⋯</button>
@@ -60,8 +61,7 @@ export function TopBar() {
             <li><button type="button" onClick={() => setSheet("help")}>{tr("shortcuts")}</button></li>
             <li><button type="button" onClick={() => requestMove(list().filter((id) => flow().steps[id]?.kind === "agent"), null)}>{tr("move-all")}</button></li>
             <li><button type="button" onClick={() => { change(tidy); setTimeout(fit, 30); }}>{tr("tidy")}</button></li>
-            <li><button type="button" role="menuitem" onClick={() => { setMenu(false); void startTour(); }}>{tr("show-guide")}</button>
-            <button type="button" onClick={() => setSheet("code")}>{tr("see-flow-code")}</button></li>
+            <li><button type="button" role="menuitem" onClick={() => { setMenu(false); void startTour(); }}>{tr("show-guide")}</button></li>
             <li><button type="button" onClick={() => { stopRun(); change(() => emptyFlow()); setSelected(null); setOpen(false); setTimeout(fit, 30); say(tr("new-flow"), true); }}>{tr("start-over")}</button></li>
           </ul>
         </Show>

@@ -29,6 +29,9 @@ All notable changes to Sam are documented in this file. The format follows
   agents and checks never inherit the token. `sam plan` lists where each one sends data, `--dry-run` sends nothing
   (`--dry-run-api` picks the outcome), `--json` records each call without its data, and `[api] allowed_hosts` in
   `sam.toml` limits destinations. `lint/model-chosen-target` warns when a model picks which record is used.
+- `.ui.sb`: the drawing of a flow in Sam's own style, read and written by `@sam-lang/compiler/ui`. `sam check`
+  validates it; `compile`, `run` and `fmt` leave it alone.
+- Studio: **Export** shows the flow's program, how to run it outside Studio and the keys it needs.
 
 ### Security
 
@@ -41,6 +44,8 @@ All notable changes to Sam are documented in this file. The format follows
 - **May break:** a `check` that used a provider's key, an `opencode` agent that signed in with a key your program also
   declares for a provider (use `opencode auth login`), and a Claude agent that relied on an MCP server from the
   machine through `allowed_tools`.
+- Studio keeps drawings in `main.ui.sb` instead of `flow.json`. Old projects convert on their next save and keep
+  the JSON as `.bak`; earlier versions of Studio cannot open a converted project.
 
 ### Fixed
 

@@ -10,7 +10,8 @@ const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const exact = /^(npm:\S+@)?\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 for (const section of ["dependencies", "devDependencies", "optionalDependencies"]) {
   for (const [name, range] of Object.entries<string>(pkg[section] ?? {})) {
-    if (!exact.test(range)) problems.push(`package.json ${section}.${name}: "${range}"`);
+    // `workspace:*` is this repository's own code, fixed by the commit
+    if (range !== "workspace:*" && !exact.test(range)) problems.push(`package.json ${section}.${name}: "${range}"`);
   }
 }
 

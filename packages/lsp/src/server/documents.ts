@@ -2,6 +2,7 @@
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyzeSource, CheckConfigError, type AnalyzeSourceOptions } from "@sam-lang/analysis";
+import { isUiFile } from "@sam-lang/compiler";
 import type { Diagnostic } from "@sam-lang/diagnostics";
 import { diagnosticToLsp } from "../convert";
 import { ErrorCode, type JsonRpcOutgoing, type PublishDiagnosticsParams } from "../protocol";
@@ -89,6 +90,8 @@ export class Documents {
 
 /** The same pipeline as `sam check`; a broken `sam.toml` is shown in the document. */
 async function diagnose(document: OpenDocument): Promise<Diagnostic[]> {
+  // a `.ui.sb` is a drawing, not a program: the analyzer has nothing to say about it
+  if (isUiFile(document.uri)) return [];
   try {
     return await analyzeSource(document.text, analysisOptionsForUri(document.uri));
   } catch (error) {

@@ -1,4 +1,5 @@
 // Gives the editor's frame its folder. Writes to one folder happen one after another, and reading waits for them.
+import { fromDrawing } from "../core/drawing";
 import { backend } from "./backend";
 import { retitle, titleOf } from "./flows";
 import { t } from "./i18n";
@@ -14,8 +15,8 @@ const after = <T,>(folder: string, work: () => Promise<T>): Promise<T> => {
 /** How many agents a saved drawing has; `undefined` if it cannot be told. */
 export function agentsIn(text: string | null): number | undefined {
   try {
-    const steps: unknown = JSON.parse(text ?? "null")?.steps;
-    return steps ? Object.values(steps as Record<string, { kind?: string }>).filter((s) => s.kind === "agent").length : undefined;
+    const steps = fromDrawing(text)?.steps;
+    return steps ? Object.values(steps).filter((s) => s.kind === "agent").length : undefined;
   } catch {
     return undefined;
   }

@@ -1,6 +1,7 @@
 import { defineCommand } from "citty";
 import { dirname, resolve } from "node:path";
 import { CheckConfigError, analyzeSource } from "@sam-lang/analysis";
+import { UiSyntaxError, isUiFile, parseUi } from "@sam-lang/compiler";
 import {
   createDiagnosticReport,
   formatDiagnostic,
@@ -22,6 +23,18 @@ export function applyStrict(diagnostics: readonly Diagnostic[]): Diagnostic[] {
   );
 }
 
+/** A `.ui.sb` is a drawing, not a program: only its own format is checked. */
+function checkDrawing(source: string): Diagnostic[] {
+  try {
+    parseUi(source);
+    return [];
+  } catch (error) {
+    if (!(error instanceof UiSyntaxError)) throw error;
+    const at = { line: error.line, column: error.column };
+    return [{ code: "syntax/drawing", severity: "error", message: error.message.replace(/^Line \d+: /, ""), span: { start: at, end: at } }];
+  }
+}
+
 async function checkFile(
   file: string,
   strict: boolean,
@@ -29,7 +42,7 @@ async function checkFile(
 ): Promise<Diagnostic[]> {
   const sourcePath = resolve(file);
   const source = await readSource(sourcePath, file);
-  const diagnostics = await analyzeSource(source, {
+  const diagnostics = isUiFile(file) ? checkDrawing(source) : await analyzeSource(source, {
     startDir: dirname(sourcePath),
     ...(configPath === undefined ? {} : { configPath: resolve(configPath) }),
   });
