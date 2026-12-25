@@ -1,6 +1,7 @@
 import { runCheck } from "../../builtins/check";
 import type { AgentError } from "../../errors";
 import { err, ok, type Result } from "../../result";
+import type { LocalAgentConfig } from "../agents/agentConfig";
 import type { ForgeSessionInfo } from "../capabilities";
 import { publishVcs } from "../publish/publishVcs";
 import { publishEnv } from "../secrets";
@@ -22,6 +23,26 @@ export interface Delivery {
 
 /** After the agent answered: check what it wrote, verify it, then publish. */
 export async function deliver(delivery: Delivery, answer: string): Promise<Result<string, AgentError>> {
+  try {
+    return await checkAndPublish(delivery, answer);
+  } catch (error) {
+    // whatever threw, the copy is still closed by its `keep` policy
+    return delivery.workspace.fail(unexpected(delivery.workspace.agent, error), "agent-failure");
+  }
+}
+
+function unexpected(agent: LocalAgentConfig, error: unknown): AgentError {
+  return {
+    code: "EXECUTION_ERROR",
+    agentName: agent.name,
+    runner: agent.runner,
+    exitCode: 0,
+    stderr: error instanceof Error ? error.message : String(error),
+    message: `Could not finish the work of agent '${agent.name}'.`,
+  };
+}
+
+async function checkAndPublish(delivery: Delivery, answer: string): Promise<Result<string, AgentError>> {
   const { workspace } = delivery;
   const failed = (error: AgentError, stage: FailureStage) => workspace.fail(error, stage);
 

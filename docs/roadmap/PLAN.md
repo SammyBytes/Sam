@@ -49,3 +49,4 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 | Time | What | USD |
 | --- | --- | --- |
 | 03:00 | Review of PR #211 (found the publish hooks leak, fixed) | 0.57 |
+| 03:20 | Review of task 3 (found a lost error guard, fixed) | 0.55 |
