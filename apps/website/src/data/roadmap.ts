@@ -1,41 +1,33 @@
-// The plan, with its history. To move a feature, add a revision at the end and one place to every feature.
-// Words are in src/i18n/*.ftl: road-<id>-title and road-<id>-text.
+// The plan, with its history. The data is roadmap.json: a feature has one place per revision.
+// Words are road-<id>-title and road-<id>-text in src/i18n/*.ftl. See docs/roadmap-standard.md.
+import { history } from "./history";
+import data from "./roadmap.json";
+import { compare } from "./versions";
 
-/** A version, "later" (decided, no version) or "ideas" (being explored). */
-export type Branch = "0.14.0" | "0.15.0" | "0.16.0" | "0.17.0" | "0.18.0" | "later" | "ideas";
+/** A version such as "0.15.0", "later" (decided, no version) or "ideas" (being explored). */
+export type Branch = string;
 export type State = "shipped" | "ready" | "partial" | "planned" | "idea";
-
-export const revisions = [
-  { id: "first", date: "2026-12-25" },
-  { id: "epic", date: "2026-12-25" },
-] as const;
-
-/** Top of the tree first: what is furthest away. */
-export const branches: Branch[] = ["ideas", "later", "0.18.0", "0.17.0", "0.16.0", "0.15.0", "0.14.0"];
-
 export type Feature = { id: string; state: State; at: (Branch | null)[]; pr?: number };
 
-const feature = (id: string, state: State, first: Branch | null, epic: Branch, pr?: number): Feature => ({ id, state, at: [first, epic], pr });
+export const revisions: { id: string; date: string }[] = data.revisions;
+export const features = data.features as Feature[];
 
-export const features: Feature[] = [
-  feature("files", "idea", null, "ideas", 246),
-  feature("drawings", "idea", null, "ideas", 212),
-  feature("native", "idea", null, "ideas", 242),
-  feature("sandbox", "idea", "ideas", "ideas", 138),
-  feature("zed", "idea", "ideas", "ideas", 107),
-  feature("mcp", "planned", "0.18.0", "later", 210),
-  feature("keys", "ready", "0.15.0", "0.15.0", 211),
-  feature("adapters", "partial", "0.15.0", "0.15.0", 241),
-  feature("api", "ready", "0.16.0", "0.15.0", 241),
-  feature("approve", "ready", "0.16.0", "0.15.0", 241),
-  feature("sensitive", "ready", "0.16.0", "0.15.0", 241),
-  feature("serve", "ready", "0.17.0", "0.15.0", 241),
-  feature("audit", "ready", "0.18.0", "0.15.0", 241),
-  feature("rules", "ready", "0.18.0", "0.15.0", 241),
-  feature("flows", "shipped", "0.14.0", "0.14.0"),
-  feature("tokens", "shipped", "0.14.0", "0.14.0"),
-  feature("antigravity", "shipped", "0.14.0", "0.14.0"),
-];
+/** The last version that came out. */
+export const released = history.filter((h) => h.kind === "release").at(-1)!.name.slice(1);
+
+const versions = [...new Set(features.flatMap((f) => f.at))].filter((b): b is string => !!b && /^\d/.test(b));
+
+/** Top of the tree first: what is furthest away. */
+export const branches: Branch[] = ["ideas", "later", ...versions.sort((a, b) => compare(b, a))];
+
+export const isReleased = (branch: Branch): boolean => /^\d/.test(branch) && compare(branch, released) <= 0;
+
+export type Stage = "ideas" | "later" | "released" | "next" | "planned";
+export const stage = (branch: Branch): Stage => {
+  if (branch === "ideas" || branch === "later") return branch;
+  if (isReleased(branch)) return "released";
+  return branch === branches.filter((b) => /^\d/.test(b) && !isReleased(b)).at(-1) ? "next" : "planned";
+};
 
 /** What changed for a feature when the plan became revision `n`. */
 export const change = (f: Feature, n: number): { kind: "new" } | { kind: "moved"; from: Branch } | null => {

@@ -1,6 +1,7 @@
 // The tree that grows: draws data/grow.ts, tweens from one moment to the next, and lets you move around it.
 import { branch, foliage, outline, type Blade, type Point } from "../data/bark";
 import { narrow, scene, steps, trunkAt, type Item, type Scene } from "../data/grow";
+import { history } from "../data/history";
 
 type Words = Record<string, { name: string; text: string; url?: string }>;
 type At = { x: number; y: number; fromX: number; fromY: number; on: number };
@@ -15,7 +16,7 @@ const whole = button("whole");
 const range = root.querySelector<HTMLInputElement>("input")!;
 const caption = root.querySelector("output")!;
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const firstPlan = steps - 2;
+const firstPlan = history.length;
 
 const make = <K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<string, string> = {}, parent: Element = svg): SVGElementTagNameMap[K] => {
   const el = document.createElementNS("http://www.w3.org/2000/svg", tag);

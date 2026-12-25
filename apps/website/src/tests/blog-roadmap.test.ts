@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Glob } from "bun";
-import { branches, change, features, revisions } from "../data/roadmap";
+import { branches, change, features, revisions, stage } from "../data/roadmap";
 
 const src = `${import.meta.dir}/..`;
 const names = (lang: string) => [...new Glob("*.md").scanSync(`${src}/posts/${lang}`)].sort();
@@ -27,7 +27,7 @@ describe("roadmap", () => {
   test("every feature and branch has its words", async () => {
     const words = await Bun.file(`${src}/i18n/en.ftl`).text();
     for (const f of features) for (const part of ["title", "text"]) expect(words).toContain(`road-${f.id}-${part} = `);
-    for (const branch of branches) expect(words).toContain(`road-stage-${branch.replaceAll(".", "-")} = `);
+    for (const branch of branches) expect(words).toContain(`road-stage-${stage(branch)} = `);
   });
 
   test("moves and additions are told apart", () => {

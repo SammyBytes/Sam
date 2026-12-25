@@ -1,7 +1,7 @@
 // Where everything on the growing tree is at a given moment. Pure: the drawing is in scripts/grow.ts.
 import { at, reaching, type Curve } from "./bark";
 import { history } from "./history";
-import { branches, features, revisions } from "./roadmap";
+import { branches, features, isReleased, revisions } from "./roadmap";
 
 /** One step per published version, then one per revision of the plan. */
 export const steps = history.length + revisions.length;
@@ -42,7 +42,11 @@ const limb = (width: number, from: number, height: number): Curve => {
 };
 
 /** Versions from the ground up, then those with no number, then ideas. */
-const upwards = branches.filter((b) => b !== "0.14.0").reverse();
+const upwards = branches.filter((b) => !isReleased(b)).reverse();
+
+// while Studio's limb is leaning out, the trunk's own branches keep to the other side
+const firstStudio = history.findIndex((h) => h.kind === "studio");
+const lastStudio = history.map((h) => h.kind).lastIndexOf("studio");
 
 export function scene(width: number, step: number): Scene {
   const small = narrow(width);
@@ -74,9 +78,9 @@ export function scene(width: number, step: number): Scene {
     }
     trunk = y;
     // beside the Studio limb, the trunk's own branches keep to the right
-    const s: 1 | -1 = release.date >= "2026-12-20" ? (side = 1) : next();
+    const s: 1 | -1 = firstStudio >= 0 && n >= firstStudio - 1 && n <= lastStudio + 1 ? (side = 1) : next();
     // the oldest branches are the longest, as on a real tree
-    const reach = small ? 30 : (300 - n * 9 + (n % 3) * 26) * Math.min(1, width / 1180);
+    const reach = small ? 30 : (Math.max(120, 300 - n * 9) + (n % 3) * 26) * Math.min(1, width / 1180);
     const fromY = y + (small ? 34 : 72);
     items.push({ id: release.id, kind: release.kind, x: trunkAt(width, y) + s * reach, y, fromX: trunkAt(width, fromY), fromY, side: s });
   });

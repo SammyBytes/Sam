@@ -9,9 +9,8 @@ bun run --filter @sam-lang/website build   # → apps/website/dist
 
 - Words: `src/i18n/*.ftl` (Fluent), the same keys in both languages. Playground examples: `src/data/cases.ts` and `src/cases/`.
 - **After a release**, update `src/data/releases.ts`: the download page links straight to those files.
-- **Blog:** one post per release, the same file name in `src/posts/en/` and `src/posts/es/` (header: `date`, `version`, `title`, `summary`).
-- **Roadmap:** `src/data/roadmap.ts`. When the plan changes, add a revision and a place for every feature, with its `road-rev-<id>` message, so the move shows on the page instead of replacing the past.
-- **The growing tree** on the roadmap page: published versions in `src/data/history.ts` (add one per release, with its `hist-<id>` message); layout in `src/data/grow.ts`, shapes in `src/data/bark.ts`, drawing and dragging in `src/scripts/grow.ts`.
+- **The growing tree** on the roadmap page: published versions in `src/data/history.json`; layout in `src/data/grow.ts`, shapes in `src/data/bark.ts`, drawing and dragging in `src/scripts/grow.ts`.
+- **Blog and roadmap:** posts in `src/posts/{en,es}/`, plan in `src/data/roadmap.json`. The rules, and the release checks that enforce them, are in [`docs/roadmap-standard.md`](../../docs/roadmap-standard.md).
 - `public/studio-*.jpg` are screenshots of Sam Studio.
 - `/playground/` is Studio's own editor, built into `public/studio/` by `scripts/studio.ts` (not committed).
 - Guides are the repository's documents (`src/data/guides.ts`), plus `src/guides/start.*.md`.

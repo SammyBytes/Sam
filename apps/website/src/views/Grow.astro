@@ -3,7 +3,7 @@
 import { day, posts } from "../data/posts";
 import { roots, steps } from "../data/grow";
 import { history } from "../data/history";
-import { branches, features, revisions } from "../data/roadmap";
+import { branches, features, revisions, stage } from "../data/roadmap";
 import { href, translator, type Lang } from "../i18n";
 
 const { lang } = Astro.props as { lang: Lang };
@@ -15,13 +15,13 @@ for (const h of history) {
   words[h.id] = { name: h.name, text: t(`hist-${h.id}`), url: post && href(lang, `blog/${post.slug}/`) };
 }
 for (const f of features) words[f.id] = { name: t(`road-${f.id}-title`), text: t(`road-${f.id}-title`) };
-for (const b of branches) words[`b-${b}`] = { name: b === "later" || b === "ideas" ? t(`road-branch-${b}`) : `v${b}`, text: t(`road-stage-${b.replaceAll(".", "-")}`) };
+for (const b of branches) words[`b-${b}`] = { name: b === "later" || b === "ideas" ? t(`road-branch-${b}`) : `v${b}`, text: t(`road-stage-${stage(b)}`) };
 for (const r of roots) words[`root-${r}`] = { name: t("grow-root"), text: t(`grow-root-${r}`) };
 words.now = { name: "0.x", text: t("grow-now") };
 words.v1 = { name: "v1.0", text: t("grow-v1") };
 const moments = [
   ...history.map((h) => `${day(h.date, lang)} · ${h.name}`),
-  ...revisions.map((r) => `${day(r.date, lang)} · ${t(`road-rev-${r.id}`)}`),
+  ...revisions.map((r, n) => `${day(r.date, lang)} · ${n === 0 ? t("road-rev-first") : n === revisions.length - 1 ? t("road-rev-today") : t("road-rev-change")}`),
 ];
 ---
 <section class="row grow" id="grow" data-moments={JSON.stringify(moments)}>

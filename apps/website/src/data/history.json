@@ -1,0 +1,21 @@
+[
+  {"name":"v0.1.0","date":"2026-11-08","kind":"release"},
+  {"name":"v0.2.0","date":"2026-11-09","kind":"release"},
+  {"name":"v0.3.0","date":"2026-11-13","kind":"release"},
+  {"name":"v0.4.0","date":"2026-11-13","kind":"release"},
+  {"name":"v0.5.0-rc.1","date":"2026-11-14","kind":"pre"},
+  {"name":"v0.5.0-rc.2","date":"2026-11-15","kind":"pre"},
+  {"name":"v0.5.0","date":"2026-11-15","kind":"release"},
+  {"name":"v0.6.0","date":"2026-11-24","kind":"release"},
+  {"name":"v0.7.0","date":"2026-11-28","kind":"release"},
+  {"name":"v0.8.0","date":"2026-12-12","kind":"release"},
+  {"name":"v0.9.0","date":"2026-12-14","kind":"release"},
+  {"name":"v0.10.0","date":"2026-12-15","kind":"release"},
+  {"name":"v0.11.0","date":"2026-12-16","kind":"release"},
+  {"name":"v0.12.0","date":"2026-12-18","kind":"release"},
+  {"name":"v0.13.0","date":"2026-12-20","kind":"release"},
+  {"name":"studio α1","date":"2026-12-23","kind":"studio"},
+  {"name":"studio α2","date":"2026-12-23","kind":"studio"},
+  {"name":"studio α3","date":"2026-12-24","kind":"studio"},
+  {"name":"v0.14.0","date":"2026-12-24","kind":"release"}
+]

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { branch, foliage } from "../data/bark";
 import { narrow, roots, scene, steps } from "../data/grow";
 import { history } from "../data/history";
-import { branches, features } from "../data/roadmap";
+import { change, features, isReleased } from "../data/roadmap";
 
 const widths = [360, 720, 1180];
 
@@ -26,14 +26,16 @@ describe("growing tree", () => {
     }
   });
 
-  test("the plan hangs every feature, and moved ones change place", () => {
-    for (const step of [steps - 2, steps - 1]) {
+  test("the plan hangs every feature not yet released, and moved ones change place", () => {
+    for (let step = history.length; step < steps; step++) {
       const revision = step - history.length;
       const ids = scene(1180, step).items.filter((i) => i.kind === "leaf").map((i) => i.id);
-      expect(ids.sort()).toEqual(features.filter((f) => f.at[revision] && branches.indexOf(f.at[revision]!) < branches.indexOf("0.14.0")).map((f) => f.id).sort());
+      expect(ids.sort()).toEqual(features.filter((f) => f.at[revision] && !isReleased(f.at[revision]!)).map((f) => f.id).sort());
+      const place = (id: string, at: number) => scene(1180, at).items.find((i) => i.id === id);
+      for (const f of features)
+        if (change(f, revision)?.kind === "moved" && place(f.id, step) && place(f.id, step - 1))
+          expect(place(f.id, step)!.y).not.toBe(place(f.id, step - 1)!.y);
     }
-    const api = (step: number) => scene(1180, step).items.find((i) => i.id === "api")!;
-    expect(api(steps - 1).y).not.toBe(api(steps - 2).y);
   });
 
   test("no two labels on the same side sit on each other", () => {

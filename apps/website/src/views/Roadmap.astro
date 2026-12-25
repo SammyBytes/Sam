@@ -1,7 +1,7 @@
 ---
 import Grow from "./Grow.astro";
 import Base from "../layouts/Base.astro";
-import { branches, change, features, revisions } from "../data/roadmap";
+import { branches, change, features, revisions, stage } from "../data/roadmap";
 import { day, posts } from "../data/posts";
 import { href, translator, type Lang } from "../i18n";
 
@@ -9,7 +9,8 @@ const { lang } = Astro.props as { lang: Lang };
 const t = translator(lang);
 const now = revisions.length - 1;
 const label = (branch: string) => (branch === "later" || branch === "ideas" ? t(`road-branch-${branch}`) : `v${branch}`);
-const stage = (branch: string) => (branch === "0.14.0" ? "out" : branch === "0.15.0" ? "next" : "far");
+const look = { ideas: "far", later: "far", planned: "far", next: "next", released: "out" };
+const revision = (n: number) => (n === 0 ? t("road-rev-first") : n === now ? t("road-rev-today") : day(revisions[n]!.date, lang));
 const notes = (branch: string) => posts(lang).find((p) => `${p.version}` === branch);
 const at = (branch: string) => features.filter((f) => f.at[now] === branch);
 const history = revisions.flatMap((_, n) =>
@@ -37,13 +38,13 @@ const plan = features.map((f) => ({
   <div class="row when">
     <span>{t("road-see")}</span>
     <div role="group" aria-label={t("road-see")}>
-      {revisions.map((r, n) => <button type="button" data-rev={n} aria-pressed={n === now ? "true" : "false"}>{t(`road-rev-${r.id}`)}</button>)}
+      {revisions.map((r, n) => <button type="button" data-rev={n} aria-pressed={n === now ? "true" : "false"}>{revision(n)}</button>)}
     </div>
   </div>
   <div class="row tree" id="tree">
     {branches.map((branch) => (
-      <section class={`limb ${stage(branch)}`} data-branch={branch} hidden={!at(branch).length}>
-        <h2><b>{label(branch)}</b><small>{t(`road-stage-${branch.replaceAll(".", "-")}`)}{notes(branch) && <> · <a href={href(lang, `blog/${notes(branch)!.slug}/`)}>{t("road-notes")}</a></>}</small></h2>
+      <section class={`limb ${look[stage(branch)]}`} data-branch={branch} hidden={!at(branch).length}>
+        <h2><b>{label(branch)}</b><small>{t(`road-stage-${stage(branch)}`)}{notes(branch) && <> · <a href={href(lang, `blog/${notes(branch)!.slug}/`)}>{t("road-notes")}</a></>}</small></h2>
         <ul>
           {at(branch).map((f) => {
             const c = change(f, now);
