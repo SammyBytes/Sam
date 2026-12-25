@@ -44,18 +44,18 @@
     },
     "editors/vscode": {
       "name": "sam-vscode",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "dependencies": {
         "vscode-languageclient": "^12.0.0",
       },
       "devDependencies": {
-        "@types/node": "^22.0.0",
+        "@types/node": "^26.6.12",
         "@types/vscode": "1.91.0",
       },
     },
     "packages/analysis": {
       "name": "@sam-lang/analysis",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "dependencies": {
         "@sam-lang/compiler": "workspace:*",
         "@sam-lang/diagnostics": "workspace:*",
@@ -67,7 +67,7 @@
     },
     "packages/cli": {
       "name": "@sam-lang/cli",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "bin": {
         "sam": "./dist/cli.js",
       },
@@ -85,7 +85,7 @@
     },
     "packages/compiler": {
       "name": "@sam-lang/compiler",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "dependencies": {
         "@sam-lang/diagnostics": "workspace:*",
         "@sam-lang/spec": "workspace:*",
@@ -98,11 +98,11 @@
     },
     "packages/diagnostics": {
       "name": "@sam-lang/diagnostics",
-      "version": "0.13.0",
+      "version": "0.14.0",
     },
     "packages/formatter": {
       "name": "@sam-lang/formatter",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "dependencies": {
         "@sam-lang/compiler": "workspace:*",
       },
@@ -113,7 +113,7 @@
     },
     "packages/lsp": {
       "name": "@sam-lang/lsp",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "dependencies": {
         "@sam-lang/analysis": "workspace:*",
         "@sam-lang/compiler": "workspace:*",
@@ -127,7 +127,7 @@
     },
     "packages/runtime": {
       "name": "@sam-lang/runtime",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "dependencies": {
         "@sam-lang/spec": "workspace:*",
         "zod": "^4.6.7",
@@ -139,7 +139,7 @@
     },
     "packages/spec": {
       "name": "@sam-lang/spec",
-      "version": "0.13.0",
+      "version": "0.14.0",
     },
   },
   "overrides": {
@@ -428,7 +428,7 @@
 
     "@types/nlcst": ["@types/nlcst@2.0.3", "", { "dependencies": { "@types/unist": "*" } }, "sha512-vSYNSDe6Ix3q+6Z7ri9lyWqgGhJTmzRjZRqyq15N0Z/1/UnVsno9G/N40NBijoYx2seFDIl0+B2mgAb9mezUCA=="],
 
-    "@types/node": ["@types/node@22.20.8", "", { "dependencies": { "undici-types": "~6.21.0" } }, "sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA=="],
+    "@types/node": ["@types/node@26.6.12", "", { "dependencies": { "undici-types": "~8.9.0" } }, "sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg=="],
 
     "@types/unist": ["@types/unist@3.0.3", "", {}, "sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q=="],
 
@@ -776,7 +776,7 @@
 
     "undici": ["undici@8.14.1", "", {}, "sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ=="],
 
-    "undici-types": ["undici-types@6.21.0", "", {}, "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ=="],
+    "undici-types": ["undici-types@8.9.0", "", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
 
     "unified": ["unified@11.0.5", "", { "dependencies": { "@types/unist": "^3.0.0", "bail": "^2.0.0", "devlop": "^1.0.0", "extend": "^3.0.0", "is-plain-obj": "^4.0.0", "trough": "^2.0.0", "vfile": "^6.0.0" } }, "sha512-xKvGhPWw3k84Qjh8bI3ZeJjqnyadK+GEFtazSfZv/rKeTkTjOJho6mFqh2SM96iIcZokxiOpg78GazTSg8+KHA=="],
 
