@@ -1,4 +1,4 @@
-import { withheldNames } from "./secrets";
+import { publishEnv, withheldNames } from "./secrets";
 import type { RetryInfo } from "./../events";
 import type z from "zod";
 import fs from "node:fs";
@@ -340,7 +340,7 @@ async function runInWorkspace(
       forge,
       session: worktreeResult.value,
       output,
-      env: { ...process.env, ...(githubEnv.value ?? {}) },
+      env: publishEnv(process.env, githubEnv.value ?? {}),
       appAuth: Boolean(githubEnv.value),
       signal: options?.signal,
       fetchImpl: options?.forgeFetch,

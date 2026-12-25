@@ -34,6 +34,14 @@ export function withheldNames(env: Env, keep: readonly string[] = []): string[] 
     .map(([name]) => name);
 }
 
+/**
+ * Environment for Sam's own `git commit` and `git push`: their hooks can run
+ * code an agent just edited, so only the forge token stays.
+ */
+export function publishEnv(env: Env, githubEnv: Env = {}): Env {
+  return { ...withoutSecrets(env, ["GH_TOKEN", "GITHUB_TOKEN"]), ...githubEnv };
+}
+
 /** A copy of `env` without the withheld variables. */
 export function withoutSecrets(env: Env, keep: readonly string[] = []): Env {
   const withheld = new Set(withheldNames(env, keep));
