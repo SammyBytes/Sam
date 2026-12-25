@@ -103,9 +103,9 @@ kbd { font-family: var(--font-code); font-size: 11px; padding: 2px 6px; border-r
 .leaving *, .leaving .card__in { animation: none !important; }
 @keyframes leave { to { opacity: 0; translate: 0 8px; scale: 0.98; } }
 @keyframes arrive { from { opacity: 0; translate: 0 -4px; } }
-.fieldrow, .fieldrow__options button, .fieldrow__inside, .move__lost, .with { animation: arrive var(--duration-base) var(--ease-enter); }
+.fieldrow, .fieldrow__options button, .fieldrow__inside, .move__lost, .pick { animation: arrive var(--duration-base) var(--ease-enter); }
 .bench.bench--side { transition: width var(--duration-slow) var(--ease-enter); }
 @media (prefers-reduced-motion: reduce) {
-  .fieldrow, .fieldrow__options button, .fieldrow__inside, .move__lost, .with { animation: none; }
+  .fieldrow, .fieldrow__options button, .fieldrow__inside, .move__lost, .pick { animation: none; }
   .bench.bench--side { transition: none; }
 }

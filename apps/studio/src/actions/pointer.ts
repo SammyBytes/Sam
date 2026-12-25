@@ -71,6 +71,8 @@ export function cardStart(event: PointerEvent, id: string): void {
 const cardAt = (x: number, y: number) => (document.elementFromPoint(x, y)?.closest("[data-card]") as HTMLElement | null)?.dataset.card ?? null;
 
 export function wireStart(event: PointerEvent, from: From): void {
+  // the right button only opens the menu
+  if (event.button !== 0) return;
   event.stopPropagation();
   event.preventDefault();
   track(event, (e) => {

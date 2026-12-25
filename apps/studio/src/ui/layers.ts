@@ -45,6 +45,10 @@ if (typeof window !== "undefined") {
   window.addEventListener("blur", () => pressedOutside(null));
 }
 
+let restoring = false;
+/** True while the focus is only being put back: that is not the person picking something. */
+export const givingBack = (): boolean => restoring;
+
 /** Written inside whatever opens: it is on the stack for as long as it is on the page. */
 export function Layer(props: LayerProps) {
   // where the person was, to take them back when it closes and the focus was left nowhere
@@ -56,7 +60,12 @@ export function Layer(props: LayerProps) {
   });
   onCleanup(() => {
     off();
-    if (back) setTimeout(() => { if (back.isConnected && document.activeElement === document.body) back.focus(); }, 0);
+    if (back) setTimeout(() => {
+      if (!back.isConnected || document.activeElement !== document.body) return;
+      restoring = true;
+      back.focus();
+      restoring = false;
+    }, 0);
   });
   return null;
 }

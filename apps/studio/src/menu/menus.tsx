@@ -26,6 +26,7 @@ function Foot(props: { compact?: boolean }) {
     <div class="foot">
       <Item compact={props.compact} icon="key" label={t("keys")} to="keys" badge={missingKeys()} />
       <Item compact={props.compact} icon="gear" label={t("settings")} to="settings" />
+      <Item compact={props.compact} icon="learn" label={t("learn")} to="learn" />
       <Item compact={props.compact} icon="help" label={t("help")} to="help" />
     </div>
   );
@@ -132,6 +133,7 @@ export function Switcher() {
       <span class="space" />
       <Item icon="key" label={t("keys")} to="keys" badge={missingKeys()} />
       <Item compact icon="gear" label={t("settings")} to="settings" />
+      <Item compact icon="learn" label={t("learn")} to="learn" />
       <Item compact icon="help" label={t("help")} to="help" />
       <Show when={searching()}>
         <div class="drop">

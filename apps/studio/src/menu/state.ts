@@ -1,4 +1,5 @@
-import { antigravityModels } from "./runner";
+import { busy, forgetEditor, ran } from "./running";
+import { antigravityModels, agentsHere } from "./runner";
 import { t } from "./i18n";
 import { createSignal } from "solid-js";
 import { smooth } from "./motion";
@@ -7,7 +8,7 @@ import { agentsIn } from "./disk";
 import { SAMPLE, matchKeys, readProfiles, writeProfiles, readStored, short, toProject, toStored, type Project, type Provider } from "./projects";
 
 export type Variant = "sidebar" | "rail" | "switcher";
-export type Page = "home" | "project" | "keys" | "settings" | "help";
+export type Page = "home" | "project" | "keys" | "settings" | "help" | "learn";
 
 /** `/menu?empty` shows the app as someone sees it the first time. */
 const FIRST_RUN = new URLSearchParams(location.search).has("empty");
@@ -26,7 +27,7 @@ export const [home, setHome] = createSignal("");
 export const [agents, setDetected] = createSignal<Agent[]>();
 
 export function detect(): void {
-  backend.detectAgents().then((found) => {
+  agentsHere.look().then((found) => {
   setDetected(found);
   if (found.some((a) => a.id === "antigravity" && a.installed)) void antigravityModels();
 }, () => setDetected([]));
@@ -157,6 +158,43 @@ export async function openExample(key: "fix" | "plan" | "loop"): Promise<void> {
       setExample({ path, key, agent });
       enter(path);
     });
+  } catch (error) {
+    say(String(error));
+  }
+}
+
+/** The project whose next editor opens with the guide. */
+let wanted: string | null = null;
+let chapter = 1;
+export function takeGuide(path: string): string {
+  if (wanted !== path) return "";
+  wanted = null;
+  return `&guide=${chapter}&agent=${bestAgent()}&found=${(agents() ?? []).filter((a) => a.installed).map((a) => a.id).join(",")}`;
+}
+
+/** One folder for all the lessons, until the person works in it on their own (the editor then forgets it). */
+const TUTORIAL_FOLDER = "sam-tutorial-folder";
+async function tutorialFolder(): Promise<string> {
+  const kept = localStorage.getItem(TUTORIAL_FOLDER);
+  const there = projects().some((p) => p.id === kept && !p.missing);
+  // an editor still open on it is taken down, so the lesson starts afresh; one with agents at work is left alone
+  const open = ran().filter((id) => id.split("\n")[0] === kept);
+  if (kept && there && !open.some((id) => busy().includes(id))) {
+    open.forEach(forgetEditor);
+    return kept;
+  }
+  const path = await backend.createProject(await backend.defaultFolder(), t("tutorial-folder"));
+  localStorage.setItem(TUTORIAL_FOLDER, path);
+  return path;
+}
+
+/** The tutorial: the lessons happen in a project of their own. */
+export async function tutorial(which = 1): Promise<void> {
+  try {
+    const path = await tutorialFolder();
+    wanted = path;
+    chapter = which;
+    smooth(() => enter(path));
   } catch (error) {
     say(String(error));
   }
