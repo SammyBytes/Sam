@@ -138,12 +138,14 @@ pagination, streaming and non-JSON bodies.
    tested against a local server, including redirect and token-leak cases.
 3. Studio card and confirmation.
 
-## 10. Open decisions
+## 10. Decisions
 
-1. Should a host allow-list in `sam.toml` be enforced at run time, so an
-   organisation can restrict destinations whatever a `.sb` file says?
-   Recommended: yes, in step 2.
-2. Should the CLI require a flag such as `--allow-writes` for non-`GET` calls?
-   Recommended: no; CI is non-interactive and `plan` already shows them.
-3. Corporate proxies and private certificate authorities must be tested before
-   this is advertised for them.
+Taken on 2026-12-25:
+
+1. `sam.toml` can hold a host allow-list that is enforced at run time, whatever
+   a `.sb` file says. Part of step 2.
+2. The CLI needs no extra flag for writing calls: CI has nobody to confirm, and
+   `sam plan` shows them.
+
+Still open: corporate proxies and private certificate authorities must be tested
+before this is advertised for them.

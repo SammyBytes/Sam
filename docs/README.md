@@ -24,6 +24,8 @@ is the entry point for installation, the CLI reference and the language guide.
   requests made by Sam with typed values.
 - [`proposals/mcp-tools.md`](./proposals/mcp-tools.md): `mcp` servers and the
   tools each agent may use.
+- [`proposals/serve.md`](./proposals/serve.md): `sam serve`, flows started by
+  webhooks and schedules.
 
 ## Package specifications
 
