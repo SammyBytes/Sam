@@ -9,6 +9,7 @@ import { providerOf } from "../../core/providers";
 import { memoryOf } from "../../core/rules";
 import { sharing } from "../../core/sb";
 import { Outputs, Tools } from "./Outputs";
+import { Peek } from "./Peek";
 import { Words, answered, missing, skipped, summary } from "./shared";
 import { place } from "../../state/motion";
 import { run } from "../../state/rehearsal";
@@ -62,6 +63,7 @@ export function Card(props: { id: string }) {
         <Show when={step().kind !== "start"}><span class="port port--in" /></Show>
         <Outputs id={props.id} />
         <Show when={step().kind !== "start"}><Tools id={props.id} copy /></Show>
+        <Peek id={props.id} />
       </div>
     </Show>
   );
