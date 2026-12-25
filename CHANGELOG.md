@@ -6,6 +6,18 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- Agents and `check` commands no longer receive the keys your program gives to its providers, nor the
+  `SAM_GITHUB_APP_*` credentials. Claude keeps `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`.
+- `claude` agents run with `--strict-mcp-config`: they no longer load the MCP servers configured on the machine.
+
+### Changed
+
+- **May break:** a `check` that used a provider's key, an `opencode` agent that signed in with a key your program also
+  declares for a provider (use `opencode auth login`), and a Claude agent that relied on an MCP server from the
+  machine through `allowed_tools`.
+
 ## [0.14.0] - 2026-12-24
 
 ### Removed

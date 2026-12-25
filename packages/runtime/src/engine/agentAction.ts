@@ -1,3 +1,4 @@
+import { withheldNames } from "./secrets";
 import type { RetryInfo } from "./../events";
 import type z from "zod";
 import fs from "node:fs";
@@ -306,6 +307,8 @@ async function runInWorkspace(
   }
 
   const envOverrides: Record<string, string | undefined> = {
+    // an agent gets no credential of Sam's beyond the ones it signs in with
+    ...Object.fromEntries(withheldNames(process.env, strategy.ownCredentials).map((name) => [name, undefined])),
     ...strategy.buildEnv?.(),
     ...(githubEnv.value ?? {}),
   };
