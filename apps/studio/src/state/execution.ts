@@ -43,10 +43,10 @@ export function follow(flow: Flow) {
     if (!step) return {};
     if (event.type === "step:start") {
       const into = flow.links.filter((l) => l.to === step.id).map((l) => `${l.from}:${l.out}`);
-      const entry: Entry = { key: ++serial, id: step.id, name: step.name, kind: step.kind, state: "running", read: event.prompt || pretty(step.prompt), answer: [] };
+      const entry: Entry = { key: ++serial, id: step.id, name: step.name, kind: step.kind, state: "running", read: event.prompt || pretty(step.prompt), answer: [], ...(event.worker === undefined ? {} : { worker: event.worker }) };
       return { entries: [...log.entries, entry], wires: [...log.wires, ...into], live: into[0] ?? "" };
     }
-    const last = log.entries.findLastIndex((e) => e.id === step.id && e.state === "running");
+    const last = log.entries.findLastIndex((e) => e.id === step.id && e.state === "running" && e.worker === event.worker);
     if (last < 0) return {};
     const change: Partial<Entry> =
       event.type === "step:activity"

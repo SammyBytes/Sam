@@ -17,6 +17,12 @@ export function EachPanel(props: { id: string }) {
           </span>
         </p>
         <p class="help">{data().some((d) => d.type === "array") ? tr("each-note") : tr("each-none")}</p>
+        <p class="say__line">
+          {tr("at-once")}
+          <span class="choose" role="radiogroup" aria-label={tr("at-once")}>
+            <For each={[1, 3, 5]}>{(n) => <button type="button" role="radio" aria-checked={(step().parallel ?? 1) === n ? "true" : "false"} onClick={() => set({ parallel: n })}>{n}</button>}</For>
+          </span>
+        </p>
       </section>
     </>
   );

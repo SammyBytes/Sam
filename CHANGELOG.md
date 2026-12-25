@@ -17,6 +17,8 @@ All notable changes to Sam are documented in this file. The format follows
 - `step:activity` events (only with `--events-verbose`): the tools a Claude agent uses and what it writes, as it
   works. Studio shows them in a read-only view under the running step.
 - Studio: hovering a step during or after a run shows what it is doing, or what it answered.
+- Studio: "For each" can walk its list several at a time, and a Claude step can be allowed to search the web.
+- `ci/sam/research.sb`: a reusable flow that researches a proposal with several agents at once.
 - `.ui.sb`: the drawing of a flow in Sam's own style, read and written by `@sam-lang/compiler/ui`. `sam check`
   validates it; `compile`, `run` and `fmt` leave it alone.
 - Studio: **Export** shows the flow's program, how to run it outside Studio and the keys it needs.
