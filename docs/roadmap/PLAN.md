@@ -28,7 +28,7 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 - [x] 3. Adapters: capability descriptors and execution split by context, no behavior change
 - [ ] 3b. One `AgentRequest` for process and HTTP adapters; Studio reads descriptors (with epic 2)
 - [x] 4. `api`: language (parser, validation, formatter, check, plan, LSP hover and symbols)
-- [ ] 4b. LSP completion and editor highlighting for `api` and `call`
+- [x] 4b. LSP completion and editor highlighting for `api` and `call`
 - [x] 5. `api`: runtime, dry run, host allow-list
 - [x] 6. `sensitive` fields and the data protector
 - [x] 7. `approve`
