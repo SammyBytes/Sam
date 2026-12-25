@@ -33,8 +33,8 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 - [x] 6. `sensitive` fields and the data protector
 - [x] 7. `approve`
 - [x] 8. Rule of two (warning)
-- [ ] 9. `serve`: webhooks, queue, persistence
-- [ ] 10. `serve`: schedules and signatures
+- [x] 9. `serve`: webhooks, queue, persistence
+- [x] 10. `serve`: schedules and signatures
 - [ ] 11. Audit record
 - [ ] 12. `mcp` (the real-CLI checks of the spec need budget)
 
@@ -55,3 +55,4 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 | 03:20 | Review of task 3 (found a lost error guard, fixed) | 0.55 |
 | 04:40 | Review of task 6 (four bugs, fixed) | 0.56 |
 | 05:40 | Review of task 7 (compiled output skipped policy, fixed) | 0.46 |
+| 07:00 | Review of tasks 9 and 10 (nine findings, fixed) | 0.59 |

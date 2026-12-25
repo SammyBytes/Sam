@@ -1,6 +1,7 @@
 # Proposal: `sam serve`, flows that wait for events
 
-**Status: proposed, not implemented.**
+**Status: implemented** (Studio part pending). How to use it: [`../serve.md`](../serve.md).
+Decisions: a webhook does not wait for the result, and one machine is enough.
 
 ## 1. Problem
 

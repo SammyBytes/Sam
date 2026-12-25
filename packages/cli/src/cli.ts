@@ -12,6 +12,7 @@ const main = defineCommand({
     compile: () => import("./commands/compile").then((m) => m.default),
     check: () => import("./commands/check").then((m) => m.default),
     plan: () => import("./commands/plan").then((m) => m.default),
+    serve: () => import("./commands/serve").then((m) => m.default),
     init: () => import("./commands/init").then((m) => m.default),
     fmt: () => import("./commands/fmt").then((m) => m.default),
     lsp: () => import("./commands/lsp").then((m) => m.default),
