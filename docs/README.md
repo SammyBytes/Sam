@@ -26,6 +26,10 @@ is the entry point for installation, the CLI reference and the language guide.
   tools each agent may use.
 - [`proposals/serve.md`](./proposals/serve.md): `sam serve`, flows started by
   webhooks and schedules.
+- [`proposals/adapters.md`](./proposals/adapters.md): one internal model and
+  one adapter per agent, with declared capabilities.
+- [`proposals/security.md`](./proposals/security.md): controls for AI risks,
+  mapped to the OWASP lists.
 
 ## Package specifications
 
