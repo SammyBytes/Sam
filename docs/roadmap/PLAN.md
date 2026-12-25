@@ -30,7 +30,7 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 - [x] 4. `api`: language (parser, validation, formatter, check, plan, LSP hover and symbols)
 - [ ] 4b. LSP completion and editor highlighting for `api` and `call`
 - [x] 5. `api`: runtime, dry run, host allow-list
-- [ ] 6. `sensitive` fields and the data protector
+- [x] 6. `sensitive` fields and the data protector
 - [ ] 7. `approve`
 - [ ] 8. Rule of two (warning)
 - [ ] 9. `serve`: webhooks, queue, persistence
@@ -53,3 +53,4 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 | 03:35 | Review of task 4 (unmatched brace in path, fixed) | 0.60 |
 | 03:55 | Review of task 5 (five bugs, fixed) | 0.58 |
 | 03:20 | Review of task 3 (found a lost error guard, fixed) | 0.55 |
+| 04:40 | Review of task 6 (four bugs, fixed) | 0.56 |

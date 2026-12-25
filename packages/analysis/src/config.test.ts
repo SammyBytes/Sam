@@ -9,6 +9,7 @@ import {
   findConfigPath,
   loadAllowedHosts,
   loadConfig,
+  loadDataProtector,
 } from "./config";
 
 const cleanups: string[] = [];
@@ -180,6 +181,26 @@ describe("[api] allowed_hosts", () => {
   test("a typo is an error instead of allowing every host", async () => {
     for (const toml of ['[api]\nallowed_host = ["x"]', '[api]\nallowed_hosts = "x"']) {
       await expect(loadAllowedHosts(await project(toml))).rejects.toThrow("Invalid config");
+    }
+  });
+});
+
+describe("[data] protector", () => {
+  const project = async (toml: string) => {
+    const dir = await mkdtemp(join(tmpdir(), "sam-data-"));
+    await Bun.write(join(dir, "sam.toml"), toml);
+    return dir;
+  };
+
+  test("is a URL or a command", async () => {
+    expect(await loadDataProtector(await project('[data]\nprotector = "https://dlp.internal/protect"\non_error = "deny"'))).toMatchObject({ target: "https://dlp.internal/protect" });
+    expect(await loadDataProtector(await project('[data]\nprotector = ["dlp", "--json"]'))).toMatchObject({ target: ["dlp", "--json"] });
+    expect(await loadDataProtector(await project("[check.rules]"))).toBeUndefined();
+  });
+
+  test("a typo is an error instead of sending data unprotected", async () => {
+    for (const toml of ['[data]\nprotecter = "x"', '[data]\non_error = "allow"\nprotector = "x"', "[data]"]) {
+      await expect(loadDataProtector(await project(toml))).rejects.toThrow("Invalid config");
     }
   });
 });

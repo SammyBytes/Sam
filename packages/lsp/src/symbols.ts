@@ -305,7 +305,7 @@ export function declarationHoverMarkdown(node: ASTNode): string {
       "Fields",
       "No fields.",
       node.fields.map(
-        (field) => `\`${field.name}: ${formatTypeAnnotation(field.fieldType)}\``,
+        (field) => `\`${field.name}: ${formatTypeAnnotation(field.fieldType)}${field.sensitive ? " sensitive" : ""}\``,
       ),
     );
   }

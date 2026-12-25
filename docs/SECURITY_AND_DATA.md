@@ -721,3 +721,32 @@ The following gaps are relevant to security and data handling:
   can still contain prompt-injection text; it must be trusted operator input.
 - GitHub API transport failures and non-retry behavior are not covered by
   integration tests; the adapter tests inject fake `fetch` implementations.
+
+## Sensitive data
+
+Sam keeps no lists of names or patterns. Mark a field and its values never reach a model:
+
+```sb
+schema Claim {
+  claimId: string,
+  nationalId: string sensitive
+}
+```
+
+The values come from `api` responses and agent answers that use the schema. Prompts carry `<nationalId_1>` instead;
+`call` and the result get the real value back.
+
+Free text needs your own tool, configured in `sam.toml`:
+
+```toml
+[data]
+protector = "https://dlp.internal/protect"   # or a command: ["dlp", "--json"]
+```
+
+It receives `{"text": "..."}` and answers `{"text": "...", "replacements": {"<name_1>": "Ana"}}`. It needs `https`
+(or `http` on this machine). If it fails, the model is not called (`DATA_PROTECTION_FAILED`).
+
+Limits: without a protector, unmarked text goes as it is. A model with tools or file access can read data that never
+passed through Sam, files it writes keep the placeholders, and a model may infer a value from its context. The output
+of `sam compile`, run on its own, does not read `sam.toml`: marked fields are still hidden, the protector is not used.
+

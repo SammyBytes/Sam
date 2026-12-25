@@ -62,6 +62,10 @@ export const generateCode = (
     }
   }
 
+  const usesSensitive = programNode.body.some(
+    (node) => node.type === "SchemaDeclaration" && node.fields.some((field) => field.sensitive),
+  );
+
   for (const node of programNode.body) {
     switch (node.type) {
       case "SchemaDeclaration": {
@@ -117,7 +121,8 @@ export const generateCode = (
     providers.length === 0 &&
     capabilities.length === 0 &&
     checks.length === 0 &&
-    apis.length === 0
+    apis.length === 0 &&
+    !usesSensitive
   ) {
     return "";
   }
@@ -131,10 +136,12 @@ export const generateCode = (
     providers.length > 0 ||
     capabilities.length > 0 ||
     checks.length > 0 ||
-    apis.length > 0;
+    apis.length > 0 ||
+    usesSensitive;
   const runtimeSymbols = ["createRuntime", "chunk"];
   if (checks.length > 0) runtimeSymbols.push("runCheck");
   if (apis.length > 0) runtimeSymbols.push("defineApi");
+  if (usesSensitive) runtimeSymbols.push("sensitive");
 
   if (options?.useGlobalRuntime) {
     if (schemas.length > 0) {

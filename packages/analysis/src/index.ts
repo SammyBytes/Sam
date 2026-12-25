@@ -5,6 +5,7 @@ export {
   findConfigPath,
   loadAllowedHosts,
   loadConfig,
+  loadDataProtector,
   type CheckConfig,
   type ConfiguredSeverity,
 } from "./config";

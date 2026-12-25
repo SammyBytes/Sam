@@ -13,3 +13,7 @@ flow main(call:string){let r=call Get(call)  return r}`;
     expect(formatSource(once)).toBe(once);
   });
 });
+
+test("keeps the sensitive mark", () => {
+  expect(formatSource("schema C{id:string,account:string sensitive}")).toContain("account: string sensitive\n");
+});

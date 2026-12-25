@@ -30,6 +30,9 @@ import {
 import { protectSecrets } from "./secrets";
 import { createApiClient } from "../api/client";
 import type { ApiCallRecord } from "../api/types";
+import { createDataGuard } from "../privacy/guard";
+import type { Protector } from "../privacy/protector";
+import { shield } from "../privacy/shield";
 
 /** Host options shared by every builtin in a runtime instance. */
 export interface RuntimeOptions {
@@ -62,6 +65,8 @@ export interface RuntimeOptions {
   runnerSupervisorOptions?: RunnerSupervisorOptions;
   /** Hosts `call` may reach (`[api] allowed_hosts`). Every host when omitted. */
   apiAllowedHosts?: readonly string[];
+  /** The operator's tool that sees every text bound for a model. */
+  protector?: Protector;
   /** Told about each `call` that was sent. */
   onApiCall?: (record: ApiCallRecord) => void;
 }
@@ -96,8 +101,15 @@ export function createRuntime(
     notify: runtimeOptions.onNotice ?? ((notice) => console.warn(`sam: ${notice.message}`)),
   });
 
+  const guard = createDataGuard(runtimeOptions.protector);
+  const send = createApiClient({ allowedHosts: runtimeOptions.apiAllowedHosts, onCall: runtimeOptions.onApiCall });
+
   return {
-    call: createApiClient({ allowedHosts: runtimeOptions.apiAllowedHosts, onCall: runtimeOptions.onApiCall }),
+    async call(api, args, options) {
+      const result = await send(api, args, options);
+      if (result.ok) guard.learn(api.returns, result.value);
+      return result;
+    },
     async use<TSchema>(
       agentName: string,
       inputPrompt: string,
@@ -115,12 +127,14 @@ export function createRuntime(
 
       const turn = budget.before(asked);
       if (!turn.ok) return err(turn.error);
-      const agent = turn.agent;
+      const safe = await shield(guard, turn.agent, inputPrompt);
+      if (!safe.ok) return err(safe.error);
+      const agent = safe.value.agent;
 
       const result = await executeAgent(
         agent,
         providerMap,
-        inputPrompt,
+        safe.value.prompt,
         schema,
         {
           signal: options?.signal,
@@ -164,7 +178,9 @@ export function createRuntime(
           message: `Output from agent '${agentName}' failed schema validation.`,
         });
       }
-      return ok(parseResult.data, {
+      const data = guard.restore(parseResult.data);
+      guard.learn(schema, data);
+      return ok(data, {
         vcs: result.vcs,
         forge: result.forge,
       });
@@ -186,12 +202,14 @@ export function createRuntime(
 
       const turn = budget.before(asked);
       if (!turn.ok) return err(turn.error);
-      const agent = turn.agent;
+      const safe = await shield(guard, turn.agent, inputPrompt);
+      if (!safe.ok) return err(safe.error);
+      const agent = safe.value.agent;
 
       const result = await executeAgent(
         agent,
         providerMap,
-        inputPrompt,
+        safe.value.prompt,
         undefined,
         {
           signal: options?.signal,
@@ -206,7 +224,7 @@ export function createRuntime(
         capabilityMap,
       );
       budget.after(agent);
-      return result;
+      return result.ok ? { ...result, value: guard.restore(result.value) } : result;
     },
 
     async file(path: string): Promise<string> {

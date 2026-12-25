@@ -24,6 +24,8 @@ export interface FieldNode {
   type: "FieldDefinition";
   name: string; // e.g., "active", "name"
   fieldType: TypeAnnotation; // e.g., "string", "number", "boolean"
+  /** Its values are never shown to a model. */
+  sensitive?: boolean;
   /** Source range from the field name through its type annotation. */
   span?: SourceSpan;
 }
