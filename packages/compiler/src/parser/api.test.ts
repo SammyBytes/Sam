@@ -76,8 +76,8 @@ describe("api", () => {
     const code = generateCode(parse(`${API(`${GET}, token: env("CRM_TOKEN"), returns: Receipt`)}
       flow main(id: string) { let r = call Call(id)  return r }`));
 
-    expect(code).toContain('const apiCall = defineApi({ name: "Call"');
+    expect(code).toContain('const api$Call = defineApi({ name: "Call"');
     expect(code).toContain('token: Bun.env.CRM_TOKEN ?? ""');
-    expect(code).toContain("await sam.call(apiCall, [id])");
+    expect(code).toContain("await sam.call(api$Call, [id])");
   });
 });

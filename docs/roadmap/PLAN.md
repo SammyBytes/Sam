@@ -50,3 +50,4 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 | --- | --- | --- |
 | 03:00 | Review of PR #211 (found the publish hooks leak, fixed) | 0.57 |
 | 03:35 | Review of task 4 (unmatched brace in path, fixed) | 0.60 |
+| 03:55 | Review of task 5 (five bugs, fixed) | 0.58 |

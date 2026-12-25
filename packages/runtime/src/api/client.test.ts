@@ -100,6 +100,31 @@ describe("api client", () => {
     expect(seen).toHaveLength(1);
   });
 
+  test("says the request may have been applied when a 2xx body breaks", async () => {
+    answer = () => new Response(new ReadableStream({ start: (body) => body.enqueue(new TextEncoder().encode('{"id":')) }));
+    const result = await call()(api({ method: "POST", path: "/items", params: ["note"], body: "note", timeoutMs: 50 }), ["x"]);
+
+    expect(result).toMatchObject({ ok: false, error: { code: "API_RESPONSE_INVALID", status: 200 } });
+  });
+
+  test("stops waiting to retry when the run is cancelled", async () => {
+    answer = () => new Response("busy", { status: 503 });
+    const controller = new AbortController();
+    const run = createApiClient({ sleep: () => new Promise(() => {}) });
+    setTimeout(() => controller.abort(), 30);
+
+    const result = await run(api({ retries: 3 }), ["1"], { signal: controller.signal });
+
+    expect(result).toMatchObject({ ok: false, error: { message: "Api 'Call' was cancelled." } });
+    expect(seen).toHaveLength(1);
+  });
+
+  test("refuses a value that cannot be encoded, and matches allowed hosts like a URL", async () => {
+    expect(code(await call()(api(), ["\ud800"]))).toBe("API_REQUEST_INVALID");
+    const https = api({ baseUrl: "https://crm.invalid", path: "/x", params: [], maxCalls: 1, timeoutMs: 200 });
+    expect(code(await call({ allowedHosts: ["CRM.invalid:443"] })(https, []))).not.toBe("API_HOST_NOT_ALLOWED");
+  });
+
   test("records each call without its data", async () => {
     const records: unknown[] = [];
     await call({ onCall: (record) => records.push(record) })(api({ token: "tok-123456789" }), ["private-id"]);
@@ -108,7 +133,7 @@ describe("api client", () => {
   });
 
   test("reports a slow server as a timeout", async () => {
-    answer = () => new Response(new ReadableStream({ start() {} }));
+    answer = () => new Promise<Response>(() => {}) as unknown as Response;
 
     expect(code(await call()(api({ timeoutMs: 50 }), ["1"]))).toBe("TIMEOUT_ERROR");
   });

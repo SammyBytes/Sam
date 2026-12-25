@@ -59,6 +59,7 @@ async function send(api: ApiDefinition, request: ApiRequest, sleep: (ms: number)
   const retries = repeatable ? api.retries : 0;
 
   for (let attempt = 0; ; attempt++) {
+    if (signal?.aborted) return { result: err(apiError(api, "API_HTTP_ERROR", "was cancelled.")) };
     const last = attempt >= retries;
     const timeout = AbortSignal.timeout(api.timeoutMs);
     try {
@@ -70,21 +71,42 @@ async function send(api: ApiDefinition, request: ApiRequest, sleep: (ms: number)
         redirect: "manual",
         signal: combineSignals([signal, timeout]),
       });
-      if (response.ok) return { status: response.status, result: await readResponse(api, response) };
+      if (response.ok) return { status: response.status, result: await readAnswer(api, response) };
 
       await response.body?.cancel();
       if (last || !RETRYABLE.has(response.status)) {
         return { status: response.status, result: err(apiError(api, "API_HTTP_ERROR", `answered HTTP ${response.status}.`, response.status)) };
       }
-      await sleep(backoffMs(attempt, response.headers.get("retry-after")));
+      await pause(sleep, backoffMs(attempt, response.headers.get("retry-after")), signal);
     } catch {
       if (signal?.aborted) return { result: err(apiError(api, "API_HTTP_ERROR", "was cancelled.")) };
       if (last) {
         return { result: err(timeout.aborted ? apiError(api, "TIMEOUT_ERROR", `did not answer in ${api.timeoutMs}ms.`) : apiError(api, "API_HTTP_ERROR", "could not be reached.")) };
       }
-      await sleep(backoffMs(attempt, null));
+      await pause(sleep, backoffMs(attempt, null), signal);
     }
   }
+}
+
+/** The server already answered, so a broken body must not read as "not sent". */
+async function readAnswer(api: ApiDefinition, response: Response): Promise<Result<unknown, ApiError>> {
+  try {
+    return await readResponse(api, response);
+  } catch {
+    const message = `answered HTTP ${response.status}, but its body could not be read. The request may have been applied.`;
+    return err(apiError(api, "API_RESPONSE_INVALID", message, response.status));
+  }
+}
+
+/** Waits for a retry, or less if the run is cancelled. */
+async function pause(sleep: (ms: number) => Promise<void>, ms: number, signal?: AbortSignal): Promise<void> {
+  if (!signal) return sleep(ms);
+  if (signal.aborted) return;
+  let wake = () => {};
+  const cancelled = new Promise<void>((resolve) => (wake = resolve));
+  signal.addEventListener("abort", wake, { once: true });
+  await Promise.race([sleep(ms), cancelled]);
+  signal.removeEventListener("abort", wake);
 }
 
 function backoffMs(attempt: number, retryAfter: string | null): number {

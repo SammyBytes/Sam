@@ -1,9 +1,9 @@
 import type { ApiNode } from "../../parser/ast";
 import { formatStringOrEnv } from "../helper";
 
-/** Variable that holds an `api` declaration in the generated module. */
+/** Variable that holds an `api` declaration. `$` keeps it apart from any name a program can write. */
 export function apiVariableName(name: string): string {
-  return `api${name}`;
+  return `api$${name}`;
 }
 
 /** Emits the descriptor `call` sends from. The token stays an `env()` read. */

@@ -36,7 +36,7 @@ function buildUrl(api: ApiDefinition, values: Map<string, unknown>, allowedHosts
     return err(apiError(api, "API_CONFIG_ERROR", "needs an https base_url (http only on this machine); check the variable it comes from."));
   }
   const host = new URL(api.baseUrl).host;
-  if (allowedHosts && !allowedHosts.includes(host)) {
+  if (allowedHosts && !isAllowed(api.baseUrl, allowedHosts)) {
     return err(apiError(api, "API_HOST_NOT_ALLOWED", `may not reach '${host}': it is not in [api] allowed_hosts.`));
   }
 
@@ -50,8 +50,19 @@ function buildUrl(api: ApiDefinition, values: Map<string, unknown>, allowedHosts
   return ok(`${api.baseUrl.replace(/\/$/, "")}${path}`);
 }
 
+/** Entries are read like the URL's own host, so letter case and a default port do not matter. */
+function isAllowed(baseUrl: string, allowedHosts: readonly string[]): boolean {
+  const { protocol, host } = new URL(baseUrl);
+  return allowedHosts.some((entry) => URL.canParse(`${protocol}//${entry}`) && new URL(`${protocol}//${entry}`).host === host);
+}
+
 /** One encoded segment. Empty, `.` and `..` could change which resource is addressed. */
 function pathSegment(value: unknown): string | undefined {
   const text = typeof value === "string" ? value : Number.isFinite(value) ? String(value) : "";
-  return text === "" || text === "." || text === ".." ? undefined : encodeURIComponent(text);
+  // a lone surrogate cannot be encoded
+  return text === "" || text === "." || text === ".." || !isWellFormed(text) ? undefined : encodeURIComponent(text);
+}
+
+function isWellFormed(text: string): boolean {
+  return !/\p{Surrogate}/u.test(text);
 }

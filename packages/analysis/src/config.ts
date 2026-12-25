@@ -85,16 +85,15 @@ export async function loadConfig(
     return { rules: {} };
   }
 
-  let raw: unknown;
-  try {
-    raw = Bun.TOML.parse(await file.text());
-  } catch (error) {
-    throw new CheckConfigError(
-      `Invalid TOML in ${path}: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
+  return { ...parseConfig(await readToml(path), path), path };
+}
 
-  return { ...parseConfig(raw, path), path };
+async function readToml(path: string): Promise<unknown> {
+  try {
+    return Bun.TOML.parse(await Bun.file(path).text());
+  } catch (error) {
+    throw new CheckConfigError(`Invalid TOML in ${path}: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 /** Validates the `[check]` table. */
@@ -183,12 +182,7 @@ export async function loadAllowedHosts(startDir: string): Promise<string[] | und
   const path = await findConfigPath(startDir);
   if (path === undefined) return undefined;
 
-  let raw: unknown;
-  try {
-    raw = Bun.TOML.parse(await Bun.file(path).text());
-  } catch (error) {
-    throw new CheckConfigError(`Invalid TOML in ${path}: ${error instanceof Error ? error.message : String(error)}`);
-  }
+  const raw = await readToml(path);
   const api = isTable(raw) ? raw.api : undefined;
   if (api === undefined) return undefined;
   if (!isTable(api)) throw new CheckConfigError(`Invalid config in ${path}: 'api' must be a table`);
