@@ -264,3 +264,10 @@ describe("ClaudeStrategy while it runs", () => {
     expect(strategy.detectBudgetExhaustion(stream)).toBeUndefined();
   });
 });
+
+test("an agent in dontAsk can search its folder without being allowed to search elsewhere", () => {
+  const args = new ClaudeStrategy().buildArgs({ name: "a", runner: "claude", workspace: ".", permissionMode: "dontAsk", allowedTools: "Bash(git log:*), Task" }, "hi");
+  expect(args[args.indexOf("--tools") + 1]).toBe("Bash,Read,Edit,Write,Glob,Grep,WebFetch,WebSearch,Task");
+  expect(args.indexOf("--allowedTools") >= 0 && args.includes("Glob")).toBe(false);
+  expect(new ClaudeStrategy().buildArgs({ name: "a", runner: "claude", workspace: "." }, "hi")).not.toContain("--tools");
+});

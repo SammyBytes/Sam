@@ -91,6 +91,12 @@ export class ClaudeStrategy implements IAgentStrategy {
     // that owns the default.
     if ("runner" in agent) {
       args.push("--permission-mode", agent.permissionMode ?? "plan");
+      // Claude Code leaves Glob and Grep out unless asked, and in `dontAsk` it refuses most shell commands: with
+      // these it can still look around. Named in `--tools`, not allowed: outside the folder they are refused.
+      if (agent.permissionMode === "dontAsk") {
+        const extra = splitList(agent.allowedTools ?? "").map((tool) => tool.split("(")[0]!);
+        args.push("--tools", [...new Set(["Bash", "Read", "Edit", "Write", "Glob", "Grep", "WebFetch", "WebSearch", ...extra])].join(","));
+      }
     }
 
     if ("maxTurns" in agent && agent.maxTurns !== undefined) {
