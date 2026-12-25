@@ -49,7 +49,10 @@ export function follow(flow: Flow) {
     const last = log.entries.findLastIndex((e) => e.id === step.id && e.state === "running");
     if (last < 0) return {};
     const change: Partial<Entry> =
-      event.type === "step:retry"
+      event.type === "step:activity"
+        // the last of it is what matters: a long run does not grow without end
+        ? { activity: [...(log.entries[last]!.activity ?? []), event.activity].slice(-200) }
+        : event.type === "step:retry"
         ? { note: tr("retrying", { why: event.reason }) }
         : { state: "done", note: undefined, answer: step.kind === "check" ? [{ label: tr("field-result"), value: event.ok ? tr("passed") : tr("failed") }] : event.ok ? answerOf(event.output) : [{ label: "error", value: event.error || tr("failed") }] };
     return { entries: log.entries.map((e, i) => (i === last ? { ...e, ...change, ...(event.type === "step:end" && event.tokens ? { tokens: (e.tokens ?? 0) + event.tokens } : {}) } : e)), ...(event.type === "step:end" && event.cost ? { cost: log.cost + event.cost } : {}), ...(event.type === "step:end" && event.tokens ? { tokens: (log.tokens ?? 0) + event.tokens } : {}) };
@@ -100,7 +103,7 @@ export async function execute(folder: string, flow: Flow, input: string, tokenLi
     if (!stopped) say({ done: true, live: "", error: String(error) });
   } finally {
     rest?.();
-    const past: Past = { at: Date.now(), input, result: log.result, error: log.error, cost: log.cost, tokens: log.tokens, notes: log.notes, entries: log.entries };
+    const past: Past = { at: Date.now(), input, result: log.result, error: log.error, cost: log.cost, tokens: log.tokens, notes: log.notes, entries: log.entries.map(({ activity: _seen, ...e }) => e) };
     disk()?.keepRun(folder, flowName, past.at, JSON.stringify(past));
   }
 }

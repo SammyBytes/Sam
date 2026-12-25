@@ -237,3 +237,26 @@ describe("ClaudeStrategy.extractUsage", () => {
     expect(strategy.extractUsage?.('{"result":"hola"}')).toBeUndefined();
   });
 });
+
+describe("ClaudeStrategy while it runs", () => {
+  const strategy = new ClaudeStrategy();
+  const line = (content: unknown[]) => JSON.stringify({ type: "assistant", message: { content } });
+
+  test("asks for a stream and tells tools and words, never what a file held", () => {
+    expect(strategy.streamArgs(["-p", "--output-format", "json", "hi"])).toEqual(["-p", "--verbose", "--output-format", "stream-json", "hi"]);
+    expect(strategy.activity(line([{ type: "tool_use", name: "Read", input: { file_path: "/a.txt" } }, { type: "text", text: "done" }]))).toEqual([
+      { kind: "tool", text: "Read /a.txt" },
+      { kind: "text", text: "done" },
+    ]);
+    expect(strategy.activity(JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", content: "secret" }] } }))).toEqual([]);
+    expect(strategy.activity(line([{ type: "tool_use", name: "StructuredOutput", input: {} }]))).toEqual([]);
+    expect(strategy.activity("not json")).toEqual([]);
+  });
+
+  test("the answer, the cost and a spent budget come from the last line", () => {
+    const stream = `${line([{ type: "text", text: "error_max_budget_usd" }])}\n{"duration_ms":1,"result":"ok","total_cost_usd":0.5,"type":"result"}\n`;
+    expect(strategy.extractOutput(stream)).toBe("ok");
+    expect(strategy.extractUsage(stream)?.costUsd).toBe(0.5);
+    expect(strategy.detectBudgetExhaustion(stream)).toBeUndefined();
+  });
+});

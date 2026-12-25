@@ -16,6 +16,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- `step:activity` events (only with `--events-verbose`): the tools a Claude agent uses and what it writes, as it
+  works. Studio shows them in a read-only view under the running step.
 - `.ui.sb`: the drawing of a flow in Sam's own style, read and written by `@sam-lang/compiler/ui`. `sam check`
   validates it; `compile`, `run` and `fmt` leave it alone.
 - Studio: **Export** shows the flow's program, how to run it outside Studio and the keys it needs.

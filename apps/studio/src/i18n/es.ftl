@@ -808,3 +808,7 @@ name-points = puntos
 end-several = Elige uno o varios. Varios salen juntos, cada uno con su título.
 end-all = Elegir todos
 end-none = Quitar todos
+screen-label = Lo que está haciendo el agente
+screen-waiting = Empezando…
+screen-none = Esta herramienta no cuenta lo que hace hasta que termina.
+screen-seen = Ver lo que hizo

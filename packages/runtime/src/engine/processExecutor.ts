@@ -14,6 +14,8 @@ export interface AgentExecuteOptions {
   signal?: AbortSignal;
   /** Bounds and tracks the child process. */
   supervisor?: RunnerSupervisor;
+  /** Receives each line of stdout as it arrives. A failure then reports only the last one. */
+  onLine?: (line: string) => void;
 }
 
 /**
@@ -69,6 +71,28 @@ export async function agentExecute(
     }
     throw error;
   }
+}
+
+async function readOutput(stream: ReadableStream<Uint8Array>, onLine?: (line: string) => void): Promise<string> {
+  if (!onLine) return new Response(stream).text();
+  const decoder = new TextDecoder();
+  let all = "";
+  let rest = "";
+  const tell = (line: string) => {
+    // showing the run never breaks it
+    try {
+      if (line.trim()) onLine(line);
+    } catch {}
+  };
+  for await (const chunk of stream) {
+    const text = decoder.decode(chunk, { stream: true });
+    all += text;
+    const lines = (rest + text).split("\n");
+    rest = lines.pop()!;
+    lines.forEach(tell);
+  }
+  tell(rest);
+  return all + decoder.decode();
 }
 
 async function spawnAgent(
@@ -136,7 +160,7 @@ async function spawnAgent(
       : undefined;
 
     const [rawStdout, rawStderr, exitCode] = await Promise.all([
-      new Response(proc.stdout as ReadableStream<Uint8Array>).text(),
+      readOutput(proc.stdout as ReadableStream<Uint8Array>, options?.onLine),
       new Response(proc.stderr as ReadableStream<Uint8Array>).text(),
       proc.exited,
     ]);
@@ -166,7 +190,8 @@ async function spawnAgent(
 
     if (exitCode !== 0) {
       const cleanStderr = stripAnsi(rawStderr);
-      const cleanStdout = stripAnsi(rawStdout);
+      // a stream holds everything the agent read: only its end belongs in an error
+      const cleanStdout = stripAnsi(options?.onLine ? (rawStdout.trim().split("\n").at(-1) ?? "") : rawStdout);
       const details = [cleanStderr, cleanStdout].filter(Boolean).join("\n");
 
       return err({

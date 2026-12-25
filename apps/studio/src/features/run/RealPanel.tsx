@@ -3,6 +3,7 @@ import { For, Show } from "solid-js";
 import { shortTokens } from "../../core/events";
 import { KIND } from "../../core/presets";
 import { Branches } from "./Branches";
+import { Screen } from "./Screen";
 import { halt, setConfirming } from "../../state/execution";
 import { run, stopRun } from "../../state/rehearsal";
 import { flow, selected, setSelected } from "../../state/store";
@@ -40,6 +41,14 @@ export function RealPanel() {
                       <Show when={entry().tokens}><small>{tr("tokens-used", { n: shortTokens(entry().tokens!) })}</small></Show>
                       <span class="log__verdict" data-tone={entry().state === "running" ? undefined : failed(entry()) ? "warn" : "good"}>{entry().state === "running" ? entry().note ?? tr("working") : failed(entry()) ? tr("failed-up") : tr("done")}</span>
                     </span>
+                    <Show when={entry().kind === "agent" && entry().state === "running"}>
+                      <Show when={entry().activity?.length} fallback={<p class="log__quiet">{tr(flow().steps[entry().id]?.provider === "claude" || flow().steps[entry().id]?.provider === "opencode" ? "screen-waiting" : "screen-none")}</p>}>
+                        <Screen lines={entry().activity!} />
+                      </Show>
+                    </Show>
+                    <Show when={entry().state === "done" && entry().activity?.length}>
+                      <details class="log__seen" onClick={(e) => e.stopPropagation()}><summary>{tr("screen-seen")}</summary><Screen lines={entry().activity!} /></details>
+                    </Show>
                     <Show when={entry().answer.length}><Markdown class="log__told" text={entry().answer.map((a) => (entry().answer.length === 1 ? a.value : `**${a.label}:** ${a.value}`)).join("\n\n")} /></Show>
                   </div>
                 </Show>

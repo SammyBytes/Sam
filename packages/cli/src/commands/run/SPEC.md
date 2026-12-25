@@ -102,6 +102,9 @@ host such as a visual editor can show progress live.
 - Without `--events-verbose`, events never contain prompts, agent outputs,
   `check` output, error messages or the flow's return value, so the stream is
   safe to display or log.
+- With `--events-verbose`, a local agent whose tool can say it (Claude Code, OpenCode's text) also sends
+  `step:activity` between its `step:start` and `step:end`: `{ kind: "text" | "thinking" | "tool", text }`.
+  What tools read is never in it.
 - A `step:retry` may appear between a `step:start` and its `step:end` when an
   agent call through an HTTP provider fails an attempt that will be retried. It
   carries `node`, `kind`, `name`, `attempt` (the 1-based number of the attempt

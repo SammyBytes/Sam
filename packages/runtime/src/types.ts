@@ -3,6 +3,7 @@ import type { AgentError } from "./errors";
 import type { FlowUsageReport } from "./usage/usage";
 import type { z } from "zod";
 import type { MarkPhase, RetryInfo } from "./events";
+import type { AgentActivity } from "./strategies/agent/agentStrategy";
 
 /** Per-call options for `use` and `useUnsafe`. */
 export interface UseOptions {
@@ -11,6 +12,8 @@ export interface UseOptions {
   node?: string;
   /** Called when a failed HTTP attempt is about to be retried. */
   onRetry?: (info: RetryInfo) => void;
+  /** Called with each thing a running agent does, when its tool says so. */
+  onActivity?: (activity: AgentActivity) => void;
 }
 
 export type Runtime = {
