@@ -18,6 +18,12 @@ is the entry point for installation, the CLI reference and the language guide.
 | [`blind-testing.md`](./blind-testing.md) | Generating tests from a `SPEC.md` with agents that never see the implementation, and replaying them for free. |
 | [`SECURITY_AND_DATA.md`](./SECURITY_AND_DATA.md) | Trust boundaries, network behavior, credentials, data handling, untrusted input and test coverage. |
 
+## Proposals (not implemented)
+
+| Document | Covers |
+| --- | --- |
+| [`proposals/sandbox-podman.md`](./proposals/sandbox-podman.md) | A `sandbox` capability with a rootless Podman provider that isolates `vcs.verify` and a dependency `setup` phase. Includes the proof-of-concept measurements and the open decisions. |
+
 ## Package specifications
 
 Each workspace package documents its own contract in its `SPEC.md`:
