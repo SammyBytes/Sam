@@ -1,42 +1,46 @@
-# Proposal: `mcp`, tools an agent may use
+# Proposal: `mcp`, tools a flow or an agent may use
 
 **Status: proposed, not implemented.** The compiler does not accept any of the
 syntax below.
 
 ## 1. Problem
 
-An agent often needs to look something up while it works, and the model should
-decide when. [MCP](https://modelcontextprotocol.io/) servers provide such
-tools. Sam cannot declare them: with `claude`, `allowed_tools` can name a tool
-of a server configured on that machine, so the program does not say what it
-depends on and behaves differently elsewhere.
+A flow often needs something another system holds: sometimes the program knows
+which call to make, and sometimes the model should decide.
+[MCP](https://modelcontextprotocol.io/) servers offer such tools. Sam cannot
+declare them: with `claude`, `allowed_tools` can name a tool of a server
+configured on that machine, so the program does not say what it depends on.
 
-When Sam makes a call the program already knows about, use
-[`api`](./api-calls.md) instead. It is cheaper and predictable.
+For a plain HTTP request, use [`api`](./api-calls.md).
 
 ## 2. Principle
 
-**An agent gets exactly the tools the program names.** Nothing is inherited from
-the machine.
+**Only the tools the program names exist.** Nothing is inherited from the
+machine, and a server that gains a tool does not widen anything.
 
 ## 3. Syntax
 
+One `mcp` block per server says how to reach it and which of its tools may be
+used.
+
 ```sb
 mcp crm {
-  command: "crm-mcp",
-  args: "--read-only",
-  env: "CRM_URL, CRM_TOKEN"
-}
-
-mcp knowledge {
-  url: "https://knowledge.example.com/mcp",
-  token: env("KNOWLEDGE_TOKEN")
+  command: "crm-mcp",                     // or url + token: env(...)
+  env: "CRM_URL, CRM_TOKEN",
+  read: "get_claim, search_claims",       // only look things up
+  write: "add_note"                       // change something
 }
 
 agent Support {
   runner: claude,
   model: "sonnet",
-  tools: "crm.get_claim, crm.search_claims, knowledge.search"
+  can_call: "crm.get_claim, crm.search_claims"   // the model decides
+}
+
+flow main(claimId: string) {
+  let claim = call crm.get_claim<Claim>(id: claimId)   // the flow decides
+  if (!claim.ok) { return claim }
+  return use unsafe Support(claimId)
 }
 ```
 
@@ -47,89 +51,106 @@ agent Support {
 | `env` | Names of the variables the server needs. |
 | `url` | Remote server over HTTP. `https` only, except `localhost`. |
 | `token` | `env()` only. Bearer token for `url`. |
+| `read` | Tools that only look things up. |
+| `write` | Tools that change something. |
 
-A server has `command` or `url`, not both. `tools` on an agent lists
-`server.tool` names; **wildcards are not accepted**, so a server that gains a
-tool does not widen any agent. `mcp` is a contextual word, so existing programs
-keep compiling.
+- A server has `command` or `url`, not both.
+- `read` and `write` list tool names one by one. **Wildcards are not accepted.**
+  A tool in neither list does not exist for the flow or for any agent.
+- `call server.tool<Schema>(name: value)` gives the same `ok` / `value` /
+  `error` shape as `use`. Without `<Schema>` the value is the text returned.
+- A `write` tool is never retried, and Studio asks before a run that can use one.
+- `can_call` on an agent lists `server.tool` names. It is never ignored: a runner
+  that cannot enforce it is a compile error.
+- `mcp` is a contextual word, so existing programs keep compiling.
 
-## 4. Support by runner
+`read` is the word of whoever writes the program. Sam cannot check it: it
+promises that only the listed tools are called, not that a `read` tool changes
+nothing. For that, give the server a read-only credential.
 
-| Runner | First version |
+**Trade-off:** arguments are typed by the server, so `sam check` cannot tell a
+misspelled one. The call fails at run time, before it is sent. Declaring every
+tool with its types would catch it earlier and was judged too long to write.
+
+`call server.tool` and named arguments are new syntax; their cost in the parser
+has not been estimated.
+
+## 4. Enforcement: a filter owned by Sam
+
+Runners' own permission options are not enough (see
+[`research/mcp-runners.md`](./research/mcp-runners.md)). With Claude Code 2.1.358,
+an `allow` rule in the settings let a tool run in `dontAsk` although it was not
+in `--allowedTools`.
+
+So an agent never connects to the real server. Sam connects to it, and offers the
+agent a server of its own on `localhost`, with a new name and token on each run,
+that publishes only the tools in `can_call`. It validates each call, keeps the
+server's secrets, does not retry writes and records what was called. `call` and
+the future tool loop use the same code directly.
+
+The filter is **not built or tested**.
+
+| Who calls | First version |
 | --- | --- |
-| `claude` | Supported. |
+| The flow (`call`) | Supported. |
+| HTTP providers | Needs a tool loop inside Sam: a lightweight agent. To be decided. |
+| `claude` | Through the filter, once tested. |
+| `opencode` | Compile error until tested. It allows everything by default. |
 | `antigravity` | Compile error. Its `mcp(*)` denial stays. |
-| `opencode` | Compile error. |
-| HTTP providers | Compile error. They need a tool loop inside Sam: a later proposal. |
 
-`tools` is never silently ignored.
+## 5. Security and data
 
-## 5. Claude mapping
-
-- `--mcp-config` with a temporary file (mode `0600`, deleted after the call)
-  holding only the servers that agent uses, with variables by reference, so no
-  secret appears in the arguments or the file.
-- `--allowedTools mcp__<server>__<tool>` for each listed tool.
-- `--strict-mcp-config` **on every `claude` agent**, with or without `tools`.
-
-Today Sam passes neither MCP flag, so Claude loads whatever servers the machine
-has configured. Whether an agent can actually call them depends on that
-machine's permission settings. The last point closes this, and it is a
-behaviour change: a program that relies on an inherited server through
-`allowed_tools` must declare it. It needs a CHANGELOG entry.
-
-**To verify before implementing** (none of these has been tested): that listed
-MCP tools are callable under `--permission-mode plan`; that unlisted tools are
-refused even when the user's settings allow them; and that `--mcp-config`
-expands variable references.
-
-## 6. Security and data
-
-- A tool may change a remote system, and Sam cannot tell from its name. Read
-  only agents are **read-only for your files, not for the tools you give them**.
-  Documentation and Studio must say so.
 - Tool results are untrusted input and can carry instructions. Do not combine
   tools with write access to the workspace without reviewing the risk.
+- An agent with a shell can reach a system without Sam, using credentials it
+  finds on the machine. `can_call` together with shell access is not read-only.
 - `command` runs code on the machine, with the same trust as `check`. A new
   warning flags a package runner (`npx`, `bunx`, `uvx`) without a pinned
   version.
-- Server variables must be present in the runner process for Claude to start
-  the server, so an agent with a shell could read them. Sam removes from each
-  agent's environment the variables of the servers it does not use.
-- A server that fails to start fails the agent call. It never continues without
-  its tools.
+- The server process gets the variables named in `env` and `PATH`, nothing else.
+  Agents do not get them.
+- The filter listens on `localhost` only, needs the run's token and closes when
+  the run ends.
+- A server that fails to start fails the call. It never continues without its
+  tools.
 
-## 7. Offline commands
+## 6. Offline commands
 
 `sam check`, `compile`, `plan` and `run --dry-run` never start a server.
-`sam plan` lists each server (command or host) and each agent's tools.
+`sam plan` lists each server (command or host), its tools and each agent's.
 
-## 8. Studio
+## 7. Studio
 
 Servers are added once and tools are ticked per agent. A card with tools shows
 which system it can reach.
 
-## 9. Not in this proposal
+## 8. Not in this proposal
 
 MCP resources and prompts, OAuth for remote servers, discovering tools from a
 server, and exposing a Sam flow as an MCP server.
 
-## 10. Implementation
+## 9. Implementation
 
-1. A test of the three points in §5 with the real CLI. It costs model calls.
-2. Parser, validation, formatter, `check`, `plan`.
-3. Claude runtime, strict configuration, environment handling and a fake MCP
-   server for tests.
-4. Studio.
+1. Parser, validation, formatter, `check`, `plan`.
+2. MCP client without new dependencies, and `call`, with a fake server for tests.
+3. The tool loop for HTTP providers, if decided.
+4. The filter and `claude`, after testing it against user settings.
+5. `opencode`, then `antigravity`, each after its own tests.
+6. Studio.
 
-## 11. Decisions
+## 10. Decisions
 
-Taken on 2026-12-25: `--strict-mcp-config` applies to **every** `claude` agent,
-with or without `tools`.
+Taken on 2026-12-25:
+
+- `--strict-mcp-config` applies to **every** `claude` agent. Done in PR #211.
+- One `mcp` block per server with `read` and `write` lists; agents use
+  `can_call`.
 
 Still open:
 
-1. Should reports list each tool call? It needs Claude's streaming output.
-   Recommended: yes, after step 3, since auditors will ask.
-2. Should an organisation be able to restrict servers in `sam.toml`, together
+1. Is the lightweight agent built?
+2. May `can_call` name a `write` tool? Recommended: not in the first version,
+   since nothing can confirm it while the agent runs.
+3. Should reports list each tool call? Recommended: yes, the filter sees them.
+4. Should an organisation be able to restrict servers in `sam.toml`, together
    with the host allow-list of the `api` proposal?
