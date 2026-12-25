@@ -1,6 +1,6 @@
 import type { ServeConfig, TriggerConfig } from "@sam-lang/analysis";
 import { loadApprovalRequired } from "@sam-lang/analysis";
-import { analyze, generateCode, Parser, resolveEntryFlow, tokenize, type AgentNode, type FlowNode, type ProgramNode } from "@sam-lang/compiler";
+import { analyze, generateCode, isCertainlyReadOnly, Parser, resolveEntryFlow, tokenize, type FlowNode, type ProgramNode } from "@sam-lang/compiler";
 import { dirname } from "node:path";
 import { parseCron, type Cron } from "./cron";
 import type { Route } from "./http";
@@ -80,24 +80,6 @@ async function loadFlow(trigger: TriggerConfig): Promise<FlowNode> {
 export function canWrite(program: ProgramNode): boolean {
   return program.body.some((node) => {
     if (node.type === "ApiDeclaration") return node.method !== "GET";
-    return node.type === "AgentDeclaration" && !isReadOnly(node);
+    return node.type === "AgentDeclaration" && !isCertainlyReadOnly(node);
   });
-}
-
-/**
- * Only what is certainly read-only: the mock runner, an HTTP provider, or a
- * runner told `permission_mode: "plan"`. A runner left to its own settings,
- * such as `opencode`, may write.
- */
-function isReadOnly(agent: AgentNode): boolean {
-  const text = new Map<string, string>();
-  for (const { name, value } of agent.properties) {
-    if (name === "capabilities") return false;
-    if (value.type === "PermissionsBlock" && value.value.allowWrites === true) return false;
-    if (value.type === "StringLiteral" || value.type === "Identifier") text.set(name, value.value);
-  }
-  if (/\b(Bash|Edit|Write)\b/.test(text.get("allowed_tools") ?? "")) return false;
-
-  const runner = text.get("runner");
-  return runner === undefined || runner === "mock" || text.get("permission_mode") === "plan";
 }

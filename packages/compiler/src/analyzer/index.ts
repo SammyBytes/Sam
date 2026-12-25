@@ -7,6 +7,7 @@ import { analyzeRuleOfTwo } from "./ruleOfTwo";
 import { analyzeProvider } from "./provider";
 import { analyzeSchemaEnforcement } from "./schema";
 
+export { isCertainlyReadOnly } from "./agentReach";
 export * from "./codes";
 export * from "./suppressions";
 export { ABSURD_TIMEOUT_MS } from "./limits";

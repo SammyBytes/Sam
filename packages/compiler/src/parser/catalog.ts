@@ -17,9 +17,9 @@ import {
   PERMISSION_AUTH_VALUES,
   PERMISSION_PROPERTIES,
   REASONING_EFFORT_VALUES,
-} from "./parsers/parseAgent";
+} from "./parsers/agent";
 import { CHECK_PROPERTIES } from "./parsers/parseCheck";
-import { CAPABILITY_PROPERTY_NAMES } from "./parsers/parseCapability";
+import { CAPABILITY_PROPERTY_NAMES } from "./parsers/capability";
 import { PROVIDER_PROPERTIES } from "./parsers/parseProvider";
 
 /**

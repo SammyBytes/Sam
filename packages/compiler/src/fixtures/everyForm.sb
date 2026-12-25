@@ -1,0 +1,89 @@
+schema Verdict {
+  ok: boolean,
+  note: string
+}
+
+agent Writer {
+  runner: mock,
+  workspace: "."
+}
+
+check Tests {
+  run: "bun test",
+  cwd: ".",
+  timeout: 60s
+}
+
+api Crm(id: string) {
+  method: "GET",
+  base_url: "https://crm.example.com",
+  path: "/customers/{id}",
+  returns: Verdict
+}
+
+private flow Shout(text: string) {
+  return `${text}!`
+}
+
+flow Forms(items: string[], limit: number) {
+  let loud = Shout("a")
+  let rules = file("rules.md")
+  let draft = use unsafe Writer(`Write about ${loud} and ${items}`)
+
+  for item in items {
+    if (item == "skip") {
+      continue
+    }
+    if (item != "stop") {
+      let seen = use unsafe Writer(item)
+    } else {
+      break
+    }
+  }
+
+  for item in items with { parallel: 2 } {
+    if (item == "bad") {
+      return item
+    }
+    continue
+  }
+
+  let inOrder = for item in items {
+    if (limit < 2) {
+      return "early"
+    }
+    let deeper = for inner in items {
+      yield inner
+    }
+    yield deeper
+  }
+
+  let fanned = for item in items with { parallel: limit } {
+    let answer = use Writer<Verdict>(item)
+    let nested = for other in items with { parallel: 2 } {
+      yield check Tests
+    }
+    yield answer
+  }
+
+  let repaired = loop with { max_rounds: 3 } {
+    let run = check Tests
+    let record = call Crm("1")
+    let agreed = approve "Keep it?" (run)
+    if (run.ok) {
+      stop "passed", run
+    }
+    for item in items {
+      return run
+    }
+    stop "again"
+  }
+
+  loop with { max_rounds: limit } {
+    let tries = loop with { max_rounds: 1 } {
+      return draft
+    }
+  }
+
+  return repaired.value
+}

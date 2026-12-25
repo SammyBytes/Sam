@@ -1,0 +1,66 @@
+/** TypeScript for one IR expression. */
+import type { Expr, Traced } from "../../../ir";
+import { apiVariableName } from "../generateApi";
+import { checkVariableName } from "../generateCheck";
+
+const OPERATORS = { "==": "===", "!=": "!==", "<": "<", ">": ">" } as const;
+
+export function emitExpression(expression: Expr): string {
+  switch (expression.op) {
+    case "literal":
+      return JSON.stringify(expression.value);
+    case "name":
+      return expression.name;
+    case "template":
+      return emitTemplate(expression.chunks, expression.values);
+    case "member":
+      return `${emitExpression(expression.object)}.${expression.property}`;
+    case "binary":
+      return `${emitExpression(expression.left)} ${OPERATORS[expression.operator]} ${emitExpression(expression.right)}`;
+    case "unary":
+      return `${expression.operator}${emitExpression(expression.argument)}`;
+    case "list":
+      return `[${list(expression.items)}]`;
+    case "agent": {
+      const call = `${JSON.stringify(expression.agent)}, ${emitExpression(expression.input)}`;
+      if (expression.schema === undefined) return `await sam.useUnsafe(${call}${options(expression)})`;
+      return `await sam.use(${call}, ${expression.schema}Schema${options(expression)})`;
+    }
+    case "check":
+      return `await runCheck(${checkVariableName(expression.check)}${options(expression)})`;
+    case "api":
+      return `await sam.call(${apiVariableName(expression.api)}, [${list(expression.args)}]${options(expression)})`;
+    case "approve":
+      return `await sam.approve(${JSON.stringify(expression.message)}, ${emitExpression(expression.value)}${options(expression)})`;
+    case "readFile":
+      return `await sam.file(${emitExpression(expression.path)})`;
+    case "callFlow":
+      return `(await ${expression.flow}(${list(expression.args)}))`;
+    case "call":
+      return `${emitExpression(expression.callee)}(${list(expression.args)})`;
+  }
+}
+
+const list = (items: Expr[]): string => items.map(emitExpression).join(", ");
+
+/** The trailing options argument of a runtime call, or nothing. */
+function options({ cancel, node }: Traced): string {
+  const parts = [...(cancel ? [`signal: ${cancel}`] : []), ...(node ? [`node: ${JSON.stringify(node)}`] : [])];
+  return parts.length === 0 ? "" : `, { ${parts.join(", ")} }`;
+}
+
+/** Objects are interpolated as JSON, everything else as text. */
+function emitTemplate(chunks: string[], values: Expr[]): string {
+  const parts = chunks.map((chunk, index) => {
+    const value = values[index];
+    if (value === undefined) return escapeTemplateChunk(chunk);
+    const code = emitExpression(value);
+    return `${escapeTemplateChunk(chunk)}\${typeof (${code}) === "object" && (${code}) !== null ? JSON.stringify(${code}) : (${code})}`;
+  });
+  return `\`${parts.join("")}\``;
+}
+
+/** Escapes text so it can be embedded in a template literal. */
+function escapeTemplateChunk(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
+}

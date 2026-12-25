@@ -16,7 +16,7 @@ sam plan review.sb --full --json
 ## API
 
 - `index.ts` — command definition (read, parse, resolve entry flow, print).
-- `planProgram.ts` — `planFlow` walks the AST and builds `PlanReport`.
+- `program/` — `planFlow` walks the AST and builds `PlanReport`.
 - `formatPlan.ts` — human tree rendering.
 - `renderExpression.ts` — `renderExpression` (display) and `staticString`
   (exact prompts only).

@@ -1,0 +1,101 @@
+/** The shape of `sam plan`'s output. */
+
+/** A planned agent call. */
+export interface PlanAgentStep {
+  /** Stable node id shared with `sam run --events`. */
+  id?: string;
+  kind: "agent";
+  agent: string;
+  /** `safe` validates a schema; `unsafe` trusts the runner output. */
+  variant: "safe" | "unsafe";
+  schema?: string;
+  /** Exact prompt, or `null` when it depends on execution. */
+  prompt: string | null;
+  runner?: string;
+  provider?: string;
+  model?: string;
+}
+
+/** A planned check execution. */
+export interface PlanCheckStep {
+  /** Stable node id shared with `sam run --events`. */
+  id?: string;
+  kind: "check";
+  name: string;
+  /** Command declared by the check, if the declaration is present. */
+  command?: string;
+}
+
+export interface PlanApproveStep {
+  kind: "approve";
+  id?: string;
+  message: string;
+}
+
+export interface PlanApiStep {
+  kind: "api";
+  id?: string;
+  name: string;
+}
+
+/** Where an `api` sends data, so it can be read before anything runs. */
+export interface PlanApi {
+  name: string;
+  method: string;
+  /** The URL, or `env(NAME)` when it is only known at run time. */
+  destination: string;
+  /** Variable holding the credential. A literal one is never printed. */
+  credential?: string;
+}
+
+/** Both sides of a conditional, at least one of which contains a call. */
+export interface PlanBranchStep {
+  /** Stable node id shared with `sam run --events`. */
+  id?: string;
+  kind: "branch";
+  condition: string;
+  then: PlanStep[];
+  else: PlanStep[];
+}
+
+/** A bounded loop, planned once and annotated with its round cap. */
+export interface PlanLoopStep {
+  /** Stable node id shared with `sam run --events`. */
+  id?: string;
+  kind: "loop";
+  maxRounds: string;
+  body: PlanStep[];
+}
+
+/** A `for` body, planned once. */
+export interface PlanForStep {
+  /** Stable node id shared with `sam run --events`. */
+  id?: string;
+  kind: "for";
+  iterator: string;
+  iterable: string;
+  parallel: boolean;
+  body: PlanStep[];
+}
+
+/** One node in the static plan. */
+export type PlanStep =
+  | PlanAgentStep
+  | PlanCheckStep
+  | PlanApiStep
+  | PlanApproveStep
+  | PlanBranchStep
+  | PlanLoopStep
+  | PlanForStep;
+
+/** The static call graph of one flow. */
+export interface PlanReport {
+  flow: string;
+  /** Number of agent call sites, not loop repetitions. */
+  agents: number;
+  /** Number of check call sites, not loop repetitions. */
+  checks: number;
+  /** Declared `api`s. Absent when the program has none. */
+  apis?: PlanApi[];
+  steps: PlanStep[];
+}
