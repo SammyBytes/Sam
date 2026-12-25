@@ -26,7 +26,7 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 - [x] 1. Review flow `ci/sam/epic-review.sb`
 - [x] 2. Bun 1.5 evaluation (`docs/roadmap/bun-1.5.md`)
 - [x] 3. Adapters: capability descriptors and execution split by context, no behavior change
-- [ ] 3b. One `AgentRequest` for process and HTTP adapters; Studio reads descriptors (with epic 2)
+- [ ] 3b. One `AgentRequest` for process and HTTP adapters; Studio reads descriptors (not done: translating permissions and network to each CLI needs checks against the real CLIs)
 - [x] 4. `api`: language (parser, validation, formatter, check, plan, LSP hover and symbols)
 - [x] 4b. LSP completion and editor highlighting for `api` and `call`
 - [x] 5. `api`: runtime, dry run, host allow-list
@@ -38,12 +38,16 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 - [x] 11. Audit record
 - [ ] 12. `mcp` (the real-CLI checks of the spec need budget)
 
-## Epic 2: architecture, only after epic 1 (`epic/architecture`)
+## Epic 2: architecture (`epic/architecture`)
 
-- [ ] Split the largest files by context (`parseAgent`, `validator`, `agentAction`, LSP)
-- [ ] One registry per declaration and expression, so adding one touches one folder
-- [ ] A target-independent intermediate representation between compiler and code generation
-- [ ] Design of a C backend (subset of the language, host runtime interface, microcontroller limits)
+- [x] Split the largest files by context (agent, capability and AST parsing, validator, semantic model, code generation, runtime engine, LSP, static plan)
+- [ ] One registry per declaration and expression: done for code generation, LSP requests and symbols; the validator and the lowering still use exhaustive switches
+- [x] A target-independent intermediate representation of flows (declarations are not lowered yet)
+- [x] Design of a C backend: [`../design/c-backend.md`](../design/c-backend.md)
+
+Lesson: the split in #231 used a folder named `build/`, which git ignores, and
+#231 to #235 were merged before CI finished. Fixed in #236. Merge only when
+every check has finished and none failed.
 
 ## Spend log
 
