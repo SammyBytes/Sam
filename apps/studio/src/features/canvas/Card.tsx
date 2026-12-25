@@ -12,7 +12,7 @@ import { Outputs, Tools } from "./Outputs";
 import { Words, answered, missing, skipped, summary } from "./shared";
 import { place } from "../../state/motion";
 import { run } from "../../state/rehearsal";
-import { flow, hint, selected, setSelected } from "../../state/store";
+import { advices, flow, hint, selected, setSelected } from "../../state/store";
 import { wire } from "../../state/ui";
 import { Icon } from "../../ui/Icon";
 import { Mark } from "../../ui/Mark";
@@ -23,6 +23,7 @@ export function Card(props: { id: string }) {
   const pills = () => (step().kind === "check" ? [{ name: "ok" }] : step().fields);
   const together = createMemo(() => { const members = sharing(flow()); return members.length > 1 && members.some((s) => s.id === props.id); });
   const todo = () => (!run().on ? missing().get(props.id) : undefined);
+  const doubt = () => (!run().on && !todo() ? advices().find((a) => a.id === props.id) : undefined);
   /** How many answer names fit on the card. */
   const shown = () => (memoryOf(flow(), props.id) === "reads" ? 0 : (pills()[0]?.name.length ?? 0) + (pills()[1]?.name.length ?? 0) > 15 ? 1 : 2);
   return (
@@ -54,6 +55,7 @@ export function Card(props: { id: string }) {
           </header>
           <p class="card__summary" data-missing={todo() ? "" : undefined}><Show when={todo()} fallback={<Words text={summary(props.id)} />}>⚠ {todo()}</Show></p>
           <div class="card__pills">
+            <Show when={doubt()}><span class="badge badge--advice" title={doubt()!.text}>{tr("advice-mark")}</span></Show>
             <Show when={answered(props.id)} fallback={<><Show when={pills().length > 0}><span class="answers">{step().kind === "start" ? tr("brings") : tr("answers")}</span></Show><For each={pills().slice(0, shown())}>{(f) => <span class="pill">{f.name}</span>}</For><Show when={pills().length > shown()}><span class="pill">+{pills().length - shown()}</span></Show><Show when={memoryOf(flow(), props.id) === "reads"}><span class="pill pill--memory">{tr("reads-notes")}</span></Show><Show when={step().writes}><span class="pill pill--writes" title={tr("may-change", { what: step().writes! })}>{tr("changes-files-mark")}</span></Show></>}>
               <span class="badge" data-good={answered(props.id)!.good ? "" : undefined}>{answered(props.id)!.badge}</span>
             </Show>
