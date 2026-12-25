@@ -13,7 +13,7 @@ import { Parser } from "./parser";
 import { buildSemanticModel } from "./semantics";
 
 const ROOT = resolve(import.meta.dir, "../../..");
-const FILES = ["examples/**/*.sb", "ci/**/*.sb"].flatMap((pattern) => [...new Glob(pattern).scanSync(ROOT)]).sort();
+const FILES = ["examples/**/*.sb", "ci/**/*.sb", "packages/compiler/src/fixtures/*.sb"].flatMap((pattern) => [...new Glob(pattern).scanSync(ROOT)]).sort();
 
 function outcome(source: string, directory: string): unknown {
   try {
@@ -21,7 +21,7 @@ function outcome(source: string, directory: string): unknown {
     const code = generateCode(program, { sourceDir: directory, instrument: true });
     // these trees are large, so only their hashes are kept; the generated code is readable in the diff
     const hash = (value: unknown) => new Bun.CryptoHasher("sha256").update(JSON.stringify(value)).digest("hex");
-    return { tree: hash(program), model: hash(buildSemanticModel(program)), diagnostics: analyze(program), code: code.replaceAll(JSON.stringify(directory).slice(1, -1), "<dir>") };
+    return { tree: hash(program), model: hash(buildSemanticModel(program)), diagnostics: analyze(program), plain: hash(generateCode(program, { sourceDir: "." })), code: code.replaceAll(JSON.stringify(directory).slice(1, -1), "<dir>") };
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
   }
