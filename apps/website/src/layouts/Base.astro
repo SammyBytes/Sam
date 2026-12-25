@@ -1,0 +1,61 @@
+---
+import "@fontsource/ibm-plex-serif/400.css";
+import "@fontsource/ibm-plex-serif/400-italic.css";
+import "@fontsource/ibm-plex-serif/500.css";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "../styles/site.css";
+import { href, translator, type Lang } from "../i18n";
+
+type Props = { lang: Lang; page: string; title: string; wide?: boolean };
+const { lang, page, title, wide = false } = Astro.props;
+const t = translator(lang);
+const other: Lang = lang === "en" ? "es" : "en";
+const home = href(lang);
+const absolute = (l: Lang) => new URL(href(l, page), Astro.site).href;
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{title}</title>
+  <meta name="description" content={t("meta-description")}>
+  <meta property="og:title" content={title}>
+  <meta property="og:description" content={t("meta-description")}>
+  <link rel="canonical" href={absolute(lang)}>
+  <link rel="alternate" hreflang="en" href={absolute("en")}>
+  <link rel="alternate" hreflang="es" href={absolute("es")}>
+  <script is:inline>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<nav><div class="frame">
+  <a class="logo" href={home}>sam<i>.</i></a>
+  <a class="link" href={`${home}#recorrido`}>{t("nav-how")}</a>
+  <a class="link" href={href(lang, "playground/")}>Playground</a>
+  <a class="link" href={`${home}#studio`}>Studio</a>
+  <a class="link" href={`${home}#origen`}>{t("nav-story")}</a>
+  <a class="link" href={href(lang, "guides/")}>{t("nav-docs")}</a>
+  <a class="lang" href={href(other, page)} hreflang={other}>{t("nav-other-label")}</a>
+  <a class="btn main" data-key="d" href={href(lang, "download/")}>{t("nav-download")} <kbd>D</kbd></a>
+  <i class="progress" id="progress"></i>
+</div></nav>
+{wide ? <main><slot /></main> : <main class="frame"><slot /></main>}
+{!wide && <footer class="row"><div class="frame"><span>{t("footer-open")}</span><a href="https://github.com/SammyBytes/Sam">GitHub</a></div></footer>}
+<script>
+  // shortcuts shown on the buttons, and the reading line under the menu
+  addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || /TEXTAREA|INPUT/.test((event.target as Element).tagName)) return;
+    document.querySelector<HTMLElement>(`[data-key="${event.key.toLowerCase()}"]`)?.click();
+  });
+  const bar = document.getElementById("progress")!;
+  const read = () => (bar.style.transform = `scaleX(${scrollY / (document.documentElement.scrollHeight - innerHeight) || 0})`);
+  addEventListener("scroll", read, { passive: true });
+  read();
+  const seen = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && e.target.classList.add("in")), { threshold: 0.1 });
+  document.querySelectorAll(".rise").forEach((el) => seen.observe(el));
+</script>
+</body>
+</html>

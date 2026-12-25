@@ -1,0 +1,358 @@
+{
+  "name": "Crítico de la web",
+  "links": [
+    {
+      "from": "corrector",
+      "out": "next",
+      "to": "fin"
+    },
+    {
+      "from": "start",
+      "out": "next",
+      "to": "lector"
+    },
+    {
+      "from": "lector",
+      "out": "next",
+      "to": "neutral"
+    },
+    {
+      "from": "neutral",
+      "out": "next",
+      "to": "editor"
+    },
+    {
+      "from": "editor",
+      "out": "next",
+      "to": "juez"
+    },
+    {
+      "from": "juez",
+      "out": "next",
+      "to": "decidir"
+    },
+    {
+      "from": "decidir",
+      "out": "yes",
+      "to": "si"
+    },
+    {
+      "from": "decidir",
+      "out": "no",
+      "to": "corrector"
+    }
+  ],
+  "steps": {
+    "start": {
+      "id": "start",
+      "kind": "start",
+      "x": 0,
+      "y": 0,
+      "prompt": "Pega aquí el texto de la página",
+      "provider": "claude",
+      "model": "sonnet",
+      "budget": 0.25,
+      "fields": [
+        {
+          "id": "fmy273npv0",
+          "name": "text",
+          "type": "string",
+          "list": false,
+          "options": [],
+          "fields": []
+        }
+      ],
+      "command": "",
+      "icon": "",
+      "writes": "",
+      "memory": false,
+      "cond": {
+        "ref": "",
+        "op": "true",
+        "value": ""
+      },
+      "list": "",
+      "item": "item",
+      "rounds": 3,
+      "result": "",
+      "name": "Página"
+    },
+    "lector": {
+      "id": "lector",
+      "kind": "agent",
+      "x": 320,
+      "y": 0,
+      "prompt": "Eres gerente de una empresa y no sabes programar. Lee esta página y di qué entendiste que hace el producto y qué palabras no entendiste. Sé duro y concreto. Cita las frases exactas. No modifiques archivos.\n\n{Página.text}",
+      "provider": "claude",
+      "model": "sonnet",
+      "budget": 0.5,
+      "fields": [
+        {
+          "id": "fmy273nr31",
+          "name": "que_entendi",
+          "type": "string",
+          "list": false,
+          "options": [],
+          "fields": []
+        },
+        {
+          "id": "fmy273nr32",
+          "name": "palabras_dificiles",
+          "type": "string",
+          "list": true,
+          "options": [],
+          "fields": []
+        }
+      ],
+      "command": "",
+      "icon": "",
+      "writes": "",
+      "memory": false,
+      "cond": {
+        "ref": "",
+        "op": "true",
+        "value": ""
+      },
+      "list": "",
+      "item": "item",
+      "rounds": 3,
+      "result": "",
+      "name": "Lector nuevo"
+    },
+    "neutral": {
+      "id": "neutral",
+      "kind": "agent",
+      "x": 640,
+      "y": 0,
+      "prompt": "El producto coordina agentes de cualquier proveedor. Señala las frases que hagan pensar que depende de una marca concreta o que recomienden a un competidor, y los nombres de ejemplo que no se entiendan sin contexto. Sé duro y concreto. Cita las frases exactas. No modifiques archivos.\n\n{Página.text}",
+      "provider": "claude",
+      "model": "sonnet",
+      "budget": 0.5,
+      "fields": [
+        {
+          "id": "fmy273nr83",
+          "name": "frases_que_atan",
+          "type": "string",
+          "list": true,
+          "options": [],
+          "fields": []
+        },
+        {
+          "id": "fmy273nr84",
+          "name": "nombres_confusos",
+          "type": "string",
+          "list": true,
+          "options": [],
+          "fields": []
+        }
+      ],
+      "command": "",
+      "icon": "",
+      "writes": "",
+      "memory": false,
+      "cond": {
+        "ref": "",
+        "op": "true",
+        "value": ""
+      },
+      "list": "",
+      "item": "item",
+      "rounds": 3,
+      "result": "",
+      "name": "Vigía de marcas"
+    },
+    "editor": {
+      "id": "editor",
+      "kind": "agent",
+      "x": 960,
+      "y": 0,
+      "prompt": "Critica cómo está escrita esta página: frases de relleno, promesas vagas, tono técnico o que suene a máquina. Sé duro y concreto. Cita las frases exactas. No modifiques archivos.\n\n{Página.text}",
+      "provider": "claude",
+      "model": "sonnet",
+      "budget": 0.5,
+      "fields": [
+        {
+          "id": "fmy273nr85",
+          "name": "problemas",
+          "type": "string",
+          "list": true,
+          "options": [],
+          "fields": []
+        }
+      ],
+      "command": "",
+      "icon": "",
+      "writes": "",
+      "memory": false,
+      "cond": {
+        "ref": "",
+        "op": "true",
+        "value": ""
+      },
+      "list": "",
+      "item": "item",
+      "rounds": 3,
+      "result": "",
+      "name": "Editor"
+    },
+    "juez": {
+      "id": "juez",
+      "kind": "agent",
+      "x": 1280,
+      "y": 0,
+      "prompt": "Decide si la página se puede publicar. Solo apruébala si alguien que no programa la entiende, no parece atada a una marca y no tiene relleno.\nLo que entendió el lector: {Lector nuevo.que_entendi}\nPalabras difíciles: {Lector nuevo.palabras_dificiles}\nFrases que atan: {Vigía de marcas.frases_que_atan}\nNombres confusos: {Vigía de marcas.nombres_confusos}\nProblemas de redacción: {Editor.problemas}",
+      "provider": "claude",
+      "model": "sonnet",
+      "budget": 0.5,
+      "fields": [
+        {
+          "id": "fmy273nr86",
+          "name": "aprobada",
+          "type": "boolean",
+          "list": false,
+          "options": [],
+          "fields": []
+        },
+        {
+          "id": "fmy273nr87",
+          "name": "nota_de_1_a_10",
+          "type": "number",
+          "list": false,
+          "options": [],
+          "fields": []
+        },
+        {
+          "id": "fmy273nr88",
+          "name": "cambios",
+          "type": "string",
+          "list": true,
+          "options": [],
+          "fields": []
+        }
+      ],
+      "command": "",
+      "icon": "",
+      "writes": "",
+      "memory": false,
+      "cond": {
+        "ref": "",
+        "op": "true",
+        "value": ""
+      },
+      "list": "",
+      "item": "item",
+      "rounds": 3,
+      "result": "",
+      "name": "Juez"
+    },
+    "decidir": {
+      "id": "decidir",
+      "kind": "if",
+      "x": 1600,
+      "y": 0,
+      "prompt": "",
+      "provider": "claude",
+      "model": "sonnet",
+      "budget": 0.25,
+      "fields": [],
+      "command": "",
+      "icon": "",
+      "writes": "",
+      "memory": false,
+      "cond": {
+        "ref": "Juez.aprobada",
+        "op": "true",
+        "value": ""
+      },
+      "list": "",
+      "item": "item",
+      "rounds": 3,
+      "result": "",
+      "name": "¿Se publica?"
+    },
+    "si": {
+      "id": "si",
+      "kind": "end",
+      "x": 1920,
+      "y": -120,
+      "prompt": "",
+      "provider": "claude",
+      "model": "sonnet",
+      "budget": 0.25,
+      "fields": [],
+      "command": "",
+      "icon": "",
+      "writes": "",
+      "memory": false,
+      "cond": {
+        "ref": "",
+        "op": "true",
+        "value": ""
+      },
+      "list": "",
+      "item": "item",
+      "rounds": 3,
+      "result": "Juez.cambios",
+      "name": "Aprobada"
+    },
+    "corrector": {
+      "id": "corrector",
+      "kind": "agent",
+      "x": 1920,
+      "y": 120,
+      "prompt": "Reescribe solo las frases con problemas, en español sencillo. Cambios pedidos: {Juez.cambios}\n\nPágina:\n{Página.text}",
+      "provider": "claude",
+      "model": "sonnet",
+      "budget": 0.5,
+      "fields": [
+        {
+          "id": "fmy273nr89",
+          "name": "frases_nuevas",
+          "type": "string",
+          "list": true,
+          "options": [],
+          "fields": []
+        }
+      ],
+      "command": "",
+      "icon": "",
+      "writes": "",
+      "memory": false,
+      "cond": {
+        "ref": "",
+        "op": "true",
+        "value": ""
+      },
+      "list": "",
+      "item": "item",
+      "rounds": 3,
+      "result": "",
+      "name": "Corrector"
+    },
+    "fin": {
+      "id": "fin",
+      "kind": "end",
+      "x": 2240,
+      "y": 120,
+      "prompt": "",
+      "provider": "claude",
+      "model": "sonnet",
+      "budget": 0.25,
+      "fields": [],
+      "command": "",
+      "icon": "",
+      "writes": "",
+      "memory": false,
+      "cond": {
+        "ref": "",
+        "op": "true",
+        "value": ""
+      },
+      "list": "",
+      "item": "item",
+      "rounds": 3,
+      "result": "Corrector.frases_nuevas",
+      "name": "Frases nuevas"
+    }
+  }
+}

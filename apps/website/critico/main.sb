@@ -1,0 +1,116 @@
+schema LectorNuevoAnswer {
+  queEntendi: string,
+  palabrasDificiles: string[]
+}
+
+schema VigiaDeMarcasAnswer {
+  frasesQueAtan: string[],
+  nombresConfusos: string[]
+}
+
+schema EditorAnswer {
+  problemas: string[]
+}
+
+schema JuezAnswer {
+  aprobada: boolean,
+  notaDe1A10: number,
+  cambios: string[]
+}
+
+schema CorrectorAnswer {
+  frasesNuevas: string[]
+}
+
+agent LectorNuevo {
+  runner: claude,
+  model: "sonnet",
+  workspace: ".",
+  system_prompt: "You cannot run commands. Judge and change things by reading and editing files only. Do not reject work just because you could not run it: running tests is a separate step of the flow.",
+  permission_mode: "plan",
+  max_budget_usd: 0.5,
+  timeout: 300
+}
+
+agent VigiaDeMarcas {
+  runner: claude,
+  model: "sonnet",
+  workspace: ".",
+  system_prompt: "You cannot run commands. Judge and change things by reading and editing files only. Do not reject work just because you could not run it: running tests is a separate step of the flow.",
+  permission_mode: "plan",
+  max_budget_usd: 0.5,
+  timeout: 300
+}
+
+agent Editor {
+  runner: claude,
+  model: "sonnet",
+  workspace: ".",
+  system_prompt: "You cannot run commands. Judge and change things by reading and editing files only. Do not reject work just because you could not run it: running tests is a separate step of the flow.",
+  permission_mode: "plan",
+  max_budget_usd: 0.5,
+  timeout: 300
+}
+
+agent Juez {
+  runner: claude,
+  model: "sonnet",
+  workspace: ".",
+  system_prompt: "You cannot run commands. Judge and change things by reading and editing files only. Do not reject work just because you could not run it: running tests is a separate step of the flow.",
+  permission_mode: "plan",
+  max_budget_usd: 0.5,
+  timeout: 300
+}
+
+agent Corrector {
+  runner: claude,
+  model: "sonnet",
+  workspace: ".",
+  system_prompt: "You cannot run commands. Judge and change things by reading and editing files only. Do not reject work just because you could not run it: running tests is a separate step of the flow.",
+  permission_mode: "plan",
+  max_budget_usd: 0.5,
+  timeout: 300
+}
+
+flow CriticoDeLaWeb(text: string) {
+  let lectorNuevo = use LectorNuevo<LectorNuevoAnswer>(`Eres gerente de una empresa y no sabes programar. Lee esta página y di qué entendiste que hace el producto y qué palabras no entendiste. Sé duro y concreto. Cita las frases exactas. No modifiques archivos.
+
+${text}`)
+  if (!lectorNuevo.ok) {
+    return lectorNuevo
+  }
+  let vigiaDeMarcas = use VigiaDeMarcas<VigiaDeMarcasAnswer>(`El producto coordina agentes de cualquier proveedor. Señala las frases que hagan pensar que depende de una marca concreta o que recomienden a un competidor, y los nombres de ejemplo que no se entiendan sin contexto. Sé duro y concreto. Cita las frases exactas. No modifiques archivos.
+
+${text}`)
+  if (!vigiaDeMarcas.ok) {
+    return vigiaDeMarcas
+  }
+  let editor = use Editor<EditorAnswer>(`Critica cómo está escrita esta página: frases de relleno, promesas vagas, tono técnico o que suene a máquina. Sé duro y concreto. Cita las frases exactas. No modifiques archivos.
+
+${text}`)
+  if (!editor.ok) {
+    return editor
+  }
+  let juez = use Juez<JuezAnswer>(`Decide si la página se puede publicar. Solo apruébala si alguien que no programa la entiende, no parece atada a una marca y no tiene relleno.
+Lo que entendió el lector: ${lectorNuevo.value.queEntendi}
+Palabras difíciles: ${lectorNuevo.value.palabrasDificiles}
+Frases que atan: ${vigiaDeMarcas.value.frasesQueAtan}
+Nombres confusos: ${vigiaDeMarcas.value.nombresConfusos}
+Problemas de redacción: ${editor.value.problemas}`)
+  if (!juez.ok) {
+    return juez
+  }
+  if (juez.value.aprobada) {
+    return juez.value.cambios
+  } else {
+    let corrector = use Corrector<CorrectorAnswer>(`Reescribe solo las frases con problemas, en español sencillo. Cambios pedidos: ${juez.value.cambios}
+
+Página:
+${text}`)
+    if (!corrector.ok) {
+      return corrector
+    }
+    return corrector.value.frasesNuevas
+  }
+  return editor.value
+}

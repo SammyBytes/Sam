@@ -1,0 +1,40 @@
+provider MyAI {
+  protocol: "openai-compatible",
+  base_url: env("AI_URL"),
+  api_key: env("AI_KEY"),
+  strict_schema: true
+}
+
+schema Summary {
+  obligations: string
+}
+
+schema Risks {
+  has_dangerous_clauses: boolean,
+  which_ones: string
+}
+
+agent Assistant {
+  provider: MyAI,
+  model: env("FAST_MODEL")
+}
+
+agent CriticalLawyer {
+  provider: MyAI,
+  model: env("CAREFUL_MODEL")
+}
+
+flow review_contract(contract: string) {
+  let summary = use Assistant<Summary>(contract)
+  let risks = use CriticalLawyer<Risks>(contract)
+
+  if (!risks.ok) {
+    return "a_person_reviews_it"
+  }
+
+  if (risks.value.has_dangerous_clauses) {
+    return risks.value.which_ones
+  }
+
+  return summary
+}

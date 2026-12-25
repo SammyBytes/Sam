@@ -1,0 +1,14 @@
+---
+import Base from "../layouts/Base.astro";
+import { slugs } from "../data/guides";
+import { href, translator, type Lang } from "../i18n";
+
+const { lang } = Astro.props as { lang: Lang };
+const t = translator(lang);
+---
+<Base lang={lang} page="guides/" title={`${t("guides-title")} · Sam`}>
+  <header class="row hero"><h1>{t("guides-title")}</h1><p>{t("guides-lead")}</p></header>
+  <div class="row guides">
+    {slugs.map((slug) => <a href={href(lang, `guides/${slug}/`)}><h3>{t(`guide-${slug}-title`)}</h3><p>{t(`guide-${slug}-text`)}</p></a>)}
+  </div>
+</Base>

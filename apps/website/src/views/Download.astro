@@ -1,0 +1,61 @@
+---
+import Base from "../layouts/Base.astro";
+import { cli, studio, type Download } from "../data/releases";
+import { translator, type Lang } from "../i18n";
+
+const { lang } = Astro.props as { lang: Lang };
+const t = translator(lang);
+/** The command that goes with a note, if it has one. */
+const command = (d: Download) =>
+  d.note === "appimage" ? `chmod +x ${d.name}\n./${d.name}`
+  : d.note === "deb" ? `sudo apt install ./${d.name}`
+  : d.note === "unix" || d.note === "mac" ? `chmod +x ${d.name}\nsudo mv ${d.name} /usr/local/bin/sam\nsam --version`
+  : "";
+const products = [
+  { id: "studio", title: t("dl-studio-title"), lead: t("dl-studio-lead"), ...studio },
+  { id: "cli", title: t("dl-cli-title"), lead: t("dl-cli-lead"), ...cli },
+];
+---
+<Base lang={lang} page="download/" title={t("meta-download")}>
+  <header class="row hero">
+    <h1>{t("dl-title")}</h1>
+    <p>{t("dl-lead")}</p>
+  </header>
+  {products.map((product) => (
+    <section class="row" id={product.id}>
+      <div class="split"><div><h2>{product.title}</h2><p>{product.lead}</p></div><span class="fine">{t("dl-version", { version: product.version })}</span></div>
+      <ul class="files">
+        {product.files.map((d) => (
+          <li data-system={d.system}>
+            <div class="file">
+              <div><h3>{d.label}</h3><span class="fine">{d.name} · {d.megabytes} MB</span></div>
+              <span class="yours">{t("dl-yours")}</span>
+              <a class="btn" href={d.url}>{t("dl-get")}</a>
+            </div>
+            <details>
+              <summary>{t("dl-how")}</summary>
+              <p>{t(`dl-${d.note}-note`)}</p>
+              {command(d) && <pre>{command(d)}</pre>}
+            </details>
+          </li>
+        ))}
+      </ul>
+      {product.id === "studio" && <p class="aside">{t("dl-no-mac")}</p>}
+    </section>
+  ))}
+  <section class="row">
+    <div class="title"><h2>{t("dl-verify-title")}</h2><p>{t("dl-verify-text")}</p>
+      <div class="actions left">{products.map((p) => <a class="btn" href={p.sums}>{t("dl-sums", { product: p.title })}</a>)}</div></div>
+  </section>
+  <script>
+    // mark what fits this computer; nothing is hidden, so a wrong guess costs nothing
+    const agent = navigator.userAgent;
+    const system = /Windows/.test(agent) ? "windows" : /Mac OS/.test(agent) ? "mac" : /Linux/.test(agent) && !/Android/.test(agent) ? "linux" : "";
+    document.querySelectorAll("section[id]").forEach((section) => {
+      const mine = section.querySelector(`li[data-system="${system}"]`);
+      mine?.classList.add("mine");
+      mine?.querySelector("a")?.classList.add("main");
+      mine?.querySelector("details")?.setAttribute("open", "");
+    });
+  </script>
+</Base>
