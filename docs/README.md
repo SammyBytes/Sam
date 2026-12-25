@@ -18,6 +18,19 @@ is the entry point for installation, the CLI reference and the language guide.
 | [`blind-testing.md`](./blind-testing.md) | Generating tests from a `SPEC.md` with agents that never see the implementation, and replaying them for free. |
 | [`SECURITY_AND_DATA.md`](./SECURITY_AND_DATA.md) | Trust boundaries, network behavior, credentials, data handling, untrusted input and test coverage. |
 
+## Proposals (not implemented)
+
+- [`proposals/api-calls.md`](./proposals/api-calls.md): `api` and `call`, HTTP
+  requests made by Sam with typed values.
+- [`proposals/mcp-tools.md`](./proposals/mcp-tools.md): `mcp` servers and the
+  tools each agent may use.
+- [`proposals/serve.md`](./proposals/serve.md): `sam serve`, flows started by
+  webhooks and schedules.
+- [`proposals/adapters.md`](./proposals/adapters.md): one internal model and
+  one adapter per agent, with declared capabilities.
+- [`proposals/security.md`](./proposals/security.md): controls for AI risks,
+  mapped to the OWASP lists.
+
 ## Package specifications
 
 Each workspace package documents its own contract in its `SPEC.md`:

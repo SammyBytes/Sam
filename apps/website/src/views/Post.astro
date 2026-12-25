@@ -1,0 +1,17 @@
+---
+import Base from "../layouts/Base.astro";
+import { day, posts, render } from "../data/posts";
+import { href, translator, type Lang } from "../i18n";
+
+const { lang, slug } = Astro.props as { lang: Lang; slug: string };
+const t = translator(lang);
+const post = posts(lang).find((p) => p.slug === slug)!;
+---
+<Base lang={lang} page={`blog/${slug}/`} title={`${post.title} · Sam`}>
+  <article class="row doc post">
+    <a class="back" href={href(lang, "blog/")}>← {t("blog-title")}</a>
+    <span class="tag">v{post.version} · <time datetime={post.date}>{day(post.date, lang)}</time></span>
+    <h1>{post.title}</h1>
+    <div set:html={render(post)} />
+  </article>
+</Base>

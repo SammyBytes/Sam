@@ -16,8 +16,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Nothing is released until the website tells about it (docs/roadmap-standard.md). Calls no model.
+  website:
+    name: Website is up to date
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+
+      - name: Check the roadmap, the tree and the release post
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
+        run: bun scripts/roadmap/check.ts $TAG
+
   build:
     name: Build binary (${{ matrix.os }})
+    needs: website
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:

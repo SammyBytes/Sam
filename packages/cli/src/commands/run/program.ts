@@ -12,6 +12,7 @@ import {
 export interface DeclaredNames {
   checks: string[];
   agents: string[];
+  apis: string[];
 }
 
 /**
@@ -21,10 +22,11 @@ export interface DeclaredNames {
  * @returns Names in declaration order.
  */
 export function declaredNames(ast: ProgramNode): DeclaredNames {
-  const names: DeclaredNames = { checks: [], agents: [] };
+  const names: DeclaredNames = { checks: [], agents: [], apis: [] };
   for (const node of ast.body) {
     if (node.type === "CheckDeclaration") names.checks.push(node.name);
     if (node.type === "AgentDeclaration") names.agents.push(node.name);
+    if (node.type === "ApiDeclaration") names.apis.push(node.name);
   }
   return names;
 }

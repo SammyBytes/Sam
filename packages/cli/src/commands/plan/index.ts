@@ -10,7 +10,7 @@ import { formatDiagnostic, isDiagnosticError } from "@sam-lang/diagnostics";
 import { ExitCode } from "../../exitCodes";
 import { MissingSourceFileError, readSource } from "../run/input";
 import { formatPlan } from "./formatPlan";
-import { planFlow } from "./planProgram";
+import { planFlow } from "./program";
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

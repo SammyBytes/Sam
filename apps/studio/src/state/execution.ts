@@ -2,9 +2,11 @@
 import { createSignal } from "solid-js";
 import { pretty } from "../core/data";
 import { readEvent, type RunEvent, shortTokens } from "../core/events";
+import { passed } from "../core/passed";
 import { show } from "../core/samples";
-import { cardsByBlock, keysNeeded, toSb } from "../core/sb";
+import { cardsByBlock, keysNeeded, question, toSb } from "../core/sb";
 import { type Flow } from "../core/types";
+import { ask, forget } from "./approval";
 import { watch } from "./branches";
 import { disk, flowName } from "./disk";
 import { readPast, type Past } from "../core/past";
@@ -27,7 +29,7 @@ export function follow(flow: Flow) {
     const name = flow.steps[cards[block] ?? ""]?.name ?? block;
     return block.endsWith("_backup") ? tr("stand-in-of", { who: name }) : name;
   };
-  return (event: RunEvent, log: { entries: Entry[]; wires: string[]; cost: number; tokens?: number; notes?: string[] }) => {
+  return (event: RunEvent, log: { entries: Entry[]; wires: string[]; passed?: string[]; cost: number; tokens?: number; notes?: string[] }) => {
     if (event.type === "notice") {
       const what = { used: shortTokens(event.used), limit: shortTokens(event.limit) };
       const line = event.agent ? tr(`notice-${event.kind}`, { ...what, who: called(event.agent), to: event.to ? called(event.to) : "" }) : tr(`notice-run-${event.kind}`, what);
@@ -37,8 +39,10 @@ export function follow(flow: Flow) {
       // a failed flow hands back the failed step: that is the error, not a result
       const failed = !event.ok;
       const why = event.error || (event.result as { error?: { message?: string } } | undefined)?.error?.message;
-      return { done: true, live: "", result: failed || event.result === undefined ? "" : show(event.result), error: failed ? why || tr("flow-failed") : undefined, cost: event.cost ?? log.cost, tokens: event.tokens || log.tokens };
+      const went = passed(flow, new Set(log.entries.map((e) => e.id)), !failed);
+      return { passed: went.steps, wires: [...new Set([...log.wires, ...went.wires])], done: true, live: "", result: failed || event.result === undefined ? "" : show(event.result), error: failed ? why || tr("flow-failed") : undefined, cost: event.cost ?? log.cost, tokens: event.tokens || log.tokens };
     }
+    if (event.type === "approval:request") return {};
     const step = flow.steps[cards[event.name] ?? ""];
     if (!step) return {};
     if (event.type === "step:start") {
@@ -63,6 +67,7 @@ let cut: (() => void) | undefined;
 
 /** Stops the agents and leaves what they did on screen. */
 export function halt(): void {
+  forget();
   cut?.();
   put({ done: true, live: "", error: tr("run-stopped") });
 }
@@ -89,7 +94,16 @@ export async function execute(folder: string, flow: Flow, input: string, tokenLi
   const say = (change: Partial<typeof log>) => { log = { ...log, ...change }; if (!stopped) put(change); };
   const run = real.start(folder, { name: flowName, flow: JSON.stringify(flow, null, 2), sb: toSb(flow, { git: await lookForGit(folder) }), input, needed: keysNeeded(flow), tokenLimit, onTokenLimit }, (line) => {
     const event = readEvent(line);
-    if (event && !stopped) say(apply(event, log));
+    if (!event || stopped) return;
+    if (event.type !== "approval:request") return say(apply(event, log));
+    const card = Object.values(flow.steps).find((s) => s.kind === "approve" && question(s.prompt) === event.message);
+    const key = -event.id;
+    if (card) say({ entries: [...log.entries, { key, id: card.id, name: card.name, kind: card.kind, state: "running", read: event.message, answer: [] }] });
+    ask(event, card?.wait, (reply) => {
+      run.answer(event.id, reply === "yes");
+      const value = tr(reply === "expired" ? "approve-expired" : reply);
+      say({ entries: log.entries.map((e) => (e.key === key ? { ...e, state: "done", answer: [{ label: tr("your-answer"), value }] } : e)) });
+    });
   });
   cut = () => { log = { ...log, error: tr("run-stopped") }; stopped = true; run.stop(); };
   onStop(cut);
@@ -99,6 +113,7 @@ export async function execute(folder: string, flow: Flow, input: string, tokenLi
   } catch (error) {
     if (!stopped) say({ done: true, live: "", error: String(error) });
   } finally {
+    forget();
     rest?.();
     const past: Past = { at: Date.now(), input, result: log.result, error: log.error, cost: log.cost, tokens: log.tokens, notes: log.notes, entries: log.entries };
     disk()?.keepRun(folder, flowName, past.at, JSON.stringify(past));

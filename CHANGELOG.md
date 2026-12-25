@@ -8,14 +8,48 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Editor completion for `api`, `call` and `approve`, and highlighting for `api`, `call`, `approve` and `sensitive`.
+- `[audit]` in `sam.toml` records every `sam run` in its own file under `.sam/audit`: agent calls, `api` calls and
+  approvals with their hashes, chained so that an edit shows. `content = true` also keeps what was sent and answered,
+  after data protection. `sam audit <file>` verifies a record. A flow cannot opt out, and `sam compile` refuses such a
+  project.
+- `sam serve`: flows that wait for events, configured in `sam.toml` with webhooks and schedules. Every webhook needs a
+  secret (bearer or HMAC signature), it listens on `127.0.0.1` by default, each event runs as its own `sam run`, and a
+  flow that can write starts only with `allow_writes = true`. `sam serve --check` validates everything and exits.
+- `lint/rule-of-two` warns when untrusted text and `sensitive` data reach a step that can also write or send, with no
+  `approve`. `sam check --strict` makes it an error.
+- `approve "question" (value)`: asks the person at the terminal, showing the exact data, with control and invisible
+  characters written out. Without a terminal it denies. `[approval] required = true` in `sam.toml` also asks before
+  every `api` call that is not a `GET`, and a program cannot opt out. `--dry-run-approve` picks the answer in a dry run.
+- `sensitive` on a `string` schema field: its values are replaced by placeholders such as `<nationalId_1>` before
+  anything reaches a model, and restored in `api` calls and results. `[data] protector` in `sam.toml` plugs in your
+  own tool for free text; if it fails, the model is not called. Both apply under `sam run`.
+- `api` declarations and `call Name(...)`: HTTP requests made by Sam, not by a model. Redirects are not followed,
+  responses are capped at 1 MiB and cut down to their schema, writes are retried only with an idempotency key, and
+  agents and checks never inherit the token. `sam plan` lists where each one sends data, `--dry-run` sends nothing
+  (`--dry-run-api` picks the outcome), `--json` records each call without its data, and `[api] allowed_hosts` in
+  `sam.toml` limits destinations. `lint/model-chosen-target` warns when a model picks which record is used.
 - `.ui.sb`: the drawing of a flow in Sam's own style, read and written by `@sam-lang/compiler/ui`. `sam check`
   validates it; `compile`, `run` and `fmt` leave it alone.
 - Studio: **Export** shows the flow's program, how to run it outside Studio and the keys it needs.
 
+### Security
+
+- Agents and `check` commands no longer receive the keys your program gives to its providers, nor the
+  `SAM_GITHUB_APP_*` credentials. Neither do the git hooks run while publishing. Claude keeps `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`.
+- `claude` agents run with `--strict-mcp-config`: they no longer load the MCP servers configured on the machine.
+
 ### Changed
 
+- **May break:** a `check` that used a provider's key, an `opencode` agent that signed in with a key your program also
+  declares for a provider (use `opencode auth login`), and a Claude agent that relied on an MCP server from the
+  machine through `allowed_tools`.
 - Studio keeps drawings in `main.ui.sb` instead of `flow.json`. Old projects convert on their next save and keep
   the JSON as `.bak`; earlier versions of Studio cannot open a converted project.
+
+### Fixed
+
+- The values of `--dry-run-api` and `--dry-run-approve` are no longer passed to the flow as arguments.
 
 ## [0.14.0] - 2026-12-24
 

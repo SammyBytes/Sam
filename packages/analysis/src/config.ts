@@ -12,6 +12,12 @@ export interface CheckConfig {
   path?: string;
 }
 
+/** The operator's tool and the folder its command is relative to. */
+export interface DataProtector {
+  target: string | string[];
+  directory: string;
+}
+
 /** Name of the project configuration file. */
 export const CONFIG_FILE = "sam.toml";
 
@@ -85,16 +91,15 @@ export async function loadConfig(
     return { rules: {} };
   }
 
-  let raw: unknown;
-  try {
-    raw = Bun.TOML.parse(await file.text());
-  } catch (error) {
-    throw new CheckConfigError(
-      `Invalid TOML in ${path}: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
+  return { ...parseConfig(await readToml(path), path), path };
+}
 
-  return { ...parseConfig(raw, path), path };
+export async function readToml(path: string): Promise<unknown> {
+  try {
+    return Bun.TOML.parse(await Bun.file(path).text());
+  } catch (error) {
+    throw new CheckConfigError(`Invalid TOML in ${path}: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 /** Validates the `[check]` table. */
@@ -136,7 +141,7 @@ function parseConfig(raw: unknown, path: string): CheckConfig {
 }
 
 /** Narrows a TOML value to a table. */
-function isTable(value: unknown): value is Record<string, unknown> {
+export function isTable(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
@@ -170,4 +175,117 @@ export function applyConfig(
 
     return [{ ...diagnostic, severity }];
   });
+}
+
+/**
+ * `[api] allowed_hosts` of the nearest `sam.toml`, which limits where `call`
+ * may send whatever a program says.
+ *
+ * @returns `undefined` when the project does not restrict hosts.
+ * @throws {@link CheckConfigError} on a malformed list: a typo must not open every host.
+ */
+export async function loadAllowedHosts(startDir: string): Promise<string[] | undefined> {
+  const path = await findConfigPath(startDir);
+  if (path === undefined) return undefined;
+
+  const raw = await readToml(path);
+  const api = isTable(raw) ? raw.api : undefined;
+  if (api === undefined) return undefined;
+  if (!isTable(api)) throw new CheckConfigError(`Invalid config in ${path}: 'api' must be a table`);
+
+  const unknown = Object.keys(api).find((key) => key !== "allowed_hosts");
+  if (unknown) throw new CheckConfigError(`Invalid config in ${path}: unknown key 'api.${unknown}'`);
+  const hosts = api.allowed_hosts;
+  if (hosts === undefined) return undefined;
+  if (!Array.isArray(hosts) || !hosts.every((host) => typeof host === "string")) {
+    throw new CheckConfigError(`Invalid config in ${path}: 'api.allowed_hosts' must be a list of hosts`);
+  }
+  return hosts;
+}
+
+/**
+ * `[data] protector` of the nearest `sam.toml`: a URL, a command, or a command
+ * with its arguments. `on_error` can only be `"deny"`.
+ *
+ * @returns `undefined` when the project sets none. A command runs in `directory`, where `sam.toml` is.
+ * @throws {@link CheckConfigError} on a malformed table: a typo must not send data unprotected.
+ */
+export async function loadDataProtector(startDir: string): Promise<DataProtector | undefined> {
+  const path = await findConfigPath(startDir);
+  if (path === undefined) return undefined;
+
+  const raw = await readToml(path);
+  const data = isTable(raw) ? raw.data : undefined;
+  if (data === undefined) return undefined;
+  const fail = (reason: string): never => {
+    throw new CheckConfigError(`Invalid config in ${path}: ${reason}`);
+  };
+  if (!isTable(data)) return fail("'data' must be a table");
+
+  const unknown = Object.keys(data).find((key) => key !== "protector" && key !== "on_error");
+  if (unknown) fail(`unknown key 'data.${unknown}'`);
+  if (data.on_error !== undefined && data.on_error !== "deny") fail("'data.on_error' can only be \"deny\"");
+
+  const protector = data.protector;
+  const directory = dirname(path);
+  if (typeof protector === "string" && protector !== "") return { target: protector, directory };
+  if (Array.isArray(protector) && protector.length > 0 && protector.every((part) => typeof part === "string")) {
+    return { target: protector as string[], directory };
+  }
+  return fail("'data.protector' must be a URL, a command or a list with a command and its arguments");
+}
+
+/**
+ * `[approval] required` of the nearest `sam.toml`: ask before every `api` call
+ * that writes. A program cannot opt out.
+ *
+ * @throws {@link CheckConfigError} on a malformed table: a typo must not switch approval off.
+ */
+export async function loadApprovalRequired(startDir: string): Promise<boolean> {
+  const path = await findConfigPath(startDir);
+  if (path === undefined) return false;
+
+  const raw = await readToml(path);
+  const approval = isTable(raw) ? raw.approval : undefined;
+  if (approval === undefined) return false;
+  if (!isTable(approval) || Object.keys(approval).some((key) => key !== "required") || typeof approval.required !== "boolean") {
+    throw new CheckConfigError(`Invalid config in ${path}: [approval] takes only 'required = true' or 'false'`);
+  }
+  return approval.required;
+}
+
+/** Where runs are recorded, and whether their content is kept. */
+export interface AuditConfig {
+  directory: string;
+  content: boolean;
+}
+
+/**
+ * `[audit]` of the nearest `sam.toml`. With the table present every `sam run`
+ * is recorded, whatever the program says.
+ *
+ * @throws {@link CheckConfigError} on a malformed table: a typo must not switch the record off.
+ */
+export async function loadAuditConfig(startDir: string): Promise<AuditConfig | undefined> {
+  const path = await findConfigPath(startDir);
+  if (path === undefined) return undefined;
+
+  const raw = await readToml(path);
+  const audit = isTable(raw) ? raw.audit : undefined;
+  if (audit === undefined) return undefined;
+  const valid =
+    isTable(audit) &&
+    Object.keys(audit).every((key) => key === "dir" || key === "content") &&
+    (audit.dir === undefined || (typeof audit.dir === "string" && audit.dir !== "")) &&
+    (audit.content === undefined || typeof audit.content === "boolean");
+  if (!valid) throw new CheckConfigError(`Invalid config in ${path}: [audit] takes 'dir' (text) and 'content' (true or false)`);
+
+  const { dir = ".sam/audit", content = false } = audit as { dir?: string; content?: boolean };
+  const root = dirname(path);
+  const directory = resolve(root, dir);
+  // the folder gets a `.gitignore` that hides everything in it
+  if (directory === root || root.startsWith(join(directory, "/"))) {
+    throw new CheckConfigError(`Invalid config in ${path}: [audit] 'dir' needs a folder of its own, not the project's`);
+  }
+  return { directory, content };
 }

@@ -7,8 +7,9 @@ import {
   type ProgramNode,
   type SamEdition,
 } from "./ast";
-import { parseAgent } from "./parsers/parseAgent";
-import { parseCapability } from "./parsers/parseCapability";
+import { parseAgent } from "./parsers/agent";
+import { parseApi } from "./parsers/parseApi";
+import { parseCapability } from "./parsers/capability";
 import { parseCheck } from "./parsers/parseCheck";
 import { parseFlow } from "./parsers/parseFlow";
 import { parseProvider } from "./parsers/parseProvider";
@@ -29,6 +30,10 @@ export class Parser implements IParserContext {
     this.tokens = tokens;
     this.edition = edition;
     this.current = 0;
+  }
+
+  public peekNext(): Token | undefined {
+    return this.tokens[this.current + 1];
   }
 
   public peek(): Token {
@@ -135,6 +140,10 @@ export class Parser implements IParserContext {
           body.push(parseCheck(this));
           break;
         case "IDENTIFIER":
+          if (this.isApiDeclaration()) {
+            body.push(parseApi(this));
+            break;
+          }
           if (this.isCapabilityDeclaration()) {
             body.push(parseCapability(this));
             break;
@@ -154,6 +163,12 @@ export class Parser implements IParserContext {
       edition: this.edition,
       body,
     };
+  }
+
+  /** `api Name(`. The word is contextual, so it stays usable as a name. */
+  private isApiDeclaration(): boolean {
+    const word = this.tokens[this.current];
+    return word?.value === "api" && this.tokens[this.current + 1]?.type === "IDENTIFIER" && this.tokens[this.current + 2]?.type === "LPAREN";
   }
 
   /**

@@ -1,4 +1,5 @@
 import { createMemo, createSignal } from "solid-js";
+import { advice } from "../core/advice";
 import { problems } from "../core/rules";
 import { example, upgrade } from "../core/compose";
 import { emptyFlow } from "../core/presets";
@@ -134,3 +135,4 @@ export const list = createMemo(() => Object.keys(flow().steps));
 
 /** What is still missing in the flow; shared by the top bar and the cards. */
 export const issues = createMemo(() => problems(flow()));
+export const advices = createMemo(() => advice(flow()));

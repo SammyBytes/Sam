@@ -6,7 +6,14 @@ import { z } from "zod";
 import { generateCode } from "@sam-lang/compiler";
 import {
   chunk,
+  createProtector,
+  openAuditFile,
   createRuntime,
+  sensitive,
+  type ApiCallRecord,
+  type Approver,
+  type ProtectorTarget,
+  defineApi,
   createUsageCollector,
   type EventTap,
   FileReadError,
@@ -30,12 +37,28 @@ export interface ExecuteProgramOptions {
   events?: EventTap;
   /** Start no further agent once the run has used this many tokens. */
   tokenLimit?: number;
+  /** The operator's `[data] protector`, when the project sets one. */
+  dataProtector?: { target: ProtectorTarget; directory: string };
+  /** `[audit]` of the project: record this run. */
+  auditConfig?: { directory: string; content: boolean };
+  /** Answers `approve`; every question is denied without one. */
+  approver?: Approver;
+  /** Who answers, for the audit record. Defaults to the system user. */
+  approverName?: string;
+  /** `[approval] required` of the project. */
+  requireApproval?: boolean;
+  /** Hosts `call` may reach; every host when omitted. */
+  apiAllowedHosts?: readonly string[];
   /** What happens at `tokenLimit`. */
   onTokenLimit?: "stop" | "warn";
 }
 
 /** Result of executing a prepared program, including runtime-owned usage. */
 export interface ExecuteOutcome {
+  /** Where the run was recorded, and the hash that closes the record. */
+  audit?: { file: string; head: string };
+  /** Each `call` that was sent, when there was one. */
+  apiCalls?: ApiCallRecord[];
   /** Whatever the entry flow returned. */
   result: unknown;
   /** Aggregated token and cost usage for this run. */
@@ -85,7 +108,11 @@ export async function executeProgram(
     ? options.events.wrapUsage(baseUsage)
     : baseUsage;
   const dryRunCollector = options.dryRun ? new DryRunCollector() : undefined;
+  const apiCalls: ApiCallRecord[] = [];
   let runtime: ReturnType<typeof createRuntime> | undefined;
+
+  // opened before anything runs: a run that cannot be recorded does not start
+  const audit = options.auditConfig && !options.dryRun ? await openAuditFile(options.auditConfig.directory, options.auditConfig.content) : undefined;
 
   const createRuntimeWithUsage: typeof createRuntime = (
     agents,
@@ -101,6 +128,13 @@ export async function executeProgram(
         usage: usageCollector,
         tokenLimit: options.tokenLimit,
         onTokenLimit: options.onTokenLimit,
+        apiAllowedHosts: options.apiAllowedHosts,
+        approver: options.approver,
+        approverName: options.approverName ?? process.env.USER ?? process.env.USERNAME,
+        audit,
+        requireApproval: options.requireApproval,
+        protector: options.dataProtector === undefined ? undefined : createProtector(options.dataProtector.target, options.dataProtector.directory),
+        onApiCall: (record) => apiCalls.push(record),
         // always on stderr, and in the event stream for whoever reads that
         onNotice: (notice) => {
           console.warn(`sam: ${notice.message}`);
@@ -117,6 +151,7 @@ export async function executeProgram(
           dryRunCollector,
           usageCollector,
           options.dryRunOutcomes,
+          options.requireApproval,
         )
       : runtime;
     return options.events ? options.events.wrapRuntime(effective) : effective;
@@ -126,9 +161,16 @@ export async function executeProgram(
     ? createDryRunCheck(dryRunCollector, options.dryRunOutcomes)
     : runCheck;
 
+  const finish = async (result: unknown): Promise<ExecuteOutcome> => {
+    await audit?.record({ kind: "end", ok: !isFailed(result) });
+    return outcome(result);
+  };
+
   const outcome = (result: unknown): ExecuteOutcome => ({
     result,
+    ...(audit ? { audit: { file: audit.path, head: audit.head() } } : {}),
     usage: usageCollector.report(),
+    ...(apiCalls.length > 0 ? { apiCalls } : {}),
     ...(dryRunCollector ? { dryRun: dryRunCollector.report() } : {}),
   });
 
@@ -137,6 +179,8 @@ export async function executeProgram(
       z,
       createRuntime: createRuntimeWithUsage,
       chunk,
+      defineApi,
+      sensitive,
       runCheck: options.events
         ? options.events.wrapCheck(checkRunner)
         : checkRunner,
@@ -145,10 +189,10 @@ export async function executeProgram(
     const mod = await import(pathToFileURL(tempFile).href);
     try {
       const result = await mod[program.entryFlow.name](...program.typedArgs);
-      return outcome(result);
+      return await finish(result);
     } catch (error) {
       if (error instanceof FileReadError) {
-        return outcome({
+        return await finish({
           ok: false,
           error: {
             code: "FILE_READ_ERROR",
@@ -156,10 +200,15 @@ export async function executeProgram(
           },
         });
       }
+      await audit?.record({ kind: "end", ok: false });
       throw error;
     }
   } finally {
     runtime?.dispose();
     await cleanupEphemeralFile(tempFile);
   }
+}
+
+function isFailed(result: unknown): boolean {
+  return typeof result === "object" && result !== null && (result as { ok?: unknown }).ok === false;
 }

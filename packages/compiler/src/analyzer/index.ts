@@ -1,9 +1,13 @@
 import { sortDiagnostics, type Diagnostic } from "@sam-lang/diagnostics";
 import type { ProgramNode } from "../parser/ast";
 import { analyzeAgent } from "./agent";
+import { analyzeApi } from "./api";
+import { analyzeModelTargets } from "./modelTarget";
+import { analyzeRuleOfTwo } from "./ruleOfTwo";
 import { analyzeProvider } from "./provider";
 import { analyzeSchemaEnforcement } from "./schema";
 
+export { isCertainlyReadOnly } from "./agentReach";
 export * from "./codes";
 export * from "./suppressions";
 export { ABSURD_TIMEOUT_MS } from "./limits";
@@ -25,12 +29,16 @@ export function analyze(program: ProgramNode): Diagnostic[] {
   for (const node of program.body) {
     if (node.type === "ProviderDeclaration") {
       diagnostics.push(...analyzeProvider(node));
+    } else if (node.type === "ApiDeclaration") {
+      diagnostics.push(...analyzeApi(node));
     } else if (node.type === "AgentDeclaration") {
       diagnostics.push(...analyzeAgent(node));
     }
   }
 
   diagnostics.push(...analyzeSchemaEnforcement(program));
+  diagnostics.push(...analyzeModelTargets(program));
+  diagnostics.push(...analyzeRuleOfTwo(program));
 
   return sortDiagnostics(diagnostics);
 }

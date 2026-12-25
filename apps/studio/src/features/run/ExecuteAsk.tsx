@@ -11,6 +11,8 @@ import { change, now, project } from "../../state/store";
 import { Mark } from "../../ui/Mark";
 import { tr } from "../../i18n";
 import { Layer } from "../../ui/layers";
+import { advice } from "../../core/advice";
+import { Advices } from "../inspector/Advices";
 import { coaching } from "../guide/lessons";
 
 const LIMIT = "sam-studio:token-limit";
@@ -35,8 +37,7 @@ export function ExecuteAsk() {
     const ids = new Set(gone().map((s) => s.id));
     const first = (p: Parameters<typeof providerOf>[0]) => providerOf(p).models[0]!.id;
     change((f) => ({ ...f, steps: Object.fromEntries(Object.entries(f.steps).map(([k, s]) => [k, { ...s, ...(ids.has(s.id) ? { model: first(s.provider) } : {}), ...(ids.has(`${s.id}~in`) ? { standIn: { ...s.standIn!, model: first(s.standIn!.provider) } } : {}) }])) }));
-    setConfirming(false);
-    queueMicrotask(() => setConfirming(true));
+    again();
   };
   // changes are made in a copy kept apart: say it before anything is spent
   const writes = agents.filter((a) => providerOf(a.provider).canWrite && a.writes);
@@ -50,6 +51,11 @@ export function ExecuteAsk() {
   const tokens = () => (Number(limit()) > 0 ? Math.round(Number(limit()) * 1000) : undefined);
   // the person's choice for the whole run's ceiling: stop there, or say so and go on
   const [warn, setWarn] = createSignal(localStorage.getItem(AT_LIMIT) === "warn");
+  // the sheet is read once: after a fix it is made again
+  const again = () => {
+    setConfirming(false);
+    queueMicrotask(() => setConfirming(true));
+  };
   const go = () => {
     if (lacking().length || absent().length) return;
     setConfirming(false);
@@ -68,6 +74,7 @@ export function ExecuteAsk() {
             <For each={["text", "cost", "limit", "go"]}>{(part) => <li>{tr(`coach-ask-${part}`)}</li>}</For>
           </ul>
         </Show>
+        <Advices list={advice(flow)} onFixed={again} />
         <label>{tr("input-text")}<textarea rows={3} value={input()} onInput={(e) => setInput(e.currentTarget.value)} /></label>
         <ul class="ask__who">
           <For each={agents}>{(a) => <li><Mark id={a.provider} /><b>{a.id.endsWith("~in") ? tr("stand-in-of", { who: a.name }) : a.name}</b><span>{providerOf(a.provider).title} · {a.model}</span></li>}</For>

@@ -163,6 +163,11 @@ type AgentErrorVariant =
       retryable: false;
     }
   | {
+      code: "DATA_PROTECTION_FAILED";
+      agentName: string;
+      message: string;
+    }
+  | {
       code: "TOKEN_LIMIT_REACHED";
       agentName: string;
       limit: number;
@@ -222,11 +227,22 @@ export function errorCategory(code: string): ErrorCategory {
       return "usage";
     case "TIMEOUT_ERROR":
       return "timeout";
+    case "API_REQUEST_INVALID":
+      return "usage";
+    case "API_CONFIG_ERROR":
+    case "API_HOST_NOT_ALLOWED":
+    case "APPROVAL_DENIED":
+    case "DATA_PROTECTION_FAILED":
+      return "permission";
+    case "API_CALL_LIMIT":
+      return "budget";
     case "PROVIDER_NOT_FOUND":
     case "PROVIDER_NOT_SUPPORTED":
     case "PROVIDER_HTTP_ERROR":
     case "CONTEXT_LIMIT_ERROR":
     case "GITHUB_APP_AUTH_FAILED":
+    case "API_HTTP_ERROR":
+    case "API_RESPONSE_INVALID":
       return "provider";
     case "MODEL_NOT_ALLOWED":
     case "WRITE_SCOPE_CHECK_FAILED":

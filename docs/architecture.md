@@ -162,6 +162,10 @@ cross-package import and `spec` boundaries.
 
 Built-in adapters live inside `@sam-lang/runtime`:
 
+- `packages/runtime/src/adapters/`: how each agent is called. `registry.ts`
+  lists them; what each one guarantees is declared in
+  `@sam-lang/spec` (`agentCapabilities.ts`).
+
 - `packages/runtime/src/engine/worktree/` — git worktree preparation and
   removal, plus write-scope inspection.
 - `packages/runtime/src/engine/publish/` — git commit/push and the GitHub pull
@@ -170,7 +174,7 @@ Built-in adapters live inside `@sam-lang/runtime`:
   injection.
 
 The runtime does not yet expose a generic `CapabilityPort` registry:
-`executeRunner` in `agentAction.ts` resolves the `vcs` and `forge` instances
+`engine/runner/executeRunner.ts` resolves the `vcs` and `forge` instances
 directly and calls these adapters. Split a provider into its own package
 (`@sam-lang/sandbox-docker`) only when it adds a heavy dependency, a native
 binary or a non-Node transport.
@@ -206,7 +210,7 @@ by a generic runtime registry because `sandbox` is not implemented.
 ## 6. Runtime lifecycle
 
 For a local runner, `executeRunner` in
-`packages/runtime/src/engine/agentAction.ts` performs:
+`packages/runtime/src/engine/runner/executeRunner.ts` performs:
 
 ```text
 resolve vcs/forge configs from the agent's capabilities
