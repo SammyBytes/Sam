@@ -58,3 +58,12 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 | Tasks 9-10, serve (nine findings) | 0.59 |
 | Task 11, audit (three findings) | 0.55 |
 | **Total** | **4.46** |
+| Time | What | USD |
+| --- | --- | --- |
+| 03:00 | Review of PR #211 (found the publish hooks leak, fixed) | 0.57 |
+| 03:35 | Review of task 4 (unmatched brace in path, fixed) | 0.60 |
+| 03:55 | Review of task 5 (five bugs, fixed) | 0.58 |
+| 03:20 | Review of task 3 (found a lost error guard, fixed) | 0.55 |
+| 04:40 | Review of task 6 (four bugs, fixed) | 0.56 |
+| 05:40 | Review of task 7 (compiled output skipped policy, fixed) | 0.46 |
+| 07:00 | Review of tasks 9 and 10 (nine findings, fixed) | 0.59 |
