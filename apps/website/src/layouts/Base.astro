@@ -14,6 +14,14 @@ const { lang, page, title, wide = false } = Astro.props;
 const t = translator(lang);
 const other: Lang = lang === "en" ? "es" : "en";
 const home = href(lang);
+// the same places for the bar and, on a phone, for its menu
+const sections = [
+  { url: `${home}#recorrido`, name: t("nav-how") },
+  { url: href(lang, "playground/"), name: "Playground" },
+  { url: `${home}#studio`, name: "Studio" },
+  { url: `${home}#origen`, name: t("nav-story") },
+  { url: href(lang, "guides/"), name: t("nav-docs") },
+];
 const absolute = (l: Lang) => new URL(href(l, page), Astro.site).href;
 ---
 <!doctype html>
@@ -33,15 +41,24 @@ const absolute = (l: Lang) => new URL(href(l, page), Astro.site).href;
 <body>
 <nav><div class="frame">
   <a class="logo" href={home}>sam<i>.</i></a>
-  <a class="link" href={`${home}#recorrido`}>{t("nav-how")}</a>
-  <a class="link" href={href(lang, "playground/")}>Playground</a>
-  <a class="link" href={`${home}#studio`}>Studio</a>
-  <a class="link" href={`${home}#origen`}>{t("nav-story")}</a>
-  <a class="link" href={href(lang, "guides/")}>{t("nav-docs")}</a>
+  {sections.map((s) => <a class="link" href={s.url}>{s.name}</a>)}
   <a class="lang" href={href(other, page)} hreflang={other}>{t("nav-other-label")}</a>
   <a class="btn main" data-key="d" href={href(lang, "download/")}>{t("nav-download")} <kbd>D</kbd></a>
+  <details class="menu">
+    <summary aria-label={t("nav-menu")}><span></span></summary>
+    <div>{sections.map((s) => <a href={s.url}>{s.name}</a>)}</div>
+  </details>
   <i class="progress" id="progress"></i>
 </div></nav>
+<script>
+  // a tap on a place in the same page, or outside, closes the menu
+  const menu = document.querySelector<HTMLDetailsElement>("nav .menu")!;
+  document.addEventListener("click", (e) => {
+    const target = e.target as Element;
+    if (!menu.contains(target) || target.closest("a")) menu.open = false;
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") menu.open = false; });
+</script>
 {wide ? <main><slot /></main> : <main class="frame"><slot /></main>}
 {!wide && <footer class="row"><div class="frame"><span>{t("footer-open")}</span><a href="https://github.com/SammyBytes/Sam">GitHub</a></div></footer>}
 <script>

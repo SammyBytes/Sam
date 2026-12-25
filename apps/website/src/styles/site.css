@@ -112,7 +112,7 @@ main,footer{overflow-x:clip}nav .link,nav kbd,.btn kbd{display:none}.cells,.bent
 .playbar{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--bg)}
 .playbar h1{font-size:1.25rem}.playbar p{color:var(--muted);font-size:.85rem}.playbar .small{display:none}.playbar .btn{white-space:nowrap}
 .play iframe{flex:1;width:100%;border:0;background:#08090d}
-@media(max-width:860px){.playbar{flex-wrap:wrap}.playbar .small{display:block}}
+
 /* guides */
 .guides{display:grid;grid-template-columns:repeat(2,1fr)}
 .guides a{padding:28px 40px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);transition:background .2s}.guides a:nth-child(2n){border-right:0}.guides a:hover{background:var(--raise)}
@@ -133,3 +133,17 @@ main,footer{overflow-x:clip}nav .link,nav kbd,.btn kbd{display:none}.cells,.bent
 .doc blockquote{border-left:2px solid var(--v);padding-left:14px;color:var(--muted)}
 .notice{border:1px solid var(--line);border-radius:4px;padding:8px 12px;margin-bottom:24px;font:.8rem var(--mono);color:var(--muted)}
 @media(max-width:860px){.guides,.guide{grid-template-columns:1fr}.guides a{border-right:0;padding:22px 20px}.side{border-right:0;border-bottom:1px solid var(--line);padding:12px 0}.side>div{position:static;max-height:none}.side .toc{display:none}.doc{padding:28px 20px 56px}}
+/* phone menu */
+nav .menu{display:none}
+@media(max-width:860px){
+nav .menu{display:block}
+nav .menu summary{list-style:none;cursor:pointer;width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:4px}
+nav .menu summary::-webkit-details-marker{display:none}
+nav .menu span,nav .menu span::before,nav .menu span::after{content:"";display:block;width:16px;height:2px;background:var(--ink);transition:transform .2s}
+nav .menu span{position:relative}nav .menu span::before,nav .menu span::after{position:absolute;left:0}nav .menu span::before{transform:translateY(-5px)}nav .menu span::after{transform:translateY(5px)}
+nav .menu[open] span{background:transparent}nav .menu[open] span::before{transform:rotate(45deg)}nav .menu[open] span::after{transform:rotate(-45deg)}
+nav .menu div{position:absolute;left:0;right:0;top:100%;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 20px 40px #0008}
+nav .menu div a{display:block;padding:15px 20px;border-top:1px solid var(--line);font-size:1rem;color:var(--ink)}
+/* the playground keeps its room for the editor */
+.playbar{flex-wrap:nowrap;padding:8px 16px;gap:12px}.playbar h1{font-size:1.05rem}.playbar p{display:none}.playbar .btn{padding:6px 10px;font-size:.75rem}
+}

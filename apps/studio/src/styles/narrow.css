@@ -1,0 +1,25 @@
+/* A phone's width: the same editor, one thing on top of another instead of side by side. */
+@media (max-width: 640px) {
+  .top { top: 8px; left: 8px; right: 8px; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .top__brand, .top__name { display: none; }
+  .top__space { display: none; }
+  .top__button, .top__todo, .top__run { padding: 7px 10px; font-size: 13px; }
+  .top[data-side] { right: 8px; }
+  .offstage { top: 104px; }
+  .hints { display: none; }
+
+  .starters { justify-items: stretch; align-content: start; overflow: auto; padding: 64px 16px 24px; gap: 12px; pointer-events: auto; }
+  .starters h1 { font-size: 20px; text-align: center; }
+  .starters p { text-align: center; }
+  .starters > div { flex-direction: column; }
+  .starter { width: 100%; padding: 14px; }
+  .starter__shape { height: 56px; }
+  .starters__blank { justify-self: center; }
+
+  .palette { left: 8px !important; right: 8px; top: auto !important; bottom: 8px; width: auto; max-height: 76%; overflow: auto; }
+
+  /* a step's settings come up from the bottom, leaving the board visible above */
+  .bench.bench--side, .bench.bench--side[data-shaping] { left: 0; right: 0; bottom: 0; top: auto; width: auto; height: 68%; max-height: 68%; border-radius: 18px 18px 0 0; }
+  .bench--side[data-shaping] .bench__body { display: block; }
+  .toast, .result, .toast[data-side] { left: 50%; max-width: calc(100vw - 24px); }
+}

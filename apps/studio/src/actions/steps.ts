@@ -5,7 +5,7 @@ import { H, isLoop } from "../core/geometry";
 import { bodyOf, freeName, next, uid } from "../core/graph";
 import { copyField } from "../core/schema";
 import { type Step } from "../core/types";
-import { fit, focusOn, makeSpace } from "../state/camera";
+import { arrive, focusOn, makeSpace } from "../state/camera";
 import { change, now, setOpen, setSelected } from "../state/store";
 import { type Palette, say, setAsking, setPalette } from "../state/ui";
 import { tr } from "../i18n";
@@ -48,7 +48,7 @@ export function begin(key: string): void {
   change(() => starter(key));
   setSelected(null);
   setOpen(false);
-  setTimeout(fit, 30);
+  setTimeout(arrive, 30);
 }
 
 // ---- copy and paste: kept for the whole app, so a step can go from one project to another ---------------------------

@@ -38,8 +38,11 @@ export function glide(to: Camera): void {
   requestAnimationFrame(step);
 }
 
-/** The room left of the side slot, when it is open. */
-const room = (side: boolean) => ({ w: window.innerWidth - (side ? SIDE : 0), h: window.innerHeight });
+/** The room left of the side slot, when it is open. On a phone the slot comes from the bottom instead (narrow.css). */
+const room = (side: boolean) =>
+  window.innerWidth <= 640
+    ? { w: window.innerWidth, h: window.innerHeight * (side ? 0.32 : 1) }
+    : { w: window.innerWidth - (side ? SIDE : 0), h: window.innerHeight };
 
 const bounds = (ids: string[]) => {
   const all = ids.map((id) => rect(current, id));
@@ -64,6 +67,14 @@ export function frameAll(side = open(), focus?: string, zoomOut = false): void {
 }
 
 export const fit = () => frameAll(open() || document.querySelector(".bench--side") !== null, undefined, true);
+
+/** A flow just opened. All of it, except on a phone, where that cannot be read: there it starts at its first step. */
+export function arrive(): void {
+  if (window.innerWidth > 640) return fit();
+  const z = 0.8;
+  const b = reach(Object.keys(current.steps));
+  glide({ z, x: 16 - b.left * z, y: (window.innerHeight - (b.bottom - b.top) * z) / 2 - b.top * z + 16 });
+}
 
 /** Pans, at a readable size, so a step and its neighbours sit in the free room. */
 function settle(id: string, side: boolean, z = working()): void {
