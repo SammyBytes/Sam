@@ -72,8 +72,11 @@ h1, h2, p, ul { margin: 0; padding: 0; }
 .page h2 { font-size: 14px; }
 .page__head .search { width: 260px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-.pcard { display: grid; justify-items: start; gap: 6px; padding: 14px; text-align: left; border-radius: 14px; background: var(--surface-raised); border: 1px solid var(--border-subtle); transition: border-color var(--duration-fast) var(--ease-standard), translate var(--duration-fast) var(--ease-standard); }
-.pcard:hover { border-color: var(--border-strong); translate: 0 -2px; }
+/* lifted with `top`, not `translate`: the webview draws a translated card's text blurred */
+.pcard { position: relative; top: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: 6px; padding: 14px; text-align: left; border-radius: 14px; background: var(--surface-raised); border: 1px solid var(--border-subtle); transition: border-color var(--duration-fast) var(--ease-standard), top var(--duration-fast) var(--ease-standard); }
+.pcard:hover { border-color: var(--border-strong); top: -2px; }
+/* a long path breaks inside the card instead of leaving it */
+.pcard b, .pcard small { max-width: 100%; overflow-wrap: anywhere; }
 .button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--border-default); white-space: nowrap; }
 .button[aria-pressed="true"] { border-color: var(--accent-from); background: var(--surface-hover); }
 .button--primary { border: 0; background: var(--accent-signal); color: var(--color-white); font-weight: 600; }
@@ -154,7 +157,7 @@ input::placeholder { color: var(--text-secondary); }
 .side__head b, .item > span, .row__text, .side .search { animation: fade var(--duration-base) var(--ease-enter); }
 .item, .row, .row__more, .tool, .button, .switch, .bar__home, .popup button, .search { transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard), scale var(--duration-instant) var(--ease-standard), filter var(--duration-fast) var(--ease-standard); }
 .button:active, .item:active, .tool:active { scale: 0.97; }
-.pcard:active { translate: 0; }
+.pcard:active { top: 0; }
 @keyframes rise { from { opacity: 0; translate: 0 8px; } }
 @keyframes leave { to { opacity: 0; } }
 @keyframes slide { from { opacity: 0; translate: -12px 0; } }
