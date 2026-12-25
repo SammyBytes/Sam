@@ -28,6 +28,7 @@ test("several come out as one text with a title each, and one stays as it is", (
   const several = toSb(withResult(data.map((d) => d.ref).join("|")));
   expect(several).toMatch(/return `## .+\n\$\{/);
   expect(several.match(/## /g)!.length).toBe(data.length);
+  expect(several).not.toContain("ref(");
   expect(() => new Parser(tokenize(several)).parse()).not.toThrow();
   expect(toSb(withResult(data[0]!.ref))).not.toContain("return `");
 });

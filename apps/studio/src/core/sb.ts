@@ -81,7 +81,7 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
     const all = resultsOf(result);
     if (all.length < 2) return all[0] ? ref(all[0]) : input;
     const title = (r: string) => pretty(r).replace(/[`\\]/g, "").replace(/\$\{/g, "$ {");
-    return "`" + all.map((r) => `## ${title(r)}\n\${\${ref(r)}}`).join("\n\n") + "`";
+    return "`" + all.map((r) => `## ${title(r)}\n\${${ref(r)}}`).join("\n\n") + "`";
   };
   const lines: string[] = [];
   for (const a of agents.filter((s) => s.fields.length)) lines.push(...schemaBlocks(`${names.block(a.id)}Answer`, a.fields));
