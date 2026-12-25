@@ -1,0 +1,49 @@
+# Work plan: `epic/v0.15`
+
+Read this first when resuming. Tick a box in the pull request that finishes it.
+
+## Rules
+
+- One branch per task from `epic/v0.15`, one pull request into it. Merge into the epic only with CI green.
+  **Never merge into `main`** and never force-push.
+- Short functions with helpers, one folder per context, comments only where the code cannot say it.
+- Secure and private by default. Fast, but never at the cost of reading it.
+- Every behavior has a test; every security control has a test that tries to break it.
+- Specs in `docs/proposals/` are the business rules. If code must differ, change the spec in the same PR and say why.
+- Real model calls: at most 5 USD in total. Log each in the table below.
+
+## Each task
+
+1. Branch, then write the tests from the spec.
+2. Implement; `bun run typecheck && bun run check:specs && bun run test:coverage && bun run build`.
+3. Review with `ci/sam/epic-review.sb`; fix what is real.
+4. CHANGELOG, specs, PR, wait for CI, merge into the epic.
+5. If blocked: note why here, leave the branch pushed, take the next task.
+
+## Epic 1: features
+
+- [x] Agents and checks get no Sam keys nor machine MCP servers (PR #211)
+- [ ] 1. Review flow `ci/sam/epic-review.sb`
+- [ ] 2. Bun 1.5 evaluation (`docs/roadmap/bun-1.5.md`)
+- [ ] 3. Adapters: internal model and capability descriptors, no behavior change
+- [ ] 4. `api`: language (parser, validation, formatter, check, plan, LSP)
+- [ ] 5. `api`: runtime, dry run, host allow-list
+- [ ] 6. `sensitive` fields and the data protector
+- [ ] 7. `approve`
+- [ ] 8. Rule of two (warning)
+- [ ] 9. `serve`: webhooks, queue, persistence
+- [ ] 10. `serve`: schedules and signatures
+- [ ] 11. Audit record
+- [ ] 12. `mcp` (the real-CLI checks of the spec need budget)
+
+## Epic 2: architecture, only after epic 1 (`epic/architecture`)
+
+- [ ] Split the largest files by context (`parseAgent`, `validator`, `agentAction`, LSP)
+- [ ] One registry per declaration and expression, so adding one touches one folder
+- [ ] A target-independent intermediate representation between compiler and code generation
+- [ ] Design of a C backend (subset of the language, host runtime interface, microcontroller limits)
+
+## Spend log
+
+| Time | What | USD |
+| --- | --- | --- |
