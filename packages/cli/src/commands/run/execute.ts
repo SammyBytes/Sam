@@ -43,6 +43,8 @@ export interface ExecuteProgramOptions {
   auditConfig?: { directory: string; content: boolean };
   /** Answers `approve`; every question is denied without one. */
   approver?: Approver;
+  /** Who answers, for the audit record. Defaults to the system user. */
+  approverName?: string;
   /** `[approval] required` of the project. */
   requireApproval?: boolean;
   /** Hosts `call` may reach; every host when omitted. */
@@ -128,7 +130,7 @@ export async function executeProgram(
         onTokenLimit: options.onTokenLimit,
         apiAllowedHosts: options.apiAllowedHosts,
         approver: options.approver,
-        approverName: process.env.USER ?? process.env.USERNAME,
+        approverName: options.approverName ?? process.env.USER ?? process.env.USERNAME,
         audit,
         requireApproval: options.requireApproval,
         protector: options.dataProtector === undefined ? undefined : createProtector(options.dataProtector.target, options.dataProtector.directory),

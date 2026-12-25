@@ -61,6 +61,33 @@ A signed event is known by its signature, so an identical one starts no second
 run while its record is kept. Set `timestamp_header` when the sender has one: it rejects events replayed more
 than five minutes later. `GET /runs/<id>` always takes the secret as a bearer.
 
+## Waiting for approval
+
+By default `approve` is denied at once. To make runs wait for a person:
+
+```toml
+[serve.approval]
+secret_env = "APPROVER_SECRET"   # not the secret of any webhook
+timeout = "1h"                   # default; at most "7d"
+```
+
+```bash
+sam approvals          # the question, the exact data and when it expires
+sam approve <id>
+sam deny <id>
+```
+
+Run them in the project folder with `APPROVER_SECRET` set. They are plain
+requests to the server (`GET /approvals`, `POST /approvals/<id>` with
+`{"approved": true}`), so another tool can answer too.
+
+- An unanswered question is denied after `timeout`, so no run waits for ever.
+- A waiting run holds one of the `concurrency` places. With the default of 1,
+  everything else queues behind it.
+- Stopping the server denies what is waiting.
+- Whoever holds the secret can approve. It is not passed to runs, but keep it
+  out of any `.env` an agent can read.
+
 ## What to know before exposing it
 
 - It does not do TLS. Put it behind a reverse proxy.
@@ -70,7 +97,8 @@ than five minutes later. `GET /runs/<id>` always takes the secret as a bearer.
   or an agent that is not certainly read-only: read-only means `runner: mock`,
   an HTTP provider, or `permission_mode: "plan"`, without capabilities or a
   shell in `allowed_tools`.
-- Nobody is at a terminal, so `approve` denies.
+- Nobody is at a terminal, so `approve` denies, unless runs are told to wait
+  (see below).
 - Events and results are kept in `.sam/serve/`, readable by the owner only, and
   removed after `retention`.
 - `token_limit` and `max_runs_per_day` bound what a flood of events can spend.
