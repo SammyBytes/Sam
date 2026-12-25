@@ -1,4 +1,5 @@
 // Gives the editor's frame real runs: which saved key fills each variable is decided here.
+import { detected } from "./detected";
 import { brandOf } from "./AgentMark";
 import { backend } from "./backend";
 import { editorId } from "./flows";
@@ -28,6 +29,9 @@ export const antigravityModels = (): Promise<string[]> => {
   return last.length ? Promise.resolve(last) : antigravity;
 };
 
+/** One look at the computer's agents for the menu and every editor. */
+export const agentsHere = detected(() => backend.detectAgents(), localStorage);
+
 window.studioRun = {
   antigravityModels,
   hasHistory: (folder) => backend.hasHistory(folder),
@@ -37,11 +41,7 @@ window.studioRun = {
   discard: (folder, copy) => backend.discard(folder, copy),
   show: (path) => backend.show(path),
   quota: () => backend.quota().catch(() => ""),
-  // looked at again each time: a model may have been downloaded since
-  models: async () => {
-    const found = await backend.detectAgents().catch(() => []);
-    return Object.fromEntries(found.map((a) => [a.id, a.models ?? []]));
-  },
+  models: () => agentsHere.models(),
   lacking: async (needed) => {
     // Claude Code signs in by itself: its key is optional
     const must = needed.filter((n) => n.base !== "ANTHROPIC_API_KEY");

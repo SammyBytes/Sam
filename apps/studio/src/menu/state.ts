@@ -1,5 +1,5 @@
 import { busy, forgetEditor, ran } from "./running";
-import { antigravityModels } from "./runner";
+import { antigravityModels, agentsHere } from "./runner";
 import { t } from "./i18n";
 import { createSignal } from "solid-js";
 import { smooth } from "./motion";
@@ -27,7 +27,7 @@ export const [home, setHome] = createSignal("");
 export const [agents, setDetected] = createSignal<Agent[]>();
 
 export function detect(): void {
-  backend.detectAgents().then((found) => {
+  agentsHere.look().then((found) => {
   setDetected(found);
   if (found.some((a) => a.id === "antigravity" && a.installed)) void antigravityModels();
 }, () => setDetected([]));

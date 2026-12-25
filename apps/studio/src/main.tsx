@@ -35,8 +35,11 @@ animateLeaving(root);
 const models = runner()?.models().then(useInstalled);
 // asks a service, so the editor does not wait for it: the list is only read when a menu opens
 void runner()?.antigravityModels().then((antigravity) => useInstalled({ antigravity }));
-// a project's flow is read from its folder before anything shows
-void Promise.all([load(), models]).catch((error: unknown) => console.error(error)).then(() => {
+// a project's flow is read from its folder before anything shows. The models are not waited for beyond an
+// instant: they are only read when a list opens. A new example is the exception, it is built with one of them.
+const asked = new URLSearchParams(location.search);
+const soon = asked.has("example") ? models : Promise.race([models, new Promise((r) => setTimeout(r, 120))]);
+void Promise.all([load(), soon]).catch((error: unknown) => console.error(error)).then(() => {
   // the menu took this editor off the page while it was loading: there is nothing to draw on, or to start
   if (!window.parent) return;
   render(() => <App />, root);

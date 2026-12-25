@@ -127,7 +127,7 @@ export function Home() {
 function ready(frame: HTMLIFrameElement): void {
   const inside = frame.contentWindow!;
   inside.addEventListener("keydown", (key) => { if ((key.ctrlKey || key.metaKey) && key.shiftKey && key.code.startsWith("Digit")) shortcut(key); });
-  void inside.document.fonts.ready.then(() => setTimeout(() => (frame.dataset.ready = ""), 120));
+  void inside.document.fonts.ready.then(() => inside.requestAnimationFrame(() => (frame.dataset.ready = "")));
 }
 
 const asked = (id: string) => {
