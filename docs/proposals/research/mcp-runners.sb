@@ -4,7 +4,6 @@ edition "2026"
 //   SCOUT_MODEL=haiku REVIEW_MODEL=sonnet sam run mcp-runners.sb --no-stdin -- "$(cat proposal.txt)"
 // Investiga, en paralelo, qué permite cada agente que Sam usa (o podría usar) para dar herramientas MCP
 // en solo lectura. Haiku investiga, Sonnet verifica cada informe y otro Sonnet decide el diseño.
-
 schema Informe {
   tema: string,
   soporta_mcp: string,
@@ -70,13 +69,7 @@ agent Arquitecto {
 }
 
 flow main(propuesta: string) {
-  let temas = [
-    "Claude Code (local y sus sesiones en la nube)",
-    "OpenCode: configuración MCP, permisos por herramienta, ejecución sin interfaz, config por ejecución",
-    "Antigravity CLI (agy): MCP, settings y permisos, modo plan, agentes remotos",
-    "Proveedores HTTP de Sam (openai-compatible, incluidos Groq, OpenRouter y Ollama): llamadas a herramientas para un bucle propio, y un cliente MCP mínimo por stdio y HTTP en Bun sin dependencias",
-    "ACP (Agent Client Protocol) como vía común para varios agentes, y Gemini CLI y Codex CLI, que Sam todavía no soporta"
-  ]
+  let temas = ["Claude Code (local y sus sesiones en la nube)", "OpenCode: configuración MCP, permisos por herramienta, ejecución sin interfaz, config por ejecución", "Antigravity CLI (agy): MCP, settings y permisos, modo plan, agentes remotos", "Proveedores HTTP de Sam (openai-compatible, incluidos Groq, OpenRouter y Ollama): llamadas a herramientas para un bucle propio, y un cliente MCP mínimo por stdio y HTTP en Bun sin dependencias", "ACP (Agent Client Protocol) como vía común para varios agentes, y Gemini CLI y Codex CLI, que Sam todavía no soporta"]
 
   let informes = for tema in temas with { parallel: 5, ordered: true } {
     let i = use Investigador<Informe>(`Tema: ${tema}
