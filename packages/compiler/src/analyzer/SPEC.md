@@ -39,6 +39,7 @@ directive targets the next line.
 | `lint/reasoning-budget` | warning | `reasoning_effort: medium` or `high` with `max_tokens` below 512. |
 | `lint/retries-clamped` | warning | An agent `retries` above the runtime limit of 5. |
 | `lint/unenforced-schema` | warning | A schema-backed `use` whose provider does not set `strict_schema: true`. |
+| `lint/rule-of-two` | warning | Untrusted text and sensitive data reach a step that can also write or send, with no `approve`. |
 | `lint/model-chosen-target` | warning | An `api` path placeholder filled from agent output. |
 
 Codes are stable and are never reused. `--strict` promotion belongs to the host,

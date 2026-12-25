@@ -32,7 +32,7 @@ Read this first when resuming. Tick a box in the pull request that finishes it.
 - [x] 5. `api`: runtime, dry run, host allow-list
 - [x] 6. `sensitive` fields and the data protector
 - [x] 7. `approve`
-- [ ] 8. Rule of two (warning)
+- [x] 8. Rule of two (warning)
 - [ ] 9. `serve`: webhooks, queue, persistence
 - [ ] 10. `serve`: schedules and signatures
 - [ ] 11. Audit record

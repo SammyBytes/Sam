@@ -1,5 +1,6 @@
 import type { Diagnostic } from "@sam-lang/diagnostics";
 import type { ApiCallExpressionNode, ApiNode, ProgramNode } from "../parser/ast";
+import { visit } from "./visit";
 
 /**
  * Warns when a path placeholder comes from agent output, so the model picks
@@ -54,12 +55,4 @@ function comesFromModel(expression: unknown, names: Set<string>): boolean {
     if (node.type === "Identifier" && names.has(node.name as string)) found = true;
   });
   return found;
-}
-
-function visit(value: unknown, onNode: (node: Record<string, unknown>) => void): void {
-  if (value === null || typeof value !== "object") return;
-  if (!Array.isArray(value)) onNode(value as Record<string, unknown>);
-  for (const [key, child] of Object.entries(value)) {
-    if (key !== "span") visit(child, onNode);
-  }
 }
