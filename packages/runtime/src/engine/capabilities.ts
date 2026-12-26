@@ -24,6 +24,8 @@ export interface VcsCapabilityConfig extends CapabilityBase {
   publish?: VcsPublishKind;
   /** Open the pull request as a draft; only valid with `publish: pr`. */
   draft?: boolean;
+  /** Labels put on the pull request; only valid with `publish: pr`. */
+  labels?: string[];
   /** Whether the worktree survives teardown. Defaults to `on-success`. */
   keep?: VcsKeepKind;
   /** Commands the runtime runs in the worktree before reporting success. */

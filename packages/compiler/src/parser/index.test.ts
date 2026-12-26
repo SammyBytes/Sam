@@ -2187,3 +2187,13 @@ test("verify_retries is a small whole number that needs verify", () => {
   expect(parse(`verify: ["bun test"], verify_retries: 1.5`)).toThrow(/from 0 to 5/);
   expect(parse(`verify_retries: 1`)).toThrow(/requires 'verify'/);
 });
+
+test("labels is a list of names that needs publish: pr", () => {
+  const parse = (body: string) => () =>
+    new Parser(tokenize(`vcs W { provider: git, mode: worktree, ${body} }`)).parse();
+
+  expect(parse(`publish: pr, labels: ["generated-by-sam"]`)).not.toThrow();
+  expect(parse(`publish: pr, labels: "bot"`)).toThrow(/list of names/);
+  expect(parse(`publish: pr, labels: []`)).toThrow();
+  expect(parse(`publish: push, labels: ["bot"]`)).toThrow(/requires 'publish: pr'/);
+});

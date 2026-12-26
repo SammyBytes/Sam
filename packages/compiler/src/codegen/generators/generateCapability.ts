@@ -44,6 +44,7 @@ export function generateCapability(node: CapabilityNode): string {
     "memory",
     "network",
     "verify",
+    "labels",
   ]) {
     const prop = props.get(name);
     if (!prop) continue;

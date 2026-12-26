@@ -12,6 +12,7 @@ export const CAPABILITY_PROPERTIES: Record<string, Set<string>> = {
     "root",
     "publish",
     "draft",
+    "labels",
     "keep",
     "share",
     "verify",
