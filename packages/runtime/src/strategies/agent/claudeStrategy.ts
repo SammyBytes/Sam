@@ -119,6 +119,8 @@ export class ClaudeStrategy implements IAgentStrategy {
       for (const tool of CLAUDE_NEVER_TOOLS) args.push("--disallowedTools", tool);
       const listed = splitList(agent.allowedTools ?? "").map((entry) => entry.split("(")[0]!.trim());
       for (const [tools, granted] of [[CLAUDE_COMMAND_TOOLS, agent.allowCommands], [CLAUDE_WEB_TOOLS, agent.allowWeb]] as const) {
+        // left out: edition 2026, where Claude Code and this machine's settings decide
+        if (granted === undefined) continue;
         if (!granted) for (const tool of tools) args.push("--disallowedTools", tool);
         // `Bash(git *)` in `allowed_tools` stays as narrow as it was written
         else if (!tools.some((tool) => listed.includes(tool))) for (const tool of tools) args.push("--allowedTools", tool);

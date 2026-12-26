@@ -60,7 +60,7 @@ export function parseAgent(context: IParserContext): AgentNode {
   );
 
   // Validate required properties
-  validateAgentProperties(nameToken, properties);
+  validateAgentProperties(nameToken, properties, context.edition);
 
   return {
     type: "AgentDeclaration",

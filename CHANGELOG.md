@@ -26,13 +26,15 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Changed
 
-- An agent no longer runs shell commands or reaches the web unless it says so: `permissions { allow_commands: true,
-  allow_web: true }`. `allow_commands` needs `allow_writes`, and a command can write outside the agent's copy, where
-  `allow_paths` does not reach. Before, a `claude` agent with `acceptEdits` ran commands, and one in `plan` mode read the
-  web, without declaring either. `allowed_tools` naming `Bash`, `WebFetch` or `WebSearch` needs the permission.
+- **Edition `2027`** (`edition "2027"`): an agent runs no shell commands and reaches no web unless it says so,
+  `permissions { allow_commands: true, allow_web: true }`. `allow_commands` needs `allow_writes`, and a command can
+  write outside the agent's copy, where `allow_paths` does not reach. `allowed_tools` naming `Bash`, `WebFetch` or
+  `WebSearch` needs the permission. `sam init` writes `2027`.
+- A program with `edition "2026"`, or none, keeps commands and the web as before, and can deny them with `false`. An
+  `opencode` agent that cannot write still gets no shell.
 - A `claude` agent never gets the tools that reach beyond its run, such as `RemoteTrigger`, `CronCreate` or
   `SendMessage`.
-- **May break:** an `opencode` agent can no longer run commands or read the web; one that edits files needs `permission_mode:
+- **May break:** an `opencode` agent without write permission can no longer run commands; one that edits files needs `permission_mode:
   "acceptEdits"`, `permissions { allow_writes: true, allow_paths: "..." }` and a worktree.
 - **May break:** a `check` that used a provider's key, an `opencode` agent that signed in with a key your program also
   declares for a provider (use `opencode auth login`), and a Claude agent that relied on an MCP server from the

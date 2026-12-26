@@ -1,4 +1,5 @@
 import type { ProgramNode } from "../parser/ast";
+import { deniesByDefault } from "../parser/ast";
 import { generateFlow } from "./generators/flow/generateFlow";
 import { generateAgent } from "./generators/generateAgent";
 import { generateMcp } from "./generators/generateMcp";
@@ -27,6 +28,7 @@ type Declaration = ProgramNode["body"][number];
 interface Context {
   options?: CodegenOptions;
   flowNames: Set<string>;
+  denyByDefault: boolean;
 }
 
 /**
@@ -37,7 +39,7 @@ const EMITTERS: {
   [Kind in Declaration["type"]]: [keyof Parts, (node: Extract<Declaration, { type: Kind }>, context: Context) => string];
 } = {
   SchemaDeclaration: ["schemas", (node) => generateSchema(node)],
-  AgentDeclaration: ["agents", (node, { options }) => generateAgent(node, options)],
+  AgentDeclaration: ["agents", (node, { options, denyByDefault }) => generateAgent(node, { ...options, denyByDefault })],
   ProviderDeclaration: ["providers", (node) => generateProvider(node)],
   CapabilityDeclaration: ["capabilities", (node) => generateCapability(node)],
   CheckDeclaration: ["checks", (node) => generateCheck(node)],
@@ -56,7 +58,7 @@ const UNIQUE: Partial<Record<Declaration["type"], string>> = {
 export function emitDeclarations(program: ProgramNode, options?: CodegenOptions): Parts {
   checkMcpCalls(program, options?.mcpLock);
   const parts: Parts = { schemas: [], agents: [], providers: [], capabilities: [], checks: [], apis: [], servers: [], flows: [] };
-  const context: Context = { options, flowNames: uniqueNames(program) };
+  const context: Context = { options, flowNames: uniqueNames(program), denyByDefault: deniesByDefault(program.edition) };
 
   for (const node of program.body) {
     const emitter = EMITTERS[node.type] as [keyof Parts, (node: Declaration, context: Context) => string] | undefined;

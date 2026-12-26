@@ -732,8 +732,8 @@ agent ClaudeReviewer {
 | `allowed_models` | unset | Comma-separated allow-list. A `model` outside the list is a compile error, and the runtime re-checks it after `env()` resolution. |
 | `allow_writes` | `false` | Required before `acceptEdits` or `bypassPermissions` compiles. Without it, set `permission_mode: "plan"`. |
 | `allow_paths` | unset | Comma-separated globs for `Edit`/`Write`. Required with `allow_writes`. Sam adds the list to what the agent receives. After the runner exits, the runtime rejects any changed path outside the list or in the always-denied set (CI workflows, `.env`, keys, secrets). |
-| `allow_commands` | `false` | Lets the agent run shell commands. Needs `allow_writes`. A command can write outside the agent's copy, where `allow_paths` is not checked: grant it only for work you would run yourself. |
-| `allow_web` | `false` | Lets the agent search and read the web. Without it, a granted command can still use the network. |
+| `allow_commands` | `false` in `2027` | Lets the agent run shell commands. Needs `allow_writes`. A command can write outside the agent's copy, where `allow_paths` is not checked: grant it only for work you would run yourself. |
+| `allow_web` | `false` in `2027` | Lets the agent search and read the web. Without it, a granted command can still use the network. |
 | `auth` | `session` | `session` uses the local `claude.ai` login. `api_key` expects `ANTHROPIC_API_KEY` and is required for `bare: true`; use it for CI and unattended runs. |
 
 Write-capable agents must also declare a `vcs` capability with
@@ -742,7 +742,8 @@ a violating run is discarded instead of returning a partial result.
 
 `permissions` is valid on `claude`, `opencode` and `antigravity` agents (`auth` on `claude` only). The other options
 (`max_turns`, `fallback_model`, `allowed_tools`, `disallowed_tools`, `max_budget_usd`, `bare`) are Claude-only and are
-rejected elsewhere instead of being silently ignored. Commands and the web are denied to all three unless granted, by
+rejected elsewhere instead of being silently ignored. With `edition "2027"`, commands and the web are denied to all three
+unless granted (`2026`, or no edition, keeps them as before, except a shell for an `opencode` agent that cannot write), by
 rules Sam passes on each call, and checked with the real agents (Claude Code 2.1.358, OpenCode 2.4.5, agy 1.6.3).
 
 #### VCS capabilities
