@@ -25,6 +25,7 @@ export type Expr =
   | ({ op: "agent"; agent: string; input: Expr; schema?: string } & Traced)
   | ({ op: "check"; check: string } & Traced)
   | { op: "api"; api: string; args: Expr[]; cancel?: string }
+  | { op: "mcp"; server: string; tool: string; args: { name: string; value: Expr }[]; approve?: true; schema?: string; cancel?: string }
   | { op: "approve"; message: string; value: Expr; cancel?: string }
   | { op: "publish"; vcs: string; title: Expr; body: Expr; cancel?: string }
   | { op: "readFile"; path: Expr }

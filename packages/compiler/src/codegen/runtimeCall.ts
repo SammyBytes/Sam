@@ -18,6 +18,7 @@ function runtimeSettings(options?: CodegenOptions): string | undefined {
     workspace: options?.sourceDir || undefined,
     apiAllowedHosts: options?.apiAllowedHosts,
     requireApproval: options?.requireApproval || undefined,
+    mcpAllowedHosts: options?.mcpAllowedHosts,
   }).filter(([, value]) => value !== undefined);
   if (entries.length === 0) return undefined;
   return `{ ${entries.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(", ")} }`;

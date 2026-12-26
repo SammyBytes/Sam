@@ -10,12 +10,16 @@ All notable changes to Sam are documented in this file. The format follows
 
 - `sam mcp sync <file.sb>` asks each declared `mcp` server for its tools and writes their schemas to
   `<file>.mcp.lock.json`. It starts local servers and uses their tokens. `[mcp] allowed_hosts` in `sam.toml` limits
-  where a remote one may be. Flows cannot call tools yet.
+  where a remote one may be.
+- A flow calls an MCP tool with `server.tool(name: value)`, checked against the lock file when the program is
+  compiled. A tool that changed since it was synced stops the call, `approve: true` asks a person first, `?` and
+  `<Schema>` work, and each call is in the audit record. `sam plan` and `--dry-run` show it without starting a
+  server. Agents cannot use tools yet.
 - A writing agent is told its `allow_paths`: Sam adds them to its input, so it does not have to guess. What is
   refused is unchanged.
 - `?` after `use`, `call`, `check` or `publish` ends the flow with that result when it failed, and otherwise gives its
   value. Not allowed inside a parallel `for`.
-- `mcp` syntax: checked, formatted and listed by `sam plan`; `sam compile` and `sam run` refuse it for now.
+- `mcp` syntax: checked, formatted and listed by `sam plan`.
 
 - The audit record has one entry for each run of a `verify` command (command, attempt and exit code, plus the protected
   output tail when it keeps content) and one for each refused write (agent, and each path with its reason).

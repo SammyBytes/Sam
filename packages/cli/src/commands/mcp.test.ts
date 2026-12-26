@@ -8,7 +8,6 @@ import { loadTriggers } from "./serve/load";
 
 const CLI = join(import.meta.dir, "../cli.ts");
 const SECRET_VALUE = "value-that-must-not-be-printed";
-const REFUSAL = "MCP is not implemented yet: 'Local' cannot be compiled or run.";
 const FLOW = `agent A { runner: mock, workspace: "." }
 schema R { text: string }
 flow main() { let r = use A<R>("ping")  return r }`;
@@ -82,20 +81,39 @@ describe("sam with mcp", () => {
     expectNothingStarted();
   });
 
-  test.each(["compile", "run"])("%s fails as not implemented, starting nothing", async (command) => {
-    const result = await sam(command, program);
+  test("compile keeps the variable names, not their values, and starts nothing", async () => {
+    const { stdout, output, exitCode } = await sam("compile", program);
 
-    expect(result.exitCode).not.toBe(0);
-    expect(result.output).toContain(REFUSAL);
+    expect(exitCode, output).toBe(0);
+    expect(stdout).toContain("REMOTE_TOKEN");
+    expect(output).not.toContain(SECRET_VALUE);
     expectNothingStarted();
   });
 
-  test("serve refuses to load a triggered program", async () => {
+  test("a flow that calls no tool starts no server", async () => {
+    const result = await sam("run", program);
+
+    expect(result.exitCode, result.output).toBe(0);
+    expectNothingStarted();
+  });
+
+  test("an agent cannot use a tool yet", async () => {
+    const file = join(dir, "agent.sb");
+    await Bun.write(file, `${servers()}agent B { runner: claude, workspace: ".", capabilities: [Local.read_note] }\nflow main() { return "" }`);
+
+    const result = await sam("run", file);
+
+    expect(result.exitCode).not.toBe(0);
+    expect(result.output).toContain("Agents cannot use MCP tools yet");
+    expectNothingStarted();
+  });
+
+  test("serve needs allow_writes for a program that declares a tool that writes", async () => {
     const toml = '[serve]\nport = 0\n[[serve.webhook]]\npath = "/hook"\nfile = "program.sb"\nsecret_env = "HOOK_SECRET"\n';
     await Bun.write(join(dir, "sam.toml"), toml);
     const config = await loadServeConfig(dir);
 
-    await expect(loadTriggers(config, { HOOK_SECRET: "a-secret-long-enough" })).rejects.toThrow(REFUSAL);
+    await expect(loadTriggers(config, { HOOK_SECRET: "a-secret-long-enough" })).rejects.toThrow("allow_writes");
     expectNothingStarted();
   });
 });

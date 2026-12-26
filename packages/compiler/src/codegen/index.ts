@@ -20,6 +20,7 @@ export const generateCode = (program: ProgramNode, options?: CodegenOptions): st
     parts.schemas.join("\n\n"),
     parts.checks.join("\n"),
     parts.apis.join("\n"),
+    parts.servers.join("\n"),
     constantList("providers", parts.providers),
     constantList("capabilities", parts.capabilities),
     needsRuntime ? generateRuntimeCall(parts, options) : "",
@@ -29,12 +30,13 @@ export const generateCode = (program: ProgramNode, options?: CodegenOptions): st
     .join("\n\n");
 };
 
-function runtimeSymbols({ checks, apis }: Parts, usesSensitive: boolean): string[] {
+function runtimeSymbols({ checks, apis, servers }: Parts, usesSensitive: boolean): string[] {
   return [
     "createRuntime",
     "chunk",
     ...(checks.length > 0 ? ["runCheck"] : []),
     ...(apis.length > 0 ? ["defineApi"] : []),
+    ...(servers.length > 0 ? ["defineMcp"] : []),
     ...(usesSensitive ? ["sensitive"] : []),
   ];
 }
@@ -42,3 +44,4 @@ function runtimeSymbols({ checks, apis }: Parts, usesSensitive: boolean): string
 function constantList(name: string, entries: readonly string[]): string {
   return entries.length === 0 ? "" : `const ${name} = [\n  ${entries.join(",\n  ")}\n];`;
 }
+export type { McpLockFile } from "./mcpLock";

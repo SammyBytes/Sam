@@ -97,6 +97,18 @@ export function createRecorder(audit: AuditLog | undefined, guard: DataGuard, ap
       await audit.record(await writeRefusalEntry(agent, violations, forRecord));
     },
 
+    async mcp(server: string, tool: string, args: unknown, result: Result<unknown, { code: string }>): Promise<void> {
+      await audit?.record({
+        kind: "mcp",
+        server,
+        tool,
+        ok: result.ok,
+        ...(result.ok ? { outputHash: fingerprint(result.value) } : { error: result.error.code }),
+        inputHash: fingerprint(args),
+        ...(audit.content ? { input: await forRecord(args) } : {}),
+      });
+    },
+
     async api(api: ApiDefinition, args: unknown, result: Result<unknown, { code: string }>): Promise<void> {
       await audit?.record({
         kind: "api",

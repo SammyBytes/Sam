@@ -1,3 +1,5 @@
+import type { McpLockFile } from "./mcpLock";
+
 export interface CodegenOptions {
   zodImportPath?: string;
   runtimeImportPath?: string;
@@ -19,4 +21,7 @@ export interface CodegenOptions {
    */
   apiAllowedHosts?: readonly string[];
   requireApproval?: boolean;
+  mcpAllowedHosts?: readonly string[];
+  /** The reviewed types of the tools a flow calls (`sam mcp sync`). */
+  mcpLock?: McpLockFile;
 }

@@ -105,6 +105,11 @@ function walkExpression(
         ...walkExpression(expression.body, context),
         { kind: "publish", ...idOf(context, expression), name: expression.vcsName },
       ];
+    case "McpCallExpression":
+      return [
+        ...expression.arguments.flatMap((item) => walkExpression(item.value, context)),
+        { kind: "mcp", ...idOf(context, expression), name: `${expression.server}.${expression.tool}` },
+      ];
     case "ApiCallExpression":
       return [
         ...expression.arguments.flatMap((item) => walkExpression(item, context)),

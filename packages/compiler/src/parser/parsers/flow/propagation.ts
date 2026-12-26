@@ -9,6 +9,7 @@ import type { IParserContext } from "../../types";
 const RESULTS: ReadonlySet<ExpressionNode["type"]> = new Set([
   "UseExpression",
   "ApiCallExpression",
+  "McpCallExpression",
   "CheckExpression",
   "PublishExpression",
 ]);

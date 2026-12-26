@@ -2,11 +2,13 @@ import { dirname } from "node:path";
 import {
   coerceCliArgs,
   type FlowNode,
+  type McpLockFile,
   type ProgramNode,
   Parser,
   resolveEntryFlow,
   tokenize,
 } from "@sam-lang/compiler";
+import { loadMcpLock } from "../mcp/lockFile";
 
 /** Names that `--dry-run-check` and `--dry-run-agent` may reference. */
 export interface DeclaredNames {
@@ -41,6 +43,8 @@ export interface PreparedProgram {
   typedArgs: unknown[];
   /** Directory of the source file, used to resolve relative assets. */
   sourceDir: string;
+  /** The reviewed tool types of its `mcp` servers, if synced. */
+  mcpLock?: McpLockFile;
 }
 
 /** The caller supplied flow arguments that do not match the flow signature. */
@@ -84,5 +88,6 @@ export function prepareProgram(
     entryFlow,
     typedArgs,
     sourceDir: dirname(sourcePath),
+    mcpLock: loadMcpLock(sourcePath),
   };
 }

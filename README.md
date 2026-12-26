@@ -1162,22 +1162,32 @@ flow Summarize(doc: string) {
 
 Both forms expose `ok`, `value`, and `error`, so flows can branch with `if (!result.ok)`.
 
-### MCP servers (in progress)
+### MCP servers
 
-A program names the servers and each tool that exists for it. Today `sam plan` lists them and `sam mcp sync` records
-their types; flows and agents cannot use them yet. See [the proposal](./docs/proposals/mcp-tools.md).
+A program names the servers and each tool that exists for it; `mut` marks a tool that changes something. A flow calls
+them; agents cannot yet ([proposal](./docs/proposals/mcp-tools.md)).
 
 ```sam
 mcp github {
   url: "https://api.githubcopilot.com/mcp/",
   token: env("GITHUB_TOKEN"),
-  tools: [issue_read, search_issues, mut add_issue_comment]
+  tools: [issue_read, mut add_issue_comment]
+}
+
+flow main(number: number) {
+  let issue = github.issue_read(method: "get", owner: "SammyBytes", repo: "Sam", issue_number: number)?
+  github.add_issue_comment(owner: "SammyBytes", repo: "Sam", issue_number: number, body: "Seen", approve: true)?
+  return issue
 }
 ```
 
-`sam mcp sync flow.sb` writes `flow.mcp.lock.json`, to be reviewed and committed. It starts local servers and sends
-tokens, so run it only on programs you trust. In `sam.toml`, `[mcp] allowed_hosts = ["api.githubcopilot.com"]` limits
-where a remote server may be.
+1. `sam mcp sync flow.sb` writes `flow.mcp.lock.json` with each tool's types. Review and commit it. It starts local
+   servers and sends tokens, so run it only on programs you trust.
+2. `sam run flow.sb` checks arguments against that file, and stops if the server no longer offers what was reviewed.
+
+A call gives the usual result: `ok`, `value`, `error`. `approve: true` asks a person first, as `[approval] required`
+does for every `mut` tool. In `sam.toml`, `[mcp] allowed_hosts = ["api.githubcopilot.com"]` limits where a remote
+server may be. What a tool returns is untrusted input, like any other data from outside.
 
 ### Stopping on failure with `?`
 

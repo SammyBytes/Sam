@@ -1,7 +1,8 @@
 # Proposal: `mcp`, tools a flow or an agent may use
 
 **Status: partly implemented (unreleased).** The declaration, `capabilities` entries, `sam plan` and `sam mcp sync`
-work. Calls from a flow and the filter for agents do not: `sam compile` and `sam run` refuse a program with `mcp`. Agreed on 2026-12-26.
+work, and a flow can call tools. The filter for agents does not exist: a program that gives an agent a tool is refused.
+`sam check` does not read the lock file yet (`sam compile` and `sam run` do). Agreed on 2026-12-26.
 
 ## 1. Problem
 

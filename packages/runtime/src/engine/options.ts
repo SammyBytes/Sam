@@ -35,6 +35,8 @@ export interface RuntimeOptions {
   runnerSupervisor?: RunnerSupervisor;
   /** Configuration for the supervisor the runtime creates on its own. */
   runnerSupervisorOptions?: RunnerSupervisorOptions;
+  /** Hosts a remote `mcp` server may be on (`[mcp] allowed_hosts`). Every host when omitted. */
+  mcpAllowedHosts?: readonly string[];
   /** Hosts `call` may reach (`[api] allowed_hosts`). Every host when omitted. */
   apiAllowedHosts?: readonly string[];
   /** Records every agent call, `api` call and approval. */

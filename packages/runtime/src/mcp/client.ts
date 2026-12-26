@@ -3,6 +3,7 @@
  * ones, which many servers still require.
  */
 import { VERSION } from "../version";
+import { headerParams, headerValue, paramHeaders, type HeaderParam } from "./headers";
 import { httpTransport } from "./http";
 import { stdioTransport } from "./stdio";
 import { isObject, McpError, type Json, type McpServerConfig, type McpToolInfo, type Message, type Transport } from "./types";
@@ -24,6 +25,8 @@ export interface McpConnectOptions {
 
 export interface McpConnection {
   listTools(): Promise<McpToolInfo[]>;
+  /** The result as the server sent it. */
+  callTool(name: string, args: Json): Promise<Json>;
   close(): Promise<void>;
 }
 
@@ -39,7 +42,13 @@ export async function connectMcp(server: McpServerConfig, options: McpConnectOpt
     await transport.close();
     throw error;
   }
-  return { listTools: () => listTools(session.call), close: () => transport.close() };
+  // learned from the list, and needed to call a tool that asks for headers
+  const params = new Map<string, HeaderParam[]>();
+  return {
+    listTools: async () => usable(await listTools(session.call), params),
+    callTool: (name, args) => session.call("tools/call", { name, arguments: args }, paramHeaders(params.get(name) ?? [], args)),
+    close: () => transport.close(),
+  };
 }
 
 function open(server: McpServerConfig, cwd: string, env: Record<string, string | undefined>, token?: string): Transport {
@@ -55,7 +64,16 @@ function required(env: Record<string, string | undefined>, name: string): string
   return value;
 }
 
-type Call = (method: string, params?: Json) => Promise<Json>;
+/** A tool whose header annotations are invalid is left out, as the protocol asks. */
+function usable(tools: McpToolInfo[], params: Map<string, HeaderParam[]>): McpToolInfo[] {
+  return tools.filter((tool) => {
+    const found = headerParams(tool.inputSchema);
+    if (found) params.set(tool.name, found);
+    return found !== undefined;
+  });
+}
+
+type Call = (method: string, params?: Json, extra?: Record<string, string>) => Promise<Json>;
 
 function sessionOver(transport: Transport, timeoutMs: number, token?: string) {
   let version = STATELESS;
@@ -66,8 +84,10 @@ function sessionOver(transport: Transport, timeoutMs: number, token?: string) {
     "io.modelcontextprotocol/clientInfo": CLIENT,
     "io.modelcontextprotocol/clientCapabilities": {},
   });
-  const headers = (method: string): Record<string, string> =>
-    version === STATELESS ? { "mcp-protocol-version": STATELESS, "mcp-method": method } : { "mcp-protocol-version": version };
+  const headers = (method: string, params: Json = {}): Record<string, string> =>
+    version !== STATELESS
+      ? { "mcp-protocol-version": version }
+      : { "mcp-protocol-version": STATELESS, "mcp-method": method, ...(method === "tools/call" ? { "mcp-name": headerValue(String(params.name)) } : {}) };
 
   const send = async (method: string, params: Json, own: Record<string, string>, wait = timeoutMs): Promise<Json> => {
     const message: Message = { jsonrpc: "2.0", id: ++nextId, method, params };
@@ -97,8 +117,13 @@ function sessionOver(transport: Transport, timeoutMs: number, token?: string) {
       }
       await handshake();
     },
-    call: ((method, params = {}) =>
-      send(method, version === STATELESS ? { ...params, _meta: meta() } : params, headers(method))) satisfies Call,
+    call: ((method, params = {}, extra = {}) =>
+      send(
+        method,
+        version === STATELESS ? { ...params, _meta: meta() } : params,
+        // repeating arguments in headers belongs to the stateless revision
+        { ...headers(method, params), ...(version === STATELESS ? extra : {}) },
+      )) satisfies Call,
   };
 }
 

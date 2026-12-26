@@ -92,6 +92,7 @@ export function validateStatements(
         validateStatements(stmt.thenBranch, {
           flowName: ctx.flowName,
           apiArity: ctx.apiArity,
+          mcpTools: ctx.mcpTools,
           publishable: ctx.publishable,
           declaredSymbols: ctx.declaredSymbols,
           loopStack: ctx.loopStack,
@@ -100,6 +101,7 @@ export function validateStatements(
           validateStatements(stmt.elseBranch, {
             flowName: ctx.flowName,
             apiArity: ctx.apiArity,
+            mcpTools: ctx.mcpTools,
           publishable: ctx.publishable,
             declaredSymbols: ctx.declaredSymbols,
             loopStack: ctx.loopStack,

@@ -3,8 +3,7 @@ import { loadAllowedHosts } from "@sam-lang/analysis";
 import { Parser, tokenize, type McpNode } from "@sam-lang/compiler";
 import { connectMcp, isHostAllowed, lockedTools, McpError, writeLock, type McpLock } from "@sam-lang/runtime";
 import { dirname } from "node:path";
-
-export const lockPath = (source: string) => `${source.replace(/\.sb$/, "")}.mcp.lock.json`;
+import { lockPath } from "./lockFile";
 
 export async function syncMcp(sourcePath: string, log: (line: string) => void): Promise<void> {
   const program = new Parser(tokenize(await Bun.file(sourcePath).text())).parse();

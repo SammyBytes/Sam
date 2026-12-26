@@ -41,6 +41,7 @@ function describe(request: DryRunRequest): string {
     return `approve ${JSON.stringify(request.message)}${outcome}`;
   }
 
+  if (request.kind === "mcp") return `tool ${request.tool}${outcome}`;
   if (request.kind === "api") {
     return `call ${request.api} ${request.method} ${request.path}${outcome}`;
   }
