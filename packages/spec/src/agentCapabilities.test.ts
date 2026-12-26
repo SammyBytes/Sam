@@ -15,9 +15,7 @@ describe("agent capabilities", () => {
 
   test("a runner that accepts permissions enforces read-only, and writes only in a copy", () => {
     for (const runner of runners.filter((r) => RUNNER_PROFILES[r].properties.includes("permissions"))) {
-      // OpenCode's writers keep a shell, so their copy is not a guarantee
-      const writes = runner === "opencode" ? "advisory" : "enforced";
-      expect([runner, RUNNER_CAPABILITIES[runner].readOnly, RUNNER_CAPABILITIES[runner].writeInCopy]).toEqual([runner, "enforced", writes]);
+      expect([runner, RUNNER_CAPABILITIES[runner].readOnly, RUNNER_CAPABILITIES[runner].writeInCopy]).toEqual([runner, "enforced", "enforced"]);
     }
   });
 

@@ -33,8 +33,7 @@ const ANSWERS_ONLY = { readOnly: "enforced", writeInCopy: "none", networkOff: "e
 export const RUNNER_CAPABILITIES: Readonly<Record<AgentRunnerKind, AgentCapabilities>> = {
   [AgentRunner.CLAUDE]: { structuredOutput: "native", readOnly: "enforced", writeInCopy: "enforced", networkOff: "none", tools: "advisory", turnLimit: "enforced", budgetUsd: "enforced", usage: "reported" },
   [AgentRunner.ANTIGRAVITY]: { structuredOutput: "native", readOnly: "enforced", writeInCopy: "enforced", networkOff: "advisory", tools: "none", turnLimit: "none", budgetUsd: "none", usage: "reported" },
-  // a writer keeps whatever its own configuration allows, a shell included: the copy does not contain that
-  [AgentRunner.OPENCODE]: { structuredOutput: "validated", readOnly: "enforced", writeInCopy: "advisory", networkOff: "none", tools: "none", turnLimit: "none", budgetUsd: "none", usage: "reported" },
+  [AgentRunner.OPENCODE]: { structuredOutput: "validated", readOnly: "enforced", writeInCopy: "enforced", networkOff: "none", tools: "none", turnLimit: "none", budgetUsd: "none", usage: "reported" },
   [AgentRunner.MOCK]: { structuredOutput: "native", ...ANSWERS_ONLY, turnLimit: "none", budgetUsd: "none", usage: "none" },
 };
 

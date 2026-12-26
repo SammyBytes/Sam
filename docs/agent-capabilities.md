@@ -497,8 +497,7 @@ runtime's `verify` commands.
 
 The workflow examples show both sides of the boundary:
 `examples/workflows/vcs_worktree.sb` and `vcs_publish_commit.sb` use runtime
-capabilities, while `isolated_issue_fix.sb` deliberately keeps the agent-driven
-git flow as a demo of the unverified prompt approach. See
+capabilities, and so does `isolated_issue_fix.sb`, whose agent has no shell. See
 [`examples/workflows/README.md`](../examples/workflows/README.md).
 
 ## 7. Migration from `isolate`

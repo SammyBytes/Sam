@@ -11,7 +11,7 @@ long model reply.
 | `iteration_digest.sb` | Writes a short status digest from task lines (uses `use unsafe`, free text) | plain text |
 | `yield_collection.sb` | Summarizes chunks and builds a new array with `for ... yield` (Groq) | `ChunkSummary[]` or `string[]` |
 | `isolated_patch.sb` | Implements a task inside a disposable git worktree (`vcs` worktree, Claude) | `{ summary, files_changed, tests_run, remaining_risk }` |
-| `isolated_issue_fix.sb` | Resolves a GitHub issue inside a disposable git worktree (`vcs` worktree, OpenCode) | `{ issue, summary, files_changed, tests_run, tests_passed, notes }` |
+| `isolated_issue_fix.sb` | Resolves a GitHub issue inside a disposable git worktree (`vcs` worktree, OpenCode) | `{ pr_url, number, draft }` |
 | `verified_patch.sb` | Writes a patch with a mock agent and runs tests through a runtime `check` | `"verified"`, `"patch_failed"`, or test output tail |
 | `repair_loop.sb` | Runs tests, stops on success, and reports `{ value, rounds, stop_reason }` | loop result |
 | `file_input.sb` | Reads `contract.md` from the workflow workspace with `file()` | contract text |
@@ -62,66 +62,24 @@ Current behavior, without a `publish` policy:
 
 ### End-to-end: resolve a GitHub issue with OpenCode
 
-`isolated_issue_fix.sb` is the real OpenCode variant. It reads an issue, works
-in the disposable worktree, runs the relevant tests, and returns a summary:
+`isolated_issue_fix.sb` is the real OpenCode variant. The agent only reads and
+edits its worktree: it has no shell. Sam then runs the `verify` commands there
+and, only if they pass, commits, pushes its own branch and opens the pull
+request:
 
 ```bash
 ISSUE=$(gh issue view 24 --json number,title,body --jq '"#\(.number) \(.title)\n\n\(.body)"')
 
-OPENCODE_CONFIG_CONTENT='{"permission":{"edit":"allow","bash":"allow"}}' \
-  sam run examples/workflows/isolated_issue_fix.sb --flow=FixIssue -- "$ISSUE"
-```
-
-The OpenCode runner runs with `--standalone` and clears the inherited
-`OPENCODE_SESSION_ID` markers, so a nested run cannot attach to the project
-that launched it. The permission config is still needed for unattended edits:
-the runner does not auto-approve tools yet.
-
-Once the tests pass, the agent renames the worktree branch to
-`fix/issue-<number>-<slug>`, commits, pushes it, and opens a pull request
-against `main` with `gh`. For the push to work non-interactively, either use the
-existing `gh` login or configure a GitHub App so the work is attributed to
-`sam[bot]`:
-
-```bash
-# Option A: your own gh account
 GH_TOKEN="$(gh auth token)" \
-OPENCODE_CONFIG_CONTENT='{"permission":{"edit":"allow","bash":"allow"}}' \
-  sam run examples/workflows/isolated_issue_fix.sb --flow=FixIssue -- "$ISSUE"
-
-# Option B: Sam's GitHub App identity (see docs/github-app.md)
-OPENCODE_CONFIG_CONTENT='{"permission":{"edit":"allow","bash":"allow"}}' \
   sam run examples/workflows/isolated_issue_fix.sb --flow=FixIssue -- "$ISSUE"
 ```
 
-With `SAM_GITHUB_APP_*` set, Sam mints an installation token, commits as
-`sam[bot]`, and authenticates `git push` and `gh` automatically. You do not pass
-`GH_TOKEN` yourself.
+With `SAM_GITHUB_APP_*` set instead of `GH_TOKEN`, the work is attributed to the
+app (see [`docs/github-app.md`](../../docs/github-app.md)).
 
-This flow opened [#42](https://github.com/SammyBytes/Sam/pull/42) from an
-isolated worktree based on `main`; the PR contained only the four issue files.
-
-**This is a demo, not the intended design.** Keep these limits in mind:
-
-- The `vcs` capability already created a `sam/agent-*` branch. The agent
-  renames it, so `WorktreeManager` still tracks the old name and the flow only
-  knows the branch the agent reports.
-- `branch` and `pr_url` come from the agent's JSON. Sam does not verify them,
-  and a run that commits but fails to open the PR still returns the fields the
-  agent chose.
-- `Never push to main, never force-push` and the rest of the git workflow are
-  prose in `system_prompt`, enforced by nothing. The agent runs with
-  `bash: allow`.
-- The real fix is for the runtime to own publish: deterministic branch names,
-  `publish: commit | push | pr`, a configurable base, and policies that reject
-  force-pushes or pushes to protected branches. That now exists: see
-  `vcs_publish_commit.sb` and the composable `vcs` / `forge` / `sandbox`
-  capability model in
-  [`docs/agent-capabilities.md`](../../docs/agent-capabilities.md). This example
-  intentionally keeps the agent-driven git flow to show the difference.
-
-Until then, only run this flow from a checkout you can afford to publish from,
-and treat the returned `pr_url` as a claim to verify.
+The agent cannot run the tests while it works, so a failing `verify` ends the run
+with nothing published and the worktree kept. `verify` runs code the agent wrote,
+with your user's permissions.
 
 ## Fan out over many tickets
 

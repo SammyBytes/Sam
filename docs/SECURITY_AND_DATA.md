@@ -438,8 +438,10 @@ machine. `opencode` still loads the ones in its own configuration.
 
 An `opencode` agent without `allow_writes: true` can only read and search: Sam
 runs it as an agent of its own, with every other tool refused (checked with
-OpenCode 2.4.5). One with `allow_writes: true` gets whatever OpenCode's
-configuration allows, including a shell.
+OpenCode 2.4.5). One with `allow_writes: true` can also edit files in its
+worktree, with no shell and no MCP tools. MCP servers configured for the project
+still **start** in both cases. `check` and `verify` commands run code the agent
+may have just written, with your user's permissions.
 
 ## 5. Untrusted Input & Prompt-Injection Mitigation
 

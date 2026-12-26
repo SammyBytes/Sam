@@ -99,7 +99,7 @@ describe("OpenCodeStrategy", () => {
   });
 
   test("clears inherited OpenCode session markers", () => {
-    expect(new OpenCodeStrategy().buildEnv(agent({ permissionMode: "acceptEdits", allowWrites: true }))).toEqual({
+    expect(new OpenCodeStrategy().buildEnv(agent({ permissionMode: "acceptEdits", allowWrites: true }))).toMatchObject({
       OPENCODE: undefined,
       OPENCODE_SESSION_ID: undefined,
       OPENCODE_TERMINAL: undefined,
@@ -160,10 +160,13 @@ describe("OpenCodeStrategy.extractUsage", () => {
     }
   });
 
-  test("an agent with write permission runs as before", () => {
+  test("an agent with write permission may also edit, with no shell or MCP tools", () => {
     const writer = agent({ permissionMode: "acceptEdits", allowWrites: true });
+    const env = new OpenCodeStrategy().buildEnv(writer);
+    const rules = JSON.parse(env.OPENCODE_CONFIG_CONTENT!).agents["sam-writer"].permissions;
 
-    expect(new OpenCodeStrategy().buildArgs(writer, "hello")).not.toContain("--agent");
-    expect(new OpenCodeStrategy().buildEnv(writer)).not.toHaveProperty("OPENCODE_CONFIG_CONTENT");
+    expect(new OpenCodeStrategy().buildArgs(writer, "hello")).toContain("sam-writer");
+    expect(rules[0]).toEqual({ action: "*", resource: "*", effect: "deny" });
+    expect(rules.slice(1).map((rule: { action: string }) => rule.action)).toEqual(["read", "glob", "grep", "edit"]);
   });
 });

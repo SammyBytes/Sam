@@ -60,22 +60,18 @@ function extractLastJsonObject(raw: string): string | undefined {
 }
 
 /**
- * The OpenCode agent an agent without write permission runs as. Rules given to the whole session are not enough:
- * the ones a project gives its own agents win over them, so Sam brings an agent of its own.
+ * The OpenCode agents Sam brings: rules given to the whole session are not enough, because the ones a project gives
+ * its own agents win over them. Everything is refused and then given back; the last rule that matches wins.
+ * A writer may edit inside its worktree and nothing else: a shell or an MCP tool would act outside it.
  */
-const READ_ONLY_AGENT = "sam-read-only";
+function samAgent(agent: AgentConfig): { name: string; actions: string[] } {
+  const writes = "runner" in agent && agent.permissionMode === "acceptEdits" && agent.allowWrites === true;
+  const reads = ["read", "glob", "grep"];
+  return writes ? { name: "sam-writer", actions: [...reads, "edit"] } : { name: "sam-read-only", actions: reads };
+}
 
-/** Everything is refused and reading is given back; the last rule that matches wins. */
-const READ_ONLY_RULES = [
-  { action: "*", resource: "*", effect: "deny" },
-  ...["read", "glob", "grep"].map((action) => ({ action, resource: "*", effect: "allow" })),
-];
-
-const mayWrite = (agent: AgentConfig): boolean =>
-  "runner" in agent && agent.permissionMode === "acceptEdits" && agent.allowWrites === true;
-
-/** The person's inline configuration, if any, with Sam's read-only agent added to it. */
-function withReadOnlyAgent(inline: string | undefined): string {
+/** The person's inline configuration, if any, with Sam's agent added to it. */
+function withSamAgent(inline: string | undefined, agent: AgentConfig): string {
   let config: { agents?: object } = {};
   try {
     const parsed: unknown = JSON.parse(inline ?? "{}");
@@ -83,8 +79,12 @@ function withReadOnlyAgent(inline: string | undefined): string {
   } catch {
     // not plain JSON: Sam cannot add to it, and the restriction matters more
   }
-  const readOnly = { mode: "primary", permissions: READ_ONLY_RULES };
-  return JSON.stringify({ ...config, agents: { ...config.agents, [READ_ONLY_AGENT]: readOnly } });
+  const { name, actions } = samAgent(agent);
+  const permissions = [
+    { action: "*", resource: "*", effect: "deny" },
+    ...actions.map((action) => ({ action, resource: "*", effect: "allow" })),
+  ];
+  return JSON.stringify({ ...config, agents: { ...config.agents, [name]: { mode: "primary", permissions } } });
 }
 
 /** One event from `opencode run --format json` (NDJSON). */
@@ -148,9 +148,7 @@ export class OpenCodeStrategy implements IAgentStrategy {
       );
     }
     const args = ["run", "--standalone", "--format", "json"];
-    if (!mayWrite(agent)) {
-      args.push("--agent", READ_ONLY_AGENT);
-    }
+    args.push("--agent", samAgent(agent).name);
     if (agent.model) {
       args.push("--model", agent.model);
     }
@@ -226,7 +224,7 @@ export class OpenCodeStrategy implements IAgentStrategy {
    */
   buildEnv(agent: AgentConfig): Record<string, string | undefined> {
     return {
-      ...(mayWrite(agent) ? {} : { OPENCODE_CONFIG_CONTENT: withReadOnlyAgent(process.env.OPENCODE_CONFIG_CONTENT) }),
+      OPENCODE_CONFIG_CONTENT: withSamAgent(process.env.OPENCODE_CONFIG_CONTENT, agent),
       OPENCODE: undefined,
       OPENCODE_SESSION_ID: undefined,
       OPENCODE_TERMINAL: undefined,

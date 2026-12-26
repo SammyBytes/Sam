@@ -507,9 +507,8 @@ usa un campo `tests_passed` como barrera: la verificación son los comandos
 `verify` del runtime.
 
 Los ejemplos muestran los dos lados: `examples/workflows/vcs_worktree.sb` y
-`vcs_publish_commit.sb` usan capacidades del runtime, mientras
-`isolated_issue_fix.sb` mantiene a propósito el flujo de git llevado por el
-agente como demostración del enfoque sin verificar. Ver
+`vcs_publish_commit.sb` usan capacidades del runtime, igual que
+`isolated_issue_fix.sb`, cuyo agente no tiene shell. Ver
 [`examples/workflows/README.md`](../examples/workflows/README.md).
 
 ## 7. Migración desde `isolate`
