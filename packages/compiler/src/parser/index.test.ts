@@ -2194,9 +2194,9 @@ test("labels is a list of names that needs publish: pr", () => {
 
   expect(parse(`publish: pr, labels: ["generated-by-sam"]`)).not.toThrow();
   expect(parse(`publish: pr, labels: "bot"`)).toThrow(/list of names/);
-  expect(parse(`publish: pr, labels: []`)).toThrow();
+  expect(parse(`publish: pr, labels: []`)).toThrow(/'labels' must contain at least one name/);
   expect(parse(`publish: push, labels: ["bot"]`)).toThrow(/requires 'publish: pr'/);
   expect(parse(`publish: pr, labels: ["${"a".repeat(50)}"]`)).not.toThrow();
   expect(parse(`publish: pr, labels: ["bot", "${"a".repeat(51)}"]`)).toThrow(/up to 50 characters/);
-  expect(parse(`publish: pr, labels: ["  "]`)).toThrow(/cannot be empty/);
+  expect(parse(`publish: pr, labels: ["  "]`)).toThrow(/'labels' names cannot be empty/);
 });

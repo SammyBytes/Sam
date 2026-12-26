@@ -6,6 +6,10 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- An empty `labels` list, or a blank label, is reported as a problem with `labels`, not with `verify`.
+
 ### Added
 
 - `labels` on a `vcs` capability with `publish: pr`, for the pull request it opens.
