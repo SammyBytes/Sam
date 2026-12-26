@@ -1,4 +1,7 @@
 .bench section { padding: 14px 0; display: grid; gap: 8px; }
+.api, .api__row { display: grid; gap: 8px; }
+.api__field { display: flex; gap: 6px; align-items: center; }
+.bench .api__field input[type="checkbox"] { width: auto; }
 .bench section + section { border-top: 1px solid var(--surface-overlay); }
 .bench h3 { margin: 0; font-size: 13px; font-weight: 600; }
 .bench textarea, .bench input:not(.bench__name), .bench select { width: 100%; background: var(--surface-base); border: 1px solid var(--surface-active); border-radius: 10px; padding: 8px 10px; }

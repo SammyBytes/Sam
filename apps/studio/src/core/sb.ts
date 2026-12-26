@@ -1,3 +1,5 @@
+import { apiKey, apiProblem } from "./api/problems";
+import { apiCall, apiDeclaration } from "./api/write";
 import { dataFor, isJudge } from "./data";
 import { grantsOf } from "./grants";
 import { meet, next, outputs } from "./graph";
@@ -20,7 +22,7 @@ const backup = (block: string) => `${block}_backup`;
 /** The card behind each name in the file: what `sam`'s events call the steps. */
 export function cardsByBlock(flow: Flow): Record<string, string> {
   const names = naming(flow);
-  const own = Object.values(flow.steps).filter((s) => s.kind === "agent" || s.kind === "check").map((s) => [names.block(s.id), s.id]);
+  const own = Object.values(flow.steps).filter((s) => s.kind === "agent" || s.kind === "check" || s.kind === "api").map((s) => [names.block(s.id), s.id]);
   return Object.fromEntries([...own, ...Object.values(flow.steps).filter(standInOf).map((s) => [backup(names.block(s.id)), s.id])]);
 }
 
@@ -35,7 +37,7 @@ export function sharing(flow: Flow): Step[] {
 }
 
 /** A variable the file reads for an HTTP provider, and whose key fills it. Without `profile`, the person's usual one. */
-export type Needed = { variable: string; provider: ProviderId; base: string; profile?: string };
+export type Needed = { variable: string; provider?: ProviderId; base: string; profile?: string };
 
 export function keysNeeded(flow: Flow): Needed[] {
   const found = new Map<string, Needed>();
@@ -47,6 +49,10 @@ export function keysNeeded(flow: Flow): Needed[] {
       const variable = own ? `${v.name}_${slug}` : v.name;
       found.set(variable, { variable, provider: p.id, base: v.name, ...(own ? { profile: s.profile!.name } : {}) });
     }
+  }
+  for (const s of Object.values(flow.steps)) {
+    const key = s.kind === "api" ? apiKey(s) : undefined;
+    if (key) found.set(key, { variable: key, base: key });
   }
   return [...found.values()];
 }
@@ -78,6 +84,9 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
     return memory === "reads" ? { ...s, prompt: `${tr("note-read", { file: NOTES })}\n${s.prompt}` } : s;
   });
   const checks = steps.filter((s) => s.kind === "check");
+  // a card with a problem is left out, so the file stays valid; the no-cost version calls nobody
+  const apis = options.mock ? [] : steps.filter((s) => s.kind === "api" && !apiProblem(flow, s));
+  const called = (s: Step) => apis.includes(s) && s.fields.length > 0;
   const ref = (name: string): string => {
     const [step, field] = name.split(".") as [string, string];
     const s = steps.find((x) => x.name === step);
@@ -86,6 +95,7 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
     if (s.kind === "each") return field === s.item ? names.item(s.id) : names.value(s.id);
     if (s.kind === "repeat") return `${names.value(s.id)}.value`;
     if (s.kind === "check") return `${names.value(s.id)}.ok`;
+    if (s.kind === "api" && !called(s)) return input;
     return s.fields.length ? `${names.value(s.id)}.value.${fieldName(field)}` : `${names.value(s.id)}.value`;
   };
   // a `${` typed by the person is text, not a piece of data
@@ -130,13 +140,14 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
   for (const c of checks) lines.push(`check ${names.block(c.id)} {`, `  run: "${c.command.replace(/"/g, "'")}",`, '  cwd: ".",', '  timeout: 120s', "}", "");
   // a throwaway copy of the repository, one for the whole run
   if (!options.mock && copy.length) lines.unshift("vcs Worktree {", `  provider: ${options.git === false ? "directory" : "git"},`, "  mode: worktree,", "  share: run", "}", "");
+  for (const a of apis) lines.push(...apiDeclaration(flow, a, names.block(a.id), names.block));
   if (flow.edition) lines.unshift('edition "2027"', "");
   lines.push(`flow ${names.flow}(${input}: string) {`);
 
   // what a loop hands on: the answer of the last agent in its line
   const made = (loop: Step, otherwise: string): string => {
     let found = otherwise;
-    for (let id = next(flow, loop.id, "body"); id; id = next(flow, id, "next")) if (flow.steps[id]!.kind === "agent" && (found === otherwise || !isJudge(flow.steps[id]!))) found = `${names.value(id)}.value`;
+    for (let id = next(flow, loop.id, "body"); id; id = next(flow, id, "next")) if ((flow.steps[id]!.kind === "agent" || called(flow.steps[id]!)) && (found === otherwise || !isJudge(flow.steps[id]!))) found = `${names.value(id)}.value`;
     return found;
   };
   const walk = (id: string | undefined, pad: string, stop?: string) => {
@@ -149,6 +160,8 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
       lines.push(`${pad}let ${names.value(s.id)} = ${s.fields.length ? `use ${names.block(s.id)}<${names.block(s.id)}Answer>` : `use unsafe ${names.block(s.id)}`}(${feed})`);
       // an agent that fails ends the flow with its error, before anything reads an answer that is not there
       lines.push(`${pad}if (!${names.value(s.id)}.ok) {`, `${pad}  return ${names.value(s.id)}`, `${pad}}`);
+    } else if (s.kind === "api") {
+      if (apis.includes(s)) lines.push(...apiCall(s, names.block(s.id), names.value(s.id), ref, pad));
     } else if (s.kind === "check") lines.push(`${pad}let ${names.value(s.id)} = check ${names.block(s.id)}`);
     else if (s.kind === "approve") {
       const shown = s.result ? ref(s.result) : input;
@@ -188,7 +201,7 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
     let last = input;
     for (let id = next(flow, "start", "next"); id; id = next(flow, id, "next")) {
       const s = flow.steps[id]!;
-      if (s.kind === "agent" && !isJudge(s)) last = `${names.value(id)}.value`;
+      if ((s.kind === "agent" || called(s)) && !isJudge(s)) last = `${names.value(id)}.value`;
       else if (s.kind === "each") last = names.value(id);
       else if (s.kind === "repeat") last = `${names.value(id)}.value`;
     }
