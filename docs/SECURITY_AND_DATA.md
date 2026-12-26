@@ -804,6 +804,11 @@ With this table every `sam run` writes one file, readable by its owner: each age
 permissions, outcome, duration), `api` call and approval, with hashes of inputs and outputs. `content = true` also
 stores them, with marked data hidden. A run that cannot write its record stops.
 
+Each `check` a flow runs adds one entry with its name, `ok` and `exitCode` (`-1` for a timeout or a command that could
+not start). With `content = true` it also holds the tail of the output, after data protection. The command, working
+directory and duration are not recorded. The tail is cut to 4000 characters before protection, so a protected value
+split by that cut may not be recognized.
+
 ```bash
 sam audit .sam/audit/<file>.jsonl
 ```

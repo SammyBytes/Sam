@@ -8,6 +8,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- The audit record has one entry for each `check` a flow runs: name, outcome and exit code, plus the protected output
+  tail when it keeps content.
 - `publish Name(title, body)` in a flow: Sam, not a model, hands the text to the destination `Name` declares. A `vcs`
   with `share: run` (now allowed with `publish`) verifies and publishes only the agents' commits, never merging; a
   `document` writes a Markdown file in the project. `approve: true` on either asks a person first, and
