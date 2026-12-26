@@ -6,6 +6,11 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Studio writes new flows in edition `2027`: a local agent runs no commands and reaches no web unless its card's
+  switch grants it. Flows saved before are written as they were.
+
 ## [0.15.0] - 2026-12-26
 
 ### Security

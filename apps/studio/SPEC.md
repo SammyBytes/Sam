@@ -14,6 +14,9 @@
 - **Dry run** calls no AI. **Run** calls `sam run`, after saying what it can cost.
 - **Agents that change files work on a copy** (`vcs { share: run }`): the steps that share it are framed, and each
   card shows its changes, to apply or discard.
+- **Commands and the web are granted card by card.** New flows are written in edition 2027, where an agent on this
+  computer has neither until its switch is on; commands also need it to change files, so OpenCode cannot have them.
+  A closed card shows what it was granted. Flows saved without an edition are written as before.
 - **Keys** go to the system keychain. The interface learns only their names; `sam` gets them as environment
   variables when it runs, which agents and checks on the computer can read.
 - **English and Spanish**, chosen in Settings, for the interface and for the flows made from then on.

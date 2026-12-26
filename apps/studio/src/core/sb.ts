@@ -1,4 +1,5 @@
 import { dataFor, isJudge } from "./data";
+import { grantsOf } from "./grants";
 import { meet, next, outputs } from "./graph";
 import { everyAgent, standInOf } from "./limits";
 import { type ProviderId, providerOf } from "./providers";
@@ -53,6 +54,16 @@ export function keysNeeded(flow: Flow): Needed[] {
 /** The question as it goes between quotes in the file, and as `sam` will ask it. */
 export const question = (text: string): string => text.replace(/["\\\s]+/g, " ").trim();
 
+/** The `permissions` of an agent, if it has any; `paths` is empty for one that may not change files. */
+function permissionLines(paths: string, commands: boolean, web: boolean): string[] {
+  const granted = [
+    ...(paths ? ["allow_writes: true", `allow_paths: "${paths}"`] : []),
+    ...(commands ? ["allow_commands: true"] : []),
+    ...(web ? ["allow_web: true"] : []),
+  ];
+  return granted.length ? [`  permissions { ${granted.join(", ")} },`] : [];
+}
+
 /** `mock` swaps every agent for the built-in stand-in: the same flow, no AI and no cost. */
 export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}): string {
   const steps = Object.values(flow.steps);
@@ -62,7 +73,8 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
   // a repetition with memory gives its steps the instructions, and the permission, that carry the notes over
   const agents = steps.filter((s) => s.kind === "agent").map((s) => {
     const memory = memoryOf(flow, s.id);
-    if (memory === "writes") return { ...s, writes: s.writes || NOTES, prompt: `${s.prompt}\n${tr("note-write", { file: NOTES })}` };
+    // the permission to write notes must not turn a commands switch on
+    if (memory === "writes") return { ...s, writes: s.writes || NOTES, commands: Boolean(s.writes) && s.commands, prompt: `${s.prompt}\n${tr("note-write", { file: NOTES })}` };
     return memory === "reads" ? { ...s, prompt: `${tr("note-read", { file: NOTES })}\n${s.prompt}` } : s;
   });
   const checks = steps.filter((s) => s.kind === "check");
@@ -88,9 +100,15 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
     const own = providerOf(of.provider);
     const model = JSON.stringify(a.model);
     const who = p.local ? [`  runner: ${p.id},`, ...(a.model === "default" ? [] : [`  model: ${model},`]), `  workspace: ".",`] : [`  provider: ${blockOf(a)},`, `  model: ${model},`];
-    const may = !p.canWrite ? [] : !own.canWrite ? [`  permission_mode: "plan",`] : of.writes ? [...copy, `  permission_mode: "acceptEdits",`, `  permissions { allow_writes: true, allow_paths: "${of.writes}" },`] : [...copy, `  permission_mode: "plan",`];
+    const granted = grantsOf(flow, of);
+    const commands = granted.commands && Boolean(p.canWrite);
+    const web = granted.web && p.local;
+    const works = Boolean(p.canWrite && own.canWrite);
+    const writes = works ? of.writes : "";
+    const mode = writes ? "acceptEdits" : p.canWrite || web ? "plan" : "";
+    const may = [...(works ? copy : []), ...(mode ? [`  permission_mode: "${mode}",`] : []), ...permissionLines(writes, commands, web)];
     // said up front: an agent that tries to run something is refused, and may then never approve
-    const limits = p.canWrite ? [`  system_prompt: ${JSON.stringify(tr("no-commands"))},`] : [];
+    const limits = p.canWrite && !commands ? [`  system_prompt: ${JSON.stringify(tr("no-commands"))},`] : [];
     lines.push(`agent ${block} {`, ...who, ...limits, ...may, ...(a.provider === "claude" ? [`  max_budget_usd: ${of.budget},`] : []), ...extra, `  timeout: 300`, "}", "");
   };
   const limitOf = (a: Step) => (a.tokenLimit ? [`  token_limit: ${a.tokenLimit},`, ...(a.atLimit === "warn" ? [`  on_token_limit: "warn",`] : [])] : []);
@@ -112,6 +130,7 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
   for (const c of checks) lines.push(`check ${names.block(c.id)} {`, `  run: "${c.command.replace(/"/g, "'")}",`, '  cwd: ".",', '  timeout: 120s', "}", "");
   // a throwaway copy of the repository, one for the whole run
   if (!options.mock && copy.length) lines.unshift("vcs Worktree {", `  provider: ${options.git === false ? "directory" : "git"},`, "  mode: worktree,", "  share: run", "}", "");
+  if (flow.edition) lines.unshift('edition "2027"', "");
   lines.push(`flow ${names.flow}(${input}: string) {`);
 
   // what a loop hands on: the answer of the last agent in its line
