@@ -95,6 +95,8 @@ export function validateCapability(
   }
 }
 
+const MAX_VERIFY_RETRIES = 5;
+
 /** Every retry is a full model call, so the number is small and written out. */
 function assertRetries(property: CapabilityPropertyNode | undefined, label: string): void {
   if (!property) return;
@@ -103,8 +105,6 @@ function assertRetries(property: CapabilityPropertyNode | undefined, label: stri
     syntaxError(`SyntaxError: 'verify_retries' in ${label} must be a whole number from 0 to ${MAX_VERIFY_RETRIES}.`);
   }
 }
-
-const MAX_VERIFY_RETRIES = 5;
 
 function assertOneOf(
   value: string,
