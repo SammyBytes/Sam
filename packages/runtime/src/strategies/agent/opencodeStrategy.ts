@@ -59,6 +59,34 @@ function extractLastJsonObject(raw: string): string | undefined {
   return last;
 }
 
+/**
+ * The OpenCode agent an agent without write permission runs as. Rules given to the whole session are not enough:
+ * the ones a project gives its own agents win over them, so Sam brings an agent of its own.
+ */
+const READ_ONLY_AGENT = "sam-read-only";
+
+/** Everything is refused and reading is given back; the last rule that matches wins. */
+const READ_ONLY_RULES = [
+  { action: "*", resource: "*", effect: "deny" },
+  ...["read", "glob", "grep"].map((action) => ({ action, resource: "*", effect: "allow" })),
+];
+
+const mayWrite = (agent: AgentConfig): boolean =>
+  "runner" in agent && agent.permissionMode === "acceptEdits" && agent.allowWrites === true;
+
+/** The person's inline configuration, if any, with Sam's read-only agent added to it. */
+function withReadOnlyAgent(inline: string | undefined): string {
+  let config: { agents?: object } = {};
+  try {
+    const parsed: unknown = JSON.parse(inline ?? "{}");
+    if (parsed && typeof parsed === "object") config = parsed;
+  } catch {
+    // not plain JSON: Sam cannot add to it, and the restriction matters more
+  }
+  const readOnly = { mode: "primary", permissions: READ_ONLY_RULES };
+  return JSON.stringify({ ...config, agents: { ...config.agents, [READ_ONLY_AGENT]: readOnly } });
+}
+
 /** One event from `opencode run --format json` (NDJSON). */
 interface OpenCodeEvent {
   type?: string;
@@ -120,6 +148,9 @@ export class OpenCodeStrategy implements IAgentStrategy {
       );
     }
     const args = ["run", "--standalone", "--format", "json"];
+    if (!mayWrite(agent)) {
+      args.push("--agent", READ_ONLY_AGENT);
+    }
     if (agent.model) {
       args.push("--model", agent.model);
     }
@@ -193,8 +224,9 @@ export class OpenCodeStrategy implements IAgentStrategy {
    * markers into this process. OpenCode then resolves the parent project and
    * writes there instead of the isolated worktree.
    */
-  buildEnv(): Record<string, string | undefined> {
+  buildEnv(agent: AgentConfig): Record<string, string | undefined> {
     return {
+      ...(mayWrite(agent) ? {} : { OPENCODE_CONFIG_CONTENT: withReadOnlyAgent(process.env.OPENCODE_CONFIG_CONTENT) }),
       OPENCODE: undefined,
       OPENCODE_SESSION_ID: undefined,
       OPENCODE_TERMINAL: undefined,

@@ -48,5 +48,5 @@ export interface IAgentStrategy {
    * Optional environment overrides for the spawned process. A key set to
    * `undefined` is removed from the inherited environment.
    */
-  buildEnv?(): Record<string, string | undefined>;
+  buildEnv?(agent: AgentConfig): Record<string, string | undefined>;
 }

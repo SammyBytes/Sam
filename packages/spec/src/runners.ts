@@ -54,6 +54,11 @@ export const RUNNER_PROFILES: Readonly<Record<AgentRunnerKind, RunnerProfile>> =
     permissionModes: ["plan", "acceptEdits"],
     writeModes: ["acceptEdits"],
   },
-  opencode: NOTHING,
+  opencode: {
+    properties: ["permission_mode", "permissions"],
+    refused: [],
+    permissionModes: ["plan", "acceptEdits"],
+    writeModes: ["acceptEdits"],
+  },
   mock: NOTHING,
 };

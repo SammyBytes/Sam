@@ -78,10 +78,21 @@ agent Reviewer {
   system_prompt: "Review the change in the workspace."
 }
 
+vcs Worktree {
+  provider: git,
+  mode: worktree
+}
+
 agent Fixer {
   runner: opencode,
   model: "opencode/deepseek-v4.1-flash-free",
   workspace: ".",
+  capabilities: [Worktree],
+  permission_mode: "acceptEdits",
+  permissions {
+    allow_writes: true,
+    allow_paths: "src/**, tests/**"
+  },
   system_prompt: "Fix the failing tests."
 }
 

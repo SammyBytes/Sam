@@ -436,6 +436,11 @@ read it, so start `sam` with only what it needs.
 `claude` agents run with `--strict-mcp-config` and load no MCP server from the
 machine. `opencode` still loads the ones in its own configuration.
 
+An `opencode` agent without `allow_writes: true` can only read and search: Sam
+runs it as an agent of its own, with every other tool refused (checked with
+OpenCode 2.4.5). One with `allow_writes: true` gets whatever OpenCode's
+configuration allows, including a shell.
+
 ## 5. Untrusted Input & Prompt-Injection Mitigation
 
 `ci/sam/pr-review.sb` and `.github/workflows/pr-review.yml` are the repository's
