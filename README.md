@@ -512,6 +512,19 @@ sam compile review.sb > dist/review.ts
 
 Use `--out` as the long form of `-o`.
 
+### `sam stats [dir]`
+
+With `[metrics]` in `sam.toml`, every `sam run` adds one line to `.sam/metrics/runs.jsonl`: flow, Sam version,
+and for each step its model, outcome, retries, duration, tokens and reported cost. No prompts or answers are kept.
+
+```bash
+sam stats                 # success, first-try success, retries, time and cost per step
+sam stats --by-version    # apart for each Sam version and change of the .sb file
+sam stats -f Fix --json
+```
+
+A cost shown as `?` was not reported by the runner; `+` marks a total that leaves some calls out.
+
 ### `sam ast <file>`
 
 ```bash

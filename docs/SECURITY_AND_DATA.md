@@ -779,6 +779,17 @@ Then `sam run` shows the destination and body of every `api` call that is not a 
 whatever the program says. `sam compile` writes `required` and `[api] allowed_hosts` into its output. That output
 has nobody to ask, so there every `approve`, and every write that needs one, is denied. Approval does not cover what an agent does with its own tools.
 
+## Run metrics
+
+```toml
+[metrics]
+dir = ".sam/metrics"   # default
+```
+
+With this table every `sam run` adds its numbers to `runs.jsonl`: names, models, outcomes, error codes, retries,
+durations, tokens and reported cost. Never prompts, answers, commands or error messages. It is for comparing runs
+with `sam stats`, not a record to trust: nothing chains it, and a failure to write it only warns.
+
 ## Audit record
 
 ```toml

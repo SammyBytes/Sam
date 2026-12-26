@@ -14,11 +14,12 @@ import {
   validatePolicyNames,
   type DryRunOutcomePolicy,
 } from "./run/dryRunPolicy";
-import { loadAllowedHosts, loadApprovalRequired, loadAuditConfig, loadDataProtector } from "@sam-lang/analysis";
+import { loadAllowedHosts, loadApprovalRequired, loadAuditConfig, loadDataProtector, loadMetricsDirectory } from "@sam-lang/analysis";
 import { approvalChannel } from "./run/approvalChannel";
 import { terminalApprover } from "./run/approver";
 import { executeProgram } from "./run/execute";
 import { MissingSourceFileError, readPipedStdin, readSource } from "./run/input";
+import { startMetrics } from "./run/metrics";
 import { formatUsageReport, reportResult, summarizeResult } from "./run/output";
 import {
   declaredNames,
@@ -222,7 +223,9 @@ export default defineCommand({
     let dataProtector: Awaited<ReturnType<typeof loadDataProtector>>;
     let requireApproval = false;
     let auditConfig: Awaited<ReturnType<typeof loadAuditConfig>>;
+    let metricsDirectory: string | undefined;
     try {
+      metricsDirectory = await loadMetricsDirectory(program.sourceDir);
       apiAllowedHosts = await loadAllowedHosts(program.sourceDir);
       dataProtector = await loadDataProtector(program.sourceDir);
       requireApproval = await loadApprovalRequired(program.sourceDir);
@@ -238,10 +241,13 @@ export default defineCommand({
       );
     }
 
-    const tap = streamEvents
+    // a dry run does nothing worth measuring
+    const metrics = metricsDirectory && !args.dryRun ? startMetrics(program, source, sourcePath, metricsDirectory) : undefined;
+    const tap = streamEvents || metrics
       ? createEventTap(
           (event: RuntimeEvent) => {
-            process.stdout.write(`${JSON.stringify(event)}\n`);
+            metrics?.observe(event);
+            if (streamEvents) process.stdout.write(`${JSON.stringify(event)}\n`);
           },
           { verbose: args.eventsVerbose === true },
         )
@@ -269,6 +275,7 @@ export default defineCommand({
         onTokenLimit: onTokenLimit as "stop" | "warn" | undefined,
       });
     } catch (error) {
+      await metrics?.save({ ok: false, error: "INTERNAL" });
       tap?.emit({
         type: "run:end",
         ok: false,
@@ -281,8 +288,10 @@ export default defineCommand({
       channel?.close();
     }
 
-    if (tap) {
-      const summary = summarizeResult(outcome.result);
+    const summary = summarizeResult(outcome.result);
+    await metrics?.save({ ok: summary.ok, error: summary.error?.code });
+
+    if (streamEvents && tap) {
       tap.emit({
         type: "run:end",
         ok: summary.ok,
