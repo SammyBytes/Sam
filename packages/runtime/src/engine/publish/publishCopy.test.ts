@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
+import { createAuditLog } from "../../audit/log";
 import { createRuntime } from "..";
 import type { LocalAgentConfig } from "../agents/agentConfig";
 import type { CapabilityConfig } from "../capabilities";
@@ -144,4 +145,34 @@ test("publishes after a yes, and nobody to ask means no", async () => {
   const nobody = setup({ approve: true });
   await nobody.commitInCopy();
   expect((await nobody.runtime.publish("Copy", "t", "b")).ok).toBe(false);
+});
+
+const verifyEntries = (lines: string[]) => lines.map((line) => JSON.parse(line)).filter((entry) => entry.kind === "verify");
+
+test.each([
+  ["passes", "exit 0", true, 0],
+  ["refuses the publish", "exit 1", false, 1],
+])("records the verification of the copy when it %s", async (_outcome, command, passes, exitCode) => {
+  const lines: string[] = [];
+  const audit = createAuditLog(async (line) => void lines.push(line), "r");
+  const { runtime, commitInCopy } = setup({ verify: [command] }, { audit });
+  await commitInCopy();
+
+  const published = await runtime.publish("Copy", "t", "b");
+
+  expect(published.ok).toBe(passes);
+  expect(verifyEntries(lines)).toMatchObject([{ command, attempt: 1, ok: passes, exitCode }]);
+});
+
+test("publishes nothing when the verification cannot be recorded", async () => {
+  const audit = createAuditLog(async (line) => {
+    if (JSON.parse(line).kind === "verify") throw new Error("disk full");
+  }, "r");
+  const { remote, requests, runtime, commitInCopy } = setup({ verify: ["exit 0"] }, { audit });
+  await commitInCopy();
+
+  await expect(runtime.publish("Copy", "t", "b")).rejects.toThrow("disk full");
+
+  expect(requests).toHaveLength(0);
+  expect(git(remote, "branch", "--list")).toBe("");
 });
