@@ -38,10 +38,10 @@ export const SENSITIVE_GLOBS = [
 ] as const;
 
 /**
- * Files an agent loads by itself: they can name MCP servers and hooks, which are
- * commands. Written by one call, they would run at the next one.
+ * Files an agent loads by itself: they can instruct it or name MCP servers and hooks,
+ * which are commands. Written by one call, they would take effect at the next one.
  */
-const AGENT_CONFIG_FILES = ["opencode.json", "opencode.jsonc", ".mcp.json"];
+const AGENT_CONFIG_FILES = ["opencode.json", "opencode.jsonc", ".mcp.json", "claude.md"];
 const AGENT_CONFIG_FOLDERS = [".opencode", ".claude", ".gemini"];
 
 /** Any depth and any letter case, as on the filesystems that ignore it. */

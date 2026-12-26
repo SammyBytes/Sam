@@ -50,6 +50,8 @@ All notable changes to Sam are documented in this file. The format follows
 - A writer could change `opencode.json`, `.claude/` and other agent configuration in its worktree, which a later
   call there would load, with its MCP servers and hooks. Those paths are now refused, whatever `allow_paths` says.
   **May break** a task whose job is to edit them.
+- `CLAUDE.md` is now refused the same way, since a later call would follow what was written in it. **May break** a task
+  that edits it, or a workspace where git ignores one.
 - `opencode` agents without `allow_writes: true` could write files and run commands. They can now only read and
   search, whatever the project's OpenCode configuration says. Writers can also edit their worktree, but get no
   shell and no MCP tools.
