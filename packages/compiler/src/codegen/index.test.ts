@@ -1375,3 +1375,19 @@ test("instrument adds node ids and marks; default output stays unchanged", () =>
   expect(traced).toContain('sam.mark("main:7:7", "exit");');
   expect(traced).toContain("} finally {");
 });
+
+test("reads a field of an awaited result, not of the promise", () => {
+  const code = `
+    check Tests { run: "true" cwd: "." timeout: 30s }
+    flow Main() {
+      if (check Tests.ok) {
+        return "green"
+      }
+      return !check Tests.ok
+    }
+  `;
+  const output = generateCode(new Parser(tokenize(code)).parse());
+
+  expect(output).toContain("if ((await runCheck(checkTests)).ok)");
+  expect(output).toContain("!(await runCheck(checkTests)).ok");
+});
