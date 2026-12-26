@@ -12,7 +12,7 @@
     {"id":"native","state":"idea","at":[null,"ideas","ideas","ideas","ideas"],"pr":242},
     {"id":"sandbox","state":"idea","at":["ideas","ideas","ideas","ideas","ideas"],"pr":138},
     {"id":"zed","state":"idea","at":["ideas","ideas","ideas","ideas","ideas"],"pr":107},
-    {"id":"mcp","state":"planned","at":["0.18.0","later","0.15.0","0.15.0","0.15.0"],"pr":210},
+    {"id":"mcp","state":"partial","at":["0.18.0","later","0.15.0","0.15.0","0.15.0"],"pr":210},
     {"id":"early-return","state":"planned","at":[null,null,null,null,"0.15.0"],"pr":280},
     {"id":"keys","state":"ready","at":["0.15.0","0.15.0","0.15.0","0.15.0","0.15.0"],"pr":211},
     {"id":"adapters","state":"partial","at":["0.15.0","0.15.0","0.15.0","0.15.0","0.15.0"],"pr":241},

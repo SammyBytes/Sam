@@ -54,6 +54,18 @@ export interface PlanApi {
   credential?: string;
 }
 
+/** An MCP server and the only tools the program may use from it. */
+export interface PlanMcp {
+  name: string;
+  /** The URL, or the command with its arguments. */
+  destination: string;
+  /** Variable holding the token. */
+  credential?: string;
+  /** Variables a local server gets. */
+  env: string[];
+  tools: { name: string; mutates: boolean }[];
+}
+
 /** Both sides of a conditional, at least one of which contains a call. */
 export interface PlanBranchStep {
   /** Stable node id shared with `sam run --events`. */
@@ -104,5 +116,7 @@ export interface PlanReport {
   checks: number;
   /** Declared `api`s. Absent when the program has none. */
   apis?: PlanApi[];
+  /** Declared `mcp` servers. Absent when the program has none. */
+  mcp?: PlanMcp[];
   steps: PlanStep[];
 }

@@ -2,9 +2,10 @@ import { semanticError } from "@sam-lang/diagnostics";
 import { CapabilityKind, VcsMode, VcsPublish } from "@sam-lang/spec";
 import type { AgentNode, CapabilityNode, ProgramNode } from "../ast";
 import type { Declarations } from "./declarations";
+import { capabilityEntries, validateMcpCapability } from "./mcp/capability";
 
 /** Checks the declared capabilities, then how each agent uses them. */
-export function validateCapabilities({ capabilities, agents }: Declarations): void {
+export function validateCapabilities({ capabilities, agents, servers }: Declarations): void {
   for (const capability of capabilities.values()) {
     if (capability.kind === CapabilityKind.SANDBOX) {
       semanticError(
@@ -17,6 +18,9 @@ export function validateCapabilities({ capabilities, agents }: Declarations): vo
   }
 
   for (const agent of agents) {
+    for (const entry of capabilityEntries(agent).tools) validateMcpCapability(agent.name, entry, servers);
+    const bare = capabilityEntries(agent).handles.find((name) => servers.has(name));
+    if (bare) semanticError(`SemanticError: Agent '${agent.name}' must name each tool of mcp '${bare}', as '${bare}.tool'.`);
     validateAgentCapabilities(agent, capabilities);
   }
 }
@@ -26,12 +30,11 @@ function validateAgentCapabilities(
   agent: AgentNode,
   capabilities: Map<string, CapabilityNode>,
 ): void {
-  const prop = agent.properties.find((item) => item.name === "capabilities");
   const kinds = new Set<string>();
   let vcs: CapabilityNode | undefined;
 
-  if (prop?.value.type === "CapabilityList") {
-    for (const name of prop.value.value) {
+  { // handles only: `server.tool` entries are checked apart
+    for (const name of capabilityEntries(agent).handles) {
       const capability = capabilities.get(name);
       if (capability?.kind === CapabilityKind.DOCUMENT) {
         semanticError(`SemanticError: Agent '${agent.name}' cannot use document '${name}': only 'publish' in a flow writes it.`);

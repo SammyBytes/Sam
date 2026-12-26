@@ -210,12 +210,25 @@ function formatInlineList(context: FormatContext): void {
 
   if (peek(context).type !== "RBRACKET") {
     while (true) {
-      consume(context);
-      if (!match(context, "COMMA")) break;
+      formatListItem(context);
+      if (!match(context, "COMMA") || peek(context).type === "RBRACKET") break;
       context.writer.write(", ");
     }
   }
 
   expect(context, "RBRACKET");
   context.writer.write("]");
+}
+
+/** One value, `server.tool`, or a tool marked `mut`. */
+function formatListItem(context: FormatContext): void {
+  const first = peek(context);
+  consume(context);
+  if (match(context, "DOT")) {
+    context.writer.write(".");
+    consume(context);
+  } else if (first.value === "mut" && first.type === "IDENTIFIER" && !["COMMA", "RBRACKET"].includes(peek(context).type)) {
+    context.writer.space();
+    consume(context);
+  }
 }

@@ -89,6 +89,28 @@ export type ApiValue =
   | Exclude<CommonTypes, { type: "BooleanLiteral" }>
   | { type: "DurationLiteral"; value: number };
 
+/** One tool of an MCP server. `mut` marks one that changes something. */
+export interface McpTool {
+  name: string;
+  mutates: boolean;
+}
+
+/** An `mcp` declaration: a local server (`command`) or a remote one (`url`). */
+export interface McpNode {
+  type: "McpDeclaration";
+  name: string;
+  command?: string;
+  args: string[];
+  url?: string;
+  /** Name of the variable holding the bearer token. */
+  token?: string;
+  /** Names of the variables a local server gets. */
+  env: string[];
+  tools: McpTool[];
+  span?: SourceSpan;
+  nameSpan?: SourceSpan;
+}
+
 /** An `api` declaration: the program fixes where it goes and with which credential. */
 export interface ApiNode {
   type: "ApiDeclaration";

@@ -1,5 +1,6 @@
 import type {
   PlanAgentStep,
+  PlanMcp,
   PlanReport,
   PlanStep,
 } from "./program";
@@ -15,6 +16,8 @@ export function formatPlan(report: PlanReport): string {
     lines.push(`  api ${api.name}: ${api.method} ${api.destination}${credential}`);
   }
 
+  for (const server of report.mcp ?? []) lines.push(...renderMcp(server));
+
   if (report.steps.length === 0) {
     lines.push("  no agent or check calls found.");
     return lines.join("\n");
@@ -25,6 +28,13 @@ export function formatPlan(report: PlanReport): string {
   }
 
   return lines.join("\n");
+}
+
+function renderMcp(server: PlanMcp): string[] {
+  const credential = server.credential === undefined ? "" : ` with env(${server.credential})`;
+  const env = server.env.length === 0 ? "" : ` (env: ${server.env.join(", ")})`;
+  const tools = server.tools.map((tool) => (tool.mutates ? `${tool.name} (mut)` : tool.name));
+  return [`  mcp ${server.name}: ${server.destination}${credential}${env}`, `    tools: ${tools.join(", ")}`];
 }
 
 function renderStep(step: PlanStep, depth: number): string[] {

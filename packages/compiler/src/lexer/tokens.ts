@@ -30,6 +30,7 @@ export type TokenType =
   | "COLON"
   | "SEMICOLON"
   | "DOT"
+  | "STAR"
   | "COMMA"
   | "EQUALS"
   | "NOT"
@@ -104,6 +105,7 @@ export const SINGLE_CHAR_TOKENS: Record<string, TokenType> = {
   ":": "COLON",
   ";": "SEMICOLON",
   ".": "DOT",
+  "*": "STAR",
   ",": "COMMA",
   "=": "EQUALS",
   "!": "NOT",
