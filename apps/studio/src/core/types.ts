@@ -9,6 +9,8 @@ export type Step = {
   id: string; kind: Kind; name: string; x: number; y: number;
   prompt: string; provider: ProviderId; model: string; budget: number;
   fields: Field[]; command: string; icon: string; writes: string; memory: boolean; cond: Condition; list: string; item: string; rounds: number; result: string; /** Minutes an "ask first" card waits for its answer. */ wait?: number;
+  /** Granted to a local agent; only written in a flow with an edition. */
+  commands?: boolean; web?: boolean;
   /** Tokens it may use in a run; without it, no limit. */
   tokenLimit?: number;
   /** What happens at the limit when nobody takes over: stop (the default) or warn and go on. */
@@ -23,4 +25,8 @@ export type Step = {
 
 export type Link = { from: string; out: string; to: string };
 
-export type Flow = { name: string; steps: Record<string, Step>; links: Link[] };
+export type Flow = {
+  name: string; steps: Record<string, Step>; links: Link[];
+  /** The language edition it is written in; flows saved before there was one have none. */
+  edition?: "2027";
+};

@@ -48,5 +48,6 @@ export function makeStep(flow: Flow, preset: Preset, x: number, y: number): Step
 export const emptyFlow = (): Flow => ({
   get name() { return tr("my-flow"); },
   links: [],
+  edition: "2027",
   steps: { start: { ...makeStep({ name: "", steps: {}, links: [] }, { key: "start", kind: "start", title: "", hint: "" }, 0, 0), id: "start", get name() { return tr("kind-start"); }, fields: [field(tr("field-text"), "string")] } },
 });
