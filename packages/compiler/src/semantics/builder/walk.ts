@@ -188,6 +188,10 @@ function walkExpression(expression: ExpressionNode, context: WalkContext): void 
     case "ApproveExpression":
       walkExpression(expression.value, context);
       break;
+    case "PublishExpression":
+      walkExpression(expression.title, context);
+      walkExpression(expression.body, context);
+      break;
     case "BinaryExpression":
       walkExpression(expression.left, context);
       walkExpression(expression.right, context);

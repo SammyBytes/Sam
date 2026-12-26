@@ -103,6 +103,8 @@ function writeScope({ agent, session, turn }: Workspace): Result<void, AgentErro
 async function verify({ workspace, policy, options }: Delivery): Promise<Result<void, AgentError>> {
   const { agent } = workspace;
   const vcs = policy.vcs;
+  // a shared copy that gets published is verified as a whole, at `publish`: a stage may leave it failing on purpose
+  if (vcs?.share === "run" && (vcs.publish ?? "none") !== "none") return ok(undefined);
   for (const command of vcs?.verify ?? []) {
     const check = await runCheck({ command, cwd: agent.workspace, timeoutMs: VERIFY_TIMEOUT_MS }, { signal: options?.signal });
     if (check.ok) continue;

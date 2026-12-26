@@ -49,10 +49,18 @@ export interface SandboxCapabilityConfig extends CapabilityBase {
   network?: string;
 }
 
+/** A `document` instance: a file `publish` writes. */
+export interface DocumentCapabilityConfig extends CapabilityBase {
+  kind: "document";
+  /** Inside the project, relative to it. */
+  path?: string;
+}
+
 export type CapabilityConfig =
   | VcsCapabilityConfig
   | ForgeCapabilityConfig
-  | SandboxCapabilityConfig;
+  | SandboxCapabilityConfig
+  | DocumentCapabilityConfig;
 
 /** Runtime-owned worktree information returned next to an agent value. */
 export interface VcsSessionInfo {

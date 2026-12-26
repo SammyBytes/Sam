@@ -1,6 +1,6 @@
 /** Closed sets of words a capability accepts. */
 
-import { CapabilityKind, ForgeAuth, ForgeProvider, SandboxProvider, VcsKeep, VcsShare, VcsMode, VcsProvider, VcsPublish } from "@sam-lang/spec";
+import { CapabilityKind, DocumentProvider, ForgeAuth, ForgeProvider, SandboxProvider, VcsKeep, VcsShare, VcsMode, VcsProvider, VcsPublish } from "@sam-lang/spec";
 
 export const CAPABILITY_KINDS = new Set<string>(Object.values(CapabilityKind));
 
@@ -19,6 +19,7 @@ export const CAPABILITY_PROPERTIES: Record<string, Set<string>> = {
     "verify_retries",
   ]),
   [CapabilityKind.FORGE]: new Set(["provider", "auth", "repository"]),
+  [CapabilityKind.DOCUMENT]: new Set(["provider", "path"]),
   [CapabilityKind.SANDBOX]: new Set([
     "provider",
     "image",
@@ -51,5 +52,7 @@ export const VCS_SHARE_VALUES = new Set<string>(Object.values(VcsShare));
 export const FORGE_PROVIDERS = new Set<string>(Object.values(ForgeProvider));
 
 export const FORGE_AUTH_VALUES = new Set<string>(Object.values(ForgeAuth));
+
+export const DOCUMENT_PROVIDERS = new Set<string>(Object.values(DocumentProvider));
 
 export const SANDBOX_PROVIDERS = new Set<string>(Object.values(SandboxProvider));

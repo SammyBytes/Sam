@@ -1,5 +1,5 @@
 import type { Diagnostic, SourceSpan } from "@sam-lang/diagnostics";
-import type { AgentNode, ApiCallExpressionNode, ApiNode, FlowNode, ProgramNode, SchemaNode, UseExpressionNode } from "../parser/ast";
+import type { AgentNode, ApiCallExpressionNode, ApiNode, FlowNode, ProgramNode, PublishExpressionNode, SchemaNode, UseExpressionNode } from "../parser/ast";
 import { declaredToAct } from "./agentReach";
 import { visit } from "./visit";
 
@@ -132,6 +132,8 @@ function analyzeFlow(flow: FlowNode, declarations: Declarations, report: Report)
       useLabels(node as unknown as UseExpressionNode);
     } else if (node.type === "ApiCallExpression") {
       checkWrite(node as unknown as ApiCallExpressionNode);
+    } else if (node.type === "PublishExpression") {
+      checkPublish(node as unknown as PublishExpressionNode);
     }
   });
 
@@ -142,6 +144,13 @@ function analyzeFlow(flow: FlowNode, declarations: Declarations, report: Report)
     const exposed = call.arguments.filter((argument) => !isApproved(argument)).flatMap((argument) => [...labelsOf(argument).exposed]);
     if (exposed.length === 0) return;
     report(`Agent '${exposed[0]}' reads untrusted text, sees sensitive data and its answer is sent with '${call.apiName}'.`, call.apiSpan);
+  }
+
+  /** A title and a body leave the machine just like a request does. */
+  function checkPublish(publish: PublishExpressionNode): void {
+    const exposed = [publish.title, publish.body].filter((part) => !isApproved(part)).flatMap((part) => [...labelsOf(part).exposed]);
+    if (exposed.length === 0) return;
+    report(`Agent '${exposed[0]}' reads untrusted text, sees sensitive data and its answer is published with '${publish.vcsName}'.`, publish.span);
   }
 
   function isApproved(argument: unknown): boolean {

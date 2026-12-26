@@ -2197,3 +2197,42 @@ test("labels is a list of names that needs publish: pr", () => {
   expect(parse(`publish: pr, labels: []`)).toThrow();
   expect(parse(`publish: push, labels: ["bot"]`)).toThrow(/requires 'publish: pr'/);
 });
+
+test("publish needs a shared vcs that publishes, and one forge for a pull request", () => {
+  const parse = (vcs: string, forge = true) => () =>
+    new Parser(
+      tokenize(`
+        vcs Copy { provider: git, mode: worktree, ${vcs} }
+        ${forge ? "forge Origin { provider: github }" : ""}
+        flow Main(title: string) {
+          let pr = publish Copy(title, "body")
+          return pr
+        }
+      `),
+    ).parse();
+
+  expect(parse("share: run, publish: pr")).not.toThrow();
+  expect(parse("share: run, publish: push", false)).not.toThrow();
+  expect(parse("share: run, publish: pr", false)).toThrow(/exactly one forge/);
+  expect(parse("share: run")).toThrow(/has no 'publish'/);
+  expect(parse("publish: pr")).toThrow(/has no 'share: run'/);
+  expect(parse("share: run, publish: pr, verify: [\"true\"], verify_retries: 1")).toThrow(/verify_retries/);
+});
+
+test("publish can also write a document, which only a flow uses", () => {
+  const parse = (path: string, agent = "") => () =>
+    new Parser(
+      tokenize(`
+        document Report { provider: markdown, path: ${JSON.stringify(path)} }
+        ${agent}
+        flow Main(title: string) {
+          let made = publish Report(title, "body")
+          return made
+        }
+      `),
+    ).parse();
+
+  expect(parse("reports/review.md")).not.toThrow();
+  for (const bad of ["../review.md", "/review.md", "review.txt"]) expect(parse(bad)).toThrow(/inside the project/);
+  expect(parse("review.md", 'agent A { runner: mock, workspace: ".", capabilities: [Report] }')).toThrow(/only 'publish' in a flow/);
+});

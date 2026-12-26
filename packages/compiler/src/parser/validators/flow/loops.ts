@@ -43,6 +43,7 @@ export function validateForLoop(
   validateStatements(loopNode.body, {
     flowName: ctx.flowName,
     apiArity: ctx.apiArity,
+    publishable: ctx.publishable,
     declaredSymbols: loopSymbols,
     loopStack: [...ctx.loopStack, loopContext],
   });
@@ -88,6 +89,7 @@ export function validateLoopExpression(
   validateStatements(loopNode.body, {
     flowName: ctx.flowName,
     apiArity: ctx.apiArity,
+    publishable: ctx.publishable,
     declaredSymbols: new Map(ctx.declaredSymbols),
     loopStack: [...ctx.loopStack, loopContext],
   });

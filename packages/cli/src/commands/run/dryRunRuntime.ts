@@ -76,6 +76,12 @@ export function createDryRunRuntime(
       return outcome === "pass" ? ok(data) : err({ code: "APPROVAL_DENIED", message: `Not approved: ${message}` });
     },
 
+    // nothing is committed, pushed or opened
+    publish: async (vcs, title) => {
+      collector.record({ kind: "publish", vcs, title });
+      return ok({ location: "" });
+    },
+
     // nothing is sent: the answer is shaped by `returns`
     call: async (api) => {
       if (requireApproval && api.method !== "GET") {

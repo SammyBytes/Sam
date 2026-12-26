@@ -8,6 +8,9 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- `publish Name(title, body)` in a flow: Sam, not a model, hands the text to the destination `Name` declares. A `vcs`
+  with `share: run` (now allowed with `publish`) verifies and publishes only the agents' commits, never merging; a
+  `document` writes a Markdown file in the project.
 - `labels` on a `vcs` capability with `publish: pr`, for the pull request it opens.
 - `[metrics]` in `sam.toml` keeps each run's numbers in `.sam/metrics` (outcome, retries, time, tokens and reported
   cost per step, never content), and `sam stats` compares them, also by version with `--by-version`.

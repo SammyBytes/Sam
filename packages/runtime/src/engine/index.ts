@@ -15,6 +15,7 @@ import { readAnswer } from "./answer";
 import type { CapabilityConfig } from "./capabilities";
 import type { RuntimeOptions } from "./options";
 import { parallelExecute } from "./parallelExecutor";
+import { publish } from "./publish/publish";
 import type { ProviderConfig } from "./provider/providerConfig";
 import { createRecorder } from "./recorder";
 import { createRunnerSupervisor } from "./runnerSupervisor";
@@ -93,6 +94,13 @@ export function createRuntime(
       const result = await send(api, args, options);
       if (result.ok) guard.learn(api.returns, result.value);
       await recorder.api(api, args, result);
+      return result;
+    },
+
+    async publish(vcs, title, body, options) {
+      const host = { capabilities: capabilityMap, shared, guard, forgeFetch: runtimeOptions.forgeFetch, forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl, workspace: runtimeOptions.workspace };
+      const result = await publish(host, vcs, { title, body }, options?.signal);
+      await recorder.publish(vcs, title, body, result);
       return result;
     },
 

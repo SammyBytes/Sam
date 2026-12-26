@@ -10,6 +10,7 @@ export const CapabilityKind = {
   VCS: "vcs",
   FORGE: "forge",
   SANDBOX: "sandbox",
+  DOCUMENT: "document",
 } as const;
 
 /** A value from {@link CapabilityKind}. */
@@ -88,6 +89,15 @@ export const ForgeAuth = {
 /** A value from {@link ForgeAuth}. */
 export type ForgeAuthKind = (typeof ForgeAuth)[keyof typeof ForgeAuth];
 
+/** Formats a `document { provider: ... }` can be written in. */
+export const DocumentProvider = {
+  MARKDOWN: "markdown",
+} as const;
+
+/** A value from {@link DocumentProvider}. */
+export type DocumentProviderKind =
+  (typeof DocumentProvider)[keyof typeof DocumentProvider];
+
 /** Sandbox backends accepted by `sandbox { provider: ... }`. */
 export const SandboxProvider = {
   LOCAL: "local",
@@ -112,4 +122,5 @@ export const CAPABILITY_REQUIRES: Readonly<
   [CapabilityKind.VCS]: Object.freeze([]),
   [CapabilityKind.FORGE]: Object.freeze([]),
   [CapabilityKind.SANDBOX]: Object.freeze([CapabilityKind.VCS]),
+  [CapabilityKind.DOCUMENT]: Object.freeze([]),
 });

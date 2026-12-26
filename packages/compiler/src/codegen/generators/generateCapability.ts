@@ -38,6 +38,7 @@ export function generateCapability(node: CapabilityNode): string {
 
   for (const name of [
     "root",
+    "path",
     "base",
     "repository",
     "image",
