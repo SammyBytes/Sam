@@ -6,6 +6,11 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The README documents the features of 0.15.0, lists every CLI command and lint rule, and no longer says a failed
+  `file()` read exits `1` (it exits `10`) or that there is only one edition.
+
 ## [0.15.0] - 2026-12-26
 
 ### Security
