@@ -481,6 +481,155 @@ test("opens the pull request as a draft when draft is true", async () => {
   expect(run(repo, ["branch", "-D", result.vcs!.branch]).exitCode).toBe(0);
 });
 
+test("labels the pull request once it is open", async () => {
+  const repo = makeRepo();
+  const remote = makeBareRemote();
+  addOrigin(repo, remote);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "sam-publish-root-"));
+  tempDirs.push(root);
+  addScript(
+    repo,
+    "change.js",
+    `require('node:fs').writeFileSync('change.txt','x');\n`,
+  );
+
+  let requestBody: Record<string, unknown> = {};
+  let labelled: unknown;
+  const fakeFetch = (async (input: string, init?: RequestInit) => {
+    if (String(input).endsWith("/issues/43/labels")) {
+      labelled = JSON.parse(String(init?.body));
+      return new Response("[]", { status: 200 });
+    }
+    requestBody = JSON.parse(String(init?.body));
+    return new Response(
+      JSON.stringify({
+        html_url: "https://github.com/owner/repo/pull/43",
+        number: 43,
+      }),
+      { status: 201, headers: { "content-type": "application/json" } },
+    );
+  }) as unknown as typeof fetch;
+
+  const agent: LocalAgentConfig = {
+    name: "Fixer",
+    runner: "mock",
+    workspace: repo,
+    capabilities: ["Worktree", "Origin"],
+  };
+  const vcs: CapabilityConfig = {
+    name: "Worktree",
+    kind: "vcs",
+    provider: "git",
+    mode: "worktree",
+    root,
+    base: "main",
+    publish: "pr",
+    draft: true,
+    labels: ["generated-by-sam"],
+    verify: ["bun change.js"],
+  };
+  const forge: CapabilityConfig = {
+    name: "Origin",
+    kind: "forge",
+    provider: "github",
+    auth: "none",
+    repository: "owner/repo",
+  };
+
+  const runtime = createRuntime(
+    [agent],
+    [],
+    { forgeFetch: fakeFetch },
+    [vcs, forge],
+  );
+  const result = await runtime.use(
+    "Fixer",
+    "fix it",
+    z.object({ summary: z.string() }),
+  );
+
+  expect(result.ok).toBe(true);
+  if (!result.ok) throw new Error("Expected a successful result");
+  expect(labelled).toEqual({ labels: ["generated-by-sam"] });
+
+  expect(
+    run(repo, ["worktree", "remove", "--force", result.vcs!.path]).exitCode,
+  ).toBe(0);
+  expect(run(repo, ["branch", "-D", result.vcs!.branch]).exitCode).toBe(0);
+});
+
+test("fails, naming the pull request, when its labels cannot be added", async () => {
+  const repo = makeRepo();
+  const remote = makeBareRemote();
+  addOrigin(repo, remote);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "sam-publish-root-"));
+  tempDirs.push(root);
+  addScript(
+    repo,
+    "change.js",
+    `require('node:fs').writeFileSync('change.txt','x');\n`,
+  );
+
+  let requestBody: Record<string, unknown> = {};
+  let labelled: unknown;
+  const fakeFetch = (async (input: string, init?: RequestInit) => {
+    if (String(input).endsWith("/issues/43/labels")) {
+      labelled = JSON.parse(String(init?.body));
+      return new Response("[]", { status: 403 });
+    }
+    requestBody = JSON.parse(String(init?.body));
+    return new Response(
+      JSON.stringify({
+        html_url: "https://github.com/owner/repo/pull/43",
+        number: 43,
+      }),
+      { status: 201, headers: { "content-type": "application/json" } },
+    );
+  }) as unknown as typeof fetch;
+
+  const agent: LocalAgentConfig = {
+    name: "Fixer",
+    runner: "mock",
+    workspace: repo,
+    capabilities: ["Worktree", "Origin"],
+  };
+  const vcs: CapabilityConfig = {
+    name: "Worktree",
+    kind: "vcs",
+    provider: "git",
+    mode: "worktree",
+    root,
+    base: "main",
+    publish: "pr",
+    draft: true,
+    labels: ["generated-by-sam"],
+    verify: ["bun change.js"],
+  };
+  const forge: CapabilityConfig = {
+    name: "Origin",
+    kind: "forge",
+    provider: "github",
+    auth: "none",
+    repository: "owner/repo",
+  };
+
+  const runtime = createRuntime(
+    [agent],
+    [],
+    { forgeFetch: fakeFetch },
+    [vcs, forge],
+  );
+  const result = await runtime.use(
+    "Fixer",
+    "fix it",
+    z.object({ summary: z.string() }),
+  );
+
+  expect(result.ok).toBe(false);
+  if (result.ok) throw new Error("Expected a failure");
+  expect(result.error.message).toContain("https://github.com/owner/repo/pull/43");
+});
+
 test("keep: never removes the worktree after a successful run", async () => {
   const repo = makeRepo();
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "sam-keep-root-"));

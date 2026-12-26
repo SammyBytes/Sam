@@ -105,6 +105,7 @@ A capability list must contain at least one name and cannot repeat a name.
 | `root` | string or `env("...")` | `os.tmpdir()` | Folder where worktrees are created; relative paths resolve from the repository root |
 | `publish` | `none`, `commit`, `push`, `pr` | `none` | What the runtime does after a successful run |
 | `draft` | `true`, `false` | `false` | Open the pull request as a draft; requires `publish: pr` |
+| `labels` | non-empty list of names | none | Labels for the pull request; requires `publish: pr` |
 | `verify` | non-empty list of command strings | none | Runtime commands that must exit `0` before success |
 | `verify_retries` | whole number 0 to 5 | `0` | Times a failed `verify` is sent back to the same agent, in the same worktree |
 | `keep` | `always`, `on-success`, `never` | `on-success` | Whether the worktree survives teardown; requires `mode: worktree` |
@@ -136,7 +137,7 @@ something the agent typed.
 Compiler validation enforces the cross-property rules:
 
 - `root`, `base` and `keep` require `mode: worktree`.
-- `draft` requires `publish: pr`.
+- `draft` and `labels` require `publish: pr`.
 - Any `publish` other than `none` requires `mode: worktree`.
 - `allow_writes: true` requires a `vcs` capability with `mode: worktree`.
 
@@ -171,7 +172,9 @@ After verification, `publish` runs:
   `git push -u origin <branch>`.
 - `publish: pr` also opens a pull request through the forge and exposes
   `res.forge`. With `draft: true` the pull request opens as a draft;
-  `res.forge.draft` reports the value that was sent. The base branch is the
+  `res.forge.draft` reports the value that was sent. `labels` are added once the
+  pull request exists, creating the missing ones; if that fails the run fails and
+  the error gives the URL of the pull request already open. The base branch is the
   declared `base` (unless it is the default `"HEAD"`), otherwise the repository's
   current branch; the base cannot be determined on a detached `HEAD` and fails
   at the `pr` stage.

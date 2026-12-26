@@ -4,6 +4,8 @@ import { syntaxError } from "@sam-lang/diagnostics";
 import type { CapabilityPropertyValue } from "../../ast";
 import type { IParserContext } from "../../types";
 
+const LIST_PROPERTIES = new Set(["verify", "labels"]);
+
 export function parseCapabilityValue(
   context: IParserContext,
   propertyName: string,
@@ -33,12 +35,12 @@ export function parseCapabilityValue(
       context.consume("RPAREN", "Expected ')' after environment variable name");
       return { type: "EnvLiteral", value: envToken.value };
     case "LBRACKET":
-      if (propertyName !== "verify") {
+      if (!LIST_PROPERTIES.has(propertyName)) {
         syntaxError(
-          `SyntaxError: A list is only accepted for 'verify' at line ${token.line}, column ${token.column}.`,
+          `SyntaxError: A list is only accepted for ${[...LIST_PROPERTIES].map((name) => `'${name}'`).join(" and ")} at line ${token.line}, column ${token.column}.`,
         );
       }
-      return parseStringList(context);
+      return parseStringList(context, propertyName);
     default:
       syntaxError(
         `SyntaxError: Unexpected token '${token.value}' at line ${token.line}, column ${token.column} for capability property '${propertyName}'.`,
@@ -46,7 +48,7 @@ export function parseCapabilityValue(
   }
 }
 
-function parseStringList(context: IParserContext): CapabilityPropertyValue {
+function parseStringList(context: IParserContext, propertyName: string): CapabilityPropertyValue {
   const open = context.consume("LBRACKET", "Expected '['");
   const values: string[] = [];
 
@@ -54,7 +56,7 @@ function parseStringList(context: IParserContext): CapabilityPropertyValue {
     const item = context.peek();
     if (item.type !== "STRING") {
       syntaxError(
-        `SyntaxError: Expected a string inside 'verify' at line ${item.line}, column ${item.column}.`,
+        `SyntaxError: Expected a string inside '${propertyName}' at line ${item.line}, column ${item.column}.`,
       );
     }
     context.advance();

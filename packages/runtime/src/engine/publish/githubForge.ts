@@ -18,6 +18,8 @@ export interface CreatePullRequestInput {
   base: string;
   /** Open the pull request as a draft. */
   draft?: boolean;
+  /** Added once the pull request exists; GitHub creates the missing ones. */
+  labels?: string[];
   token?: string;
   /** Injected for tests; defaults to global `fetch`. */
   fetchImpl?: FetchLike;
@@ -122,9 +124,28 @@ export async function createGithubPullRequest(
     });
   }
 
-  return ok({
-    url: body.html_url,
-    number: typeof body.number === "number" ? body.number : undefined,
-    draft,
-  });
+  const number = typeof body.number === "number" ? body.number : undefined;
+  if (input.labels?.length) {
+    const labelled = await addLabels(fetchImpl, `${apiBase}/repos/${input.repository}/issues/${number}/labels`, headers, input.labels);
+    if (!labelled) {
+      return err({
+        code: "PUBLISH_FAILED",
+        agentName: input.agentName,
+        capability: "forge",
+        stage: "pr",
+        message: `The pull request ${body.html_url} was opened for agent '${input.agentName}', but its labels could not be added.`,
+      });
+    }
+  }
+
+  return ok({ url: body.html_url, number, draft });
+}
+
+async function addLabels(fetchImpl: FetchLike, url: string, headers: Record<string, string>, labels: string[]): Promise<boolean> {
+  try {
+    const response = await fetchImpl(url, { method: "POST", headers, body: JSON.stringify({ labels }) });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }

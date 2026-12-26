@@ -252,6 +252,7 @@ export async function publishVcs(
     head: input.session.branch,
     base: base.value,
     draft: input.vcs.draft === true,
+    labels: input.vcs.labels,
     token,
     fetchImpl: input.fetchImpl,
     apiBaseUrl: input.apiBaseUrl,

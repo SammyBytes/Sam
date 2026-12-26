@@ -72,6 +72,7 @@ export function validateCapability(
         );
       }
       assertRetries(byName.get("verify_retries"), label);
+      assertLabels(byName.get("labels"), label);
       break;
 
     case CapabilityKind.FORGE:
@@ -103,6 +104,15 @@ function assertRetries(property: CapabilityPropertyNode | undefined, label: stri
   const value = property.value.type === "NumberLiteral" ? property.value.value : NaN;
   if (!Number.isInteger(value) || value < 0 || value > MAX_VERIFY_RETRIES) {
     syntaxError(`SyntaxError: 'verify_retries' in ${label} must be a whole number from 0 to ${MAX_VERIFY_RETRIES}.`);
+  }
+}
+
+/** GitHub caps a label at 50 characters. */
+function assertLabels(property: CapabilityPropertyNode | undefined, label: string): void {
+  if (!property) return;
+  const value = property.value.type === "StringList" ? property.value.value : [];
+  if (value.length === 0 || value.some((name) => name.trim() === "" || name.length > 50)) {
+    syntaxError(`SyntaxError: 'labels' in ${label} must be a list of names of up to 50 characters, e.g. labels: ["bot"].`);
   }
 }
 

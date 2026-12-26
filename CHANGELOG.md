@@ -8,6 +8,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- `labels` on a `vcs` capability with `publish: pr`, for the pull request it opens.
 - `verify_retries` on a `vcs` capability: a failed `verify` is handed back to the agent, in the same worktree, up to
   5 times before the run fails. Nothing is published until it passes.
 - Editor completion for `api`, `call` and `approve`, and highlighting for `api`, `call`, `approve` and `sensitive`.
