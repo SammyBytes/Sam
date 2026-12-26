@@ -68,6 +68,25 @@ describe("a flow that calls a tool", () => {
     expect((await sam("compile", file)).output).toContain("sam mcp sync");
   }, 30_000);
 
+  test("is checked against the lock file by sam check", async () => {
+    const file = await program("checked", '  return ""');
+    writeFileSync(file, `${SERVER}\nflow main() {\n  let a = Hub.read(id: "seven")\n  return a\n}\n`);
+
+    const { output, code } = await sam("check", file);
+
+    expect(output).toContain("takes a number as 'id'");
+    expect(code).not.toBe(0);
+  }, 30_000);
+
+  test("only warns in sam check while nobody has synced", async () => {
+    const file = await program("unchecked", "  let a = Hub.read(id: 1)\n  return a", false);
+
+    const { output, code } = await sam("check", file);
+
+    expect(output).toContain("mcp/not-synced");
+    expect(code).toBe(0);
+  }, 30_000);
+
   test("shows in the plan and starts nothing in a dry run", async () => {
     const file = await program("dry", "  let a = Hub.read(id: 1)\n  return a");
 

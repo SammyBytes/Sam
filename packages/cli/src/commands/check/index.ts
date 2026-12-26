@@ -7,6 +7,7 @@ import {
   type Diagnostic,
 } from "@sam-lang/diagnostics";
 import { ExitCode } from "../../exitCodes";
+import { loadMcpLock } from "../mcp/lockFile";
 import { MissingSourceFileError, readSource } from "../run/input";
 
 function errorMessage(error: unknown): string {
@@ -32,6 +33,7 @@ async function checkFile(
   const diagnostics = await analyzeSource(source, {
     startDir: dirname(sourcePath),
     ...(configPath === undefined ? {} : { configPath: resolve(configPath) }),
+    mcp: { lock: loadMcpLock(sourcePath) },
   });
 
   return strict ? applyStrict(diagnostics) : diagnostics;

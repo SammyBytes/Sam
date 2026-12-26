@@ -1183,7 +1183,7 @@ flow main(number: number) {
 
 1. `sam mcp sync flow.sb` writes `flow.mcp.lock.json` with each tool's types. Review and commit it. It starts local
    servers and sends tokens, so run it only on programs you trust.
-2. `sam run flow.sb` checks arguments against that file, and stops if the server no longer offers what was reviewed.
+2. `sam check` and `sam run` check arguments against that file. A run also stops if the server no longer offers what was reviewed.
 
 A call gives the usual result: `ok`, `value`, `error`. `approve: true` asks a person first, as `[approval] required`
 does for every `mut` tool. In `sam.toml`, `[mcp] allowed_hosts = ["api.githubcopilot.com"]` limits where a remote
