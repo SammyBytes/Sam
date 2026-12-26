@@ -4,6 +4,7 @@ import type { DataGuard } from "../../privacy/guard";
 import { err, ok, type Result } from "../../result";
 import type { CapabilityConfig, ForgeCapabilityConfig, VcsCapabilityConfig } from "../capabilities";
 import type { FetchLike } from "../github/githubAppAuth";
+import type { Recorder } from "../recorder";
 import { githubIdentity } from "../runner/identity";
 import { publishEnv } from "../secrets";
 import type { SharedWorktrees } from "../worktree/sharedWorktree";
@@ -24,6 +25,7 @@ export interface PublishHost {
   confirm: Confirm;
   /** `[approval] required`: ask for every destination, whatever it declares. */
   requireApproval?: boolean;
+  recorder?: Recorder;
 }
 
 /**
@@ -53,7 +55,7 @@ export async function publishCopy(host: PublishHost, vcs: VcsCapabilityConfig, t
       return refuse(`The copy starts from work you had not committed, which would be published. Commit or stash it and run again.`);
     }
 
-    const verified = await verify(vcs, copy.worktreePath, actor, signal);
+    const verified = await verify(host, vcs, copy.worktreePath, actor, signal);
     if (!verified.ok) return verified;
     // only what the agents committed is published, not what `verify` left behind
     copy.reset();
@@ -93,9 +95,11 @@ export async function publishCopy(host: PublishHost, vcs: VcsCapabilityConfig, t
   }
 }
 
-async function verify(vcs: VcsCapabilityConfig, cwd: string, actor: string, signal?: AbortSignal): Promise<Result<void, AgentError>> {
+async function verify({ recorder }: PublishHost, vcs: VcsCapabilityConfig, cwd: string, actor: string, signal?: AbortSignal): Promise<Result<void, AgentError>> {
   for (const command of vcs.verify ?? []) {
-    const check = await runCheck({ command, cwd, timeoutMs: VERIFY_TIMEOUT_MS }, { signal });
+    let output = "";
+    const check = await runCheck({ command, cwd, timeoutMs: VERIFY_TIMEOUT_MS }, { signal, onOutput: (whole) => (output = whole) });
+    await recorder?.verify({ command, attempt: 1, result: check, output });
     if (check.ok) continue;
     return err({
       code: "CAPABILITY_ERROR",

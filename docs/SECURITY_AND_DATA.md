@@ -808,6 +808,15 @@ Each `check` a flow runs adds one entry with its name, `ok` and `exitCode` (`-1`
 not start). With `content = true` it also holds the tail of the output, after data protection. The command, working
 directory and duration are not recorded. The output is protected whole and only then cut to 4000 characters.
 
+Each run of a `verify` command, on every attempt and at `publish`, adds a `verify` entry with `command`, `attempt`
+(`1` at `publish`), `ok` and `exitCode`. A command skipped after a failure has none. The `command` is always recorded,
+after data protection. `output` is recorded only with `content = true`: protected whole, then cut to its last 4000
+characters.
+
+Each time a writing agent is refused for breaking its write scope, on any attempt, a `write_refusal` entry holds the
+`agent` name and `refused`: every refused `path`, after data protection, with its `reason` (`not_allowed`, `sensitive`
+or `agent_config`). It never holds file contents.
+
 ```bash
 sam audit .sam/audit/<file>.jsonl
 ```

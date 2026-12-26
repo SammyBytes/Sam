@@ -8,6 +8,10 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- The audit record has one entry for each run of a `verify` command (command, attempt and exit code, plus the protected
+  output tail when it keeps content) and one for each refused write (agent, and each path with its reason).
+- `examples/api`: a local server and a flow that reads from it and writes to it with a person's approval, using `api`,
+  `sensitive` and `[api] allowed_hosts`, with no model.
 - The audit record has one entry for each `check` a flow runs: name, outcome and exit code, plus the protected output
   tail when it keeps content.
 - `sam stats --last <n>` summarizes only the n newest recorded runs of each flow;

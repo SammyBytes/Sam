@@ -1,6 +1,7 @@
 import type { AgentError } from "../../errors";
 import type { RetryInfo } from "../../events";
 import type { Result } from "../../result";
+import type { Recorder } from "../recorder";
 import type { RunnerUsage } from "../../usage/usage";
 import type { RunnerSupervisor } from "../runnerSupervisor";
 import type { DirectoryCopies } from "../worktree/directoryCopies";
@@ -24,4 +25,5 @@ export interface ExecuteOptions {
   /** The run's shared worktrees, for `vcs { share: run }`. */
   shared?: SharedWorktrees;
   directories?: DirectoryCopies;
+  recorder?: Recorder;
 }

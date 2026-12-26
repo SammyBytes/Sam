@@ -1,5 +1,6 @@
 import type z from "zod";
 import type { ApiDefinition } from "../api/types";
+import { verifyEntry, writeRefusalEntry, type VerifyRun, type WriteViolations } from "../audit/entries";
 import { fingerprint, type AuditEntry, type AuditLog } from "../audit/log";
 import { tail, type CheckResult } from "../builtins/check";
 import type { AgentError } from "../errors";
@@ -84,6 +85,16 @@ export function createRecorder(audit: AuditLog | undefined, guard: DataGuard, ap
         // protect before cutting: a value cut in two is no longer recognized
         ...(audit.content ? { output: tail(await forRecord(output)) } : {}),
       });
+    },
+
+    async verify(run: VerifyRun): Promise<void> {
+      if (!audit) return;
+      await audit.record(await verifyEntry(run, forRecord, audit.content));
+    },
+
+    async writeRefusal(agent: string, violations: WriteViolations): Promise<void> {
+      if (!audit) return;
+      await audit.record(await writeRefusalEntry(agent, violations, forRecord));
     },
 
     async api(api: ApiDefinition, args: unknown, result: Result<unknown, { code: string }>): Promise<void> {
