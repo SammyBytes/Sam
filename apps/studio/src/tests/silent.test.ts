@@ -81,6 +81,28 @@ describe("a second agent with empty instructions", () => {
     expect(last!.feed).toBe(`${added!.value}.value`);
   });
 
+  test("is passed the last field of the first", () => {
+    const { flow, first, second } = pair("", [field("titulo", "string"), field("nota", "string")]);
+    const [one, two] = calls(flow);
+    expect(silent(flow, first, second)).toBe(false);
+    expect(two!.feed).toBe(`${one!.value}.value.nota`);
+  });
+
+  const odd: [string, string, boolean][] = [
+    ["only spaces", "   \n ", true],
+    ["a dollar before the data", "Lee ${Primero.respuesta}", false],
+    ["spaces inside the braces", "Lee { Primero.respuesta }", true],
+    ["another letter case", "Lee {primero.respuesta}", true],
+    ["a name without braces", "Lee Primero.respuesta", true],
+  ];
+
+  test.each(odd)("agrees with the .sb on instructions with %s", (_, prompt, quiet) => {
+    const { flow, first, second } = pair(prompt);
+    const [one, two] = calls(flow);
+    expect(silent(flow, first, second)).toBe(quiet);
+    expect(two!.feed.includes(`${one!.value}.value`)).toBe(!quiet);
+  });
+
   test("receives nothing when the repetition's memory gives it instructions", () => {
     const loop = add(emptyFlow(), "repeat", START);
     const inside = Object.values(loop.flow.steps).filter((s) => s.kind === "agent");
