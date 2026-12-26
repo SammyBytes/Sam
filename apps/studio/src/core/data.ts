@@ -24,6 +24,10 @@ export function dataFor(flow: Flow, id: string): Datum[] {
   });
 }
 
+/** The same data, the nearest step's first. */
+export const nearestData = (flow: Flow, id: string): Datum[] =>
+  dataFor(flow, id).sort((a, b) => after(flow, a.step.id).size - after(flow, b.step.id).size);
+
 /** `Revisor.aprobado` as the person reads it. */
 export const pretty = (ref: string): string => {
   const [step = "", field = ""] = ref.split(".");

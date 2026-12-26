@@ -1,5 +1,5 @@
 import { standInOf } from "./limits";
-import { answersOf, dataFor, isJudge, pretty } from "./data";
+import { answersOf, dataFor, isJudge, nearestData, pretty } from "./data";
 import { after, bodyOf, patch, renameItem, scopes } from "./graph";
 import { type ProviderId, providerOf } from "./providers";
 import { isYesNo } from "./schema";
@@ -9,7 +9,7 @@ import { tr } from "../i18n";
 /** Points a new step at the data it most likely wants, taking the nearest step that has one of the right type. */
 export function prefill(flow: Flow, id: string): Flow {
   const step = flow.steps[id]!;
-  const near = dataFor(flow, id).sort((a, b) => after(flow, a.step.id).size - after(flow, b.step.id).size);
+  const near = nearestData(flow, id);
   if (step.kind === "if" && !step.cond.ref) {
     const best = near.find((d) => d.type === "boolean") ?? near[0];
     return best ? patch(flow, id, { cond: { ref: best.ref, op: best.type === "boolean" ? "true" : "==", value: best.options[0] ?? "" } }) : flow;

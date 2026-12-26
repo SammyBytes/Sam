@@ -10,6 +10,8 @@
   elsewhere `sam` copies the folder (`provider: directory`). Both are reviewed, applied or discarded the same way.
 - **A step is a card.** Steps are added from a menu and joined by lines; lines never make a circle. Going round is
   what "Repeat" is for, and it has a maximum.
+- **Passing data:** an agent's panel lists what every earlier step answers, to switch on or off. Each switch writes
+  or removes `{Step.field}` in the instructions, and shows an example of what will arrive.
 - **Each provider is its own kind of agent**, with its logo. Local tools offer the models actually installed.
 - **Dry run** calls no AI. **Run** calls `sam run`, after saying what it can cost.
 - **Agents that change files work on a copy** (`vcs { share: run }`): the steps that share it are framed, and each
