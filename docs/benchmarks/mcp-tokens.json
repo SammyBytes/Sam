@@ -1,0 +1,325 @@
+{
+ "model": "sonnet",
+ "samples": [
+  {
+   "variant": "agent uses the tool",
+   "issues": 1,
+   "tokens": 68647,
+   "usd": 0.0627841,
+   "seconds": 5.107,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends everything",
+   "issues": 1,
+   "tokens": 23060,
+   "usd": 0.0449059,
+   "seconds": 2.175,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends what the schema keeps",
+   "issues": 1,
+   "tokens": 22609,
+   "usd": 0.0431019,
+   "seconds": 2.312,
+   "correct": true
+  },
+  {
+   "variant": "flow only, no model",
+   "issues": 1,
+   "tokens": 0,
+   "usd": 0,
+   "seconds": 0.074,
+   "correct": true
+  },
+  {
+   "variant": "agent uses the tool",
+   "issues": 5,
+   "tokens": 72332,
+   "usd": 0.0658949,
+   "seconds": 6.199,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends everything",
+   "issues": 5,
+   "tokens": 25575,
+   "usd": 0.0554819,
+   "seconds": 2.807,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends what the schema keeps",
+   "issues": 5,
+   "tokens": 23318,
+   "usd": 0.0464539,
+   "seconds": 2.773,
+   "correct": true
+  },
+  {
+   "variant": "flow only, no model",
+   "issues": 5,
+   "tokens": 0,
+   "usd": 0,
+   "seconds": 0.076,
+   "correct": true
+  },
+  {
+   "variant": "agent uses the tool",
+   "issues": 1,
+   "tokens": 68646,
+   "usd": 0.05037389999999999,
+   "seconds": 4.974,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends everything",
+   "issues": 1,
+   "tokens": 23060,
+   "usd": 0.0406354,
+   "seconds": 2.381,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends what the schema keeps",
+   "issues": 1,
+   "tokens": 22601,
+   "usd": 0.0405442,
+   "seconds": 2.34,
+   "correct": true
+  },
+  {
+   "variant": "flow only, no model",
+   "issues": 1,
+   "tokens": 0,
+   "usd": 0,
+   "seconds": 0.075,
+   "correct": true
+  },
+  {
+   "variant": "agent uses the tool",
+   "issues": 5,
+   "tokens": 72255,
+   "usd": 0.0635178,
+   "seconds": 6.227,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends everything",
+   "issues": 5,
+   "tokens": 25602,
+   "usd": 0.041988500000000005,
+   "seconds": 2.836,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends what the schema keeps",
+   "issues": 5,
+   "tokens": 23349,
+   "usd": 0.0418205,
+   "seconds": 3.015,
+   "correct": true
+  },
+  {
+   "variant": "flow only, no model",
+   "issues": 5,
+   "tokens": 0,
+   "usd": 0,
+   "seconds": 0.082,
+   "correct": true
+  },
+  {
+   "variant": "agent uses the tool",
+   "issues": 1,
+   "tokens": 68614,
+   "usd": 0.05025639999999999,
+   "seconds": 4.818,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends everything",
+   "issues": 1,
+   "tokens": 23061,
+   "usd": 0.0406574,
+   "seconds": 2.45,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends what the schema keeps",
+   "issues": 1,
+   "tokens": 22607,
+   "usd": 0.040586199999999996,
+   "seconds": 2.13,
+   "correct": true
+  },
+  {
+   "variant": "flow only, no model",
+   "issues": 1,
+   "tokens": 0,
+   "usd": 0,
+   "seconds": 0.079,
+   "correct": true
+  },
+  {
+   "variant": "agent uses the tool",
+   "issues": 5,
+   "tokens": 72321,
+   "usd": 0.0638358,
+   "seconds": 5.693,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends everything",
+   "issues": 5,
+   "tokens": 25573,
+   "usd": 0.0417225,
+   "seconds": 2.74,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends what the schema keeps",
+   "issues": 5,
+   "tokens": 23338,
+   "usd": 0.0417465,
+   "seconds": 2.752,
+   "correct": true
+  },
+  {
+   "variant": "flow only, no model",
+   "issues": 5,
+   "tokens": 0,
+   "usd": 0,
+   "seconds": 0.074,
+   "correct": true
+  },
+  {
+   "variant": "agent uses the tool",
+   "issues": 1,
+   "tokens": 68611,
+   "usd": 0.0501748,
+   "seconds": 4.732,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends everything",
+   "issues": 1,
+   "tokens": 23066,
+   "usd": 0.040665400000000004,
+   "seconds": 2.349,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends what the schema keeps",
+   "issues": 1,
+   "tokens": 22609,
+   "usd": 0.0406002,
+   "seconds": 2.348,
+   "correct": true
+  },
+  {
+   "variant": "flow only, no model",
+   "issues": 1,
+   "tokens": 0,
+   "usd": 0,
+   "seconds": 0.072,
+   "correct": true
+  },
+  {
+   "variant": "agent uses the tool",
+   "issues": 5,
+   "tokens": 72327,
+   "usd": 0.0638403,
+   "seconds": 5.751,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends everything",
+   "issues": 5,
+   "tokens": 25580,
+   "usd": 0.041780500000000005,
+   "seconds": 2.744,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends what the schema keeps",
+   "issues": 5,
+   "tokens": 23341,
+   "usd": 0.0417585,
+   "seconds": 2.757,
+   "correct": true
+  },
+  {
+   "variant": "flow only, no model",
+   "issues": 5,
+   "tokens": 0,
+   "usd": 0,
+   "seconds": 0.077,
+   "correct": true
+  },
+  {
+   "variant": "agent uses the tool",
+   "issues": 1,
+   "tokens": 68641,
+   "usd": 0.05032389999999999,
+   "seconds": 5.109,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends everything",
+   "issues": 1,
+   "tokens": 23064,
+   "usd": 0.0406514,
+   "seconds": 2.301,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends what the schema keeps",
+   "issues": 1,
+   "tokens": 22607,
+   "usd": 0.040586199999999996,
+   "seconds": 2.311,
+   "correct": true
+  },
+  {
+   "variant": "flow only, no model",
+   "issues": 1,
+   "tokens": 0,
+   "usd": 0,
+   "seconds": 0.076,
+   "correct": true
+  },
+  {
+   "variant": "agent uses the tool",
+   "issues": 5,
+   "tokens": 72274,
+   "usd": 0.0634612,
+   "seconds": 5.771,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends everything",
+   "issues": 5,
+   "tokens": 25598,
+   "usd": 0.0419725,
+   "seconds": 2.822,
+   "correct": true
+  },
+  {
+   "variant": "flow reads, sends what the schema keeps",
+   "issues": 5,
+   "tokens": 23330,
+   "usd": 0.041654500000000004,
+   "seconds": 3.255,
+   "correct": true
+  },
+  {
+   "variant": "flow only, no model",
+   "issues": 5,
+   "tokens": 0,
+   "usd": 0,
+   "seconds": 0.081,
+   "correct": true
+  }
+ ]
+}
