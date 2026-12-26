@@ -4,6 +4,7 @@ import type { ExpressionNode } from "../../ast";
 import type { IParserContext } from "../../types";
 import { spanFrom } from "../../span";
 import { isApiCall, parseApiCall } from "./parseApiCall";
+import { isMcpCall, parseMcpCall } from "./parseMcpCall";
 import { isApprove, parseApprove } from "./parseApprove";
 import { isPublish, parsePublish } from "./parsePublish";
 
@@ -80,6 +81,10 @@ function parseMember(context: IParserContext): ExpressionNode {
         "IDENTIFIER",
         "Expected property name after '.'",
       );
+      if (isMcpCall(context, expr)) {
+        expr = parseMcpCall(context, expr as { name: string }, propToken, () => parseExpression(context));
+        continue;
+      }
       expr = {
         type: "MemberExpression",
         object: expr,

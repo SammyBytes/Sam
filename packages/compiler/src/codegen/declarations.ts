@@ -1,12 +1,14 @@
 import type { ProgramNode } from "../parser/ast";
 import { generateFlow } from "./generators/flow/generateFlow";
 import { generateAgent } from "./generators/generateAgent";
-import { refuseMcp } from "./mcp";
+import { refuseMcpAgent } from "./mcp";
+import { generateMcp } from "./generators/generateMcp";
 import { generateApi } from "./generators/generateApi";
 import { generateCapability } from "./generators/generateCapability";
 import { generateCheck } from "./generators/generateCheck";
 import { generateProvider } from "./generators/generateProvider";
 import { generateSchema } from "./generators/generateSchema";
+import { checkMcpCalls } from "./mcpLock";
 import type { CodegenOptions } from "./options";
 
 /** The generated code of a program's declarations, grouped by where it goes. */
@@ -17,6 +19,7 @@ export interface Parts {
   capabilities: string[];
   checks: string[];
   apis: string[];
+  servers: string[];
   flows: string[];
 }
 
@@ -35,12 +38,12 @@ const EMITTERS: {
   [Kind in Declaration["type"]]: [keyof Parts, (node: Extract<Declaration, { type: Kind }>, context: Context) => string];
 } = {
   SchemaDeclaration: ["schemas", (node) => generateSchema(node)],
-  AgentDeclaration: ["agents", (node, { options }) => generateAgent(node, options)],
+  AgentDeclaration: ["agents", (node, { options }) => (refuseMcpAgent(node), generateAgent(node, options))],
   ProviderDeclaration: ["providers", (node) => generateProvider(node)],
   CapabilityDeclaration: ["capabilities", (node) => generateCapability(node)],
   CheckDeclaration: ["checks", (node) => generateCheck(node)],
   ApiDeclaration: ["apis", (node) => generateApi(node)],
-  McpDeclaration: ["capabilities", (node) => refuseMcp(node.name)],
+  McpDeclaration: ["servers", (node, { options }) => generateMcp(node, options?.mcpLock)],
   FlowDeclaration: ["flows", (node, { options, flowNames }) => generateFlow(node, flowNames, { instrument: options?.instrument })],
 };
 
@@ -52,7 +55,8 @@ const UNIQUE: Partial<Record<Declaration["type"], string>> = {
 };
 
 export function emitDeclarations(program: ProgramNode, options?: CodegenOptions): Parts {
-  const parts: Parts = { schemas: [], agents: [], providers: [], capabilities: [], checks: [], apis: [], flows: [] };
+  checkMcpCalls(program, options?.mcpLock);
+  const parts: Parts = { schemas: [], agents: [], providers: [], capabilities: [], checks: [], apis: [], servers: [], flows: [] };
   const context: Context = { options, flowNames: uniqueNames(program) };
 
   for (const node of program.body) {

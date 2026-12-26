@@ -23,6 +23,12 @@ export function lockedTools(server: string, declared: readonly { name: string }[
   return { tools: Object.fromEntries(tools) };
 }
 
+/** Whether a tool is still what was reviewed. Its description counts: the author and a model read it. */
+export function sameTool(locked: Omit<McpToolInfo, "name">, offered: McpToolInfo): boolean {
+  const { name: _, ...now } = offered;
+  return JSON.stringify(sorted(locked)) === JSON.stringify(sorted(now));
+}
+
 export function writeLock(servers: McpLock["servers"]): string {
   return `${JSON.stringify(sorted({ lockVersion: LOCK_VERSION, servers }), null, 2)}\n`;
 }

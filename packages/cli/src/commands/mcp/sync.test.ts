@@ -2,7 +2,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { lockPath, syncMcp } from "./sync";
+import { lockPath } from "./lockFile";
+import { syncMcp } from "./sync";
 
 const FIXTURE = path.resolve(import.meta.dir, "../../../../../tests/fixtures/mcp-server.ts").replaceAll("\\", "/");
 const folder = mkdtempSync(path.join(os.tmpdir(), "sam-mcp-"));

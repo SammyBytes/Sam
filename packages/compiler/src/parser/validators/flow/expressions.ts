@@ -58,6 +58,15 @@ export function validateExpression(
       break;
     }
 
+    case "McpCallExpression": {
+      const tools = ctx.mcpTools.get(expr.server);
+      if (!tools?.has(expr.tool)) {
+        semanticError(`SemanticError: Flow '${ctx.flowName}' calls '${expr.server}.${expr.tool}', which mcp '${expr.server}' does not list in 'tools'.`);
+      }
+      for (const arg of expr.arguments) validateExpression(arg.value, ctx);
+      break;
+    }
+
     case "ApproveExpression":
       validateExpression(expr.value, ctx);
       break;

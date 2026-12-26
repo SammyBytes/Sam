@@ -49,6 +49,8 @@ function renderStep(step: PlanStep, depth: number): string[] {
       ];
     case "api":
       return [`${indent}call ${step.name}`];
+    case "mcp":
+      return [`${indent}${step.name}`];
     case "publish":
       return [`${indent}publish ${step.name}`];
     case "approve":

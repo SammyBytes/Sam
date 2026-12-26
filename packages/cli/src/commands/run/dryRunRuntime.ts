@@ -90,6 +90,22 @@ export function createDryRunRuntime(
       return ok({ location: "" });
     },
 
+    // no server is started: the answer is shaped by the call's schema
+    mcp: async (server, tool, _args, options) => {
+      const name = `${server.name}.${tool}`;
+      const failed = (code: "APPROVAL_DENIED" | "MCP_TOOL_ERROR", message: string) => err({ code, serverName: server.name, toolName: tool, message });
+      if (options?.approve || (requireApproval && server.tools.some((item) => item.name === tool && item.mutates))) {
+        const message = `Tool '${name}' wants to run`;
+        const answer = outcomeFor(policy?.approvals ?? PASS, message);
+        collector.record({ kind: "approve", message, outcome: answer });
+        if (answer === "fail") return failed("APPROVAL_DENIED", `'${name}' was not approved; nothing was sent.`);
+      }
+      const outcome = outcomeFor(policy?.apis ?? PASS, name);
+      collector.record({ kind: "mcp", tool: name, outcome });
+      if (outcome === "fail") return failed("MCP_TOOL_ERROR", `'${name}' was forced to fail by --dry-run-api.`);
+      return ok(options?.schema ? mockValueFromSchema(options.schema) : "");
+    },
+
     // nothing is sent: the answer is shaped by `returns`
     call: async (api) => {
       if (requireApproval && api.method !== "GET") {

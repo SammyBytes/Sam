@@ -27,6 +27,16 @@ export function lowerExpression(expression: ExpressionNode, context: LowerContex
     }
     case "CheckExpression":
       return { op: "check", check: expression.checkName, cancel, node: nodeFor(context, expression) };
+    case "McpCallExpression":
+      return {
+        op: "mcp",
+        server: expression.server,
+        tool: expression.tool,
+        args: expression.arguments.map(({ name, value }) => ({ name, value: lower(value) })),
+        approve: expression.approve,
+        schema: expression.schema,
+        cancel,
+      };
     case "ApiCallExpression":
       return { op: "api", api: expression.apiName, args: expression.arguments.map(lower), cancel };
     case "ApproveExpression":

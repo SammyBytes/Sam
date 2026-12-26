@@ -44,6 +44,14 @@ export interface PlanApiStep {
   name: string;
 }
 
+/** A call a flow makes to a tool of an `mcp` server. */
+export interface PlanMcpStep {
+  kind: "mcp";
+  id?: string;
+  /** `server.tool`. */
+  name: string;
+}
+
 /** Where an `api` sends data, so it can be read before anything runs. */
 export interface PlanApi {
   name: string;
@@ -101,6 +109,7 @@ export type PlanStep =
   | PlanAgentStep
   | PlanCheckStep
   | PlanApiStep
+  | PlanMcpStep
   | PlanApproveStep
   | PlanPublishStep
   | PlanBranchStep

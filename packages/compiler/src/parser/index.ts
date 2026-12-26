@@ -22,15 +22,27 @@ export * from "./ast";
 export * from "./catalog";
 export { validateProgram } from "./validators/validator";
 
+/** Read ahead: a flow may come before the declaration it uses. */
+function serverNames(tokens: Token[]): Set<string> {
+  const names = new Set<string>();
+  tokens.forEach((token, index) => {
+    const next = tokens[index + 1];
+    if (token.value === "mcp" && next?.type === "IDENTIFIER" && tokens[index + 2]?.type === "LBRACE") names.add(next.value);
+  });
+  return names;
+}
+
 export class Parser implements IParserContext {
   private tokens: Token[];
   private current: number;
   public edition: SamEdition;
+  readonly mcpServers: ReadonlySet<string>;
 
   constructor(tokens: Token[], edition: SamEdition = DEFAULT_EDITION) {
     this.tokens = tokens;
     this.edition = edition;
     this.current = 0;
+    this.mcpServers = serverNames(tokens);
   }
 
   public peekNext(): Token | undefined {

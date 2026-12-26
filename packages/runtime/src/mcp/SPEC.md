@@ -1,12 +1,14 @@
 # `mcp`: the client side
 
-Talks to the servers an `mcp` declaration names. Used by `sam mcp sync`; flows cannot call tools yet.
+Talks to the servers an `mcp` declaration names. Used by `sam mcp sync` and by the calls a flow makes.
 
 | File | What it does |
 | --- | --- |
 | `client.ts` | Version negotiation and `tools/list` |
 | `stdio.ts` | A local server, one JSON message per line |
 | `http.ts` | A remote server, JSON or an event stream |
+| `headers.ts` | Arguments a stateless server wants repeated as headers |
+| `caller.ts` | A run's tool calls: lock comparison, approval, result |
 | `lock.ts` | The reviewed shape of each declared tool |
 
 ## Rules

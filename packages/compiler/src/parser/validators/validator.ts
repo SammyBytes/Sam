@@ -58,8 +58,9 @@ function validateDeclaredTypes({ schemas, schemasNames, apis }: Declarations): v
   }
 }
 
-function validateFlows({ flows, apis, declaredSymbols, schemasNames }: Declarations, publishable: ReadonlyMap<string, string>): void {
+function validateFlows({ flows, apis, servers, declaredSymbols, schemasNames }: Declarations, publishable: ReadonlyMap<string, string>): void {
   const apiArity = new Map(apis.map((api) => [api.name, api.params.length]));
+  const mcpTools = new Map([...servers].map(([name, server]) => [name, new Set(server.tools.map((tool) => tool.name))]));
 
   for (const flow of flows) {
     const flowSymbols = new Map(declaredSymbols);
@@ -75,6 +76,7 @@ function validateFlows({ flows, apis, declaredSymbols, schemasNames }: Declarati
       flowName: flow.name,
       declaredSymbols: flowSymbols,
       apiArity,
+      mcpTools,
       publishable,
       loopStack: [],
     });

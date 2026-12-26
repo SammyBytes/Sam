@@ -14,6 +14,7 @@ import {
   type Approver,
   type ProtectorTarget,
   defineApi,
+  defineMcp,
   createUsageCollector,
   type EventTap,
   FileReadError,
@@ -49,6 +50,7 @@ export interface ExecuteProgramOptions {
   requireApproval?: boolean;
   /** Hosts `call` may reach; every host when omitted. */
   apiAllowedHosts?: readonly string[];
+  mcpAllowedHosts?: readonly string[];
   /** What happens at `tokenLimit`. */
   onTokenLimit?: "stop" | "warn";
 }
@@ -93,6 +95,7 @@ export async function executeProgram(
     useGlobalRuntime: true,
     sourceDir: program.sourceDir,
     instrument: options.events !== undefined,
+    mcpLock: program.mcpLock,
   });
 
   // `tmpdir()` is a symlink on macOS (`/var` -> `/private/var`). Import
@@ -129,6 +132,7 @@ export async function executeProgram(
         tokenLimit: options.tokenLimit,
         onTokenLimit: options.onTokenLimit,
         apiAllowedHosts: options.apiAllowedHosts,
+        mcpAllowedHosts: options.mcpAllowedHosts,
         approver: options.approver,
         approverName: options.approverName ?? process.env.USER ?? process.env.USERNAME,
         audit,
@@ -185,6 +189,7 @@ export async function executeProgram(
       createRuntime: createRuntimeWithUsage,
       chunk,
       defineApi,
+      defineMcp,
       sensitive,
       runCheck: recordedCheck,
     });

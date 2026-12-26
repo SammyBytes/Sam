@@ -12,6 +12,11 @@ export interface McpServerConfig {
   tools: readonly { name: string }[];
 }
 
+/** A server as the generated program declares it. */
+export interface McpDefinition extends McpServerConfig {
+  tools: readonly { name: string; mutates: boolean; locked?: Omit<McpToolInfo, "name"> }[];
+}
+
 /** A tool as the server describes it. All of it is data from another system. */
 export interface McpToolInfo {
   name: string;

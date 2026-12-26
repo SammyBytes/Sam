@@ -1,3 +1,4 @@
+import { loadMcpLock } from "../mcp/lockFile";
 import type { ServeConfig, TriggerConfig } from "@sam-lang/analysis";
 import { loadApprovalRequired } from "@sam-lang/analysis";
 import { analyze, generateCode, isCertainlyReadOnly, Parser, resolveEntryFlow, tokenize, type FlowNode, type ProgramNode } from "@sam-lang/compiler";
@@ -68,7 +69,7 @@ async function loadFlow(trigger: TriggerConfig): Promise<FlowNode> {
   const program = new Parser(tokenize(await Bun.file(trigger.file).text())).parse();
   const errors = analyze(program).filter((diagnostic) => diagnostic.severity === "error");
   if (errors.length > 0) throw new Error(errors.map((diagnostic) => diagnostic.message).join(" "));
-  generateCode(program, { sourceDir: dirname(trigger.file), requireApproval: await loadApprovalRequired(dirname(trigger.file)) });
+  generateCode(program, { sourceDir: dirname(trigger.file), mcpLock: loadMcpLock(trigger.file), requireApproval: await loadApprovalRequired(dirname(trigger.file)) });
 
   if (!trigger.allowWrites && canWrite(program)) {
     throw new Error('the flow may write (a writing api, or an agent without permission_mode: "plan"); add allow_writes = true to accept that');
@@ -80,6 +81,7 @@ async function loadFlow(trigger: TriggerConfig): Promise<FlowNode> {
 export function canWrite(program: ProgramNode): boolean {
   return program.body.some((node) => {
     if (node.type === "ApiDeclaration") return node.method !== "GET";
+    if (node.type === "McpDeclaration") return node.tools.some((tool) => tool.mutates);
     return node.type === "AgentDeclaration" && !isCertainlyReadOnly(node);
   });
 }

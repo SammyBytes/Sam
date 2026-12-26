@@ -1,5 +1,6 @@
 import type z from "zod";
 import { createApiClient } from "../api/client";
+import { createMcpCaller } from "../mcp/caller";
 import type { ApiRequest } from "../api/request";
 import type { ApiDefinition } from "../api/types";
 import { createApprove, type Approve } from "../approval/approval";
@@ -70,6 +71,13 @@ export function createRuntime(
     confirm: runtimeOptions.requireApproval ? confirmWrites(approve) : undefined,
   });
 
+  const tools = createMcpCaller({
+    cwd: runtimeOptions.workspace ?? process.cwd(),
+    allowedHosts: runtimeOptions.mcpAllowedHosts,
+    requireApproval: runtimeOptions.requireApproval,
+    confirm: async (question, data, signal) => (await approve(question, data, { signal })).ok,
+  });
+
   const runAgent = createAgentRun({
     agents: agentMap,
     providers: providerMap,
@@ -95,6 +103,12 @@ export function createRuntime(
       const result = await send(api, args, options);
       if (result.ok) guard.learn(api.returns, result.value);
       await recorder.api(api, args, result);
+      return result;
+    },
+
+    async mcp(server, tool, args, options) {
+      const result = await tools.call(server, tool, args, options);
+      await recorder.mcp(server.name, tool, args, result);
       return result;
     },
 
@@ -164,6 +178,7 @@ export function createRuntime(
     },
 
     dispose(): void {
+      void tools.close();
       shared.dispose();
       directories.dispose();
       if (ownsRunnerSupervisor) runnerSupervisor.dispose();
