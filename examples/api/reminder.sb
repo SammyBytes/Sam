@@ -1,0 +1,38 @@
+edition "2026"
+
+schema Member {
+  id: string,
+  name: string,
+  email: string sensitive
+}
+
+schema Reminder {
+  id: string,
+  sentTo: string sensitive
+}
+
+api GetMember(memberId: string) {
+  method: "GET",
+  base_url: env("API_URL"),
+  path: "/members/{memberId}",
+  token: env("API_TOKEN"),
+  returns: Member
+}
+
+api SendReminder(memberId: string, member: Member) {
+  method: "POST",
+  base_url: env("API_URL"),
+  path: "/members/{memberId}/reminders",
+  token: env("API_TOKEN"),
+  body: member,
+  returns: Reminder
+}
+
+flow main() {
+  let member = call GetMember("m-1")
+  if (!member.ok) {
+    return member
+  }
+
+  return call SendReminder(member.value.id, member.value)
+}
