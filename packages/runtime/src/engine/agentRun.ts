@@ -1,5 +1,6 @@
 import type z from "zod";
 import type { AgentError } from "../errors";
+import type { RetryInfo } from "../events";
 import type { DataGuard } from "../privacy/guard";
 import { shield } from "../privacy/shield";
 import { err, ok, type Result } from "../result";
@@ -41,9 +42,15 @@ export function createAgentRun(host: AgentHost) {
       const again = await shield(host.guard, agent, text);
       return again.ok ? ok(again.value.prompt) : err(again.error);
     };
-    const execution = { ...host.execution, signal: options?.signal, onRetry: options?.onRetry, protect };
+    const retries: Promise<void>[] = [];
+    const onRetry = (info: RetryInfo) => {
+      retries.push(host.recorder.retry({ agent: agent.name }, info.attempt, info.reason));
+      options?.onRetry?.(info);
+    };
+    const execution = { ...host.execution, signal: options?.signal, onRetry, protect };
     const result = await executeAgent(agent, host.providers, prompt, schema, execution, host.capabilities);
     host.budget.after(agent);
+    await Promise.all(retries);
     await host.recorder.agent({ agent, input: prompt, schema, result, durationMs: Date.now() - started });
     return result;
   };

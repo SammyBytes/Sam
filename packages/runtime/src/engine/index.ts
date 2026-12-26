@@ -69,6 +69,7 @@ export function createRuntime(
   const send = createApiClient({
     allowedHosts: runtimeOptions.apiAllowedHosts,
     onCall: runtimeOptions.onApiCall,
+    onRetry: (api, attempt, reason) => recorder.retry({ api: api.name }, attempt, reason),
     confirm: runtimeOptions.requireApproval ? confirmWrites(approve) : undefined,
   });
 

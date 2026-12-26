@@ -12,6 +12,8 @@ export interface ApiClientOptions {
   allowedHosts?: readonly string[];
   sleep?: (ms: number) => Promise<void>;
   onCall?: (record: ApiCallRecord) => void;
+  /** Told before a call is sent again. */
+  onRetry?: (api: ApiDefinition, attempt: number, reason: string) => Promise<void>;
   /** Asked before every call that is not a `GET`. */
   confirm?: (api: ApiDefinition, request: ApiRequest, signal?: AbortSignal) => Promise<boolean>;
 }
@@ -30,7 +32,7 @@ interface Sent {
 }
 
 /** The `call` of one run: it counts against each api's `max_calls`. */
-export function createApiClient({ allowedHosts, onCall, confirm, sleep = (ms) => Bun.sleep(ms) }: ApiClientOptions = {}): ApiCall {
+export function createApiClient({ allowedHosts, onCall, onRetry, confirm, sleep = (ms) => Bun.sleep(ms) }: ApiClientOptions = {}): ApiCall {
   const made = new Map<string, number>();
 
   return async (api, args, options) => {
@@ -47,7 +49,8 @@ export function createApiClient({ allowedHosts, onCall, confirm, sleep = (ms) =>
     if (api.idempotencyHeader) request.value.headers[api.idempotencyHeader] = crypto.randomUUID();
 
     const started = Date.now();
-    const sent = await send(api, request.value, sleep, options?.signal);
+    const retried = async (attempt: number, reason: string) => onRetry?.(api, attempt, reason);
+    const sent = await send(api, request.value, sleep, retried, options?.signal);
     onCall?.({
       api: api.name,
       method: api.method,
@@ -59,7 +62,13 @@ export function createApiClient({ allowedHosts, onCall, confirm, sleep = (ms) =>
   };
 }
 
-async function send(api: ApiDefinition, request: ApiRequest, sleep: (ms: number) => Promise<void>, signal?: AbortSignal): Promise<Sent> {
+async function send(
+  api: ApiDefinition,
+  request: ApiRequest,
+  sleep: (ms: number) => Promise<void>,
+  retried: (attempt: number, reason: string) => Promise<void>,
+  signal?: AbortSignal,
+): Promise<Sent> {
   const repeatable = api.method === "GET" || api.idempotencyHeader !== undefined;
   const retries = repeatable ? api.retries : 0;
 
@@ -82,12 +91,14 @@ async function send(api: ApiDefinition, request: ApiRequest, sleep: (ms: number)
       if (last || !RETRYABLE.has(response.status)) {
         return { status: response.status, result: err(apiError(api, "API_HTTP_ERROR", `answered HTTP ${response.status}.`, response.status)) };
       }
+      await retried(attempt + 1, `HTTP ${response.status}`);
       await pause(sleep, backoffMs(attempt, response.headers.get("retry-after")), signal);
     } catch {
       if (signal?.aborted) return { result: err(apiError(api, "API_HTTP_ERROR", "was cancelled.")) };
       if (last) {
         return { result: err(timeout.aborted ? apiError(api, "TIMEOUT_ERROR", `did not answer in ${api.timeoutMs}ms.`) : apiError(api, "API_HTTP_ERROR", "could not be reached.")) };
       }
+      await retried(attempt + 1, timeout.aborted ? "no answer in time" : "could not be reached");
       await pause(sleep, backoffMs(attempt, null), signal);
     }
   }

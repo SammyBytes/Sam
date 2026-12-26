@@ -64,7 +64,8 @@ async function runInWorkspace(
   if (!githubEnv.ok) return workspace.fail(githubEnv.error, "pre-run");
 
   const input = withWriteNotice(workspace.agent, prompt);
-  const answer = await askProcess(adapter, { agent: workspace.agent, prompt: input, schema, env: githubEnv.value ?? {}, options });
+  const ask = recorded(workspace.agent.name, options, (text) => askProcess(adapter, { agent: workspace.agent, prompt: text, schema, env: githubEnv.value ?? {}, options }));
+  const answer = await ask(input);
   if (!answer.ok) return workspace.fail(answer.error, "agent-failure");
   const askAgain = async (failure: string) => {
     const safe = options?.protect ? await options.protect(failure) : ok(failure);
@@ -72,9 +73,28 @@ async function runInWorkspace(
     const next = `${input}\n\n${safe.value}`;
     const tooLarge = inputTooLarge(workspace.agent, next);
     if (tooLarge) return err(tooLarge);
-    return askProcess(adapter, { agent: workspace.agent, prompt: next, schema, env: githubEnv.value ?? {}, options });
+    return ask(next);
   };
   return deliver({ workspace, policy: policy.value, githubEnv: githubEnv.value, options, askAgain }, answer.value);
+}
+
+type Ask = (prompt: string) => Promise<Result<string, AgentError>>;
+
+/** Once an agent is asked again, each of its calls goes to the audit record, the first one too. */
+function recorded(agent: string, options: ExecuteOptions | undefined, ask: Ask): Ask {
+  let calls = 0;
+  let first: [string, Result<string, AgentError>];
+
+  return async (prompt) => {
+    const result = await ask(prompt);
+    calls++;
+    if (calls === 1) first = [prompt, result];
+    else {
+      if (calls === 2) await options?.recorder?.attempt(agent, 1, ...first);
+      await options?.recorder?.attempt(agent, calls, prompt, result);
+    }
+    return result;
+  };
 }
 
 function toolsUnavailable(agent: LocalAgentConfig): Result<never, AgentError> {
