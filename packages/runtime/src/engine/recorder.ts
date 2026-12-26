@@ -1,6 +1,7 @@
 import type z from "zod";
 import type { ApiDefinition } from "../api/types";
 import { fingerprint, type AuditEntry, type AuditLog } from "../audit/log";
+import { tail, type CheckResult } from "../builtins/check";
 import type { AgentError } from "../errors";
 import type { DataGuard } from "../privacy/guard";
 import type { Result } from "../result";
@@ -70,6 +71,18 @@ export function createRecorder(audit: AuditLog | undefined, guard: DataGuard, ap
         ...(result.ok ? { location: result.value.location } : { error: result.error.code }),
         textHash: fingerprint([title, body]),
         ...(audit.content ? { text: await forRecord({ title, body }) } : {}),
+      });
+    },
+
+    async check(name: string, result: CheckResult, output: string): Promise<void> {
+      if (!audit) return;
+      await audit.record({
+        kind: "check",
+        name,
+        ok: result.ok,
+        exitCode: result.exit_code,
+        // protect before cutting: a value cut in two is no longer recognized
+        ...(audit.content ? { output: tail(await forRecord(output)) } : {}),
       });
     },
 

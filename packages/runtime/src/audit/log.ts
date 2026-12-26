@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export type AuditEntry = { kind: "run" | "agent" | "api" | "approval" | "publish" | "end" } & Record<string, unknown>;
+export type AuditEntry = { kind: "run" | "agent" | "api" | "approval" | "publish" | "check" | "end" } & Record<string, unknown>;
 
 export interface AuditLog {
   record(entry: AuditEntry): Promise<void>;
