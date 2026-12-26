@@ -1,6 +1,6 @@
 # Proposal: `mcp`, tools a flow or an agent may use
 
-**Status: proposed, not implemented.** The compiler does not accept any of the syntax below. Agreed on 2026-12-26.
+**Status: step 1 (syntax) implemented.** `mcp` and `server.tool` capabilities are checked, but nothing runs them. Agreed on 2026-12-26.
 
 ## 1. Problem
 

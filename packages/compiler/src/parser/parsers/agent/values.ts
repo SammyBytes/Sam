@@ -5,6 +5,7 @@ import type { AgentPermissions, AgentPropertyType } from "../../ast";
 import type { IParserContext } from "../../types";
 import { parseDuration } from "../../duration";
 import { PERMISSION_KEYS } from "./keys";
+import { isWord } from "../mcp/values";
 
 // --- Parsing logic for agent property values ---
 export function parseAgentPropertyValue(
@@ -146,22 +147,32 @@ function parsePermissionsBlock(context: IParserContext): AgentPropertyType {
   return { type: "PermissionsBlock", value: permissions };
 }
 
+/** A declared name, or `server.tool`: a tool of an MCP server. */
+function parseCapabilityEntry(context: IParserContext): string {
+  const name = context.consume("IDENTIFIER", "Expected a capability name inside 'capabilities'");
+  if (context.peek().type !== "DOT") return name.value;
+  context.advance();
+  const tool = context.advance();
+  if (!isWord(tool)) {
+    syntaxError(`SyntaxError: Expected a tool name after '${name.value}.' at line ${tool.line}, column ${tool.column}.`);
+  }
+  return `${name.value}.${tool.value}`;
+}
+
 /** Parses `capabilities: [Worktree, Origin]` into a list of names. */
 function parseCapabilityList(context: IParserContext): AgentPropertyType {
   context.consume("LBRACKET", "Expected '[' to start 'capabilities'");
   const names: string[] = [];
 
   while (!context.isAtEnd() && context.peek().type !== "RBRACKET") {
-    const name = context.consume(
-      "IDENTIFIER",
-      "Expected a capability name inside 'capabilities'",
-    );
-    if (names.includes(name.value)) {
+    const name = context.peek();
+    const entry = parseCapabilityEntry(context);
+    if (names.includes(entry)) {
       syntaxError(
-        `SyntaxError: Duplicate capability '${name.value}' at line ${name.line}, column ${name.column}.`,
+        `SyntaxError: Duplicate capability '${entry}' at line ${name.line}, column ${name.column}.`,
       );
     }
-    names.push(name.value);
+    names.push(entry);
 
     if (context.peek().type === "COMMA") {
       context.advance();

@@ -4,6 +4,7 @@ import { validateApi } from "./api";
 import { validateFallbacks } from "./fallbacks";
 import { collectDeclarations, type Declarations } from "./declarations";
 import { publishableCopies, validateCapabilities } from "./capabilities";
+import { validateMcpRunners } from "./mcp/runner";
 import { validateTypeAnnotation } from "./types";
 import { validateStatements } from "./flow/statements";
 
@@ -11,6 +12,7 @@ export function validateProgram(program: ProgramNode): void {
   const declarations = collectDeclarations(program);
   validateCapabilities(declarations);
   validateFallbacks(declarations.agents);
+  validateMcpRunners(declarations.agents);
   const usedProviders = validateProviderReferences(declarations);
   validateDeclaredTypes(declarations);
   validateFlows(declarations, publishableCopies(program));

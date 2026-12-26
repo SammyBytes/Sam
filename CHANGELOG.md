@@ -8,6 +8,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- `mcp` syntax: checked, formatted and listed by `sam plan`; `sam compile` and `sam run` refuse it for now.
+
 - The audit record has one entry for each run of a `verify` command (command, attempt and exit code, plus the protected
   output tail when it keeps content) and one for each refused write (agent, and each path with its reason).
 - `examples/api`: a local server and a flow that reads from it and writes to it with a person's approval, using `api`,

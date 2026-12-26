@@ -11,6 +11,7 @@ import { parseAgent } from "./parsers/agent";
 import { parseApi } from "./parsers/parseApi";
 import { parseCapability } from "./parsers/capability";
 import { parseCheck } from "./parsers/parseCheck";
+import { parseMcp } from "./parsers/mcp/parseMcp";
 import { parseFlow } from "./parsers/parseFlow";
 import { parseProvider } from "./parsers/parseProvider";
 import { parseSchema } from "./parsers/parseSchema";
@@ -142,6 +143,11 @@ export class Parser implements IParserContext {
         case "IDENTIFIER":
           if (this.isApiDeclaration()) {
             body.push(parseApi(this));
+            break;
+          }
+          // before capabilities, which share the shape
+          if (this.peek().value === "mcp" && this.isCapabilityDeclaration()) {
+            body.push(parseMcp(this));
             break;
           }
           if (this.isCapabilityDeclaration()) {

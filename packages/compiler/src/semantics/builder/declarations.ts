@@ -40,6 +40,8 @@ function declarationKind(node: ASTNode): DeclarationKind {
       return "capability";
     case "ApiDeclaration":
       return "api";
+    case "McpDeclaration":
+      return "mcp";
   }
 }
 
@@ -63,6 +65,8 @@ export function membersOf(
         kind: "property" as const,
         ...(property.span ? { span: property.span } : {}),
       }));
+    case "McpDeclaration":
+      return node.tools.map((tool) => ({ name: tool.name, kind: "property" as const }));
     case "CheckDeclaration":
       return [
         { name: "run", kind: "property", type: primitive("string") },

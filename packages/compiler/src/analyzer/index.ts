@@ -2,6 +2,7 @@ import { sortDiagnostics, type Diagnostic } from "@sam-lang/diagnostics";
 import type { ProgramNode } from "../parser/ast";
 import { analyzeAgent } from "./agent";
 import { analyzeApi } from "./api";
+import { analyzeMcp } from "./mcp";
 import { analyzeModelTargets } from "./modelTarget";
 import { analyzeRuleOfTwo } from "./ruleOfTwo";
 import { analyzeProvider } from "./provider";
@@ -31,6 +32,8 @@ export function analyze(program: ProgramNode): Diagnostic[] {
       diagnostics.push(...analyzeProvider(node));
     } else if (node.type === "ApiDeclaration") {
       diagnostics.push(...analyzeApi(node));
+    } else if (node.type === "McpDeclaration") {
+      diagnostics.push(...analyzeMcp(node));
     } else if (node.type === "AgentDeclaration") {
       diagnostics.push(...analyzeAgent(node));
     }
