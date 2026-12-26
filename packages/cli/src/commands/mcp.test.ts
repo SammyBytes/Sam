@@ -97,14 +97,14 @@ describe("sam with mcp", () => {
     expectNothingStarted();
   });
 
-  test("an agent cannot use a tool yet", async () => {
+  test("an agent is not run with a tool nobody reviewed", async () => {
     const file = join(dir, "agent.sb");
     await Bun.write(file, `${servers()}agent B { runner: claude, workspace: ".", capabilities: [Local.read_note] }\nflow main() { return "" }`);
 
     const result = await sam("run", file);
 
     expect(result.exitCode).not.toBe(0);
-    expect(result.output).toContain("Agents cannot use MCP tools yet");
+    expect(result.output).toContain("sam mcp sync");
     expectNothingStarted();
   });
 

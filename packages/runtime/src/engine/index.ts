@@ -1,6 +1,7 @@
 import type z from "zod";
 import { createApiClient } from "../api/client";
 import { createMcpCaller } from "../mcp/caller";
+import { startFilter } from "../mcp/filter";
 import type { ApiRequest } from "../api/request";
 import type { ApiDefinition } from "../api/types";
 import { createApprove, type Approve } from "../approval/approval";
@@ -93,6 +94,19 @@ export function createRuntime(
       shared,
       directories,
       recorder,
+      toolFilter: (agentName, granted) =>
+        startFilter({
+          granted,
+          servers: runtimeOptions.mcpServers ?? [],
+          // the same path as a flow's call: compared with the lock, recorded, and protected before a model reads it
+          call: async (server, tool, args) => {
+            const result = await tools.call(server, tool, args);
+            await recorder.mcp(server.name, tool, args, result, agentName);
+            const said = result.ok ? (typeof result.value === "string" ? result.value : JSON.stringify(result.value)) : result.error.message;
+            const safe = await guard.outbound(said);
+            return safe.ok ? { text: safe.value, failed: !result.ok } : { text: "The data protector refused this answer.", failed: true };
+          },
+        }),
     },
   });
 

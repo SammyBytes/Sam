@@ -49,6 +49,8 @@ export type LocalAgentConfig = {
   onTokenLimit?: "stop" | "warn";
   /** Capability instance names resolved by the runtime. */
   capabilities?: string[];
+  /** Set by the runtime for one call: the filter that holds the agent's MCP tools. */
+  mcp?: { configPath: string; toolNames: string[] };
 };
 
 export type ProviderAgentConfig = {

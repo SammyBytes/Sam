@@ -1,3 +1,5 @@
+import { mcpVariableName } from "./generators/generateMcp";
+import { grantedTools } from "./mcpLock";
 import type { ProgramNode } from "../parser/ast";
 import { emitDeclarations, type Parts } from "./declarations";
 import { generateImports } from "./imports";
@@ -23,12 +25,17 @@ export const generateCode = (program: ProgramNode, options?: CodegenOptions): st
     parts.servers.join("\n"),
     constantList("providers", parts.providers),
     constantList("capabilities", parts.capabilities),
-    needsRuntime ? generateRuntimeCall(parts, options) : "",
+    needsRuntime ? generateRuntimeCall(parts, options, grantedServers(program)) : "",
     parts.flows.join("\n\n"),
   ]
     .filter((section) => section !== "")
     .join("\n\n");
 };
+
+/** The variables of the servers whose tools some agent is given. */
+function grantedServers(program: ProgramNode): string[] {
+  return [...new Set(grantedTools(program).map((entry) => mcpVariableName(entry.split(".")[0] ?? "")))];
+}
 
 function runtimeSymbols({ checks, apis, servers }: Parts, usesSensitive: boolean): string[] {
   return [

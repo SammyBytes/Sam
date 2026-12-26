@@ -1,7 +1,6 @@
 import type { ProgramNode } from "../parser/ast";
 import { generateFlow } from "./generators/flow/generateFlow";
 import { generateAgent } from "./generators/generateAgent";
-import { refuseMcpAgent } from "./mcp";
 import { generateMcp } from "./generators/generateMcp";
 import { generateApi } from "./generators/generateApi";
 import { generateCapability } from "./generators/generateCapability";
@@ -38,7 +37,7 @@ const EMITTERS: {
   [Kind in Declaration["type"]]: [keyof Parts, (node: Extract<Declaration, { type: Kind }>, context: Context) => string];
 } = {
   SchemaDeclaration: ["schemas", (node) => generateSchema(node)],
-  AgentDeclaration: ["agents", (node, { options }) => (refuseMcpAgent(node), generateAgent(node, options))],
+  AgentDeclaration: ["agents", (node, { options }) => generateAgent(node, options)],
   ProviderDeclaration: ["providers", (node) => generateProvider(node)],
   CapabilityDeclaration: ["capabilities", (node) => generateCapability(node)],
   CheckDeclaration: ["checks", (node) => generateCheck(node)],
