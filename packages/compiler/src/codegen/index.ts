@@ -51,4 +51,4 @@ function runtimeSymbols({ checks, apis, servers }: Parts, usesSensitive: boolean
 function constantList(name: string, entries: readonly string[]): string {
   return entries.length === 0 ? "" : `const ${name} = [\n  ${entries.join(",\n  ")}\n];`;
 }
-export type { McpLockFile } from "./mcpLock";
+export { checkMcpCalls, usesMcpTools, type McpLockFile } from "./mcpLock";

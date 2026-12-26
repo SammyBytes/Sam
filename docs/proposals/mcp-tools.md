@@ -3,7 +3,7 @@
 **Status: partly implemented (unreleased).** The declaration, `capabilities` entries, `sam plan` and `sam mcp sync`
 work, and a flow can call tools. The filter works with `claude`; other
 runners and HTTP providers are a compile error.
-`sam check` does not read the lock file yet (`sam compile` and `sam run` do). Agreed on 2026-12-26.
+`sam check` compares calls with the lock file, and warns when there is none yet. Agreed on 2026-12-26.
 
 ## 1. Problem
 

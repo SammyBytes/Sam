@@ -2,8 +2,12 @@ import {
   Parser,
   analyze,
   applySuppressions,
+  checkMcpCalls,
   parseSuppressions,
   tokenize,
+  usesMcpTools,
+  type McpLockFile,
+  type ProgramNode,
 } from "@sam-lang/compiler";
 import {
   isDiagnosticError,
@@ -36,6 +40,13 @@ export interface AnalyzeSourceOptions {
    * reads the current working directory.
    */
   configPath?: string;
+  /**
+   * The program's MCP lock file, to check its tool calls against.
+   *
+   * @remarks
+   * Omit it and tool calls are not checked; pass `{ lock: undefined }` when the program has none yet.
+   */
+  mcp?: { lock: McpLockFile | undefined };
 }
 
 /**
@@ -68,15 +79,26 @@ export async function analyzeSource(
       : await findConfigPath(options.startDir);
   const config = await loadConfig(configPath, explicitConfig);
 
-  return analyzeWithConfig(source, config);
+  return analyzeWithConfig(source, config, options.mcp);
+}
+
+/** A program nobody synced is unfinished, not wrong: compiling it is what fails. */
+function checkTools(program: ProgramNode, lock: McpLockFile | undefined): Diagnostic[] {
+  if (!usesMcpTools(program)) return [];
+  if (!lock) {
+    return [{ code: "mcp/not-synced", severity: "warning", message: "Tool calls are not checked: there is no lock file yet. Run 'sam mcp sync' and commit it." }];
+  }
+  checkMcpCalls(program, lock);
+  return [];
 }
 
 /** Runs parsing, analysis, configuration and suppressions. */
-function analyzeWithConfig(source: string, config: CheckConfig): Diagnostic[] {
+function analyzeWithConfig(source: string, config: CheckConfig, mcp: AnalyzeSourceOptions["mcp"]): Diagnostic[] {
   let diagnostics: Diagnostic[];
   try {
     const program = new Parser(tokenize(source)).parse();
     diagnostics = analyze(program);
+    if (mcp) diagnostics.push(...checkTools(program, mcp.lock));
   } catch (error) {
     if (isDiagnosticError(error)) {
       diagnostics = [error.diagnostic];
