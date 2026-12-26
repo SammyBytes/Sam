@@ -521,6 +521,7 @@ and for each step its model, outcome, retries, duration, tokens and reported cos
 sam stats                 # success, first-try success, retries, time and cost per step
 sam stats --by-version    # apart for each Sam version and change of the .sb file
 sam stats -f Fix --json
+sam stats --last 20       # only the 20 newest runs of each flow
 ```
 
 A cost shown as `?` was not reported by the runner; `+` marks a total that leaves some calls out.

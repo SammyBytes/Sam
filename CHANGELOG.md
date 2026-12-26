@@ -8,6 +8,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- `sam stats --last <n>` summarizes only the n newest recorded runs of each flow.
 - `publish Name(title, body)` in a flow: Sam, not a model, hands the text to the destination `Name` declares. A `vcs`
   with `share: run` (now allowed with `publish`) verifies and publishes only the agents' commits, never merging; a
   `document` writes a Markdown file in the project. `approve: true` on either asks a person first, and
