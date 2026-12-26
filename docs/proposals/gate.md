@@ -52,7 +52,8 @@ No model writes or edits the verdict.
   If it fails on the base because it does not load, it is **weak**. For a refactor, it must pass on both.
 - A broken promise is shown first. It may be the code, the test or the promise that is wrong.
 - Mutants run against the blind tests first; only the survivors run against the existing tests.
-- A line with no mutant (types, prompts, docs, styles) is **not checked**, never counted as caught.
+- A line with no mutant of its own is **not checked**, never counted as caught, even inside a larger
+  mutant. Comments, blank lines, braces and type declarations are left out of the count.
 - **Read these first:** not caught, ordered by sensitivity (`engine/secrets.ts`, `privacy/`,
   `publish/`, `github/`, `worktree/`, `serve`).
 
@@ -98,9 +99,28 @@ Same split as `scripts/blind/`: flows for judgment, a script for the mechanical 
 
 Scope: this repository, TypeScript, one pull request at a time.
 
-Stryker takes changed ranges as `--mutate file.ts:10-20` with its command runner. To settle first:
-whether it runs cleanly with `bun test`, and how long one pull request takes. It is a new development
-dependency.
+#### Experiment: step 4 on #264
+
+StrykerJS 10.2.0, command runner over `bun test`, mutating only the changed ranges, `inPlace` on a
+disposable clone, inside `bwrap` without network. Four cores.
+
+| Tests run per mutant | Mutants | Caught | Survived | Time |
+| --- | --- | --- | --- | --- |
+| `runtime/src/engine` + `compiler/src` (5.6 s) | 76 | 52 | 24 | 3 min 12 s |
+| `capabilities.test.ts` + `compiler/src/parser` (2.1 s) | 76 | 52 | 24 | 1 min 13 s |
+
+Of 52 changed TypeScript lines, **12 had a survivor**, 16 were caught, and 24 had no mutant of their
+own: mostly comments, braces and types, and a few lines of code.
+
+- It found a real hole in merged code: the check of each label name (not blank, at most 50
+  characters) can be removed and the whole suite still passes.
+- Some survivors matter little (the text of an error message), so the receipt must rank them.
+- Stryker does not mutate every line: `labels: input.vcs.labels` got no mutant. Deleting it by hand
+  fails two tests, so "not checked" does not mean "untested".
+- A narrower test command gave the same result in under half the time. Choose tests by what imports
+  the changed file.
+- Not tried: the blind tests, before and after, or a large pull request. At this rate hundreds of
+  changed lines take many minutes, so Gate runs in the background.
 
 ### Phase 1: decide with numbers
 
