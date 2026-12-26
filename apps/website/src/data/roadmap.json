@@ -6,7 +6,7 @@
     {"id":"gate","date":"2026-12-25"}
   ],
   "features": [
-    {"id":"gate","state":"idea","at":[null,null,null,"ideas"]},
+    {"id":"gate","state":"idea","at":[null,null,null,"ideas"],"pr":268},
     {"id":"files","state":"idea","at":[null,"ideas","ideas","ideas"],"pr":246},
     {"id":"drawings","state":"idea","at":[null,"ideas","ideas","ideas"],"pr":212},
     {"id":"native","state":"idea","at":[null,"ideas","ideas","ideas"],"pr":242},
