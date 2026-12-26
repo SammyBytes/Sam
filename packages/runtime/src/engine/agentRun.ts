@@ -2,7 +2,7 @@ import type z from "zod";
 import type { AgentError } from "../errors";
 import type { DataGuard } from "../privacy/guard";
 import { shield } from "../privacy/shield";
-import { err, type Result } from "../result";
+import { err, ok, type Result } from "../result";
 import type { UseOptions } from "../types";
 import { executeAgent } from "./agentAction";
 import type { AgentConfig } from "./agents/agentConfig";
@@ -20,7 +20,7 @@ export interface AgentHost {
   guard: DataGuard;
   recorder: Recorder;
   /** Handed to the executor on every call. */
-  execution: Omit<NonNullable<Parameters<typeof executeAgent>[4]>, "signal" | "onRetry">;
+  execution: Omit<NonNullable<Parameters<typeof executeAgent>[4]>, "signal" | "onRetry" | "protect">;
 }
 
 /** One agent call: budget, data protection, the runner itself and its record. */
@@ -37,7 +37,11 @@ export function createAgentRun(host: AgentHost) {
     const { agent, prompt } = safe.value;
 
     const started = Date.now();
-    const execution = { ...host.execution, signal: options?.signal, onRetry: options?.onRetry };
+    const protect = async (text: string) => {
+      const again = await shield(host.guard, agent, text);
+      return again.ok ? ok(again.value.prompt) : err(again.error);
+    };
+    const execution = { ...host.execution, signal: options?.signal, onRetry: options?.onRetry, protect };
     const result = await executeAgent(agent, host.providers, prompt, schema, execution, host.capabilities);
     host.budget.after(agent);
     await host.recorder.agent({ agent, input: prompt, schema, result, durationMs: Date.now() - started });
