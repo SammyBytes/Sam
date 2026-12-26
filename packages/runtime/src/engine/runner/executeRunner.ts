@@ -12,6 +12,7 @@ import { githubIdentity } from "./identity";
 import type { ExecuteOptions } from "./options";
 import { runPolicy } from "./policy";
 import { openWorkspace } from "./workspace";
+import { withWriteNotice } from "./writeNotice";
 
 export async function executeRunner(
   agent: LocalAgentConfig,
@@ -52,12 +53,13 @@ async function runInWorkspace(
   const githubEnv = await githubIdentity(agent.name, policy.value, workspace.agent.workspace);
   if (!githubEnv.ok) return workspace.fail(githubEnv.error, "pre-run");
 
-  const answer = await askProcess(adapter, { agent: workspace.agent, prompt, schema, env: githubEnv.value ?? {}, options });
+  const input = withWriteNotice(workspace.agent, prompt);
+  const answer = await askProcess(adapter, { agent: workspace.agent, prompt: input, schema, env: githubEnv.value ?? {}, options });
   if (!answer.ok) return workspace.fail(answer.error, "agent-failure");
   const askAgain = async (failure: string) => {
     const safe = options?.protect ? await options.protect(failure) : ok(failure);
     if (!safe.ok) return safe;
-    const next = `${prompt}\n\n${safe.value}`;
+    const next = `${input}\n\n${safe.value}`;
     const tooLarge = inputTooLarge(workspace.agent, next);
     if (tooLarge) return err(tooLarge);
     return askProcess(adapter, { agent: workspace.agent, prompt: next, schema, env: githubEnv.value ?? {}, options });
