@@ -757,6 +757,7 @@ agent Fixer {
 | `base` | `HEAD` | Commit or branch to check out into the worktree. |
 | `publish` | `none` | `commit` commits the worktree, `push` also pushes the branch to `origin`, `pr` also opens a pull request. Requires `mode: worktree`. |
 | `verify` | none | Commands the runtime runs in the worktree after the agent finishes. The run only succeeds if every command exits `0`. |
+| `verify_retries` | `0` | How many times (up to 5) a failed `verify` is sent back to the same agent, in the same worktree. Requires `verify`. |
 
 `vcs`, `forge` and `sandbox` are contextual declarations, not reserved
 keywords. `capabilities` is a list of declared names; at most one capability
@@ -793,6 +794,13 @@ run fails with a rejected `CAPABILITY_ERROR`:
   "worktree": { "path": "...", "branch": "sam/agent-Fixer-..." }
 }
 ```
+
+With `verify_retries`, a failing command does not end the run yet: the agent is asked again with its original
+prompt, the command, its exit code and the end of its output, and `verify` runs again. The agent needs no shell
+for this, and nothing is published until every command passes. Each retry is a full model call, with its own
+`max_budget_usd`; `token_limit` is checked once for the whole call. A change outside `allow_paths` is never
+retried. The output of the command goes through the same data protection as a prompt; it is text a model reads,
+so treat what your tests print as untrusted.
 
 #### Forge and publish
 

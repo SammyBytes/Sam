@@ -2177,3 +2177,13 @@ test("rejects an empty file() path", () => {
     /expects a non-empty relative path/,
   );
 });
+
+test("verify_retries is a small whole number that needs verify", () => {
+  const parse = (body: string) => () =>
+    new Parser(tokenize(`vcs W { provider: git, mode: worktree, ${body} }`)).parse();
+
+  expect(parse(`verify: ["bun test"], verify_retries: 5`)).not.toThrow();
+  expect(parse(`verify: ["bun test"], verify_retries: 6`)).toThrow(/from 0 to 5/);
+  expect(parse(`verify: ["bun test"], verify_retries: 1.5`)).toThrow(/from 0 to 5/);
+  expect(parse(`verify_retries: 1`)).toThrow(/requires 'verify'/);
+});

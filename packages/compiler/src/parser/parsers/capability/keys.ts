@@ -15,6 +15,7 @@ export const CAPABILITY_PROPERTIES: Record<string, Set<string>> = {
     "keep",
     "share",
     "verify",
+    "verify_retries",
   ]),
   [CapabilityKind.FORGE]: new Set(["provider", "auth", "repository"]),
   [CapabilityKind.SANDBOX]: new Set([

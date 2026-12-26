@@ -1,4 +1,6 @@
+import type { AgentError } from "../../errors";
 import type { RetryInfo } from "../../events";
+import type { Result } from "../../result";
 import type { RunnerUsage } from "../../usage/usage";
 import type { RunnerSupervisor } from "../runnerSupervisor";
 import type { DirectoryCopies } from "../worktree/directoryCopies";
@@ -15,7 +17,9 @@ export interface ExecuteOptions {
   recordUsage?: (agentName: string, usage: RunnerUsage) => void;
   /** Bounds and tracks local runner processes. */
   supervisor?: RunnerSupervisor;
-  /** Reports a failed HTTP attempt that is about to be retried. */
+  /** Makes text safe to send to the model: the same data protection a prompt goes through. */
+  protect?: (text: string) => Promise<Result<string, AgentError>>;
+  /** Reports a failed attempt that is about to be retried. */
   onRetry?: (info: RetryInfo) => void;
   /** The run's shared worktrees, for `vcs { share: run }`. */
   shared?: SharedWorktrees;

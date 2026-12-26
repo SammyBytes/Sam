@@ -123,6 +123,15 @@ function validateVcsCapability(capability: CapabilityNode): void {
     }
   }
 
+  if (props.has("verify_retries")) {
+    if (!props.has("verify")) {
+      semanticError(`SemanticError: 'verify_retries' in vcs '${capability.name}' requires 'verify'.`);
+    }
+    if (mode !== VcsMode.WORKTREE) {
+      semanticError(`SemanticError: 'verify_retries' in vcs '${capability.name}' requires 'mode: worktree'.`);
+    }
+  }
+
   if (props.has("draft") && publish !== VcsPublish.PR) {
     semanticError(
       `SemanticError: 'draft' in vcs '${capability.name}' requires 'publish: pr'.`,

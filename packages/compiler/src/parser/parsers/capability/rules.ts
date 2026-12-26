@@ -71,6 +71,7 @@ export function validateCapability(
           `SyntaxError: 'verify' in ${label} must be a list of strings, e.g. verify: ["bun test"].`,
         );
       }
+      assertRetries(byName.get("verify_retries"), label);
       break;
 
     case CapabilityKind.FORGE:
@@ -91,6 +92,17 @@ export function validateCapability(
       assertStringOrEnv(byName.get("image"), "image", label);
       assertStringOrEnv(byName.get("memory"), "memory", label);
       break;
+  }
+}
+
+const MAX_VERIFY_RETRIES = 5;
+
+/** Every retry is a full model call, so the number is small and written out. */
+function assertRetries(property: CapabilityPropertyNode | undefined, label: string): void {
+  if (!property) return;
+  const value = property.value.type === "NumberLiteral" ? property.value.value : NaN;
+  if (!Number.isInteger(value) || value < 0 || value > MAX_VERIFY_RETRIES) {
+    syntaxError(`SyntaxError: 'verify_retries' in ${label} must be a whole number from 0 to ${MAX_VERIFY_RETRIES}.`);
   }
 }
 

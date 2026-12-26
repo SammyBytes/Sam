@@ -106,6 +106,7 @@ A capability list must contain at least one name and cannot repeat a name.
 | `publish` | `none`, `commit`, `push`, `pr` | `none` | What the runtime does after a successful run |
 | `draft` | `true`, `false` | `false` | Open the pull request as a draft; requires `publish: pr` |
 | `verify` | non-empty list of command strings | none | Runtime commands that must exit `0` before success |
+| `verify_retries` | whole number 0 to 5 | `0` | Times a failed `verify` is sent back to the same agent, in the same worktree |
 | `keep` | `always`, `on-success`, `never` | `on-success` | Whether the worktree survives teardown; requires `mode: worktree` |
 | `share` | `run` | unset (one worktree per agent) | One worktree for every agent of the run; requires `mode: worktree`, excludes `keep` and `publish` |
 

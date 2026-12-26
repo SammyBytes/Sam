@@ -28,6 +28,8 @@ export interface VcsCapabilityConfig extends CapabilityBase {
   keep?: VcsKeepKind;
   /** Commands the runtime runs in the worktree before reporting success. */
   verify?: string[];
+  /** How many times a failed `verify` is handed back to the agent before giving up. */
+  verifyRetries?: number;
 }
 
 /** A `forge` instance emitted by the compiler. */

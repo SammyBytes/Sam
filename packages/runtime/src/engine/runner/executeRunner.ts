@@ -2,9 +2,10 @@ import type z from "zod";
 import { askProcess } from "../../adapters/processAdapter";
 import { runnerAdapters } from "../../adapters/registry";
 import type { AgentError } from "../../errors";
-import { err, type Result } from "../../result";
+import { err, ok, type Result } from "../../result";
 import type { LocalAgentConfig } from "../agents/agentConfig";
 import type { CapabilityConfig } from "../capabilities";
+import { inputTooLarge } from "./inputSize";
 import type { SharedTurn } from "../worktree/sharedWorktree";
 import { deliver } from "./delivery";
 import { githubIdentity } from "./identity";
@@ -53,7 +54,15 @@ async function runInWorkspace(
 
   const answer = await askProcess(adapter, { agent: workspace.agent, prompt, schema, env: githubEnv.value ?? {}, options });
   if (!answer.ok) return workspace.fail(answer.error, "agent-failure");
-  return deliver({ workspace, policy: policy.value, githubEnv: githubEnv.value, options }, answer.value);
+  const askAgain = async (failure: string) => {
+    const safe = options?.protect ? await options.protect(failure) : ok(failure);
+    if (!safe.ok) return safe;
+    const next = `${prompt}\n\n${safe.value}`;
+    const tooLarge = inputTooLarge(workspace.agent, next);
+    if (tooLarge) return err(tooLarge);
+    return askProcess(adapter, { agent: workspace.agent, prompt: next, schema, env: githubEnv.value ?? {}, options });
+  };
+  return deliver({ workspace, policy: policy.value, githubEnv: githubEnv.value, options, askAgain }, answer.value);
 }
 
 /** `allowed_models`, checked after `env()` has been expanded. */

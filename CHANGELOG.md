@@ -8,6 +8,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- `verify_retries` on a `vcs` capability: a failed `verify` is handed back to the agent, in the same worktree, up to
+  5 times before the run fails. Nothing is published until it passes.
 - Editor completion for `api`, `call` and `approve`, and highlighting for `api`, `call`, `approve` and `sensitive`.
 - `[audit]` in `sam.toml` records every `sam run` in its own file under `.sam/audit`: agent calls, `api` calls and
   approvals with their hashes, chained so that an edit shows. `content = true` also keeps what was sent and answered,

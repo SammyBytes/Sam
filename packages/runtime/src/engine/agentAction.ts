@@ -7,6 +7,7 @@ import type { CapabilityConfig } from "./capabilities";
 import { providerExecute } from "./httpExecutor";
 import type { ProviderConfig } from "./provider/providerConfig";
 import { executeRunner } from "./runner/executeRunner";
+import { inputTooLarge } from "./runner/inputSize";
 import type { ExecuteOptions } from "./runner/options";
 
 export { executeRunner } from "./runner/executeRunner";
@@ -24,7 +25,7 @@ export async function executeAgent(
   options?: ExecuteOptions,
   capabilityMap: Map<string, CapabilityConfig> = new Map(),
 ): Promise<Result<string, AgentError>> {
-  const tooLarge = checkInputSize(agent, inputPrompt);
+  const tooLarge = inputTooLarge(agent, inputPrompt);
   if (tooLarge) return err(tooLarge);
 
   if ("runner" in agent) {
@@ -33,18 +34,6 @@ export async function executeAgent(
     return executeRunner(agent, inputPrompt, schema, options, capabilities.value);
   }
   return executeProvider(agent, providerMap, inputPrompt, schema, options);
-}
-
-function checkInputSize(agent: AgentConfig, inputPrompt: string): AgentError | undefined {
-  if (agent.maxInputChars === undefined || inputPrompt.length <= agent.maxInputChars) return undefined;
-  return {
-    code: "INPUT_TOO_LARGE",
-    agentName: agent.name,
-    runner: "runner" in agent ? agent.runner : undefined,
-    providerName: "provider" in agent ? agent.provider : undefined,
-    message: `Input prompt length (${inputPrompt.length} chars) exceeds max_input_chars (${agent.maxInputChars}) for agent '${agent.name}'.`,
-    retryable: false,
-  };
 }
 
 function resolveCapabilities(agent: RunnerAgent, registered: Map<string, CapabilityConfig>): Result<CapabilityConfig[], AgentError> {

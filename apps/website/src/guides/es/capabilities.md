@@ -108,6 +108,7 @@ La lista debe tener al menos un nombre y no puede repetirlos.
 | `publish` | `none`, `commit`, `push`, `pr` | `none` | Qué hace el runtime tras una ejecución correcta |
 | `draft` | `true`, `false` | `false` | Abrir el pull request como borrador; requiere `publish: pr` |
 | `verify` | lista no vacía de comandos | ninguna | Comandos del runtime que deben salir con `0` antes de dar el éxito |
+| `verify_retries` | entero de 0 a 5 | `0` | Veces que un `verify` fallido vuelve al mismo agente, en el mismo worktree |
 | `keep` | `always`, `on-success`, `never` | `on-success` | Si el worktree sobrevive a la limpieza; requiere `mode: worktree` |
 | `share` | `run` | sin definir (un worktree por agente) | Un worktree para todos los agentes de la ejecución; requiere `mode: worktree` y excluye `keep` y `publish` |
 
