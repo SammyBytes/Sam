@@ -1,5 +1,5 @@
 // The key of a card: its name goes in the flow, its value only to the system keychain.
-import { createResource, createSignal, Show } from "solid-js";
+import { createEffect, createSignal, Show } from "solid-js";
 import { saveEnv } from "../../../state/env";
 import { keychain } from "../../../state/keys";
 import { tr } from "../../../i18n";
@@ -9,7 +9,12 @@ const PREFIX = "STUDIO_API_";
 export function ApiKey(props: { name: string; header: string; onName: (name: string) => void; onHeader: (header: string) => void }) {
   const [value, setValue] = createSignal("");
   const [failed, setFailed] = createSignal("");
-  const [saved, { refetch }] = createResource(() => props.name, async (name) => ((await keychain()?.saved([name]).catch(() => [])) ?? []).includes(name));
+  const [saved, setSaved] = createSignal(false);
+  const check = async (name: string) => {
+    const found = (await keychain()?.saved([name]).catch(() => [])) ?? [];
+    setSaved(found.includes(name));
+  };
+  createEffect(() => props.name, (name) => { void check(name); });
   const typed = (text: string) => {
     const clean = text.toUpperCase().replace(/[^A-Z0-9_]/g, "");
     props.onName(clean ? `${PREFIX}${clean}` : "");
@@ -17,7 +22,7 @@ export function ApiKey(props: { name: string; header: string; onName: (name: str
   const save = async () => {
     setFailed(await saveEnv(props.name, value()));
     setValue("");
-    void refetch();
+    void check(props.name);
   };
 
   return (
