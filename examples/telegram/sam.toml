@@ -1,0 +1,13 @@
+[api]
+allowed_hosts = ["api.github.com"]
+
+[serve]
+host = "127.0.0.1"
+port = 8787
+
+[[serve.webhook]]
+path = "/summary"
+file = "summary.sb"
+secret_env = "SUMMARY_SECRET"
+token_limit = 200000
+max_runs_per_day = 20

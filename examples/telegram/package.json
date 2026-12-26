@@ -1,0 +1,12 @@
+{
+  "name": "sam-telegram-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bot": "bun src/bot.ts",
+    "serve": "bun ../../packages/cli/src/cli.ts serve ."
+  },
+  "dependencies": {
+    "grammy": "^1.48.1"
+  }
+}
