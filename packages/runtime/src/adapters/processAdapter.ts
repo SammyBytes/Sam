@@ -24,7 +24,11 @@ export async function askProcess(strategy: IAgentStrategy, call: ProcessCall): P
   const args = strategy.buildArgs(agent, call.prompt, call.schema);
   const result = await agentExecute(agent, binary, args, options, childEnv(strategy, agent, call.env));
   if (!result.ok) {
-    const budget = result.error.code === "EXECUTION_ERROR" ? strategy.detectBudgetExhaustion?.(result.error.stderr) : undefined;
+    const output = result.error.code === "EXECUTION_ERROR" ? result.error.stderr : "";
+    // a call that failed was still paid for
+    const spent = strategy.extractUsage?.(output);
+    if (spent) options?.recordUsage?.(agent.name, spent);
+    const budget = strategy.detectBudgetExhaustion?.(output);
     return err(budget ? budgetError(agent.name, budget.budgetUsd) : result.error);
   }
 
