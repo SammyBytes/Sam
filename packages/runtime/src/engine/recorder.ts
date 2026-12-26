@@ -62,6 +62,17 @@ export function createRecorder(audit: AuditLog | undefined, guard: DataGuard, ap
       });
     },
 
+    async publish(vcs: string, title: string, body: string, result: Result<{ location: string }, { code: string }>): Promise<void> {
+      await audit?.record({
+        kind: "publish",
+        destination: vcs,
+        ok: result.ok,
+        ...(result.ok ? { location: result.value.location } : { error: result.error.code }),
+        textHash: fingerprint([title, body]),
+        ...(audit.content ? { text: await forRecord({ title, body }) } : {}),
+      });
+    },
+
     async api(api: ApiDefinition, args: unknown, result: Result<unknown, { code: string }>): Promise<void> {
       await audit?.record({
         kind: "api",

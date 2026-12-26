@@ -948,6 +948,12 @@ flow main(input: string) {
 
 Template literals support `${expression}` interpolation using identifiers, member access, and flow calls. A template without interpolation is treated as a plain string.
 
+### Publishing results
+
+`publish Name(title, body)` turns what a flow worked out into something that stays: a pull request from the
+worktree the run shared (`vcs` with `share: run`), or a Markdown file (`document`). Sam does it, not a model, and it
+never merges. See [agent capabilities](docs/agent-capabilities.md#publish-what-a-flow-leaves-behind).
+
 ### Runtime checks
 
 `check Name { run, cwd, timeout }` declares a command that the **runtime**

@@ -15,5 +15,7 @@ export interface ValidationContext {
   declaredSymbols: Map<string, string>;
   /** Parameter count of every declared `api`. */
   apiArity: ReadonlyMap<string, number>;
+  /** Why each `vcs` cannot be published by the flow; an empty text when it can. */
+  publishable: ReadonlyMap<string, string>;
   loopStack: LoopContext[]; // Stack to track nested loops and their contexts (support for deeply nested loops)
 }

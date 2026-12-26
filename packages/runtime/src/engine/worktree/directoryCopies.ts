@@ -275,7 +275,7 @@ export function copyDiff(project: string, copy: string, file: string): string {
 }
 
 /** A path inside the project that reaches outside it through a link is never written. */
-function throughLink(root: string, file: string): boolean {
+export function throughLink(root: string, file: string): boolean {
   let at = root;
   for (const part of file.split("/")) {
     at = path.join(at, part);

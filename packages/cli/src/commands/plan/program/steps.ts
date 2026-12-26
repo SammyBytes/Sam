@@ -32,6 +32,12 @@ export interface PlanApproveStep {
   message: string;
 }
 
+export interface PlanPublishStep {
+  kind: "publish";
+  id?: string;
+  name: string;
+}
+
 export interface PlanApiStep {
   kind: "api";
   id?: string;
@@ -84,6 +90,7 @@ export type PlanStep =
   | PlanCheckStep
   | PlanApiStep
   | PlanApproveStep
+  | PlanPublishStep
   | PlanBranchStep
   | PlanLoopStep
   | PlanForStep;

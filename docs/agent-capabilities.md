@@ -105,11 +105,74 @@ A capability list must contain at least one name and cannot repeat a name.
 | `root` | string or `env("...")` | `os.tmpdir()` | Folder where worktrees are created; relative paths resolve from the repository root |
 | `publish` | `none`, `commit`, `push`, `pr` | `none` | What the runtime does after a successful run |
 | `draft` | `true`, `false` | `false` | Open the pull request as a draft; requires `publish: pr` |
+| `approve` | `true`, `false` | `false` | A person says yes before `publish`; requires `share: run` and `publish` |
 | `labels` | non-empty list of names | none | Labels for the pull request; requires `publish: pr` |
 | `verify` | non-empty list of command strings | none | Runtime commands that must exit `0` before success |
 | `verify_retries` | whole number 0 to 5 | `0` | Times a failed `verify` is sent back to the same agent, in the same worktree |
 | `keep` | `always`, `on-success`, `never` | `on-success` | Whether the worktree survives teardown; requires `mode: worktree` |
-| `share` | `run` | unset (one worktree per agent) | One worktree for every agent of the run; requires `mode: worktree`, excludes `keep` and `publish` |
+| `share` | `run` | unset (one worktree per agent) | One worktree for every agent of the run; requires `mode: worktree`, excludes `keep`; `publish` is then asked by the flow |
+
+### `publish`: what a flow leaves behind
+
+`publish Name(title, body)` hands a title and a body to whatever `Name` declares, and returns
+`{ ok, value: { location } }`. Sam does it, never a model. The flow reads the same way whatever the destination is.
+
+| Destination | What happens | `location` |
+| --- | --- | --- |
+| `vcs` with `share: run` and `publish` | `verify`, then commit, push or pull request | The pull request's URL, or the branch |
+| `document` with `provider: markdown` | A `.md` file in the project | Its path |
+
+```sb
+document Report { provider: markdown, path: "reports/review.md" }
+
+flow Review(task: string) {
+  let review = use Reviewer<Review>(task)
+  if (!review.ok) { return review }
+  return publish Report("Review", review.value.summary)
+}
+```
+
+A `document` is written inside the project, replacing the file, and only `publish` uses it: agents cannot list it.
+Sensitive paths, agent configuration and links that leave the project are refused. It stays on your machine, so
+values marked `sensitive` are written as they are.
+
+#### Publishing a shared copy
+
+With `share: run` and `publish`, agents publish nothing by themselves. The flow does, once, when its stages are done:
+
+```sb
+vcs Copy {
+  provider: git,
+  mode: worktree,
+  share: run,
+  publish: pr,
+  verify: ["bun test"],
+  labels: ["generated-by-sam"]
+}
+
+forge Origin { provider: github }
+
+flow Build(task: string) {
+  let change = use Writer<Change>(task)
+  if (!change.ok) { return change }
+  return publish Copy(change.value.title, change.value.summary)
+}
+```
+
+- It never merges. With a pull request, `forge` also holds its number.
+- Nothing is published if `verify` fails. `verify` runs here and not after each agent, so a stage may leave tests
+  failing on purpose; for that reason `verify_retries` cannot be combined with it.
+- Only the agents' commits are published: files `verify` leaves behind are dropped, and the copy starts from a commit,
+  so work you had not committed is not in it.
+- The title and body come from the flow. Values marked `sensitive` are replaced before they leave.
+- A pull request needs exactly one `forge` in the program. A `provider: directory` copy cannot be published.
+- `sam run --dry-run` publishes nothing.
+
+#### Asking a person first
+
+Optional. `approve: true` on a destination (a shared `vcs` or a `document`) shows the title, the body and the files
+before anything is published, and a no publishes nothing. `[approval] required = true` in `sam.toml` asks for every
+destination and a program cannot opt out. Without a terminal or an approval channel the answer is no.
 
 ### A folder without git
 

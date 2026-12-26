@@ -43,6 +43,7 @@ export type ExpressionNode =
   | CheckExpressionNode
   | ApiCallExpressionNode
   | ApproveExpressionNode
+  | PublishExpressionNode
   | { type: "ArrayExpression"; elements: ExpressionNode[] }
   | ForStatementNode
   | LoopExpressionNode;
@@ -116,6 +117,15 @@ export interface ApproveExpressionNode {
   /** The question, fixed in the source. */
   message: string;
   value: ExpressionNode;
+  span?: SourceSpan;
+}
+
+/** `publish Copy(title, body)`: Sam publishes the run's shared copy. */
+export interface PublishExpressionNode {
+  type: "PublishExpression";
+  vcsName: string;
+  title: ExpressionNode;
+  body: ExpressionNode;
   span?: SourceSpan;
 }
 
