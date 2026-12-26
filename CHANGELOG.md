@@ -8,6 +8,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Fixed
 
+- An empty `labels` list, or a blank label, is reported as a problem with `labels`, not with `verify`.
 - The README documents the features of 0.15.0, lists every CLI command and lint rule, and no longer says a failed
   `file()` read exits `1` (it exits `10`) or that there is only one edition.
 
