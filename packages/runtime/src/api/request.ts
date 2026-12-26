@@ -51,7 +51,7 @@ function buildUrl(api: ApiDefinition, values: Map<string, unknown>, allowedHosts
 }
 
 /** Entries are read like the URL's own host, so letter case and a default port do not matter. */
-function isAllowed(baseUrl: string, allowedHosts: readonly string[]): boolean {
+export function isAllowed(baseUrl: string, allowedHosts: readonly string[]): boolean {
   const { protocol, host } = new URL(baseUrl);
   return allowedHosts.some((entry) => URL.canParse(`${protocol}//${entry}`) && new URL(`${protocol}//${entry}`).host === host);
 }
