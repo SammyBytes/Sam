@@ -8,9 +8,12 @@
 .wire__line { stroke: color-mix(in srgb, var(--text-tertiary) 70%, transparent); stroke-width: 2; transition: stroke var(--duration-base) var(--ease-standard); }
 .wire:hover .wire__line { stroke: var(--text-tertiary); }
 .wire[data-feeds] .wire__line { stroke: var(--text-secondary); }
+.wire[data-silent] .wire__line { stroke: var(--status-warn); }
 .wire[data-past] .wire__line { stroke: var(--accent-from); }
 .wire__flow { stroke: var(--accent-to); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 12 200; stroke-dashoffset: 12; opacity: 0; }
 .wire[data-live] .wire__flow { opacity: 1; animation: travel 380ms var(--ease-standard) forwards; filter: drop-shadow(0 0 6px var(--accent-to)); }
+/* the title sits on the wide hit path, so the drawn lines must not take the pointer from it */
+.wire__line, .wire__flow { pointer-events: none; }
 .wire__draft { stroke: var(--text-primary); stroke-width: 2; stroke-dasharray: 5 5; }
 .wire__tools { overflow: visible; opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }
 .wire:hover .wire__tools, .wire__tools:focus-within { opacity: 1; }
@@ -29,7 +32,7 @@
 .card__head { display: flex; align-items: center; gap: 8px; }
 .card__icon { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 8px; background: var(--surface-overlay); color: var(--text-primary); }
 .card__name { font-weight: 600; font-size: 14px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card__summary { margin: 0; color: var(--text-secondary); font-size: 13.5px; line-height: 1.3; min-height: 35px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.card__summary { position: relative; margin: 0; color: var(--text-secondary); font-size: 13.5px; line-height: 1.3; min-height: 35px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .card__summary[data-answer] { color: var(--status-ok); animation: rise var(--duration-slow) var(--ease-enter); }
 .card__pills { display: flex; gap: 4px; min-height: 18px; overflow: hidden; }
 .port--in { left: -6px; top: calc(50% - 5px); }
@@ -103,6 +106,8 @@
 .card__pills .pill--memory { color: var(--hue-repeat); border-color: color-mix(in srgb, var(--hue-repeat) 60%, transparent); }
 .loop__again { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--kind); background: color-mix(in srgb, var(--kind) 8%, var(--surface-base)); white-space: nowrap; pointer-events: none; padding: 0 16px; }
 .card__pills .pill { padding: 0 6px; }
+.card__pills .pill--cut { flex: none; color: var(--status-warn); }
+.card__pills:has(.pill--cut) > :not(.pill--cut) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .loop__back path { stroke-dasharray: none; opacity: 0.75; }
 .loop[data-state="running"] .loop__back path { animation: back 900ms linear infinite; stroke-dasharray: 8 8; opacity: 1; }
 .card__who { margin-left: auto; white-space: nowrap; font-family: var(--font-code); font-size: 10.5px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--mark) 14%, transparent); color: var(--mark); overflow: hidden; text-overflow: ellipsis; max-width: 92px; }

@@ -10,6 +10,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 - Studio: an agent's panel has "What it receives", to choose which data of earlier steps goes into its instructions
   and see an example of it.
+- Studio: a card marks the received values its summary cuts off, and the line between two agents turns amber when
+  no data passes along it.
 
 ### Changed
 

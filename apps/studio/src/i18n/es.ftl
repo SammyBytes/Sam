@@ -829,3 +829,6 @@ tab-task = Tarea
 tab-answer = Respuesta
 tab-rights = Permisos
 tab-settings = Ajustes
+silent-line = Por esta línea no pasan datos. Para pasarlos, abre el paso siguiente y elige qué recibe.
+cut-mark = ⋯ { $n } ocultos
+cut-title = No se ve en la tarjeta: { $names }
