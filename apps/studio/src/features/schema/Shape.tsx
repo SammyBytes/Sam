@@ -62,8 +62,6 @@ function Row(props: { id: string; owner: Props; fresh: boolean }) {
   );
 }
 
-const example = (): Field[] => [field(tr("field-approved"), "boolean"), field(tr("name-priority"), "choice", { options: [tr("level-high"), tr("level-mid"), tr("level-low")] }), field(tr("name-findings"), "object", { list: true, fields: [field(tr("name-title"), "string"), field(tr("name-hours"), "number")] })];
-
 export function Shape(props: Props) {
   const [fresh, setFresh] = createSignal("");
   const add = (type: FieldType) => {
@@ -76,7 +74,6 @@ export function Shape(props: Props) {
       <For each={props.fields.map((f) => f.id)}>{(id) => <Row id={id} owner={props} fresh={untrack(fresh) === id} />}</For>
       <p class="fields__add">{props.nested ? (props.fields.length ? tr("add-inside-field") : tr("what-inside")) : props.fields.length ? tr("add-field") : tr("press-type")}</p>
       <Kinds small={props.nested} onPick={add} />
-      <Show when={!props.nested && props.fields.length === 0}><button type="button" class="link" onClick={() => props.onChange(example())}>{tr("or-example")}</button></Show>
     </div>
   );
 }

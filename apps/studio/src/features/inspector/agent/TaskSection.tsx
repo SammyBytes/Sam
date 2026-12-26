@@ -10,7 +10,7 @@ import { change, flow, now } from "../../../state/store";
 import { Editor } from "../../editor/PromptEditor";
 import { useStep } from "../shared";
 import { ReceivesSection } from "./ReceivesSection";
-import { GrantsSection } from "./GrantsSection";
+import { GrantsSection, Permission } from "./GrantsSection";
 import { tr } from "../../../i18n";
 
 export function TaskSection(props: { id: string; rename: (name: string) => void; onClick: () => void }) {
@@ -34,18 +34,23 @@ export function TaskSection(props: { id: string; rename: (name: string) => void;
 /** What the step may do on this computer. */
 export function RightsSection(props: { id: string }) {
   const { step, set } = useStep(() => props.id);
+  const writable = () => Boolean(providerOf(step().provider).canWrite);
+  const writes = () => writable() && step().writes !== "";
+  const note = () => {
+    if (!writable()) return tr("only-answers-note");
+    if (grantsOf(flow(), step()).commands) return tr("may-commands-note");
+    if (writes()) return tr("may-copy-note");
+    return wantsToChange(step()) ? tr("may-choose-note") : tr("may-change-note");
+  };
+  const can = () => [tr("can-read"), writes() && tr("can-write"), grantsOf(flow(), step()).commands && tr("can-run"), grantsOf(flow(), step()).web && tr("can-web")].filter(Boolean).join(", ");
   return (
       <section class="rights">
         <h3>{tr("may-do")}</h3>
-        <Show when={providerOf(step().provider).canWrite} fallback={<p class="help">{tr("only-answers-note")}</p>}>
+        <p class="rights__sum">{flow().edition ? tr("may-sum", { what: can() }) : tr("may-sum-old")}</p>
+        <Permission title={tr("permit-read")} text={tr("permit-read-note")} on disabled />
         <div class="may" data-warn={wantsToChange(step()) ? "" : undefined}>
-          <div class="seg" role="group" aria-label={tr("may-do")}>
-            <button type="button" aria-pressed={step().writes ? "false" : "true"} onClick={() => set({ writes: "", commands: false })}>{tr("only-proposes")}</button>
-            <button type="button" aria-pressed={step().writes ? "true" : "false"} onClick={() => set({ writes: "**" })}>{tr("changes-files")}</button>
-          </div>
-          <p>{grantsOf(flow(), step()).commands ? tr("may-commands-note") : step().writes ? tr("may-copy-note") : wantsToChange(step()) ? tr("may-choose-note") : tr("may-read-note")}</p>
+          <Permission title={tr("changes-files")} text={note()} on={writes()} disabled={!writable()} onChange={(on) => (on ? set({ writes: "**" }) : set({ writes: "", commands: false }))} />
         </div>
-        </Show>
         <GrantsSection id={props.id} />
       </section>
   );
