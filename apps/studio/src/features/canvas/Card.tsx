@@ -9,6 +9,7 @@ import { KIND } from "../../core/presets";
 import { providerOf } from "../../core/providers";
 import { memoryOf } from "../../core/rules";
 import { sharing } from "../../core/sb";
+import { useCut } from "./cut";
 import { Outputs, Tools } from "./Outputs";
 import { Words, answered, missing, skipped, summary } from "./shared";
 import { place } from "../../state/motion";
@@ -24,9 +25,12 @@ export function Card(props: { id: string }) {
   const pills = () => (step().kind === "check" ? [{ name: "ok" }] : step().fields);
   const together = createMemo(() => { const members = sharing(flow()); return members.length > 1 && members.some((s) => s.id === props.id); });
   const todo = () => (!run().on ? missing().get(props.id) : undefined);
-  const doubt = () => (!run().on && !todo() ? advices().find((a) => a.id === props.id) : undefined);
+  const cut = useCut(props.id, todo);
+  const doubt = () =>(!run().on && !todo() ? advices().find((a) => a.id === props.id) : undefined);
   /** How many answer names fit on the card. */
   const shown = () => (memoryOf(flow(), props.id) === "reads" ? 0 : (pills()[0]?.name.length ?? 0) + (pills()[1]?.name.length ?? 0) > 15 ? 1 : 2);
+  /** With answers and other marks on one row, words give way to signs so none is cut. */
+  const full = () => pills().length > 0 && Boolean(step().writes) && Boolean(granted() || pills().length > 1);
   const granted = () => {
     const { commands, web } = grantsOf(flow(), step());
     if (commands && web) return tr("grant-both-mark");
@@ -59,11 +63,12 @@ export function Card(props: { id: string }) {
             <span class="card__names"><span class="card__name">{step().name}</span><Show when={step().kind === "agent"}><span class="card__who">{step().name.includes(providerOf(step().provider).title) ? "" : `${providerOf(step().provider).title} · `}<Show when={providerOf(step().provider).models.find((m) => m.id === step().model)} fallback={step().model}>{(model) => <ModelName model={model()} />}</Show></span></Show></span>
             <Show when={together()}><span class="card__shared" title={tr("shared-copy-title")}>⎇</span></Show>
           </header>
-          <p class="card__summary" data-missing={todo() ? "" : undefined}><Show when={todo()} fallback={<Words text={summary(props.id)} />}>⚠ {todo()}</Show></p>
+          <p ref={cut.ref} class="card__summary" data-missing={todo() ? "" : undefined}><Show when={todo()} fallback={<Words text={summary(props.id)} />}>⚠ {todo()}</Show></p>
           <div class="card__pills">
+            <Show when={cut.marker()}>{(marker) => <span class="pill pill--cut" title={marker().title}>{marker().mark}</span>}</Show>
             <Show when={doubt()}><span class="badge badge--advice" title={doubt()!.text}>{tr("advice-mark")}</span></Show>
             <Show when={granted()}><span class="pill pill--writes">{granted()}</span></Show>
-            <Show when={answered(props.id)} fallback={<><Show when={pills().length > 0}><span class="answers">{step().kind === "start" ? tr("brings") : tr("answers")}</span></Show><For each={pills().slice(0, shown())}>{(f) => <span class="pill">{f.name}</span>}</For><Show when={pills().length > shown()}><span class="pill">+{pills().length - shown()}</span></Show><Show when={memoryOf(flow(), props.id) === "reads"}><span class="pill pill--memory">{tr("reads-notes")}</span></Show><Show when={step().writes}><span class="pill pill--writes" title={tr("may-change", { what: step().writes! })}>{tr("changes-files-mark")}</span></Show></>}>
+            <Show when={answered(props.id)} fallback={<><Show when={pills().length > 0 && !full()}><span class="answers">{step().kind === "start" ? tr("brings") : tr("answers")}</span></Show><For each={pills().slice(0, shown())}>{(f) => <span class="pill">{f.name}</span>}</For><Show when={pills().length > shown()}><span class="pill">+{pills().length - shown()}</span></Show><Show when={memoryOf(flow(), props.id) === "reads"}><span class="pill pill--memory">{tr("reads-notes")}</span></Show><Show when={step().writes}><span class="pill pill--writes" title={tr("may-change", { what: step().writes! })}>{full() ? "✎" : tr("changes-files-mark")}</span></Show></>}>
               <span class="badge" data-good={answered(props.id)!.good ? "" : undefined}>{answered(props.id)!.badge}</span>
             </Show>
           </div>

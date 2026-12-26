@@ -12,6 +12,8 @@
   what "Repeat" is for, and it has a maximum.
 - **Passing data:** an agent's panel lists what every earlier step answers, to switch on or off. Each switch writes
   or removes `{Step.field}` in the instructions, and shows an example of what will arrive.
+- **Missing data shows on the board:** a card marks the received values its summary cuts off; a line between two
+  agents turns amber when no data passes along it.
 - **Each provider is its own kind of agent**, with its logo. Local tools offer the models actually installed.
 - **Dry run** calls no AI. **Run** calls `sam run`, after saying what it can cost.
 - **Agents that change files work on a copy** (`vcs { share: run }`): the steps that share it are framed, and each

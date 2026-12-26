@@ -1,4 +1,5 @@
 import { For, createMemo } from "solid-js";
+import { TOKEN } from "../../core/cut";
 import { conditionText, pretty, says } from "../../core/data";
 import { H, W, isLoop, outY, rect } from "../../core/geometry";
 import { after } from "../../core/graph";
@@ -33,8 +34,6 @@ export const missing = createMemo(() => new Map(issues().map((p) => [p.id, p.sho
 
 /** After a rehearsal, what it never reached fades. */
 export const skipped = (id: string) => run().done && id !== "start" && !run().entries.some((e) => e.id === id) && !run().passed?.includes(id);
-
-const TOKEN = /(\{[^{}]+\.[^{}]+\})/;
 
 export function summary(id: string): string {
   const s = flow().steps[id]!;
