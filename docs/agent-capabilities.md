@@ -137,6 +137,8 @@ something the agent typed.
 Compiler validation enforces the cross-property rules:
 
 - `root`, `base` and `keep` require `mode: worktree`.
+- `opencode.json`, `opencode.jsonc`, `.mcp.json`, `.opencode/`, `.claude/` and `.gemini/` are never writable, at any
+  depth, even when git ignores them: an agent loads them by itself and they can run commands.
 - `draft` and `labels` require `publish: pr`.
 - Any `publish` other than `none` requires `mode: worktree`.
 - `allow_writes: true` requires a `vcs` capability with `mode: worktree`.

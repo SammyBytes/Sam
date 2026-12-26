@@ -187,7 +187,7 @@ type AgentErrorVariant =
       allowedPaths: string[];
       violations: Array<{
         path: string;
-        reason: "not_allowed" | "sensitive";
+        reason: "not_allowed" | "sensitive" | "agent_config";
       }>;
       message: string;
     };

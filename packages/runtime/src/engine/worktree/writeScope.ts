@@ -2,7 +2,7 @@ import type { AgentError } from "../../errors";
 import { err, ok, type Result } from "../../result";
 
 /** Why a changed path was rejected. */
-export type WriteViolationReason = "not_allowed" | "sensitive";
+export type WriteViolationReason = "not_allowed" | "sensitive" | "agent_config";
 
 /** A single path the run changed without permission. */
 export interface WriteViolation {
@@ -35,6 +35,27 @@ export const SENSITIVE_GLOBS = [
   "**/.pypirc",
   ".git/**",
 ] as const;
+
+/**
+ * Files an agent loads by itself: they can name MCP servers and hooks, which are
+ * commands. Written by one call, they would run at the next one.
+ */
+const AGENT_CONFIG_FILES = ["opencode.json", "opencode.jsonc", ".mcp.json"];
+const AGENT_CONFIG_FOLDERS = [".opencode", ".claude", ".gemini"];
+
+/** Any depth and any letter case, as on the filesystems that ignore it. */
+export function isAgentConfigPath(path: string): boolean {
+  const parts = normalizeWritePath(path).toLowerCase().split("/");
+  return AGENT_CONFIG_FILES.includes(parts.at(-1)!) || parts.some((part) => AGENT_CONFIG_FOLDERS.includes(part));
+}
+
+/** The same rule as git pathspecs, for the files git ignores. */
+const AGENT_CONFIG_PATHSPECS = [
+  ...AGENT_CONFIG_FILES.map((file) => `:(icase,glob)**/${file}`),
+  ...AGENT_CONFIG_FOLDERS.map((folder) => `:(icase,glob)**/${folder}/**`),
+  // packages installed by `verify` ship their own; no agent loads them from the copy's root
+  ...["node_modules", ".venv", "venv", "vendor"].map((folder) => `:(exclude,glob)**/${folder}/**`),
+];
 
 /** Splits a comma-separated list, trimming and dropping empty entries. */
 export function splitGlobs(value: string): string[] {
@@ -120,6 +141,11 @@ export function findWriteViolations(
     const path = normalizeWritePath(rawPath);
     if (!path) continue;
 
+    if (isAgentConfigPath(path)) {
+      violations.push({ path, reason: "agent_config" });
+      continue;
+    }
+
     if (isSensitivePath(path)) {
       violations.push({ path, reason: "sensitive" });
       continue;
@@ -184,7 +210,11 @@ export function collectChangedPaths(
   ]);
   if (!untracked.ok) return untracked;
 
-  return ok([...new Set([...tracked.value, ...untracked.value])]);
+  // a new worktree has no ignored files, so one of these was written during the run
+  const ignored = gitPaths(agentName, workspace, ["ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", ...AGENT_CONFIG_PATHSPECS]);
+  if (!ignored.ok) return ignored;
+
+  return ok([...new Set([...tracked.value, ...untracked.value, ...ignored.value])]);
 }
 
 /**
@@ -207,6 +237,12 @@ export function validateWriteScope(
   return checkWriteScope(agentName, changed.value, allowPaths);
 }
 
+const REASONS: Record<WriteViolationReason, string> = {
+  not_allowed: "is outside allow_paths",
+  sensitive: "is a sensitive path",
+  agent_config: "configures an agent",
+};
+
 /** The same rule over paths already known to have changed. */
 export function checkWriteScope(
   agentName: string,
@@ -220,11 +256,7 @@ export function checkWriteScope(
   }
 
   const details = violations
-    .map((violation) =>
-      violation.reason === "sensitive"
-        ? `'${violation.path}' is a sensitive path`
-        : `'${violation.path}' is outside allow_paths`,
-    )
+    .map((violation) => `'${violation.path}' ${REASONS[violation.reason]}`)
     .join("; ");
 
   return err({
