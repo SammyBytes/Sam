@@ -84,6 +84,7 @@ export function createRuntime(
       supervisor: runnerSupervisor,
       shared,
       directories,
+      recorder,
     },
   });
 
@@ -102,6 +103,7 @@ export function createRuntime(
         capabilities: capabilityMap,
         shared,
         guard,
+        recorder,
         forgeFetch: runtimeOptions.forgeFetch,
         forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
         workspace: runtimeOptions.workspace,

@@ -54,10 +54,13 @@ async function checkAndPublish(delivery: Delivery, first: string): Promise<Resul
   for (let attempt = 1; ; attempt++) {
     // checked on every attempt: a retry writes too, and leaving `allow_paths` is never retried
     const scope = writeScope(workspace, baseline);
-    if (!scope.ok) return failed(scope.error, "agent-failure");
+    if (!scope.ok) {
+      await recordRefusal(delivery, scope.error);
+      return failed(scope.error, "agent-failure");
+    }
     const before = guardedFiles(workspace);
     if (!before.ok) return failed(before.error, "agent-failure");
-    const verified = await verify(delivery);
+    const verified = await verify(delivery, attempt);
     if (verified.ok) break;
 
     // what `verify` wrote is not the retrying agent's doing
@@ -73,6 +76,11 @@ async function checkAndPublish(delivery: Delivery, first: string): Promise<Resul
   const published = await publish(delivery, answer);
   if (!published.ok) return failed(published.error, "post-agent-failure");
   return workspace.succeed(answer, published.value.forge);
+}
+
+async function recordRefusal({ workspace, options }: Delivery, error: AgentError): Promise<void> {
+  if (error.code !== "WRITE_SCOPE_VIOLATION") return;
+  await options?.recorder?.writeRefusal(workspace.agent.name, error.violations);
 }
 
 /** `undefined` when there is no attempt left, and the verification error stands. */
@@ -115,13 +123,15 @@ function writeScope({ agent, session, turn }: Workspace, baseline: IgnoredSnapsh
   }
 }
 
-async function verify({ workspace, policy, options }: Delivery): Promise<Result<void, AgentError>> {
+async function verify({ workspace, policy, options }: Delivery, attempt: number): Promise<Result<void, AgentError>> {
   const { agent } = workspace;
   const vcs = policy.vcs;
   // a shared copy that gets published is verified as a whole, at `publish`: a stage may leave it failing on purpose
   if (vcs?.share === "run" && (vcs.publish ?? "none") !== "none") return ok(undefined);
   for (const command of vcs?.verify ?? []) {
-    const check = await runCheck({ command, cwd: agent.workspace, timeoutMs: VERIFY_TIMEOUT_MS }, { signal: options?.signal });
+    let output = "";
+    const check = await runCheck({ command, cwd: agent.workspace, timeoutMs: VERIFY_TIMEOUT_MS }, { signal: options?.signal, onOutput: (whole) => (output = whole) });
+    await options?.recorder?.verify({ command, attempt, result: check, output });
     if (check.ok) continue;
     return err({
       code: "CAPABILITY_ERROR",
