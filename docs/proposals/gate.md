@@ -112,15 +112,32 @@ disposable clone, inside `bwrap` without network. Four cores.
 Of 52 changed TypeScript lines, **12 had a survivor**, 16 were caught, and 24 had no mutant of their
 own: mostly comments, braces and types, and a few lines of code.
 
-- It found a real hole in merged code: the check of each label name (not blank, at most 50
-  characters) can be removed and the whole suite still passes.
+- It found a real hole in merged code: the 50-character limit of a label name can be removed and the
+  whole suite still passes. (Blank names survived too, but an earlier check rejects them.)
 - Some survivors matter little (the text of an error message), so the receipt must rank them.
 - Stryker does not mutate every line: `labels: input.vcs.labels` got no mutant. Deleting it by hand
   fails two tests, so "not checked" does not mean "untested".
 - A narrower test command gave the same result in under half the time. Choose tests by what imports
   the changed file.
-- Not tried: the blind tests, before and after, or a large pull request. At this rate hundreds of
-  changed lines take many minutes, so Gate runs in the background.
+- Not tried: a large pull request. At this rate hundreds of changed lines take many minutes, so Gate
+  runs in the background.
+
+#### Experiment: steps 1 to 3 on #264
+
+Promises written from the pull request's description, **not edited**; tests written by a model with no
+tools, given the promises and an example from before the change. Both Claude Sonnet, **0.21 USD**.
+
+| | Head | Base |
+| --- | --- | --- |
+| 14 blind tests | 13 pass, 1 fail | 6 pass, 8 fail |
+
+- The tests for the new behavior failed on the base by assertion and passed on the head.
+- They did **not** find the missing limit: no promise mentioned it. Sabotage did. Both steps are needed.
+- The one failure was a wrong expectation (an empty list accepted) that uncovered a real defect: the
+  error for `labels: []` talks about `'verify'`.
+- Tests of rejection (a bare string, a number) pass on the base because `labels` did not exist: they
+  are weak, and Gate must say so.
+- A fake GitHub cannot show that a missing label gets created: that promise is **not testable** here.
 
 ### Phase 1: decide with numbers
 
