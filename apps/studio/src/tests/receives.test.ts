@@ -43,11 +43,10 @@ describe("what a step receives", () => {
   test("lists every step leading to it, with its properties and no others", () => {
     const { flow, second, reader } = chain();
     const later = add(flow, "ai-claude", after(reader));
-    const aside = add(later.flow, "ai-claude", START);
-    const expected = dataFor(aside.flow, reader);
-    expect(items(aside.flow, reader).map((i) => i.ref).sort()).toEqual(expected.map((d) => d.ref).sort());
-    expect(receives(aside.flow, reader).groups.length).toBe(new Set(expected.map((d) => d.step.id)).size);
-    expect(receives(aside.flow, second).groups.length).toBe(2);
+    const expected = dataFor(later.flow, reader);
+    expect(items(later.flow, reader).map((i) => i.ref).sort()).toEqual(expected.map((d) => d.ref).sort());
+    expect(receives(later.flow, reader).groups.length).toBe(new Set(expected.map((d) => d.step.id)).size);
+    expect(receives(later.flow, second).groups.length).toBe(2);
   });
 
   test("each group holds the properties of one step only", () => {
