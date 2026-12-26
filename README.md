@@ -524,6 +524,8 @@ sam stats -f Fix --json
 sam stats --last 20       # only the 20 newest runs of each flow
 ```
 
+With `--last`, the `runs` of `--json` counts only the runs selected.
+
 A cost shown as `?` was not reported by the runner; `+` marks a total that leaves some calls out.
 
 ### `sam ast <file>`

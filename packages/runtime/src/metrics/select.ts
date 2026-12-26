@@ -19,6 +19,10 @@ function instant(record: RunMetrics): number {
 
 function byFlow(records: readonly RunMetrics[]): Map<string, RunMetrics[]> {
   const flows = new Map<string, RunMetrics[]>();
-  for (const record of records) flows.set(record.flow, [...(flows.get(record.flow) ?? []), record]);
+  for (const record of records) {
+    const runs = flows.get(record.flow);
+    if (runs) runs.push(record);
+    else flows.set(record.flow, [record]);
+  }
   return flows;
 }
