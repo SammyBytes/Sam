@@ -24,7 +24,9 @@ function chain(...fallbacks: string[]): string {
     const next = index < agents.length - 1 ? `, fallback: A${index + 1}` : "";
     return agent(`A${index}`, `${lines}, token_limit: 5${next}`);
   });
-  return `${mcp(SERVER)}\n${PROVIDER}${declared.join("")}`;
+  // an unused provider is an error of its own
+  const provider = fallbacks.includes(HTTP) ? PROVIDER : "";
+  return `${mcp(SERVER)}\n${provider}${declared.join("")}`;
 }
 
 describe("mcp declarations", () => {
@@ -127,13 +129,17 @@ describe("mcp capabilities", () => {
     const program = parse(withCapabilities("Copy, Hub.read, Origin"));
     const declared = program.body.find((node) => node.type === "AgentDeclaration");
 
-    expect(declared).toMatchObject({ capabilities: ["Copy", "Hub.read", "Origin"] });
+    expect(declared).toMatchObject({
+      properties: expect.arrayContaining([
+        expect.objectContaining({ value: { type: "CapabilityList", value: ["Copy", "Hub.read", "Origin"] } }),
+      ]),
+    });
   });
 
   test("keep one vcs per agent", () => {
     const source = `vcs Other { provider: git, mode: worktree }\n${withCapabilities("Copy, Other, Hub.read")}`;
 
-    expect(() => parse(source)).toThrow("Other");
+    expect(() => parse(source)).toThrow("more than one 'vcs'");
   });
 
   test.each([

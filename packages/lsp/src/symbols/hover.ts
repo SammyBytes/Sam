@@ -110,6 +110,15 @@ export function declarationHoverMarkdown(node: ASTNode): string {
     ]);
   }
 
+  if (node.type === "McpDeclaration") {
+    return joinHover(
+      header,
+      "Tools",
+      "No tools.",
+      node.tools.map((tool) => `\`${tool.mutates ? "mut " : ""}${tool.name}\``),
+    );
+  }
+
   if (node.type === "CheckDeclaration") {
     return joinHover(header, "Properties", "No properties.", [
       `\`run: ${JSON.stringify(node.command)}\``,
