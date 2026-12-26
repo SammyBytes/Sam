@@ -236,12 +236,10 @@ describe("grants that must not leak or break the file", () => {
     expect(refused.filter(Boolean)).toEqual([]);
   }, 60_000);
 
-  test("a stand-in that cannot change files gets no commands", async () => {
+  test("a stand-in that could not be held to the card's permissions is left out", async () => {
     const standIn = { provider: "opencode" as const, model: "default", limit: 1000 };
     const c = card("claude", { writes: "**", commands: true, tokenLimit: 1000, standIn });
-    const backup = agent(toSb(c.flow), `${blockName(c)}_backup`);
-    expect(backup).not.toContain("allow_commands");
-    expect(backup).not.toContain("allow_writes");
+    expect(toSb(c.flow)).not.toContain("_backup");
     await expectAccepted(c.flow);
   });
 
