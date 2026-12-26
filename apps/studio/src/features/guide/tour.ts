@@ -2,6 +2,7 @@
 // A part that is not on screen is explained all the same, in the middle: a new project needs it most.
 import "driver.js/dist/driver.css";
 import "../../styles/guide.css";
+import { showTabFor } from "../../state/tabs";
 import { select } from "../../actions/navigate";
 import { list, flow } from "../../state/store";
 import { tr } from "../../i18n";
@@ -47,6 +48,7 @@ export async function startTour(): Promise<void> {
     const next = steps[to];
     if (!next) return tour.destroy();
     if (first) select(next.panel ? first : null, next.panel);
+    if (next.selector) showTabFor(next.selector);
     setTimeout(() => {
       next.selector && document.querySelector(next.selector)?.scrollIntoView({ block: "nearest" });
       tour.moveTo(to);

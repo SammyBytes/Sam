@@ -25,8 +25,7 @@
 body[data-coach] .top__todo { display: none !important; }
 body[data-coach="job"] .bench__body > :not(.does), body[data-coach="data"] .bench__body > :not(.does),
 body[data-coach="job"] .bench__key, body[data-coach="data"] .bench__key,
-body[data-coach="job"] .does .roles, body[data-coach="job"] .does .may, body[data-coach="data"] .does .may,
-body[data-coach="job"] .does .help--warn, body[data-coach="data"] .does .help--warn { display: none !important; }
+body[data-coach="job"] .does .roles, body[data-coach="job"] .does .may, body[data-coach="data"] .does .may { display: none !important; }
 body[data-coach] .hints, body[data-coach] .card__tools, body[data-coach="join"] .out__add, body[data-coach="job"] .bench .who, body[data-coach="data"] .bench .who { display: none !important; }
 .coach__gap[data-later] { background: var(--surface-raised); color: var(--text-secondary); animation: none; }
 @media (prefers-reduced-motion: reduce) { .coach, .coach-light, .coach-spot, .coach-hand, .coach__gap, .coach__text { animation: none; transition: none; } }

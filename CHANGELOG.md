@@ -6,6 +6,11 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Studio: an agent's panel has "What it receives", to choose which data of earlier steps goes into its instructions
+  and see an example of it.
+
 ### Changed
 
 - Studio writes new flows in edition `2027`: a local agent runs no commands and reaches no web unless its card's
