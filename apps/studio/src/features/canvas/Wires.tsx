@@ -20,7 +20,7 @@ export function Wires() {
           const mid = () => { const e = ends(); return { x: (e.x1 + e.x2) / 2, y: (e.y1 + e.y2) / 2 }; };
           const quiet = () => silent(flow(), from, to);
           return (
-            <g class="wire" data-silent={quiet() ? "" : undefined}data-skipped={run().done && !run().wires.includes(`${from}:${out}`) ? "" : undefined} data-live={run().live === `${from}:${out}` ? "" : undefined} data-past={run().wires.includes(`${from}:${out}`) ? "" : undefined} data-feeds={feeding().has(from) && (selected() === to || feeding().has(to)) ? "" : undefined}>
+            <g class="wire" data-silent={quiet() ? "" : undefined} data-skipped={run().done && !run().wires.includes(`${from}:${out}`) ? "" : undefined} data-live={run().live === `${from}:${out}` ? "" : undefined} data-past={run().wires.includes(`${from}:${out}`) ? "" : undefined} data-feeds={feeding().has(from) && (selected() === to || feeding().has(to)) ? "" : undefined}>
               <path class="wire__hit" d={d()}><title>{quiet() ? tr("silent-line") : ""}</title></path>
               <path class="wire__line" d={d()} />
               <path class="wire__flow" d={d()} pathLength="100" />

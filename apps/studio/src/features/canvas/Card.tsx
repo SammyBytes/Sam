@@ -26,7 +26,7 @@ export function Card(props: { id: string }) {
   const together = createMemo(() => { const members = sharing(flow()); return members.length > 1 && members.some((s) => s.id === props.id); });
   const todo = () => (!run().on ? missing().get(props.id) : undefined);
   const cut = useCut(props.id, todo);
-  const doubt =() => (!run().on && !todo() ? advices().find((a) => a.id === props.id) : undefined);
+  const doubt = () =>(!run().on && !todo() ? advices().find((a) => a.id === props.id) : undefined);
   /** How many answer names fit on the card. */
   const shown = () => (memoryOf(flow(), props.id) === "reads" ? 0 : (pills()[0]?.name.length ?? 0) + (pills()[1]?.name.length ?? 0) > 15 ? 1 : 2);
   const granted = () => {
@@ -61,7 +61,7 @@ export function Card(props: { id: string }) {
             <span class="card__names"><span class="card__name">{step().name}</span><Show when={step().kind === "agent"}><span class="card__who">{step().name.includes(providerOf(step().provider).title) ? "" : `${providerOf(step().provider).title} · `}<Show when={providerOf(step().provider).models.find((m) => m.id === step().model)} fallback={step().model}>{(model) => <ModelName model={model()} />}</Show></span></Show></span>
             <Show when={together()}><span class="card__shared" title={tr("shared-copy-title")}>⎇</span></Show>
           </header>
-          <p ref={cut.ref} class="card__summary"data-missing={todo() ? "" : undefined}><Show when={todo()} fallback={<Words text={summary(props.id)} />}>⚠ {todo()}</Show></p>
+          <p ref={cut.ref} class="card__summary" data-missing={todo() ? "" : undefined}><Show when={todo()} fallback={<Words text={summary(props.id)} />}>⚠ {todo()}</Show></p>
           <div class="card__pills">
             <Show when={cut.marker()}>{(marker) => <span class="pill pill--cut" title={marker().title}>{marker().mark}</span>}</Show>
             <Show when={doubt()}><span class="badge badge--advice" title={doubt()!.text}>{tr("advice-mark")}</span></Show>
