@@ -7,7 +7,7 @@ export type Download = { system: System; label: string; name: string; url: strin
 
 const studioTag = "studio-v0.1.0-alpha.3";
 const studioVersion = "0.1.0-alpha.3";
-const cliTag = "v0.14.0";
+const cliTag = "v0.15.0";
 
 const make = (tag: string, system: System, label: string, name: string, megabytes: number, note: Note): Download => ({ system, label, name, url: file(tag, name), megabytes, note });
 
@@ -26,9 +26,9 @@ export const cli = {
   sums: file(cliTag, "SHA256SUMS"),
   files: [
     make(cliTag, "windows", "Windows x64", "sam-windows-x64.exe", 83, "win-cli"),
-    make(cliTag, "linux", "Linux x64", "sam-linux-x64", 78, "unix"),
-    make(cliTag, "linux", "Linux ARM64", "sam-linux-arm64", 78, "unix"),
-    make(cliTag, "mac", "macOS Apple silicon", "sam-darwin-arm64", 60, "mac"),
+    make(cliTag, "linux", "Linux x64", "sam-linux-x64", 79, "unix"),
+    make(cliTag, "linux", "Linux ARM64", "sam-linux-arm64", 79, "unix"),
+    make(cliTag, "mac", "macOS Apple silicon", "sam-darwin-arm64", 61, "mac"),
     make(cliTag, "mac", "macOS Intel", "sam-darwin-x64", 67, "mac"),
   ],
 };
