@@ -9,6 +9,7 @@ import { remove } from "../core/edit";
 import { migrate } from "../core/migrate";
 import { fieldName } from "../core/names";
 import { PROVIDERS } from "../core/providers";
+import { choose, toggleAll } from "../core/receives";
 import { outputs, patch, rename } from "../core/graph";
 import { emptyFlow, presets } from "../core/presets";
 import { problems } from "../core/rules";
@@ -156,6 +157,19 @@ describe("a flow with nothing left to fill in runs", () => {
     const flows: [string, Flow][] = Array.from({ length: Number(process.env.FLOWS ?? 150) }, (_, i) => [`seed ${i}`, random(i + 1)]);
     expect(await check(flows)).toBeGreaterThan(30);
   }, 300_000);
+});
+
+describe("a prompt edited by choosing what it receives", () => {
+  test("writes the interpolation and runs", async () => {
+    const first = insert(emptyFlow(), "ai-claude", { x: 200, y: 0 }, { id: "start", out: "next" });
+    const shaped = patch(first.flow, first.id, { prompt: choose("", "Entrada.texto"), fields: [field("titulo", "string"), field("aprobado", "boolean")] });
+    const then = insert(shaped, "ai-claude", { x: 400, y: 0 }, { id: first.id, out: "next" });
+    const name = then.flow.steps[first.id]!.name;
+    const flow = patch(then.flow, then.id, { prompt: toggleAll("Lee esto", [`${name}.titulo`, `${name}.aprobado`]) });
+    expect(toSb(flow)).toMatch(/\$\{[^}]*titulo[^}]*\}/);
+    expect(toSb(flow)).toMatch(/\$\{[^}]*aprobado[^}]*\}/);
+    expect(await accepted(flow)).toBeNull();
+  }, 30_000);
 });
 
 describe("an agent with a chosen key profile", () => {
