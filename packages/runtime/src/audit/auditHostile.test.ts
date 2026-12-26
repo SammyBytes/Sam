@@ -13,7 +13,7 @@ const keep: Protector = async (text) => ({ text, replacements: {} });
 function recording(protector: Protector = keep) {
   const lines: string[] = [];
   const audit = createAuditLog(async (line) => void lines.push(line), "r", true);
-  return { lines, recorder: createRecorder(audit, createDataGuard(protector)) };
+  return { lines, audit, recorder: createRecorder(audit, createDataGuard(protector)) };
 }
 
 const run = (command: string, output = "") => ({
@@ -37,19 +37,20 @@ describe("audit entries under hostile conditions", () => {
   });
 
   test("stay one per line, in a valid chain, with control characters in paths and output", async () => {
-    const { lines, recorder } = recording();
+    const { lines, audit, recorder } = recording();
     const odd = 'a\n{"kind":"end"}\r\u2028"\u0000\ud800.txt';
 
     await recorder.verify(run(odd, odd));
     await recorder.writeRefusal("Writer", [{ path: odd, reason: "not_allowed" }]);
 
     expect(lines.join("").trimEnd().split("\n")).toHaveLength(2);
-    expect(verifyAudit(lines.join(""))).toMatchObject({ ok: true, entries: 2 });
+    await audit.record({ kind: "end", ok: true });
+    expect(verifyAudit(lines.join(""))).toMatchObject({ ok: true, entries: 3 });
   });
 
   test("keep the chain valid when recorded at the same time", async () => {
     // the first entries are the slowest to protect, so they finish out of order
-    const { lines, recorder } = recording(async (text) => {
+    const { lines, audit, recorder } = recording(async (text) => {
       await Bun.sleep(text.startsWith("slow") ? 20 : 0);
       return { text, replacements: {} };
     });
@@ -58,6 +59,7 @@ describe("audit entries under hostile conditions", () => {
     await Promise.all(commands.map((command) => recorder.verify(run(command))));
 
     expect(lines).toHaveLength(commands.length);
-    expect(verifyAudit(lines.join(""))).toMatchObject({ ok: true, entries: commands.length });
+    await audit.record({ kind: "end", ok: true });
+    expect(verifyAudit(lines.join(""))).toMatchObject({ ok: true, entries: commands.length + 1 });
   });
 });

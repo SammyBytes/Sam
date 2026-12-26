@@ -93,7 +93,7 @@ describe("a refused write in the audit", () => {
   test("adds one entry with the agent and every path with its reason", async () => {
     const record = recording();
     const folder = repo();
-    write(folder, "other.txt", ".env", "CLAUDE.md");
+    write(folder, "other.txt", ".env", "opencode.json");
 
     await delivered(record, writer(folder));
 
@@ -105,7 +105,7 @@ describe("a refused write in the audit", () => {
       expect.arrayContaining([
         { path: "other.txt", reason: "not_allowed" },
         { path: ".env", reason: "sensitive" },
-        { path: "CLAUDE.md", reason: "agent_config" },
+        { path: "opencode.json", reason: "agent_config" },
       ]),
     );
   });
