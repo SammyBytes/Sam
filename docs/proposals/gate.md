@@ -1,6 +1,7 @@
 # Proposal: Sam Gate, read only what nobody proved
 
-**Status: proposal.** Nothing here is built.
+**Status: phase 0 built** in [`scripts/gate/`](../../scripts/gate/SPEC.md), a prototype inside this
+repository. The later phases are not.
 
 ## 1. Problem
 
@@ -38,7 +39,7 @@ Gate never approves and never merges.
 | # | Step | Who | Output |
 | --- | --- | --- | --- |
 | 1 | **Promises**: 3 to 7 sentences of behavior, each with how to observe it (command, exit code, exported signature) | a model, from the task and not the diff | `promises.md`, which the person **edits** and accepts |
-| 2 | **Blind tests** from the promises | another model, no tools, empty workspace | test files |
+| 2 | **Blind tests** from the promises and the code from before the change | another model, no tools, empty workspace | test files |
 | 3 | **Before and after**: run them on the base and on the head | code | held, broken or weak, per promise |
 | 4 | **Sabotage**: mutate only the changed lines | code (StrykerJS) | caught or not, per line |
 | 5 | **Fixed rules** on the diff | code | alerts |
@@ -46,10 +47,14 @@ Gate never approves and never merges.
 
 No model writes or edits the verdict.
 
+The blind tests are calibrated on the base: they carry `control:` tests of behavior that already
+existed, and a file whose controls do not all pass is written again once, then discarded.
+
 ### Rules of the verdict
 
 - A test for new behavior **holds** only if it fails on the base by assertion and passes on the head.
-  If it fails on the base because it does not load, it is **weak**. For a refactor, it must pass on both.
+  If it fails on the base because it does not load, it is **weak**. Only a failed assertion breaks a
+  promise: a test that could not run says nothing. For a refactor, it must pass on both.
 - A broken promise is shown first. It may be the code, the test or the promise that is wrong.
 - Mutants run against the blind tests first; only the survivors run against the existing tests.
 - A line with no mutant of its own is **not checked**, never counted as caught, even inside a larger
@@ -170,6 +175,19 @@ For one person and many pull requests, the gain is the order to work in:
 - `sam serve` runs Gate when a pull request opens.
 - Studio lists open pull requests by lines left to read, broken promises first.
 - A receipt opens each line, and the person's answer is kept in the audit record.
+
+#### The whole of phase 0 on #264
+
+| Run | Changed code lines to read | Promises held / broken | Cost | What was wrong |
+| --- | --- | --- | --- | --- |
+| 1 | 28 of 34 | 0 / 6 | 0.36 USD | the writer invented an API, and errors counted as broken |
+| 2 | 18 of 34 | 2 / 3 | 0.42 USD | a file with wrong tests passed on one good control |
+| 3 (kept tests, one rewritten) | 17 of 34 | 3 / 2 | 0.09 USD | one broken promise is a wrong test |
+
+About five minutes a run. Of the two broken promises, one is the real defect in the message of an
+empty label, and the other is a test that uses a publish mode that does not exist. The receipt shows
+the failed assertion so that a person can tell them apart. 50 % is above the target of phase 1
+(25 %): many of those lines only build an error message.
 
 ## 6. Security
 
