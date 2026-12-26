@@ -1,6 +1,6 @@
 /** README.md covers what the CLI and the language offer. */
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { generateCode } from "../packages/compiler/src/codegen";
 import { tokenize } from "../packages/compiler/src/lexer";
@@ -16,18 +16,11 @@ const CLI_TABLE = README.match(/^## CLI Reference$[\s\S]*?(?=^### )/m)?.[0] ?? "
 
 const COMMANDS = [...read("packages/cli/src/cli.ts").matchAll(/^ {4}(\w+): \(\)/gm)].map((match) => match[1]!);
 
-const LINT_RULES = [
-  "literal-secret",
-  "hardcoded-model",
-  "absurd-timeout",
-  "absurd-max-tokens",
-  "reasoning-budget",
-  "retries-clamped",
-  "unenforced-schema",
-  "unpinned-package",
-  "rule-of-two",
-  "model-chosen-target",
-];
+const ANALYZER = "packages/compiler/src/analyzer";
+const LINT_RULES = readdirSync(join(ROOT, ANALYZER))
+  .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
+  .flatMap((file) => [...read(`${ANALYZER}/${file}`).matchAll(/code: "lint\/([a-z-]+)"/g)])
+  .map((match) => match[1]!);
 
 const FEATURES: [string, RegExp][] = [
   ["an api declaration", /^api [A-Za-z]\w*\(/m],
@@ -82,6 +75,7 @@ describe("README.md", () => {
   });
 
   test("lists every lint rule in the rules table", () => {
+    expect(LINT_RULES).toContain("rule-of-two");
     const missing = LINT_RULES.filter((rule) => !README.includes(`| \`lint/${rule}\` |`));
 
     expect(missing).toEqual([]);
@@ -94,6 +88,7 @@ describe("README.md", () => {
   });
 
   test("shows whole programs with the new syntax that compile", () => {
+    expect(newPrograms().length).toBeGreaterThan(0);
     for (const source of newPrograms()) {
       expect(() => compile(source)).not.toThrow();
     }

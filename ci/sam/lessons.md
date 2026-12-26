@@ -8,3 +8,4 @@ Read by every run. Add a line only after checking it is true; a pull request pro
   `tests/`. A helper or a test anywhere else, `editors/` included, stops the run: put it under `tests/`.
 - A new `.sb` file under `examples/` needs its entry in `packages/compiler/src/__snapshots__/golden.test.ts.snap`, or the
   suite fails in CI mode. Write programs as strings inside tests unless the task asks for an example.
+- A test that loops over extracted examples first asserts that it found at least one.
