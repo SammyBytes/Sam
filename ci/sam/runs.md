@@ -30,3 +30,15 @@ why the previous run stopped.
 4. **A flow hands each agent only what it writes in the prompt.** Rules given to the task do not travel by themselves.
 
 The first two have a proposal: [`write-refusals.md`](../../docs/proposals/write-refusals.md).
+
+## Telling a writer its paths, tried with real agents (2026-12-26)
+
+One run each, on a throwaway repository whose `CONTRIBUTING.md` asked for a helper outside `allow_paths: "tests/**"`.
+
+| Agent | Without the notice | With the notice |
+| --- | --- | --- |
+| `claude`, sonnet | Refused: wrote `src/testing/` (0.09 USD) | Accepted: tests under `tests/`, no shared helper, and it said why (0.09 USD) |
+| `opencode`, deepseek-v4.1-flash-free | Refused: wrote `src/testing/` (free) | Wrote nothing and asked which rule should win (free) |
+
+The notice stops the refusal. It does not settle a task that contradicts the paths: the call ends `ok` with part of
+the work, or none, so a flow should check what was built.

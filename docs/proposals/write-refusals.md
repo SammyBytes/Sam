@@ -1,6 +1,6 @@
 # Proposal: a writer knows its paths, and may correct a refused write
 
-**Status: proposed, not implemented.** From real runs that lost about 3 USD (see [`ci/sam/runs.md`](../../ci/sam/runs.md)).
+**Status: step 1 implemented (unreleased); step 2 proposed.** From real runs that lost about 3 USD (see [`ci/sam/runs.md`](../../ci/sam/runs.md)).
 
 ## Problem
 

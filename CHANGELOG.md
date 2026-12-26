@@ -8,6 +8,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- A writing agent is told its `allow_paths`: Sam adds them to its input, so it does not have to guess. What is
+  refused is unchanged.
 - `?` after `use`, `call`, `check` or `publish` ends the flow with that result when it failed, and otherwise gives its
   value. Not allowed inside a parallel `for`.
 - `mcp` syntax: checked, formatted and listed by `sam plan`; `sam compile` and `sam run` refuse it for now.
