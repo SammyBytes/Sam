@@ -189,6 +189,47 @@ empty label, and the other is a test that uses a publish mode that does not exis
 the failed assertion so that a person can tell them apart. 50 % is above the target of phase 1
 (25 %): many of those lines only build an error message.
 
+### Phase 1, measured
+
+`bun scripts/gate/measure/run.ts` on the ten latest merged pull requests with 8 to 250 changed lines
+in `packages/`. A model that never sees Gate's tests put one bug in each, kept only if it type checks
+and the repository's tests still pass. Promises were not edited. Spent: 4.52 USD, stopping before the
+5 USD cap.
+
+| PR | Lines to read | Bug: blind test failed | Bug: line in the list | Note |
+| --- | --- | --- | --- | --- |
+| #264 | 18 of 34 | no | yes | |
+| #266 | 10 of 22 | yes | no | |
+| #262 | 36 of 60 | no | no | |
+| #261 | 20 of 27 | yes | yes | |
+| #211 | 16 of 21 | no | yes | |
+| #199 | 38 of 51 | no | no | |
+| #201 | 122 of 122 | no | does not count | sabotage crashed |
+| #181 | 108 of 108 | no | does not count | sabotage over the 30 minute limit |
+| #198 | | | | refactor: no bug got past its tests |
+| #147 | | | | not run, cap |
+
+| Measure | Target | Result |
+| --- | --- | --- |
+| Bugs that show up | 7 of 10 | **4 of 8** (4 of 6 where sabotage ran) |
+| Changed lines left to read, median | 25 % | **75 %** (67 % where sabotage ran) |
+| Model cost per pull request, median | 0.50 USD | **0.59 USD** |
+| Time per pull request, median | | about 9 minutes, 35 at worst |
+
+- **The list of lines did no better than chance.** It held the bug in 3 of 6 pull requests while
+  asking to read from 45 % to 76 % of them; reading that much at random would find about 3.8.
+- Blind tests found 2 bugs, one of them not in the list. They are the part that earned its cost.
+- Lines with no mutant of their own (continuation lines, mostly) are a large part of the list.
+- Two of eight runs gave no sabotage at all.
+- The machine was also running other work, so times are high, and mutants that timed out may have
+  counted as caught.
+
+**So phases 2 and 3 wait.** To try first, and measure again with the same ten:
+
+1. Judge statements, not lines.
+2. Spend on tests from promises (more files than three) and aim them at the changed functions.
+3. Sabotage only with the few closest tests, with a time budget that reports what it did not reach.
+
 ## 6. Security
 
 - Gate runs the code of the branch. Until `sandbox` exists, **only for branches you trust**, never

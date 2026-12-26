@@ -16,7 +16,7 @@ export interface Models {
   test(input: string): Promise<Answer<string>>;
 }
 
-async function flow<T>(file: string, input: string): Promise<Answer<T>> {
+export async function flow<T>(file: string, input: string): Promise<Answer<T>> {
   // an empty folder: the writer has no tools, and nothing to find with them
   const workspace = await mkdtemp(join(tmpdir(), "sam-gate-ws-"));
   try {
