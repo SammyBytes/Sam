@@ -1,29 +1,35 @@
-// An answer as a person reads it. Built as elements, never as HTML: what an agent writes cannot become markup.
+// An agent's answer, drawn as it meant it. Links stay as written: the window must not navigate away.
+import { For, createMemo } from "solid-js";
+import { type Block, type Span, blocks } from "../core/markdown";
 
-import { For, Match, Switch } from "solid-js";
-import { blocks, type Block, type Span } from "../core/markdown";
+const TAG = { code: "code", bold: "strong", italic: "em" } as const;
 
 const Line = (props: { spans: Span[] }) => (
-  <For each={props.spans}>{(s) => (s.style === "strong" ? <strong>{s.text}</strong> : s.style === "code" ? <code>{s.text}</code> : s.text)}</For>
+  <For each={props.spans}>{(s) => (s.kind === "text" ? s.text : TAG[s.kind] === "code" ? <code>{s.text}</code> : s.kind === "bold" ? <strong>{s.text}</strong> : <em>{s.text}</em>)}</For>
 );
 
-function Part(props: { block: Block }) {
+function One(props: { block: Block }) {
   const b = props.block;
-  return (
-    <Switch>
-      <Match when={b.kind === "code" && b}>{(code) => <pre>{code().text}</pre>}</Match>
-      <Match when={b.kind === "heading" && b}>{(head) => <h4><Line spans={head().spans} /></h4>}</Match>
-      <Match when={b.kind === "text" && b}>{(text) => <p><Line spans={text().spans} /></p>}</Match>
-      <Match when={b.kind === "list" && !b.ordered && b}>{(list) => <ul><For each={list().items}>{(item) => <li><Line spans={item} /></li>}</For></ul>}</Match>
-      <Match when={b.kind === "list" && b.ordered && b}>{(list) => <ol><For each={list().items}>{(item) => <li><Line spans={item} /></li>}</For></ol>}</Match>
-    </Switch>
-  );
+  switch (b.kind) {
+    case "heading": return <h4 data-level={b.level}><Line spans={b.spans} /></h4>;
+    case "paragraph": return <p><Line spans={b.spans} /></p>;
+    case "quote": return <blockquote><Line spans={b.spans} /></blockquote>;
+    case "code": return <pre><code>{b.text}</code></pre>;
+    case "rule": return <hr />;
+    case "list": {
+      const items = <For each={b.items}>{(item) => <li data-depth={item.depth}><Line spans={item.spans} /></li>}</For>;
+      return b.ordered ? <ol>{items}</ol> : <ul>{items}</ul>;
+    }
+    case "table": return (
+      <div class="md__table"><table>
+        <thead><tr><For each={b.head}>{(c) => <th><Line spans={c} /></th>}</For></tr></thead>
+        <tbody><For each={b.rows}>{(row) => <tr><For each={row}>{(c) => <td><Line spans={c} /></td>}</For></tr>}</For></tbody>
+      </table></div>
+    );
+  }
 }
 
 export function Markdown(props: { text: string; class?: string }) {
-  return (
-    <div class={`md ${props.class ?? ""}`}>
-      <For each={blocks(props.text)}>{(block) => <Part block={block} />}</For>
-    </div>
-  );
+  const parsed = createMemo(() => blocks(props.text));
+  return <div class={props.class ? `md ${props.class}` : "md"}><For each={parsed()}>{(block) => <One block={block} />}</For></div>;
 }

@@ -32,6 +32,8 @@ All notable changes to Sam are documented in this file. The format follows
 - `.ui.sb`: the drawing of a flow in Sam's own style, read and written by `@sam-lang/compiler/ui`. `sam check`
   validates it; `compile`, `run` and `fmt` leave it alone.
 - Studio: **Export** shows the flow's program, how to run it outside Studio and the keys it needs.
+- Studio: what other steps give is offered as buttons under the instructions; ready answers (verdict, task
+  list, summary); the end can give back several pieces of data at once.
 
 ### Security
 
@@ -49,6 +51,11 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Fixed
 
+- Studio: Claude agents that only read are held to the project's folder (`permission_mode: "dontAsk"`); in
+  `plan` they could read any file on the computer.
+- Studio: what agents answer is shown formatted (headings, lists, code, tables) instead of raw markdown.
+- Studio: usable on small screens at a large scale: the window can shrink to 480×320, the project list starts
+  as a rail, and a step's panel takes the whole height.
 - The values of `--dry-run-api` and `--dry-run-approve` are no longer passed to the flow as arguments.
 
 ## [0.14.0] - 2026-12-24

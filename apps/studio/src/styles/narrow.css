@@ -23,3 +23,15 @@
   .bench--side[data-shaping] .bench__body { display: block; }
   .toast, .result, .toast[data-side] { left: 50%; max-width: calc(100vw - 24px); }
 }
+/* A short window, as on a small screen at a large scale: smaller controls, more board. */
+@media (max-height: 480px) {
+  html .top { top: 6px; left: 6px; right: 6px; gap: 6px; }
+  html .top__brand { display: none; }
+  html .top__button, html .top__todo, html .top__run { padding: 5px 9px; font-size: 12px; }
+  html .top__name { padding-block: 3px; font-size: 12px; }
+  html .hints { display: none; }
+  /* the whole height: a sheet from below would leave a strip of a few lines */
+  html .bench.bench--side, html .bench.bench--side[data-shaping] { top: 44px; right: 6px; bottom: 6px; left: auto; width: min(380px, calc(100vw - 12px)); height: auto; max-height: none; border-radius: 14px; }
+}
+/* inside the menu the name of the app is already in sight: the bar gives it up before it wraps */
+@media (max-width: 1100px) { html .top__brand { display: none; } }

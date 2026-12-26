@@ -57,7 +57,10 @@ export async function refresh(): Promise<void> {
   }));
 }
 export const [current, setCurrent] = createSignal<string | null>(null);
-export const [collapsed, setCollapsed] = createSignal(false);
+// a small screen, or a large scale, leaves no room for the list: it starts as a rail, and can be opened
+const small = globalThis.matchMedia?.("(max-width: 800px), (max-height: 520px)");
+export const [collapsed, setCollapsed] = createSignal(small?.matches ?? false);
+small?.addEventListener("change", (e) => setCollapsed(e.matches));
 export const [creating, setCreating] = createSignal(false);
 export const [searching, setSearching] = createSignal(false);
 export const [rowMenu, setRowMenu] = createSignal<{ id: string; x: number; y: number; back: HTMLElement } | null>(null);

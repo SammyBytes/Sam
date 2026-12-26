@@ -7,8 +7,8 @@ import { halt, setConfirming } from "../../state/execution";
 import { run, stopRun } from "../../state/rehearsal";
 import { flow, selected, setSelected } from "../../state/store";
 import { Mark } from "../../ui/Mark";
-import { tr } from "../../i18n";
 import { Markdown } from "../../ui/Markdown";
+import { tr } from "../../i18n";
 import { Layer } from "../../ui/layers";
 import { Close } from "../../ui/Close";
 
@@ -40,7 +40,7 @@ export function RealPanel() {
                       <Show when={entry().tokens}><small>{tr("tokens-used", { n: shortTokens(entry().tokens!) })}</small></Show>
                       <span class="log__verdict" data-tone={entry().state === "running" ? undefined : failed(entry()) ? "warn" : "good"}>{entry().state === "running" ? entry().note ?? tr("working") : failed(entry()) ? tr("failed-up") : tr("done")}</span>
                     </span>
-                    <Show when={entry().answer.length}><Markdown class="log__told" text={entry().answer.map((a) => (entry().answer.length === 1 ? a.value : `${a.label}: ${a.value}`)).join("\n")} /></Show>
+                    <Show when={entry().answer.length}><Markdown class="log__told" text={entry().answer.map((a) => (entry().answer.length === 1 ? a.value : `**${a.label}:** ${a.value}`)).join("\n\n")} /></Show>
                   </div>
                 </Show>
               );

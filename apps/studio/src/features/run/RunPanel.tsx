@@ -7,10 +7,10 @@ import { questions } from "./AskRun";
 import { run, startRun, stopRun } from "../../state/rehearsal";
 import { flow, now, selected, setSelected } from "../../state/store";
 import { Mark } from "../../ui/Mark";
+import { Markdown } from "../../ui/Markdown";
 import { tr } from "../../i18n";
 import { Layer } from "../../ui/layers";
 import { Close } from "../../ui/Close";
-import { Markdown } from "../../ui/Markdown";
 
 /** The decision that ended the path with nothing behind it, if any. */
 function deadEnd(flow: Flow, entries: ReturnType<typeof run>["entries"]): { id: string; out: string; word: string } | null {

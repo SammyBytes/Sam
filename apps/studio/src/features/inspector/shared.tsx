@@ -16,13 +16,13 @@ export function useStep(id: () => string) {
 }
 
 /** The data of earlier steps as buttons; pointing at one lights up the card it comes from. */
-export function Chips(props: { data: ReturnType<typeof dataFor>; pick: (ref: string) => void; only?: DataType; chosen?: string }) {
+export function Chips(props: { data: ReturnType<typeof dataFor>; pick: (ref: string) => void; only?: DataType; chosen?: string | string[] }) {
   const shown = () => props.data.filter((d) => !props.only || d.type === props.only);
   return (
       <div class="chips">
         <For each={shown()} fallback={<p class="empty">{props.only === "array" ? tr("no-list-yet") : tr("connect-for-data")}</p>}>
           {(d) => (
-            <button type="button" class="chip" data-type={d.type} data-on={props.chosen === d.ref ? "" : undefined} onPointerEnter={() => setHint(d.step.id)} onPointerLeave={() => setHint(null)} onClick={() => props.pick(d.ref)}>
+            <button type="button" class="chip" data-type={d.type} data-on={[props.chosen ?? []].flat().includes(d.ref) ? "" : undefined} aria-pressed={Array.isArray(props.chosen) ? (props.chosen.includes(d.ref) ? "true" : "false") : undefined} onPointerEnter={() => setHint(d.step.id)} onPointerLeave={() => setHint(null)} onClick={() => props.pick(d.ref)}>
               {pretty(d.ref)}
             </button>
           )}

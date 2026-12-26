@@ -92,8 +92,12 @@ export function Editor(props: { value: string; data: Datum[]; onChange: (text: s
           <For each={found()}>{(d) => <li><button type="button" tabindex="-1" data-active={found()[active()]?.ref === d.ref ? "" : undefined} onPointerEnter={() => setHint(d.step.id)} onPointerLeave={() => setHint(null)} onPointerDown={(e) => { e.preventDefault(); insert(d.ref); setHint(null); }}>{pretty(d.ref)}</button></li>}</For>
         </ul>
       </Show>
+      {/* what can be used is in sight: nobody has to know about `@` to find it */}
       <Show when={props.data.length > 0}>
-        <button type="button" class="editor__add" aria-expanded={ask() !== null ? "true" : "false"} onPointerDown={(e) => e.preventDefault()} onClick={() => { setSpot({ left: 0, top: box.offsetHeight + 34 }); setActive(0); setAsk(ask() === null ? "" : null); }}>{tr("prompt-use")}<small>{tr("prompt-or")}</small></button>
+        <div class="editor__use" role="group" aria-label={tr("prompt-use")}>
+          <span>{tr("prompt-use")}</span>
+          <For each={props.data}>{(d) => <button type="button" class="chip" data-type={d.type} title={tr("prompt-or")} onPointerDown={(e) => e.preventDefault()} onPointerEnter={() => setHint(d.step.id)} onPointerLeave={() => setHint(null)} onClick={() => { setHint(null); insert(d.ref); }}>+ {pretty(d.ref)}</button>}</For>
+        </div>
       </Show>
     </div>
   );

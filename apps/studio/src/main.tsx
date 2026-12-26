@@ -14,6 +14,7 @@ import "./styles/inspector.css";
 import "./styles/schema.css";
 import "./styles/providers.css";
 import "./styles/run.css";
+import "./styles/markdown.css";
 import "./styles/sheets.css";
 import "./styles/narrow.css";
 // registers the keyboard shortcuts

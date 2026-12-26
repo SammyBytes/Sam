@@ -1,5 +1,6 @@
 // What the step answers, as fields.
 
+import { mapResults } from "../../../core/results";
 import { change, now } from "../../../state/store";
 import { Shape } from "../../schema/Shape";
 import { ShapeCode } from "../../schema/ShapeCode";
@@ -14,7 +15,7 @@ export function AnswerSection(props: { id: string; onFocus: () => void }) {
     const moves = new Map(pairs.map(([a, b]) => [`${who}.${a}`, `${who}.${b}`]));
     const ref = (r: string) => moves.get(r) ?? r;
     const text = (t: string) => t.replace(/\{([^{}]+\.[^{}]+)\}/g, (_, r: string) => `{${ref(r)}}`);
-    change((f) => ({ ...f, steps: Object.fromEntries(Object.entries(f.steps).map(([key, s]) => [key, { ...s, prompt: text(s.prompt), list: ref(s.list), result: ref(s.result), cond: { ...s.cond, ref: ref(s.cond.ref) } }])) }), `${props.id}-fields`);
+    change((f) => ({ ...f, steps: Object.fromEntries(Object.entries(f.steps).map(([key, s]) => [key, { ...s, prompt: text(s.prompt), list: ref(s.list), result: mapResults(s.result, ref), cond: { ...s.cond, ref: ref(s.cond.ref) } }])) }), `${props.id}-fields`);
   };
   return (
       <section class="answers-to">

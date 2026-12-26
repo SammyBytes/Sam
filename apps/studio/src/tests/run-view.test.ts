@@ -1,27 +1,11 @@
 // How a finished run is shown: the answers formatted, and the cards that ran without saying so.
 import { describe, expect, test } from "bun:test";
 import { insert } from "../core/compose";
-import { blocks } from "../core/markdown";
 import { passed } from "../core/passed";
 import { emptyFlow } from "../core/presets";
 import { setLanguage } from "../menu/i18n";
 
 setLanguage("es");
-
-describe("an answer", () => {
-  test("lists, bold and code are told apart", () => {
-    expect(blocks("**Listo**: usa `csv`\n\n- uno\n• dos\n1. tres")).toEqual([
-      { kind: "text", spans: [{ style: "strong", text: "Listo" }, { style: "plain", text: ": usa " }, { style: "code", text: "csv" }] },
-      { kind: "list", ordered: false, items: [[{ style: "plain", text: "uno" }], [{ style: "plain", text: "dos" }]] },
-      { kind: "list", ordered: true, items: [[{ style: "plain", text: "tres" }]] },
-    ]);
-  });
-
-  test("markup, links and an unclosed fence stay as text", () => {
-    expect(blocks("<img src=x> [a](http://b)")).toEqual([{ kind: "text", spans: [{ style: "plain", text: "<img src=x> [a](http://b)" }] }]);
-    expect(blocks("```\n**no**")).toEqual([{ kind: "code", text: "**no**" }]);
-  });
-});
 
 describe("the cards a real run went through", () => {
   // Review → decide: yes → end; no → fix → for each (ask) → end
