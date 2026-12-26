@@ -24,6 +24,8 @@ is the entry point for installation, the CLI reference and the language guide.
   requests made by Sam with typed values.
 - [`proposals/mcp-tools.md`](./proposals/mcp-tools.md): `mcp` servers and the
   tools each agent may use.
+- [`proposals/early-return.md`](./proposals/early-return.md): `?`, stop a flow
+  on a failed result.
 - [`proposals/serve.md`](./proposals/serve.md): `sam serve`, flows started by
   webhooks and schedules.
 - [`proposals/adapters.md`](./proposals/adapters.md): one internal model and
