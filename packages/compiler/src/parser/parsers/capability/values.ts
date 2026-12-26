@@ -51,6 +51,7 @@ export function parseCapabilityValue(
 function parseStringList(context: IParserContext, propertyName: string): CapabilityPropertyValue {
   const open = context.consume("LBRACKET", "Expected '['");
   const values: string[] = [];
+  const entry = propertyName === "verify" ? "command" : "name";
 
   while (!context.isAtEnd() && context.peek().type !== "RBRACKET") {
     const item = context.peek();
@@ -63,7 +64,7 @@ function parseStringList(context: IParserContext, propertyName: string): Capabil
 
     if (item.value.trim().length === 0) {
       syntaxError(
-        `SyntaxError: 'verify' commands cannot be empty at line ${item.line}, column ${item.column}.`,
+        `SyntaxError: '${propertyName}' ${entry}s cannot be empty at line ${item.line}, column ${item.column}.`,
       );
     }
 
@@ -76,11 +77,11 @@ function parseStringList(context: IParserContext, propertyName: string): Capabil
     }
   }
 
-  context.consume("RBRACKET", "Expected ']' after 'verify' commands");
+  context.consume("RBRACKET", `Expected ']' after '${propertyName}' ${entry}s`);
 
   if (values.length === 0) {
     syntaxError(
-      `SyntaxError: 'verify' must contain at least one command at line ${open.line}, column ${open.column}.`,
+      `SyntaxError: '${propertyName}' must contain at least one ${entry} at line ${open.line}, column ${open.column}.`,
     );
   }
 
