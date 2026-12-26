@@ -261,6 +261,30 @@ pins down, and in this repository that is most changed lines. It does not say wh
 more work on it, compare it on the same bugs with something simpler: a model reviewer that reads the
 diff and picks the quarter of lines to read.
 
+### The plain reviewer
+
+`bun scripts/gate/measure/review.ts`: Claude Sonnet with no tools reads the task and the diff and
+picks a quarter of the changed lines, ranked. Same bugs, same candidate lines. About 1 USD.
+
+| PR | Lines it picks | Rank of the bug |
+| --- | --- | --- |
+| #264 | 9 of 34 | 1 |
+| #266 | 6 of 22 | 1 |
+| #262 | 15 of 60 | 1 |
+| #261 | 7 of 27 | 2 |
+| #211 | 6 of 21 | 1 |
+| #199 | 13 of 51 | 3 |
+| #181 | 27 of 108 | 1 |
+| #147 | 36 of 141 | 1 |
+| #201 | | no result: over the 0.20 USD limit of the call |
+
+The bug was in its quarter **8 of 8 times**, always in the first three lines, in under a minute and
+for about 0.10 USD. Gate reads 69 % and holds it 4 of 6 times.
+
+**Do not take 8 of 8 as what it will do on real mistakes.** The same model wrote the bugs and looked
+for them, and a bug planted in a finished change may stick out more than an honest misunderstanding.
+The next measurement has to use mistakes that really happened: lines that a later fix changed.
+
 ## 6. Security
 
 - Gate runs the code of the branch. Until `sandbox` exists, **only for branches you trust**, never
