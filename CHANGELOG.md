@@ -18,6 +18,9 @@ All notable changes to Sam are documented in this file. The format follows
 - A `claude` agent can be given tools in `capabilities`. It talks to a server Sam runs on `127.0.0.1` for that call,
   which publishes only those tools, as reviewed; each call is checked, recorded and passed through the data protector.
   Other runners and HTTP providers are a compile error.
+- Measured: a tool called from the flow, with a model only to answer, used 65–67% fewer tokens and cost 19–34% less
+  than letting a `claude` agent call it, in a small task with `sonnet`
+  ([method, data and limits](./docs/benchmarks/mcp-tokens.md)).
 - A writing agent is told its `allow_paths`: Sam adds them to its input, so it does not have to guess. What is
   refused is unchanged.
 - `?` after `use`, `call`, `check` or `publish` ends the flow with that result when it failed, and otherwise gives its
