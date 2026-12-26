@@ -1,5 +1,5 @@
 import { loadMetricsDirectory } from "@sam-lang/analysis";
-import { METRICS_FILE, parseMetrics, summarize, type StepSummary } from "@sam-lang/runtime";
+import { lastRuns, METRICS_FILE, parseMetrics, summarize, type StepSummary } from "@sam-lang/runtime";
 import { defineCommand } from "citty";
 import { join, resolve } from "node:path";
 import { ExitCode } from "../exitCodes";
@@ -7,6 +7,12 @@ import { ExitCode } from "../exitCodes";
 function fail(message: string): never {
   console.error(message);
   process.exit(ExitCode.Usage);
+}
+
+function parseLast(value: unknown): number | undefined {
+  if (value === undefined) return undefined;
+  if (/^\d+$/.test(String(value)) && Number(value) > 0) return Number(value);
+  fail("--last needs a whole number above 0: sam stats --last <n>");
 }
 
 const percent = (part: number, whole: number) => `${Math.round((part * 100) / whole)}%`;
@@ -45,9 +51,11 @@ export default defineCommand({
     dir: { type: "positional", required: false, description: "Project folder (default: the current one)" },
     flow: { type: "string", alias: "f", description: "Only this flow" },
     byVersion: { type: "boolean", description: "Separate each Sam version and change of the source file" },
+    last: { type: "string", description: "Only the n newest runs of each flow" },
     json: { type: "boolean", description: "Print the summary as JSON" },
   },
   async run({ args }) {
+    const last = parseLast(args.last);
     const directory = await loadMetricsDirectory(resolve(args.dir ?? ".")).catch((error: Error) => fail(error.message));
     if (!directory) fail("This project keeps no metrics: add [metrics] to its sam.toml.");
 
@@ -55,8 +63,11 @@ export default defineCommand({
     const { records, skipped } = parseMetrics((await file.exists()) ? await file.text() : "");
     if (skipped > 0) console.error(`sam: skipped ${skipped} unreadable lines`);
 
-    const rows = summarize(args.flow ? records.filter((record) => record.flow === args.flow) : records, { byVersion: args.byVersion });
-    if (args.json) console.log(JSON.stringify({ runs: records.length, steps: rows }));
+    const matching = args.flow ? records.filter((record) => record.flow === args.flow) : records;
+    const selected = last === undefined ? matching : lastRuns(matching, last);
+    const rows = summarize(selected, { byVersion: args.byVersion });
+    const runs = last === undefined ? records.length : selected.length;
+    if (args.json) console.log(JSON.stringify({ runs, steps: rows }));
     else console.log(rows.length === 0 ? "No runs recorded yet." : formatStats(rows));
   },
 });
