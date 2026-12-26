@@ -1,3 +1,4 @@
+import { CLAUDE_NEVER_TOOLS } from "@sam-lang/spec";
 import { describe, expect, test } from "bun:test";
 import type { AgentConfig } from "../../engine/agents/agentConfig";
 import { AntigravityStrategy } from "./antigravityStrategy";
@@ -12,10 +13,16 @@ describe("what an agent is told about commands and the web", () => {
     const plain = new ClaudeStrategy().buildArgs(agent("claude"), "hi");
     const granted = new ClaudeStrategy().buildArgs(agent("claude", { allowCommands: true, allowWeb: true }), "hi");
 
-    expect(after(plain, "--disallowedTools")).toEqual(["Bash", "PowerShell", "Monitor", "WebFetch", "WebSearch"]);
+    expect(after(plain, "--disallowedTools")).toEqual([...CLAUDE_NEVER_TOOLS, "Bash", "PowerShell", "Monitor", "WebFetch", "WebSearch"]);
     expect(after(plain, "--allowedTools")).toEqual([]);
     expect(after(granted, "--allowedTools")).toEqual(["Bash", "PowerShell", "Monitor", "WebFetch", "WebSearch"]);
-    expect(after(granted, "--disallowedTools")).toEqual([]);
+    expect(after(granted, "--disallowedTools")).toEqual([...CLAUDE_NEVER_TOOLS]);
+  });
+
+  test("claude keeps the patterns an agent wrote instead of allowing the whole tool", () => {
+    const args = new ClaudeStrategy().buildArgs(agent("claude", { allowCommands: true, allowedTools: "Bash(git status:*)" }), "hi");
+
+    expect(after(args, "--allowedTools")).toEqual(["Bash(git status:*)"]);
   });
 
   test("opencode gets shell and web rules only when granted", () => {

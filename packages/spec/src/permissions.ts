@@ -23,3 +23,21 @@ export const CLAUDE_COMMAND_TOOLS: readonly string[] = ["Bash", "PowerShell", "M
 
 /** Claude Code tools that reach the web: denied unless `allow_web`. */
 export const CLAUDE_WEB_TOOLS: readonly string[] = ["WebFetch", "WebSearch"];
+
+/**
+ * Claude Code tools that reach beyond the run: the person's account, other sessions, later runs or another folder.
+ * No permission grants them.
+ */
+export const CLAUDE_NEVER_TOOLS: readonly string[] = [
+  "RemoteTrigger",
+  "CronCreate",
+  "CronDelete",
+  "CronList",
+  "ScheduleWakeup",
+  "PushNotification",
+  "SendMessage",
+  "ListAgents",
+  "SavePlugin",
+  "EnterWorktree",
+  "ExitWorktree",
+];

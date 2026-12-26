@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { CLAUDE_COMMAND_TOOLS, CLAUDE_WEB_TOOLS } from "@sam-lang/spec";
+import { CLAUDE_COMMAND_TOOLS, CLAUDE_NEVER_TOOLS, CLAUDE_WEB_TOOLS } from "@sam-lang/spec";
 import { z } from "zod";
 import type { IAgentStrategy } from "./agentStrategy";
 import type { AgentConfig } from "../../engine/agents/agentConfig";
@@ -116,9 +116,12 @@ export class ClaudeStrategy implements IAgentStrategy {
 
     // said on every call: otherwise what this machine allows would decide
     if ("runner" in agent) {
+      for (const tool of CLAUDE_NEVER_TOOLS) args.push("--disallowedTools", tool);
+      const listed = splitList(agent.allowedTools ?? "").map((entry) => entry.split("(")[0]!.trim());
       for (const [tools, granted] of [[CLAUDE_COMMAND_TOOLS, agent.allowCommands], [CLAUDE_WEB_TOOLS, agent.allowWeb]] as const) {
-        const flag = granted ? "--allowedTools" : "--disallowedTools";
-        for (const tool of tools) args.push(flag, tool);
+        if (!granted) for (const tool of tools) args.push("--disallowedTools", tool);
+        // `Bash(git *)` in `allowed_tools` stays as narrow as it was written
+        else if (!tools.some((tool) => listed.includes(tool))) for (const tool of tools) args.push("--allowedTools", tool);
       }
     }
 

@@ -1,6 +1,6 @@
 /** What an agent's runner can guarantee; see `RUNNER_PROFILES`. */
 
-import { CLAUDE_COMMAND_TOOLS, CLAUDE_WEB_TOOLS, RUNNER_PROFILES, type AgentRunnerKind } from "@sam-lang/spec";
+import { CLAUDE_COMMAND_TOOLS, CLAUDE_NEVER_TOOLS, CLAUDE_WEB_TOOLS, RUNNER_PROFILES, type AgentRunnerKind } from "@sam-lang/spec";
 import type { AgentPermissions, AgentPropertyNode } from "../../ast";
 import type { Token } from "../../../lexer/tokens";
 import { failAgent } from "./fail";
@@ -91,6 +91,9 @@ function refuseUngrantedTools(agentToken: Token, properties: AgentPropertyNode[]
   for (const entry of splitCommaList(listed.value)) {
     // `Bash(git *)` is still Bash
     const tool = entry.split("(")[0]!.trim();
+    if (CLAUDE_NEVER_TOOLS.includes(tool)) {
+      failAgent(agentToken, `'allowed_tools' names '${tool}', which reaches beyond the run: Sam never gives it.`);
+    }
     if (CLAUDE_COMMAND_TOOLS.includes(tool) && !permissions.allowCommands) {
       failAgent(agentToken, `'allowed_tools' names '${tool}', which needs 'permissions { allow_commands: true }'.`);
     }

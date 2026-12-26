@@ -681,7 +681,7 @@ agent ReleaseSummarizer {
 | `system_prompt` | No | String or `env("VAR")` | Instructions prepended to every prompt. |
 | `model` | No | String or `env("VAR")` | Model passed to the runner. |
 | `permission_mode` | No | `"plan"` or `"acceptEdits"` | An `opencode` agent writes only with `permission_mode: "acceptEdits"` **and** `permissions { allow_writes: true }` (with a `vcs` in `worktree` mode); otherwise it can only read and search. |
-| `permissions` | No | Block | Required to write: `allow_writes`, `allow_paths` and a `vcs` in `worktree` mode. |
+| `permissions` | No | Block | Required to write (`allow_writes`, `allow_paths` and a `vcs` in `worktree` mode), to run commands (`allow_commands`) and to reach the web (`allow_web`). |
 | `timeout` | No | Duration | Execution timeout. Write `60s` or `500ms`; a bare number is seconds and must be at most 3600. The runtime converts it to milliseconds. |
 | `max_input_chars` | No | Number | Positive integer cap on the input prompt length. Longer prompts fail with `INPUT_TOO_LARGE` before the process is spawned. The system prompt is not counted. |
 
@@ -732,16 +732,18 @@ agent ClaudeReviewer {
 | `allowed_models` | unset | Comma-separated allow-list. A `model` outside the list is a compile error, and the runtime re-checks it after `env()` resolution. |
 | `allow_writes` | `false` | Required before `acceptEdits` or `bypassPermissions` compiles. Without it, set `permission_mode: "plan"`. |
 | `allow_paths` | unset | Comma-separated globs for `Edit`/`Write`. Required with `allow_writes`. Sam adds the list to what the agent receives. After the runner exits, the runtime rejects any changed path outside the list or in the always-denied set (CI workflows, `.env`, keys, secrets). |
+| `allow_commands` | `false` | Lets the agent run shell commands. Needs `allow_writes`. A command can write outside the agent's copy, where `allow_paths` is not checked: grant it only for work you would run yourself. |
+| `allow_web` | `false` | Lets the agent search and read the web. Without it, a granted command can still use the network. |
 | `auth` | `session` | `session` uses the local `claude.ai` login. `api_key` expects `ANTHROPIC_API_KEY` and is required for `bare: true`; use it for CI and unattended runs. |
 
 Write-capable agents must also declare a `vcs` capability with
 `mode: worktree`. The allow-list is checked against the disposable worktree, and
 a violating run is discarded instead of returning a partial result.
 
-`permissions` is only valid on `runner: claude`. Claude-only options
-(`permission_mode`, `max_turns`, `fallback_model`, `allowed_tools`,
-`disallowed_tools`, `max_budget_usd`, `bare`, `permissions`) are rejected on
-provider agents and on other runners instead of being silently ignored.
+`permissions` is valid on `claude`, `opencode` and `antigravity` agents (`auth` on `claude` only). The other options
+(`max_turns`, `fallback_model`, `allowed_tools`, `disallowed_tools`, `max_budget_usd`, `bare`) are Claude-only and are
+rejected elsewhere instead of being silently ignored. Commands and the web are denied to all three unless granted, by
+rules Sam passes on each call, and checked with the real agents (Claude Code 2.1.358, OpenCode 2.4.5, agy 1.6.3).
 
 #### VCS capabilities
 
