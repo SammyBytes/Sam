@@ -62,7 +62,8 @@ All notable changes to Sam are documented in this file. The format follows
 ### Fixed
 
 - A writing agent that creates or changes a sensitive file git ignores, such as `.env`, is now refused. A shared copy
-  deletes such files when it discards a turn.
+  deletes such files when it discards a turn; if it cannot, the call keeps its own result and the copy takes no more
+  turns. Files inside a nested repository in an ignored folder are checked too.
 - A condition such as `if (check Tests.ok)` was always false: the compiled code read `ok` before awaiting the result.
 - The values of `--dry-run-api` and `--dry-run-approve` are no longer passed to the flow as arguments.
 

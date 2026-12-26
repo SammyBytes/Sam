@@ -1,11 +1,14 @@
-import { lstatSync, readFileSync, readlinkSync, rmSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync, readlinkSync, rmSync } from "node:fs";
 import path from "node:path";
 
 /** Content hash of each git-ignored file of interest, by repository-relative path. */
 export type IgnoredSnapshot = ReadonlyMap<string, string>;
 
+/** Installed dependencies: ignored by git, and too slow or impossible to install again for every run. */
+export const INSTALLED = new Set(["node_modules", ".venv", "venv", "vendor"]);
+
 // packages installed by `verify` ship their own `.env` or keys; no agent wrote those
-const DEPENDENCY_PATHSPECS = ["node_modules", ".venv", "venv", "vendor"].map((folder) => `:(exclude,glob)**/${folder}/**`);
+const DEPENDENCY_PATHSPECS = [...INSTALLED].map((folder) => `:(exclude,glob)**/${folder}/**`);
 
 function listIgnored(workspace: string): string[] {
   const done = Bun.spawnSync({
@@ -14,13 +17,22 @@ function listIgnored(workspace: string): string[] {
     stderr: "pipe",
   });
   if (done.exitCode !== 0) throw new Error(done.stderr.toString().trim());
-  return done.stdout.toString().split("\0").filter(Boolean);
+  const listed = done.stdout.toString().split("\0").filter(Boolean);
+  // git names a nested repository only as a folder, hiding what is in it
+  return listed.flatMap((entry) => (entry.endsWith("/") ? filesUnder(workspace, entry) : [entry]));
+}
+
+function filesUnder(workspace: string, folder: string): string[] {
+  return readdirSync(path.join(workspace, folder), { withFileTypes: true }).flatMap((entry) => {
+    if (!entry.isDirectory()) return [folder + entry.name];
+    return entry.name === ".git" || INSTALLED.has(entry.name) ? [] : filesUnder(workspace, `${folder}${entry.name}/`);
+  });
 }
 
 function fingerprint(file: string): string {
   const stats = lstatSync(file);
   if (stats.isSymbolicLink()) return `link:${readlinkSync(file)}`;
-  // a nested repository is listed as a folder, and reading a pipe would never return
+  // reading a pipe would never return
   if (!stats.isFile()) return "not-a-file";
   return new Bun.CryptoHasher("sha256").update(readFileSync(file)).digest("hex");
 }
