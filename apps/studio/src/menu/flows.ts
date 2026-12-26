@@ -24,6 +24,8 @@ export function titleOf(text: string | null): string | undefined {
 
 /** Reads the project's flows from its folder. The one just made and not written yet stays. */
 export async function lookForFlows(folder: string): Promise<void> {
+  // a lone `.sb` is one flow, and nothing else in its folder is listed
+  if (folder.endsWith(".sb")) return void setTabs((all) => ({ ...all, [folder]: [{ name: "", title: folder.split(/[\\/]/).pop()! }] }));
   const [first, others] = await Promise.all([backend.readFlow(folder, ""), backend.listFlows(folder)]);
   const found: Tab[] = [{ name: "", title: titleOf(first) || folder.split(/[\\/]/).pop()! }];
   for (const other of others) {

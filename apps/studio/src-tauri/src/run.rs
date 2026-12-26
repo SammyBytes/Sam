@@ -15,8 +15,14 @@ use crate::{detect, keys, projects, Running, MOST_RUNS};
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn run_project(app: AppHandle, running: State<'_, Running>, run_id: String, folder: String, name: String, flow: String, sb: String, input: String, wanted: HashMap<String, String>, token_limit: Option<u64>, on_token_limit: Option<String>, on_line: Channel<String>) -> Result<(), String> {
-    projects::save_project_flow(folder.clone(), name.clone(), flow, Some(sb), false)?;
-    let file = projects::sb_of(&name)?;
+    // a `.sb` of the person's own runs as it is, from where it is
+    let (folder, file) = match crate::source::source(&folder) {
+        Ok(path) => (path.parent().unwrap_or(&path).to_string_lossy().into_owned(), path.file_name().unwrap_or_default().to_string_lossy().into_owned()),
+        Err(_) => {
+            projects::save_project_flow(folder.clone(), name.clone(), flow, Some(sb), false)?;
+            (folder, projects::sb_of(&name)?)
+        }
+    };
     let env = tauri::async_runtime::spawn_blocking(move || keys::environment(&wanted)).await.map_err(|e| e.to_string())??;
 
     let mut command = app

@@ -151,3 +151,4 @@ lesson-6 = Loops
 lesson-6-text = For each and Repeat
 lesson-7 = Result and running
 lesson-7-text = Check, Result, dry run and run
+open-file = Open .sb file…

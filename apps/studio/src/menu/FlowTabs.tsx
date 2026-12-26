@@ -27,7 +27,7 @@ export function FlowTabs(props: { folder: string }) {
           </span>
         )}
       </For>
-      <button type="button" class="tab__add" aria-label={t("flow-new")} title={t("flow-new")} onClick={() => void addFlow(props.folder).catch(fail)}>+</button>
+      <button type="button" hidden={props.folder.endsWith(".sb")} class="tab__add" aria-label={t("flow-new")} title={t("flow-new")} onClick={() => void addFlow(props.folder).catch(fail)}>+</button>
       <Show when={asking()} keyed>
         {(name) => (
           <div class="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) setAsking(null); }}>

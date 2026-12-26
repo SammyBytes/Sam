@@ -160,3 +160,4 @@ lesson-6 = Bucles
 lesson-6-text = Para cada y Repetir
 lesson-7 = Resultado y ejecución
 lesson-7-text = Comprobar, Resultado, ensayar y ejecutar
+open-file = Abrir archivo .sb…

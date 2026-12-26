@@ -18,6 +18,8 @@ All notable changes to Sam are documented in this file. The format follows
   works. Studio shows them in a read-only view under the running step.
 - Studio: hovering a step during or after a run shows what it is doing, or what it answered.
 - Studio: "For each" can walk its list several at a time, and a Claude step can be allowed to search the web.
+- Studio: **Open .sb file…** draws any program left to right and edits its instructions, models and budgets in
+  place, keeping comments; changes made outside show up on their own.
 - `ci/sam/research.sb`: a reusable flow that researches a proposal with several agents at once.
 - `.ui.sb`: the drawing of a flow in Sam's own style, read and written by `@sam-lang/compiler/ui`. `sam check`
   validates it; `compile`, `run` and `fmt` leave it alone.

@@ -23,6 +23,12 @@ export function agentsIn(text: string | null): number | undefined {
 }
 
 window.studioDisk = {
+  source: {
+    read: (path) => backend.readSource(path),
+    write: (path, expected, text) => backend.writeSource(path, expected, text),
+    positions: (path) => backend.readPositions(path),
+    keepPositions: (path, drawing) => backend.writePositions(path, drawing),
+  },
   load: (folder, name) => after(folder, () => backend.readFlow(folder, name)),
   keepRun: (folder, name, at, record) => void after(folder, () => backend.saveRun(folder, name, at, record)).catch((error) => say(t("not-saved", { why: String(error) }))),
   runs: (folder, name) => after(folder, () => backend.runs(folder, name)),

@@ -50,7 +50,7 @@ export async function refresh(): Promise<void> {
   setHome(own);
   if (backend.demo) return;
   const ids = projects().map((p) => p.id);
-  const drawings = await Promise.all(ids.map((id, i) => (there[i] ? backend.readFlow(id, "").catch(() => null) : null)));
+  const drawings = await Promise.all(ids.map((id, i) => (there[i] && !id.endsWith(".sb") ? backend.readFlow(id, "").catch(() => null) : null)));
   setProjects((all) => all.map((p) => {
     const i = ids.indexOf(p.id);
     return i < 0 ? p : { ...p, folder: short(p.folder, own), missing: there[i] === false, agents: agentsIn(drawings[i] ?? null) };
@@ -207,6 +207,18 @@ export async function openFolder(): Promise<void> {
   try {
     const path = await backend.pickFolder();
     if (path) smooth(() => enter(path));
+  } catch (error) {
+    say(String(error));
+  }
+}
+
+/** Any `.sb`, wherever it is. The `main.sb` of a Studio project opens as that project. */
+export async function openFile(): Promise<void> {
+  try {
+    const path = await backend.pickSource();
+    if (!path) return;
+    const project = /[\\/]main\.sb$/.test(path) && (await backend.readSource(path)).startsWith("// Written by Sam Studio");
+    smooth(() => enter(project ? path.replace(/[\\/]main\.sb$/, "") : path));
   } catch (error) {
     say(String(error));
   }

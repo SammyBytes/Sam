@@ -16,11 +16,13 @@
     "./lexer": {
       "types": "./src/lexer/index.ts",
       "bun": "./src/lexer/index.ts",
+      "browser": "./src/lexer/index.ts",
       "import": "./dist/lexer/index.js"
     },
     "./parser": {
       "types": "./src/parser/index.ts",
       "bun": "./src/parser/index.ts",
+      "browser": "./src/parser/index.ts",
       "import": "./dist/parser/index.js"
     },
     "./codegen": {

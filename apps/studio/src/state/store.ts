@@ -4,6 +4,9 @@ import { example, upgrade } from "../core/compose";
 import { emptyFlow } from "../core/presets";
 import { fromDrawing, toDrawing } from "../core/drawing";
 import { toSb } from "../core/sb";
+import { editSource, placed, readSource } from "../core/source";
+import { openedFile, setOpenedFile } from "./file";
+import { tr } from "../i18n";
 import { lookForGit, usesGit } from "./runner";
 import { type Flow } from "../core/types";
 import { disk, flowName } from "./disk";
@@ -24,7 +27,10 @@ const read = (text: string | null): Flow | null => {
   }
 };
 
-const saved = (): Flow => read(localStorage.getItem(KEY)) ?? fresh();
+/** The project is a single `.sb`: its text is what counts, and only what was edited is written over it. */
+export const fileMode = !!project?.endsWith(".sb");
+
+const saved = (): Flow => (fileMode ? fresh() : read(localStorage.getItem(KEY)) ?? fresh());
 
 export let current = saved();
 
@@ -82,9 +88,73 @@ const folder = project ? disk() : undefined;
 /** The drawing in the folder could not be read: it is set aside before the first write over it. */
 let unreadable = false;
 
+/** The file as last read, what was drawn from it, and where each thing sits in it. */
+export const [fileNotice, setFileNotice] = createSignal("");
+export const [positionsKept, setPositionsKept] = createSignal(false);
+/** One write at a time: the next one must start from what the last one left. */
+let writing: Promise<unknown> = Promise.resolve();
+
+/** Draws the file as it is now, leaving the cards that are still there where they were put. */
+function redraw(text: string, at: Flow["steps"]): void {
+  const read = readSource(text, project!.split(/[\\/]/).pop()!);
+  current = setOpenedFile({ ...read, text, flow: placed(read.flow, at) }).flow;
+  setFlow(current);
+  // undoing into the file as it was before would write over what was changed outside
+  past.length = 0;
+  future.length = 0;
+}
+
+async function follow(): Promise<void> {
+  if (saving !== undefined) return;
+  try {
+    const text = await folder!.source.read(project!);
+    if (text === openedFile()?.text) return;
+    redraw(text, current.steps);
+    setFileNotice("");
+    animate();
+  } catch (error) {
+    // half written, or with a mistake: what is on screen stays, and nothing is saved until it reads again
+    setFileNotice(String(error instanceof Error ? error.message : error));
+  }
+}
+
+async function writeFile(): Promise<void> {
+  const file = openedFile();
+  if (!file) return;
+  const edit = editSource(file.text, file.flow, current);
+  if ("error" in edit) {
+    current = placed(file.flow, current.steps);
+    setFlow(current);
+    setFileNotice(tr("file-cannot-write"));
+    return;
+  }
+  if (edit.text !== file.text) {
+    if (!(await folder!.source.write(project!, file.text, edit.text))) {
+      setFileNotice(tr("file-changed-outside"));
+      redraw(await folder!.source.read(project!), current.steps);
+      return;
+    }
+    const read = readSource(edit.text);
+    setOpenedFile({ ...read, text: edit.text, flow: placed(read.flow, current.steps) });
+    // steps that share an agent share its model and budget
+    current = { ...current, steps: Object.fromEntries(Object.entries(current.steps).map(([id, s]) => [id, s.kind === "agent" && read.flow.steps[id] ? { ...s, model: read.flow.steps[id]!.model, budget: read.flow.steps[id]!.budget } : s])) };
+    setFlow(current);
+    setFileNotice("");
+  }
+  if (positionsKept()) await folder!.source.keepPositions(project!, toDrawing(current));
+}
+
+export function keepPositions(): void {
+  folder!.source.keepPositions(project!, toDrawing(current)).then(() => setPositionsKept(true), (error: unknown) => setFileNotice(String(error)));
+}
+
 const write = () => {
   clearTimeout(saving);
   saving = undefined;
+  if (fileMode) {
+    writing = writing.then(writeFile).catch((error: unknown) => setFileNotice(String(error)));
+    return;
+  }
   if (!folder) return localStorage.setItem(KEY, JSON.stringify(current));
   // the `.sb` is only written when it would run; until then the last complete one stays
   const complete = Object.values(current.steps).some((s) => s.kind === "agent") && problems(current).length === 0;
@@ -96,6 +166,15 @@ const write = () => {
 export async function load(): Promise<void> {
   if (!folder) return;
   await lookForGit(project);
+  if (fileMode) {
+    const drawing = fromDrawing(await folder.source.positions(project!).catch(() => null));
+    setPositionsKept(!!drawing);
+    current = { ...current, steps: drawing?.steps ?? current.steps };
+    await follow();
+    // a change made in another editor shows up on its own
+    setInterval(() => void (writing = writing.then(follow)), 1500);
+    return;
+  }
   const text = await folder.load(project!, flowName);
   const found = read(text);
   unreadable = text !== null && !found;
@@ -133,4 +212,4 @@ function put(flow: Flow): void {
 export const list = createMemo(() => Object.keys(flow().steps));
 
 /** What is still missing in the flow; shared by the top bar and the cards. */
-export const issues = createMemo(() => problems(flow()));
+export const issues = createMemo(() => (fileMode ? [] : problems(flow())));

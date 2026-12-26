@@ -89,12 +89,15 @@ pub async fn new_project(app: AppHandle, parent: String, name: String) -> Result
 }
 
 fn project(path: &str) -> Result<PathBuf, String> {
-    let folder = absolute(path)?;
+    let mut folder = absolute(path)?;
+    if folder.is_file() {
+        folder = crate::source::source(path)?.parent().map(Path::to_path_buf).unwrap_or_default();
+    }
     if folder.is_dir() { Ok(folder) } else { Err(format!("{path} is not there any more.")) }
 }
 
 /// Writes a file all or nothing: a crash leaves the old one, never half of the new one.
-fn replace(file: &Path, text: &str) -> Result<(), String> {
+pub(crate) fn replace(file: &Path, text: &str) -> Result<(), String> {
     let temp = file.with_extension("studio-save");
     let failed = |e: std::io::Error| format!("Could not save {}: {e}", file.display());
     std::fs::write(&temp, text).map_err(failed)?;
@@ -237,6 +240,13 @@ pub fn remove_flow(folder: String, name: String) -> Result<(), String> {
     remove(&project(&folder)?, &name)
 }
 
+fn history_of(folder: &str, name: String) -> String {
+    match crate::source::source(folder) {
+        Ok(file) => file.file_stem().map(|s| s.to_string_lossy().replace(|c: char| !c.is_ascii_alphanumeric() && c != '-', "_")).unwrap_or(name),
+        Err(_) => name,
+    }
+}
+
 /// Where a flow's past runs are kept: inside the project, and ignored by git on its own.
 fn runs_of(folder: &Path, name: &str) -> Result<PathBuf, String> {
     files_of(name)?;
@@ -268,17 +278,17 @@ fn saved_runs(runs: &Path) -> Vec<PathBuf> {
 
 #[tauri::command]
 pub fn save_run(folder: String, name: String, at: u64, record: String) -> Result<(), String> {
-    keep_run(&project(&folder)?, &name, at, &record)
+    keep_run(&project(&folder)?, &history_of(&folder, name), at, &record)
 }
 
 #[tauri::command]
 pub fn list_runs(folder: String, name: String) -> Result<Vec<String>, String> {
-    Ok(saved_runs(&runs_of(&project(&folder)?, &name)?).iter().filter_map(|file| std::fs::read_to_string(file).ok()).collect())
+    Ok(saved_runs(&runs_of(&project(&folder)?, &history_of(&folder, name))?).iter().filter_map(|file| std::fs::read_to_string(file).ok()).collect())
 }
 
 #[tauri::command]
 pub fn folders_exist(paths: Vec<String>) -> Vec<bool> {
-    paths.iter().map(|path| Path::new(path).is_dir()).collect()
+    paths.iter().map(|path| Path::new(path).is_dir() || crate::source::source(path).is_ok()).collect()
 }
 
 /// Opens a project's folder in the system's file manager. Only folders: nothing is ever run.

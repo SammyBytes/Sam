@@ -38,3 +38,5 @@ body:has(.carried) .card[data-agent]:hover > .card__in { outline: 2px solid var(
 .context button:hover:not(:disabled) { background: var(--surface-base); }
 .context button:disabled { opacity: 0.4; }
 .context kbd { font-size: 12px; color: var(--text-secondary); }
+.top__file { padding: 4px 10px; border-radius: 8px; border: 1px solid var(--surface-overlay); font: 12px var(--font-code); color: var(--text-secondary); }
+.top__notice { max-width: 340px; font-size: 12px; color: var(--data); }
