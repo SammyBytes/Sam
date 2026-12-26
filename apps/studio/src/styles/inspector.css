@@ -94,8 +94,8 @@
 .bench__foot button { white-space: nowrap; padding: 8px 12px; font-size: 13px; }
 .may { display: grid; gap: 6px; justify-items: start; }
 .may p { margin: 0; font-size: 13px; color: var(--text-tertiary); line-height: 1.45; }
-.may[data-warn] .seg { outline: 1px solid var(--status-warn); outline-offset: 2px; border-radius: 9px; }
-.may[data-warn] p { color: var(--status-warn); }
+.may[data-warn] .permit { border-color: var(--status-warn); }
+.may[data-warn] .permit small { color: var(--status-warn); }
 .bench--side .preview { border: 0; border-top: 1px solid var(--surface-overlay); border-radius: 0; gap: 6px; }
 .preview p { align-items: baseline; }
 .preview span { white-space: pre-wrap; }
@@ -163,10 +163,6 @@
 .bench .receives dt { color: var(--text-secondary); font-size: 12px; }
 .bench .receives dd { margin: 0 0 6px; white-space: pre-line; overflow-wrap: anywhere; }
 
-/* a switch and its words are one line, and the whole line presses it */
-.may label { display: flex; align-items: center; gap: 10px; min-height: 36px; margin-top: 8px; cursor: pointer; }
-.bench .may label input { flex: none; width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--color-violet-500); }
-.may label:has(input:disabled) { cursor: default; opacity: .6; }
 
 /* one part of an agent at a time, so each has the room it needs */
 .bench .tabs { display: flex; gap: 4px; padding: 6px 12px; position: sticky; top: 0; z-index: 2; grid-column: 1 / -1; background: var(--surface-raised, #12151c); border-block: 1px solid var(--surface-overlay); }
@@ -178,3 +174,30 @@
 .bench .tabs[data-tab="rights"] ~ :not(.rights),
 .bench .tabs[data-tab="settings"] ~ :not(.limit, .more) { display: none; }
 .bench--side .does .editor__box { min-height: 130px; }
+
+/* a capability and what it means, pressed as one */
+.bench .rights { display: grid; gap: 8px; align-content: start; }
+.bench .rights__sum { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text-primary); }
+.bench .permit { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid var(--surface-active); border-radius: 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+.bench .permit:hover { border-color: var(--color-violet-400); }
+.bench .permit[data-on] { background: color-mix(in srgb, var(--color-violet-500) 14%, transparent); border-color: var(--color-violet-500); }
+.bench .permit[data-disabled] { cursor: default; border-style: dashed; }
+.bench .permit[data-disabled]:hover { border-color: var(--surface-active); }
+.bench .permit span { flex: 1; display: grid; gap: 3px; }
+.bench .permit b { font-size: 13.5px; }
+.bench .permit small { font-size: 12.5px; line-height: 1.4; color: var(--text-tertiary); }
+.bench .permit input { appearance: none; flex: none; width: 36px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 999px; background: var(--surface-active) radial-gradient(circle closest-side, #fff 75%, transparent 80%) left center / 20px 20px no-repeat; cursor: inherit; transition: background-position .15s, background-color .15s; }
+.bench .permit input:checked { background-color: var(--color-violet-500); background-position: right center; }
+.bench .permit input:disabled { opacity: .5; }
+/* ready-made answers, and who reads each one */
+.bench .recipes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.bench .recipes button { display: grid; gap: 3px; align-content: start; text-align: left; padding: 10px 12px; border: 1px solid var(--surface-active); border-radius: 12px; }
+.bench .recipes button:hover { border-color: var(--color-violet-400); background: var(--surface-hover); }
+.bench .recipes b { font-size: 13.5px; }
+.bench .recipes span { font: 12px var(--font-mono, monospace); color: var(--color-violet-400); }
+.bench .recipes small { font-size: 12px; line-height: 1.4; color: var(--text-tertiary); }
+.bench .answers-to h4 { margin: 14px 0 6px; font-size: 12.5px; }
+.bench .uses { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.bench .uses li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--surface-overlay); }
+.bench .uses span { color: var(--text-tertiary); text-align: right; }
+.bench .uses li[data-unused] span { color: var(--status-warn); }

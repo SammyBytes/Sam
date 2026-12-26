@@ -22,9 +22,7 @@ export function AgentPanel(props: { id: string; rename: (name: string) => void; 
       </nav>
       <TaskSection id={props.id} rename={props.rename} onClick={() => props.onShaping(false)} />
       <AnswerSection id={props.id} onFocus={() => props.onShaping(true)} />
-      <Show when={props.shaping}>
-        <PreviewSection id={props.id} />
-      </Show>
+      <PreviewSection id={props.id} />
       <RightsSection id={props.id} />
       <LimitSection id={props.id} />
       <Show when={step().provider === "claude"}>

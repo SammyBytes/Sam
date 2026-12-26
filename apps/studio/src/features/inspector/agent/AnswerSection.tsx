@@ -1,6 +1,9 @@
 // What the step answers, as fields.
 
-import { change, now } from "../../../state/store";
+import { For, Show } from "solid-js";
+import { RECIPES } from "../../../core/recipes";
+import { uses } from "../../../core/uses";
+import { change, flow, now } from "../../../state/store";
 import { Shape } from "../../schema/Shape";
 import { ShapeCode } from "../../schema/ShapeCode";
 import { useStep } from "../shared";
@@ -19,7 +22,26 @@ export function AnswerSection(props: { id: string; onFocus: () => void }) {
   return (
       <section class="answers-to">
         <h3>{tr("answers-what")}</h3>
+        <p class="help">{tr("answer-explain")}</p>
+        <Show when={step().fields.length === 0}>
+          <div class="recipes" role="group" aria-label={tr("recipes")}>
+            <For each={RECIPES}>{(r) => (
+              <button type="button" onClick={() => set({ fields: r.fields() })}>
+                <b>{tr(`recipe-${r.id}`)}</b>
+                <span>{r.fields().map((f) => f.name).join(" · ")}</span>
+                <small>{tr(`recipe-${r.id}-for`)}</small>
+              </button>
+            )}</For>
+          </div>
+          <p class="help">{tr("answer-free")}</p>
+        </Show>
         <Shape fields={step().fields} onChange={(fields) => set({ fields }, "fields")} onRenames={renamed} onFocus={props.onFocus} />
+        <Show when={step().fields.length > 0}>
+          <h4>{tr("answer-used")}</h4>
+          <ul class="uses">
+            <For each={uses(flow(), props.id)}>{(u) => <li data-unused={u.by.length ? undefined : ""}><b>{u.field}</b><span>{u.by.length ? u.by.join(", ") : tr("answer-unused")}</span></li>}</For>
+          </ul>
+        </Show>
         <ShapeCode name={step().name} fields={step().fields} />
       </section>
   );
