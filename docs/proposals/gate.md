@@ -230,6 +230,37 @@ and the repository's tests still pass. Promises were not edited. Spent: 4.52 USD
 2. Spend on tests from promises (more files than three) and aim them at the changed functions.
 3. Sabotage only with the few closest tests, with a time budget that reports what it did not reach.
 
+### Second measurement
+
+The three changes, with the same bugs and promises (`--from`): statements judged whole, up to four
+blind test files told what the change touched, and sabotage file by file with the eight closest tests
+and ten minutes at most. 4.19 USD.
+
+| PR | Lines to read, before | after | Bug in the list, before | after |
+| --- | --- | --- | --- | --- |
+| #264 | 18 of 34 | 15 of 34 | yes | yes |
+| #266 | 10 of 22 | 10 of 22 | no (a test failed) | no |
+| #262 | 36 of 60 | 47 of 60 | no | yes |
+| #261 | 20 of 27 | 18 of 27 | yes | yes |
+| #211 | 16 of 21 | 15 of 21 | yes | yes |
+| #199 | 38 of 51 | 30 of 51 | no | no |
+| #201 | 122 of 122 | 122 of 122 | does not count | does not count |
+| #181 | 108 of 108 | 103 of 108 | does not count | does not count |
+| #147 | not run | 102 of 141 | | yes |
+
+- Over the same eight, the median left to read went from 75 % to **69 %**. The target is 25 %.
+- Where the list means something, it held the bug in 4 of the same 6, as many as before; at random
+  one would expect 3.6.
+- Blind tests found **none** this time, against 2 before. They are written anew each run: what they
+  catch is partly luck.
+- A run takes about 4 minutes instead of 9. On the large pull requests the clock runs out and most
+  files stay unchecked, which the receipt now says.
+
+**The targets are not met, and tuning did not bring them closer.** Sabotage says which lines no test
+pins down, and in this repository that is most changed lines. It does not say which are wrong. Before
+more work on it, compare it on the same bugs with something simpler: a model reviewer that reads the
+diff and picks the quarter of lines to read.
+
 ## 6. Security
 
 - Gate runs the code of the branch. Until `sandbox` exists, **only for branches you trust**, never
