@@ -281,3 +281,4 @@ road-rev-change = Plan actualizado
 road-stage-released = Publicado
 road-stage-next = La próxima · sin publicar
 road-stage-planned = Planeado
+hist-v0-15-0 = Herramientas MCP, APIs, auditoría

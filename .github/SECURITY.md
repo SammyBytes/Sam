@@ -10,8 +10,8 @@ in a major release; patch and minor releases will stay backwards-compatible.
 
 | Version | Supported |
 | :--- | :--- |
-| 0.14.x | ✅ |
-| < 0.14 | ❌ |
+| 0.15.x | ✅ |
+| < 0.15 | ❌ |
 
 ## Reporting a vulnerability
 

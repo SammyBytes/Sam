@@ -17,5 +17,6 @@
   {"name":"studio α1","date":"2026-12-23","kind":"studio"},
   {"name":"studio α2","date":"2026-12-23","kind":"studio"},
   {"name":"studio α3","date":"2026-12-24","kind":"studio"},
-  {"name":"v0.14.0","date":"2026-12-24","kind":"release"}
+  {"name":"v0.14.0","date":"2026-12-24","kind":"release"},
+  {"name":"v0.15.0","date":"2026-12-26","kind":"release"}
 ]

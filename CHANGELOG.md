@@ -6,19 +6,25 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-26
+
 ### Security
 
 - `sam serve` counts `publish` as writing. A webhook or schedule whose flow published needed no `allow_writes`, so an
   event could push or open a pull request. Such a trigger now needs `allow_writes = true`.
 - The audit record no longer stores an approval's question unprotected: it can quote the data it asks about.
 - `sam audit` notices a line edited by repeating a key, which before still verified.
+- A writer could change `opencode.json`, `.claude/` and other agent configuration in its worktree, which a later
+  call there would load, with its MCP servers and hooks. Those paths are now refused, whatever `allow_paths` says.
+  **May break** a task whose job is to edit them.
+- `opencode` agents without `allow_writes: true` could write files and run commands. They can now only read and
+  search, whatever the project's OpenCode configuration says. Writers can also edit their worktree, but get no
+  shell and no MCP tools.
+- Agents and `check` commands no longer receive the keys your program gives to its providers, nor the
+  `SAM_GITHUB_APP_*` credentials. Neither do the git hooks run while publishing. Claude keeps `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`.
+- `claude` agents run with `--strict-mcp-config`: they no longer load the MCP servers configured on the machine.
 
-### Audit
-
-- Each retry is recorded: an HTTP provider or an `api` asked again, and every model call of an agent sent back by
-  `verify`.
-
-### Changed (may break a flow)
+### Changed
 
 - An agent no longer runs shell commands or reaches the web unless it says so: `permissions { allow_commands: true,
   allow_web: true }`. `allow_commands` needs `allow_writes`, and a command can write outside the agent's copy, where
@@ -26,9 +32,16 @@ All notable changes to Sam are documented in this file. The format follows
   web, without declaring either. `allowed_tools` naming `Bash`, `WebFetch` or `WebSearch` needs the permission.
 - A `claude` agent never gets the tools that reach beyond its run, such as `RemoteTrigger`, `CronCreate` or
   `SendMessage`.
+- **May break:** an `opencode` agent can no longer run commands or read the web; one that edits files needs `permission_mode:
+  "acceptEdits"`, `permissions { allow_writes: true, allow_paths: "..." }` and a worktree.
+- **May break:** a `check` that used a provider's key, an `opencode` agent that signed in with a key your program also
+  declares for a provider (use `opencode auth login`), and a Claude agent that relied on an MCP server from the
+  machine through `allowed_tools`.
 
 ### Added
 
+- Each retry is recorded: an HTTP provider or an `api` asked again, and every model call of an agent sent back by
+  `verify`.
 - `sam mcp sync <file.sb>` asks each declared `mcp` server for its tools and writes their schemas to
   `<file>.mcp.lock.json`. It starts local servers and uses their tokens. `[mcp] allowed_hosts` in `sam.toml` limits
   where a remote one may be.
@@ -86,26 +99,6 @@ All notable changes to Sam are documented in this file. The format follows
   agents and checks never inherit the token. `sam plan` lists where each one sends data, `--dry-run` sends nothing
   (`--dry-run-api` picks the outcome), `--json` records each call without its data, and `[api] allowed_hosts` in
   `sam.toml` limits destinations. `lint/model-chosen-target` warns when a model picks which record is used.
-
-### Security
-
-- A writer could change `opencode.json`, `.claude/` and other agent configuration in its worktree, which a later
-  call there would load, with its MCP servers and hooks. Those paths are now refused, whatever `allow_paths` says.
-  **May break** a task whose job is to edit them.
-- `opencode` agents without `allow_writes: true` could write files and run commands. They can now only read and
-  search, whatever the project's OpenCode configuration says. Writers can also edit their worktree, but get no
-  shell and no MCP tools.
-- Agents and `check` commands no longer receive the keys your program gives to its providers, nor the
-  `SAM_GITHUB_APP_*` credentials. Neither do the git hooks run while publishing. Claude keeps `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`.
-- `claude` agents run with `--strict-mcp-config`: they no longer load the MCP servers configured on the machine.
-
-### Changed
-
-- **May break:** an `opencode` agent can no longer run commands or read the web; one that edits files needs `permission_mode:
-  "acceptEdits"`, `permissions { allow_writes: true, allow_paths: "..." }` and a worktree.
-- **May break:** a `check` that used a provider's key, an `opencode` agent that signed in with a key your program also
-  declares for a provider (use `opencode auth login`), and a Claude agent that relied on an MCP server from the
-  machine through `allowed_tools`.
 
 ### Fixed
 
