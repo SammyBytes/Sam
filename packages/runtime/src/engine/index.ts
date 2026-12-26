@@ -115,8 +115,9 @@ export function createRuntime(
 
     recordChecks(run) {
       return async (spec, options) => {
-        const result = await run(spec, options);
-        await recorder.check(spec.name ?? "check", result);
+        let output: string | undefined;
+        const result = await run(spec, { ...options, onOutput: (whole) => (output = whole) });
+        await recorder.check(spec.name ?? "check", result, output ?? result.output_tail);
         return result;
       };
     },
