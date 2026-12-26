@@ -5,7 +5,8 @@ import type { LocalAgentConfig } from "../agents/agentConfig";
 import type { ForgeSessionInfo } from "../capabilities";
 import { publishVcs } from "../publish/publishVcs";
 import { publishEnv } from "../secrets";
-import { checkWriteScope, validateWriteScope } from "../worktree/writeScope";
+import type { IgnoredSnapshot } from "../worktree/ignoredFiles";
+import { checkWriteScope, excuseChanges, snapshotGuarded, validateWriteScope } from "../worktree/writeScope";
 import type { ExecuteOptions } from "./options";
 import type { RunPolicy } from "./policy";
 import type { FailureStage, Workspace } from "./workspace";
@@ -49,12 +50,23 @@ async function checkAndPublish(delivery: Delivery, first: string): Promise<Resul
   const failed = (error: AgentError, stage: FailureStage) => workspace.fail(error, stage);
 
   let answer = first;
+  const baseline = new Map(workspace.turn?.baseline);
   for (let attempt = 1; ; attempt++) {
     // checked on every attempt: a retry writes too, and leaving `allow_paths` is never retried
-    const scope = writeScope(workspace);
-    if (!scope.ok) return failed(scope.error, "agent-failure");
-    const verified = await verify(delivery);
+    const scope = writeScope(workspace, baseline);
+    if (!scope.ok) {
+      await recordRefusal(delivery, scope.error);
+      return failed(scope.error, "agent-failure");
+    }
+    const before = guardedFiles(workspace);
+    if (!before.ok) return failed(before.error, "agent-failure");
+    const verified = await verify(delivery, attempt);
     if (verified.ok) break;
+
+    // what `verify` wrote is not the retrying agent's doing
+    const after = guardedFiles(workspace);
+    if (!after.ok) return failed(after.error, "post-agent-failure");
+    excuseChanges(baseline, before.value, after.value);
 
     const again = await retry(delivery, attempt, verified.error);
     if (!again) return failed(verified.error, "post-agent-failure");
@@ -64,6 +76,11 @@ async function checkAndPublish(delivery: Delivery, first: string): Promise<Resul
   const published = await publish(delivery, answer);
   if (!published.ok) return failed(published.error, "post-agent-failure");
   return workspace.succeed(answer, published.value.forge);
+}
+
+async function recordRefusal({ workspace, options }: Delivery, error: AgentError): Promise<void> {
+  if (error.code !== "WRITE_SCOPE_VIOLATION") return;
+  await options?.recorder?.writeRefusal(workspace.agent.name, error.violations);
 }
 
 /** `undefined` when there is no attempt left, and the verification error stands. */
@@ -83,8 +100,14 @@ async function retry({ policy, options, askAgain }: Delivery, attempt: number, e
   );
 }
 
+/** Only a writing agent in a git copy is judged by its ignored files. */
+function guardedFiles({ agent, session, turn }: Workspace): Result<IgnoredSnapshot, AgentError> {
+  if (!agent.allowWrites || !session || turn?.changedPaths) return ok(new Map());
+  return snapshotGuarded(agent.workspace, agent.name);
+}
+
 /** A writing agent must have stayed inside `allow_paths`. */
-function writeScope({ agent, session, turn }: Workspace): Result<void, AgentError> {
+function writeScope({ agent, session, turn }: Workspace, baseline: IgnoredSnapshot): Result<void, AgentError> {
   if (!agent.allowWrites) return ok(undefined);
   const failure = (message: string) => err<AgentError>({ code: "WRITE_SCOPE_CHECK_FAILED", agentName: agent.name, workspace: agent.workspace, message });
   if (!session) return failure(`Agent '${agent.name}' allows writes but is not running in an isolated worktree.`);
@@ -93,18 +116,22 @@ function writeScope({ agent, session, turn }: Workspace): Result<void, AgentErro
   try {
     const scope = turn?.changedPaths
       ? checkWriteScope(agent.name, turn.changedPaths(), allowed)
-      : validateWriteScope(agent.name, agent.workspace, allowed, session.baseCommit);
+      : validateWriteScope(agent.name, agent.workspace, allowed, session.baseCommit, baseline);
     return scope.ok ? ok(undefined) : scope;
   } catch (error) {
     return failure(`Could not inspect changes in '${agent.workspace}': ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
-async function verify({ workspace, policy, options }: Delivery): Promise<Result<void, AgentError>> {
+async function verify({ workspace, policy, options }: Delivery, attempt: number): Promise<Result<void, AgentError>> {
   const { agent } = workspace;
   const vcs = policy.vcs;
+  // a shared copy that gets published is verified as a whole, at `publish`: a stage may leave it failing on purpose
+  if (vcs?.share === "run" && (vcs.publish ?? "none") !== "none") return ok(undefined);
   for (const command of vcs?.verify ?? []) {
-    const check = await runCheck({ command, cwd: agent.workspace, timeoutMs: VERIFY_TIMEOUT_MS }, { signal: options?.signal });
+    let output = "";
+    const check = await runCheck({ command, cwd: agent.workspace, timeoutMs: VERIFY_TIMEOUT_MS }, { signal: options?.signal, onOutput: (whole) => (output = whole) });
+    await options?.recorder?.verify({ command, attempt, result: check, output });
     if (check.ok) continue;
     return err({
       code: "CAPABILITY_ERROR",

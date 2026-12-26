@@ -10,6 +10,8 @@ export type StatementNode = (
       value: ExpressionNode;
       /** Source range of the first declared name. */
       nameSpan?: SourceSpan;
+      /** Written with `?`: a failed result ends the flow. */
+      propagate?: true;
     } // e.g., let x = 5;
   | {
       type: "IfStatement";
@@ -18,7 +20,7 @@ export type StatementNode = (
       elseBranch?: StatementNode[];
     } // e.g., if (x > 0) { ... } else { ... }
   | { type: "ReturnStatement"; value?: ExpressionNode } // e.g., return x;
-  | { type: "ExpressionStatement"; expression: ExpressionNode } // e.g., use MyAgent<TSchema>("input");
+  | { type: "ExpressionStatement"; expression: ExpressionNode; propagate?: true } // e.g., use MyAgent<TSchema>("input");
   | ForStatementNode
   | BreakStatementNode
   | ContinueStatementNode

@@ -4,7 +4,7 @@ import { defineCommand, runMain } from "citty";
 const main = defineCommand({
   meta: {
     name: "sam",
-    version: "0.14.0",
+    version: "0.15.0",
     description: "Sam (.sb) declarative DSL compiler & runtime runner",
   },
   subCommands: {
@@ -20,6 +20,7 @@ const main = defineCommand({
     deny: () => import("./commands/approvals").then((m) => m.deny),
     init: () => import("./commands/init").then((m) => m.default),
     fmt: () => import("./commands/fmt").then((m) => m.default),
+    mcp: () => import("./commands/mcp").then((m) => m.default),
     lsp: () => import("./commands/lsp").then((m) => m.default),
     copies: () => import("./commands/copies").then((m) => m.default),
     ast: () => import("./commands/ast").then((m) => m.default).catch(() => {

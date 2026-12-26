@@ -2,6 +2,7 @@ import type { SourcePosition, SourceSpan } from "@sam-lang/diagnostics";
 
 /** Kinds of top-level declarations tracked by the semantic model. */
 export type DeclarationKind =
+  | "mcp"
   | "schema"
   | "provider"
   | "agent"

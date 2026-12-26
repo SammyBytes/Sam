@@ -70,6 +70,7 @@ export function formatStatement(context: FormatContext): void {
       break;
   }
 
+  if (peek(context).type === "QUESTION") consume(context);
   match(context, "SEMICOLON");
   endLine(context);
 }

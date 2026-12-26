@@ -162,6 +162,12 @@ type AgentErrorVariant =
       message: string;
       retryable: false;
     }
+  /** A `publish` nobody approved; an `api` call has its own shape. */
+  | {
+      code: "APPROVAL_DENIED";
+      agentName: string;
+      message: string;
+    }
   | {
       code: "DATA_PROTECTION_FAILED";
       agentName: string;
@@ -187,7 +193,7 @@ type AgentErrorVariant =
       allowedPaths: string[];
       violations: Array<{
         path: string;
-        reason: "not_allowed" | "sensitive";
+        reason: "not_allowed" | "sensitive" | "agent_config";
       }>;
       message: string;
     };

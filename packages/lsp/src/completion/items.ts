@@ -136,7 +136,8 @@ export function topLevelItems(
     lastWord === "api" ||
     lastWord === "vcs" ||
     lastWord === "forge" ||
-    lastWord === "sandbox"
+    lastWord === "sandbox" ||
+    lastWord === "document"
   ) {
     return [];
   }
@@ -231,6 +232,7 @@ const EXPRESSION_KEYWORDS = [
   "check",
   "call",
   "approve",
+  "publish",
   "return",
   "yield",
   "stop",

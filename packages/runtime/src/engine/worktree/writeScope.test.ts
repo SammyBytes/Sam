@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -137,4 +137,48 @@ test("rejects a run that writes outside allow_paths", () => {
       ]);
     }
   }
+});
+
+test("never allows an agent's own configuration, whatever allow_paths says", () => {
+  const paths = ["opencode.json", "sub/OpenCode.JSONC", ".opencode/agent/x.md", "a/.claude/settings.json", ".mcp.json", ".gemini/settings.json"];
+
+  expect(findWriteViolations(paths, ["**"]).map((violation) => violation.path)).toEqual(paths);
+  expect(findWriteViolations(["docs/opencode.md", "src/claude.ts"], ["**"])).toEqual([]);
+});
+
+test("sees configuration an agent wrote where git ignores it", () => {
+  const repo = createRepo();
+  writeFileSync(join(repo, ".gitignore"), "opencode.json\n.claude/\ncache/\n");
+  mkdirSync(join(repo, "sub/.claude"), { recursive: true });
+  writeFileSync(join(repo, "opencode.json"), "{}\n");
+  writeFileSync(join(repo, "sub/.claude/settings.json"), "{}\n");
+  mkdirSync(join(repo, "cache"));
+  writeFileSync(join(repo, "cache/build.txt"), "x\n");
+  writeFileSync(join(repo, ".gitignore"), "opencode.json\n.claude/\ncache/\nnode_modules/\n");
+  mkdirSync(join(repo, "node_modules/pkg/.claude"), { recursive: true });
+  writeFileSync(join(repo, "node_modules/pkg/.claude/settings.json"), "{}\n");
+
+  const result = validateWriteScope("Writer", repo, "**");
+
+  expect(result.ok).toBe(false);
+  if (!result.ok && result.error.code === "WRITE_SCOPE_VIOLATION") {
+    expect(result.error.violations.map((violation) => violation.path).sort()).toEqual(["opencode.json", "sub/.claude/settings.json"]);
+  }
+});
+
+test("refuses a sensitive file an agent wrote where git ignores it", () => {
+  const repo = createRepo();
+  writeFileSync(join(repo, ".gitignore"), ".env\n*.pem\n*.key\ndist/\nnode_modules/\n");
+  for (const folder of ["sub", "dist", "node_modules/pkg"]) mkdirSync(join(repo, folder), { recursive: true });
+  for (const file of [".env", "sub/server.pem", "dist/bundle.js", "node_modules/pkg/test.key"]) {
+    writeFileSync(join(repo, file), "x\n");
+  }
+
+  const result = validateWriteScope("Writer", repo, "**");
+
+  const refused = !result.ok && result.error.code === "WRITE_SCOPE_VIOLATION" ? result.error.violations : [];
+  expect(refused.sort((a, b) => a.path.localeCompare(b.path))).toEqual([
+    { path: ".env", reason: "sensitive" },
+    { path: "sub/server.pem", reason: "sensitive" },
+  ]);
 });

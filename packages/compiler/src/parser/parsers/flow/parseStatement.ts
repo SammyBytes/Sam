@@ -10,6 +10,7 @@ import { spanFrom } from "../../span";
 import { parseBlock } from "./parseBlock";
 import { parseExpression } from "./parseExpression";
 import { parseLoopExpression } from "./parseLoop";
+import { parsePropagation, refusePropagation } from "./propagation";
 
 export function parseStatement(context: IParserContext): StatementNode {
   const startToken = context.peek();
@@ -52,11 +53,13 @@ function parseStatementInner(context: IParserContext): StatementNode {
       return parseStopStatement(context);
 
     default:
-      return {
-        type: "ExpressionStatement",
-        expression: parseExpression(context),
-      };
+      return parseExpressionStatement(context);
   }
+}
+
+function parseExpressionStatement(context: IParserContext): StatementNode {
+  const expression = parseExpression(context);
+  return { type: "ExpressionStatement", expression, ...parsePropagation(context, expression) };
 }
 function parseForStatement(context: IParserContext): StatementNode {
   const forToken = context.peek();
@@ -130,6 +133,7 @@ function parseForStatement(context: IParserContext): StatementNode {
   }
 
   const body = parseBlock(context);
+  if (parallel !== undefined) refusePropagation(body, forToken);
 
   return {
     type: "ForStatement",
@@ -189,6 +193,7 @@ function parseLetStatement(context: IParserContext): StatementNode {
     name: identifierToken.value,
     value: expression,
     nameSpan: spanFrom(identifierToken),
+    ...parsePropagation(context, expression),
   };
 }
 

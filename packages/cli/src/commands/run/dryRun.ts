@@ -35,6 +35,14 @@ export interface DryRunApiRequest {
   outcome: SyntheticOutcome;
 }
 
+/** A tool call a dry run would make. Arguments are not recorded. */
+export interface DryRunMcpRequest {
+  kind: "mcp";
+  /** `server.tool`. */
+  tool: string;
+  outcome: SyntheticOutcome;
+}
+
 /** A question a dry run would ask. */
 export interface DryRunApproveRequest {
   kind: "approve";
@@ -42,8 +50,15 @@ export interface DryRunApproveRequest {
   outcome: SyntheticOutcome;
 }
 
+/** A publication a dry run leaves undone. */
+export interface DryRunPublishRequest {
+  kind: "publish";
+  vcs: string;
+  title: string;
+}
+
 /** A planned effect, captured without executing it. */
-export type DryRunRequest = DryRunAgentRequest | DryRunCheckRequest | DryRunApiRequest | DryRunApproveRequest;
+export type DryRunRequest = DryRunAgentRequest | DryRunCheckRequest | DryRunApiRequest | DryRunMcpRequest | DryRunApproveRequest | DryRunPublishRequest;
 
 /** The plan produced by a dry run. */
 export interface DryRunReport {

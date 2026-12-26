@@ -88,5 +88,7 @@ async function takeTurn(
   }
   const copies = vcs.provider === "directory" ? options?.directories : options?.shared;
   if (!copies) return refuse(`vcs '${vcs.name}' uses 'share: run', which needs a runtime.`);
-  return copies.turn(agent.name, agent.workspace, { root: vcs.root, base: vcs.base, writes: Boolean(agent.allowWrites) });
+  // what gets published starts from a commit, never from work the user had not saved there
+  const base = (vcs.publish ?? "none") === "none" ? vcs.base : (vcs.base ?? "HEAD");
+  return copies.turn(agent.name, agent.workspace, { root: vcs.root, base, writes: Boolean(agent.allowWrites) });
 }

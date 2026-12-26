@@ -42,7 +42,9 @@ export type ExpressionNode =
   | UseExpressionNode
   | CheckExpressionNode
   | ApiCallExpressionNode
+  | McpCallExpressionNode
   | ApproveExpressionNode
+  | PublishExpressionNode
   | { type: "ArrayExpression"; elements: ExpressionNode[] }
   | ForStatementNode
   | LoopExpressionNode;
@@ -117,6 +119,28 @@ export interface ApproveExpressionNode {
   message: string;
   value: ExpressionNode;
   span?: SourceSpan;
+}
+
+/** `publish Copy(title, body)`: Sam publishes the run's shared copy. */
+export interface PublishExpressionNode {
+  type: "PublishExpression";
+  vcsName: string;
+  title: ExpressionNode;
+  body: ExpressionNode;
+  span?: SourceSpan;
+}
+
+/** `server.tool(name: value)`, a call to a tool of a declared `mcp` server. */
+export interface McpCallExpressionNode {
+  type: "McpCallExpression";
+  server: string;
+  tool: string;
+  arguments: { name: string; value: ExpressionNode }[];
+  /** `approve: true`: a person is asked before the call is made. */
+  approve?: true;
+  schema?: string;
+  span?: SourceSpan;
+  toolSpan?: SourceSpan;
 }
 
 /** `call Name(args)`. */

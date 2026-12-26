@@ -3,7 +3,8 @@ import type { ProgramNode } from "../ast";
 import { validateApi } from "./api";
 import { validateFallbacks } from "./fallbacks";
 import { collectDeclarations, type Declarations } from "./declarations";
-import { validateCapabilities } from "./capabilities";
+import { publishableCopies, validateCapabilities } from "./capabilities";
+import { validateMcpRunners } from "./mcp/runner";
 import { validateTypeAnnotation } from "./types";
 import { validateStatements } from "./flow/statements";
 
@@ -11,9 +12,10 @@ export function validateProgram(program: ProgramNode): void {
   const declarations = collectDeclarations(program);
   validateCapabilities(declarations);
   validateFallbacks(declarations.agents);
+  validateMcpRunners(declarations.agents);
   const usedProviders = validateProviderReferences(declarations);
   validateDeclaredTypes(declarations);
-  validateFlows(declarations);
+  validateFlows(declarations, publishableCopies(program));
   requireProvidersUsed(declarations.providers, usedProviders);
 }
 
@@ -56,8 +58,9 @@ function validateDeclaredTypes({ schemas, schemasNames, apis }: Declarations): v
   }
 }
 
-function validateFlows({ flows, apis, declaredSymbols, schemasNames }: Declarations): void {
+function validateFlows({ flows, apis, servers, declaredSymbols, schemasNames }: Declarations, publishable: ReadonlyMap<string, string>): void {
   const apiArity = new Map(apis.map((api) => [api.name, api.params.length]));
+  const mcpTools = new Map([...servers].map(([name, server]) => [name, new Set(server.tools.map((tool) => tool.name))]));
 
   for (const flow of flows) {
     const flowSymbols = new Map(declaredSymbols);
@@ -73,6 +76,8 @@ function validateFlows({ flows, apis, declaredSymbols, schemasNames }: Declarati
       flowName: flow.name,
       declaredSymbols: flowSymbols,
       apiArity,
+      mcpTools,
+      publishable,
       loopStack: [],
     });
   }

@@ -1,6 +1,7 @@
 import { semanticError } from "@sam-lang/diagnostics";
 import { AgentRunner } from "@sam-lang/spec";
 import type { AgentNode, AgentPermissions } from "../ast";
+import { capabilityEntries } from "./mcp/capability";
 
 const prop = (agent: AgentNode, name: string) => agent.properties.find((item) => item.name === name)?.value;
 const text = (agent: AgentNode, name: string): string | undefined => {
@@ -23,11 +24,16 @@ function widens(agent: AgentNode, next: AgentNode): string | undefined {
   if (nextRunner === undefined) return undefined;
   if (nextRunner === AgentRunner.OPENCODE && runner !== AgentRunner.OPENCODE) return "Sam cannot hold 'opencode' to any permission";
   if (text(agent, "workspace") !== text(next, "workspace")) return "it works on another workspace";
-  if (text(agent, "capabilities") !== text(next, "capabilities")) return "it declares other capabilities";
-  if (runner === AgentRunner.OPENCODE) return undefined;
-
+  const held = capabilityEntries(agent);
+  const taken = capabilityEntries(next);
+  if (held.handles.join() !== taken.handles.join()) return "it declares other capabilities";
+  if (!within(taken.tools, held.tools)) return "it may use more MCP tools";
   const own = permissionsOf(agent);
   const theirs = permissionsOf(next);
+  if (theirs.allowCommands && !own.allowCommands) return "it may run commands";
+  if (theirs.allowWeb && !own.allowWeb) return "it may reach the web";
+  if (runner === AgentRunner.OPENCODE) return undefined;
+
   if (theirs.allowWrites && !own.allowWrites) return "it may change files";
   if (theirs.allowWrites && !within(list(theirs.allowPaths), list(own.allowPaths))) return "its 'allow_paths' go further";
   if (prop(next, "permission_mode")?.value === "bypassPermissions" && prop(agent, "permission_mode")?.value !== "bypassPermissions") return "it bypasses permissions";

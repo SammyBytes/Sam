@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import Launch015 from "./Launch015.astro";
 import { day, posts, render } from "../data/posts";
 import { href, translator, type Lang } from "../i18n";
 
@@ -12,6 +13,7 @@ const post = posts(lang).find((p) => p.slug === slug)!;
     <a class="back" href={href(lang, "blog/")}>← {t("blog-title")}</a>
     <span class="tag">v{post.version} · <time datetime={post.date}>{day(post.date, lang)}</time></span>
     <h1>{post.title}</h1>
+    {post.version === "0.15.0" && <Launch015 lang={lang} />}
     <div set:html={render(post)} />
   </article>
 </Base>

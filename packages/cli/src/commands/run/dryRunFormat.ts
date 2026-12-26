@@ -26,17 +26,22 @@ export function formatDryRunReport(report: DryRunReport): string {
 }
 
 function describe(request: DryRunRequest): string {
-  const outcome = request.outcome === "fail" ? " outcome=fail" : "";
+  const outcome = "outcome" in request && request.outcome === "fail" ? " outcome=fail" : "";
 
   if (request.kind === "check") {
     const name = request.name === undefined ? "" : ` ${request.name}`;
     return `check${name} ${JSON.stringify(request.command)} cwd=${request.cwd} timeout=${request.timeoutMs}ms${outcome}`;
   }
 
+  if (request.kind === "publish") {
+    return `publish ${request.vcs} title=${preview(request.title)}`;
+  }
+
   if (request.kind === "approve") {
     return `approve ${JSON.stringify(request.message)}${outcome}`;
   }
 
+  if (request.kind === "mcp") return `tool ${request.tool}${outcome}`;
   if (request.kind === "api") {
     return `call ${request.api} ${request.method} ${request.path}${outcome}`;
   }

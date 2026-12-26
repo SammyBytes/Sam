@@ -9,6 +9,8 @@ import {
 export interface GenerateAgentOptions {
   /** Absolute directory of the `.sb` source file, used for `system_prompt_file`. */
   sourceDir?: string;
+  /** Edition `2027`: what `permissions` does not grant is denied, and said so. */
+  denyByDefault?: boolean;
 }
 
 export function getPropertyValue<TValue>(
@@ -74,6 +76,7 @@ export function generateAgent(
       : undefined;
   const allowWrites = permissions?.allowWrites;
   const allowPaths = permissions?.allowPaths;
+  const granted = [["allowCommands", permissions?.allowCommands], ["allowWeb", permissions?.allowWeb]] as const;
   const allowedModels = permissions?.allowedModels;
   const auth = permissions?.auth;
 
@@ -127,6 +130,10 @@ export function generateAgent(
       }
       if (allowPaths !== undefined) {
         configFields.push(`allowPaths: ${JSON.stringify(allowPaths)}`);
+      }
+      // left out, the runtime does as it did before 2027
+      for (const [field, value] of granted) {
+        if (value || options.denyByDefault) configFields.push(`${field}: ${value === true}`);
       }
       if (allowedModels !== undefined) {
         configFields.push(`allowedModels: ${JSON.stringify(allowedModels)}`);

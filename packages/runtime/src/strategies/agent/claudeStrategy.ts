@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { CLAUDE_COMMAND_TOOLS, CLAUDE_NEVER_TOOLS, CLAUDE_WEB_TOOLS } from "@sam-lang/spec";
 import { z } from "zod";
 import type { IAgentStrategy } from "./agentStrategy";
 import type { AgentConfig } from "../../engine/agents/agentConfig";
@@ -33,6 +34,22 @@ function resolveClaudeBinary(): string {
     "claude.exe",
   );
   return existsSync(native) ? native : "claude";
+}
+
+/** The `result` object the CLI prints: alone on stdout, or after stderr text when the process failed. */
+function resultEnvelope(raw: string): Record<string, unknown> | undefined {
+  const text = raw.trim();
+  for (const candidate of [text, ...text.split("\n").reverse()]) {
+    try {
+      const parsed: unknown = JSON.parse(candidate);
+      if (parsed && typeof parsed === "object" && (parsed as { type?: unknown }).type === "result") {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      // not this line
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -97,12 +114,31 @@ export class ClaudeStrategy implements IAgentStrategy {
       }
     }
 
+    // said on every call: otherwise what this machine allows would decide
+    if ("runner" in agent) {
+      for (const tool of CLAUDE_NEVER_TOOLS) args.push("--disallowedTools", tool);
+      const listed = splitList(agent.allowedTools ?? "").map((entry) => entry.split("(")[0]!.trim());
+      for (const [tools, granted] of [[CLAUDE_COMMAND_TOOLS, agent.allowCommands], [CLAUDE_WEB_TOOLS, agent.allowWeb]] as const) {
+        // left out: edition 2026, where Claude Code and this machine's settings decide
+        if (granted === undefined) continue;
+        if (!granted) for (const tool of tools) args.push("--disallowedTools", tool);
+        // `Bash(git *)` in `allowed_tools` stays as narrow as it was written
+        else if (!tools.some((tool) => listed.includes(tool))) for (const tool of tools) args.push("--allowedTools", tool);
+      }
+    }
+
     if ("maxBudgetUsd" in agent && agent.maxBudgetUsd !== undefined) {
       args.push("--max-budget-usd", String(agent.maxBudgetUsd));
     }
 
     if ("bare" in agent && agent.bare) {
       args.push("--bare");
+    }
+
+    // Sam's own filter is the one server, and its tools are the ones granted. Not last: both flags take a list.
+    if ("runner" in agent && agent.mcp) {
+      for (const tool of agent.mcp.toolNames) args.push("--allowedTools", tool);
+      args.push("--mcp-config", agent.mcp.configPath);
     }
 
     // Only the servers Sam passes, never the ones configured on this machine.
@@ -127,28 +163,16 @@ export class ClaudeStrategy implements IAgentStrategy {
   detectBudgetExhaustion(
     rawOutput: string,
   ): { budgetUsd?: number } | undefined {
-    if (!rawOutput.includes("error_max_budget_usd")) {
-      return undefined;
-    }
-
-    const budget = /"max_budget_usd"\s*:\s*(\d+(?:\.\d+)?)/.exec(rawOutput);
-    return budget ? { budgetUsd: Number(budget[1]) } : {};
+    // the envelope's own verdict: an answer may well mention the error by name
+    const envelope = resultEnvelope(rawOutput);
+    if (envelope?.subtype !== "error_max_budget_usd") return undefined;
+    const budget = envelope.max_budget_usd;
+    return typeof budget === "number" ? { budgetUsd: budget } : {};
   }
 
   extractUsage(rawStdout: string): RunnerUsage | undefined {
-    const trimmed = rawStdout.trim();
-    if (!trimmed) return undefined;
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(trimmed);
-    } catch {
-      return undefined;
-    }
-
-    if (!parsed || typeof parsed !== "object") return undefined;
-    const envelope = parsed as Record<string, unknown>;
-    if (envelope.type !== "result") return undefined;
+    const envelope = resultEnvelope(rawStdout);
+    if (!envelope) return undefined;
 
     const usage =
       envelope.usage && typeof envelope.usage === "object"

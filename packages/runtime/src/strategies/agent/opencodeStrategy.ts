@@ -62,12 +62,18 @@ function extractLastJsonObject(raw: string): string | undefined {
 /**
  * The OpenCode agents Sam brings: rules given to the whole session are not enough, because the ones a project gives
  * its own agents win over them. Everything is refused and then given back; the last rule that matches wins.
- * A writer may edit inside its worktree and nothing else: a shell or an MCP tool would act outside it.
+ * A writer may edit inside its worktree and nothing else: a shell or an MCP tool would act outside it. A shell and the
+ * web are given only when `permissions` says so.
  */
 function samAgent(agent: AgentConfig): { name: string; actions: string[] } {
   const writes = "runner" in agent && agent.permissionMode === "acceptEdits" && agent.allowWrites === true;
   const reads = ["read", "glob", "grep"];
-  return writes ? { name: "sam-writer", actions: [...reads, "edit"] } : { name: "sam-read-only", actions: reads };
+  // left out means edition 2026: a writer keeps its shell and anyone the web, but a reader still cannot change a thing
+  const commands = "runner" in agent && (agent.allowCommands ?? writes);
+  const web = "runner" in agent && (agent.allowWeb ?? true);
+  const granted = [...(commands ? ["shell"] : []), ...(web ? ["webfetch", "websearch"] : [])];
+  const actions = [...reads, ...(writes ? ["edit"] : []), ...granted];
+  return { name: writes ? "sam-writer" : "sam-read-only", actions };
 }
 
 /** The person's inline configuration, if any, with Sam's agent added to it. */

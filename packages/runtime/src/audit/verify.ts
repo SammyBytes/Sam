@@ -21,7 +21,8 @@ export function verifyAudit(text: string): Verification {
     const { hash, ...body } = entry;
     if (body.seq !== index) return fail("is out of order, so an entry is missing or repeated");
     if (body.prev !== previous) return fail("does not follow the entry before it");
-    if (hash !== sha256(JSON.stringify(body))) return fail("was changed");
+    // the line itself too: a repeated key would be read one way by a person and another by the parser
+    if (line !== JSON.stringify(entry) || hash !== sha256(JSON.stringify(body))) return fail("was changed");
     previous = hash as string;
     last = entry;
   }

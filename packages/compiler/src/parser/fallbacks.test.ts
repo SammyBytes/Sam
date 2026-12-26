@@ -27,7 +27,7 @@ test.each([
   [`${claude}, token_limit: 5, fallback: B, on_token_limit: "warn"`, `${claude}, token_limit: 5`, "never take over"],
   [`${claude}, token_limit: 5, fallback: B`, 'runner: opencode, workspace: ".", token_limit: 5', "cannot hold 'opencode'"],
   [`${claude}, token_limit: 5, fallback: B`, 'runner: claude, workspace: "..", token_limit: 5', "another workspace"],
-  [`${claude}, token_limit: 5, fallback: B`, `${claude}, token_limit: 5, allowed_tools: "Bash"`, "more tools"],
+  [`${claude}, token_limit: 5, fallback: B`, `${claude}, token_limit: 5, allowed_tools: "Edit"`, "more tools"],
   [`${claude}, token_limit: 5, disallowed_tools: "Bash", fallback: B`, `${claude}, token_limit: 5`, "does not forbid"],
   [`${claude}, token_limit: 5, on_token_limit: "continue"`, claude, 'must be "stop" or "warn"'],
 ])("refuses %s | %s", (a, b, why) => {

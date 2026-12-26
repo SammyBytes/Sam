@@ -23,9 +23,12 @@ describe("vcs share", () => {
     ["share: run", "requires 'mode: worktree'"],
     ["mode: worktree, share: always", "Invalid 'share' value"],
     ["mode: worktree, share: run, keep: never", "cannot be used with 'share: run'"],
-    ["mode: worktree, share: run, publish: commit", "cannot be used with 'share: run'"],
   ])("refuses %s", (vcs, why) => {
     expect(() => compile(vcs)).toThrow(why);
+  });
+
+  test("may declare publish, which the flow then asks for", () => {
+    expect(compile("mode: worktree, share: run, publish: commit")).toContain('publish: "commit"');
   });
 });
 

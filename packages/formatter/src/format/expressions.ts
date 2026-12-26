@@ -102,7 +102,7 @@ function formatPrimary(context: FormatContext): void {
 function formatName(context: FormatContext): void {
   const word = consume(context);
   const next = peek(context);
-  const followedBy = word.value === "call" ? "IDENTIFIER" : word.value === "approve" ? "STRING" : undefined;
+  const followedBy = word.value === "call" || word.value === "publish" ? "IDENTIFIER" : word.value === "approve" ? "STRING" : undefined;
   if (next.type !== followedBy || next.line !== word.line) return;
   context.writer.space();
   consume(context);

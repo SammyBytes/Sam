@@ -17,6 +17,7 @@ const result = await executeAgent(config, prompt, { signal });
   `sam run --dry-run`.
 - `executeAgent` / `executeRunner` — dispatch by strategy.
 - `mapParallel` — bounded concurrency.
+- `recordChecks` — wraps a check runner so each result enters the audit record.
 - `httpExecutor`, `processExecutor` — transport.
 - `RunnerSupervisor` — registration and cleanup of local processes;
   `maxConcurrentPerRunner` is optional and unbounded by default.

@@ -1,5 +1,7 @@
 import type z from "zod";
 import { createApiClient } from "../api/client";
+import { createMcpCaller } from "../mcp/caller";
+import { startFilter } from "../mcp/filter";
 import type { ApiRequest } from "../api/request";
 import type { ApiDefinition } from "../api/types";
 import { createApprove, type Approve } from "../approval/approval";
@@ -15,6 +17,7 @@ import { readAnswer } from "./answer";
 import type { CapabilityConfig } from "./capabilities";
 import type { RuntimeOptions } from "./options";
 import { parallelExecute } from "./parallelExecutor";
+import { publish } from "./publish/publish";
 import type { ProviderConfig } from "./provider/providerConfig";
 import { createRecorder } from "./recorder";
 import { createRunnerSupervisor } from "./runnerSupervisor";
@@ -66,7 +69,15 @@ export function createRuntime(
   const send = createApiClient({
     allowedHosts: runtimeOptions.apiAllowedHosts,
     onCall: runtimeOptions.onApiCall,
+    onRetry: (api, attempt, reason) => recorder.retry({ api: api.name }, attempt, reason),
     confirm: runtimeOptions.requireApproval ? confirmWrites(approve) : undefined,
+  });
+
+  const tools = createMcpCaller({
+    cwd: runtimeOptions.workspace ?? process.cwd(),
+    allowedHosts: runtimeOptions.mcpAllowedHosts,
+    requireApproval: runtimeOptions.requireApproval,
+    confirm: async (question, data, signal) => (await approve(question, data, { signal })).ok,
   });
 
   const runAgent = createAgentRun({
@@ -83,6 +94,20 @@ export function createRuntime(
       supervisor: runnerSupervisor,
       shared,
       directories,
+      recorder,
+      toolFilter: (agentName, granted) =>
+        startFilter({
+          granted,
+          servers: runtimeOptions.mcpServers ?? [],
+          // the same path as a flow's call: compared with the lock, recorded, and protected before a model reads it
+          call: async (server, tool, args) => {
+            const result = await tools.call(server, tool, args);
+            await recorder.mcp(server.name, tool, args, result, agentName);
+            const said = result.ok ? (typeof result.value === "string" ? result.value : JSON.stringify(result.value)) : result.error.message;
+            const safe = await guard.outbound(said);
+            return safe.ok ? { text: safe.value, failed: !result.ok } : { text: "The data protector refused this answer.", failed: true };
+          },
+        }),
     },
   });
 
@@ -94,6 +119,38 @@ export function createRuntime(
       if (result.ok) guard.learn(api.returns, result.value);
       await recorder.api(api, args, result);
       return result;
+    },
+
+    async mcp(server, tool, args, options) {
+      const result = await tools.call(server, tool, args, options);
+      await recorder.mcp(server.name, tool, args, result);
+      return result;
+    },
+
+    async publish(vcs, title, body, options) {
+      const host = {
+        capabilities: capabilityMap,
+        shared,
+        guard,
+        recorder,
+        forgeFetch: runtimeOptions.forgeFetch,
+        forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
+        workspace: runtimeOptions.workspace,
+        requireApproval: runtimeOptions.requireApproval,
+        confirm: async (question: string, data: unknown, signal?: AbortSignal) => (await approve(question, data, { signal })).ok,
+      };
+      const result = await publish(host, vcs, { title, body }, options?.signal);
+      await recorder.publish(vcs, title, body, result);
+      return result;
+    },
+
+    recordChecks(run) {
+      return async (spec, options) => {
+        let output: string | undefined;
+        const result = await run(spec, { ...options, onOutput: (whole) => (output = whole) });
+        await recorder.check(spec.name ?? "check", result, output ?? result.output_tail);
+        return result;
+      };
     },
 
     async use<TSchema>(
@@ -136,6 +193,7 @@ export function createRuntime(
     },
 
     dispose(): void {
+      void tools.close();
       shared.dispose();
       directories.dispose();
       if (ownsRunnerSupervisor) runnerSupervisor.dispose();

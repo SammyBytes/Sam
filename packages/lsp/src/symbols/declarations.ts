@@ -8,6 +8,7 @@ export const DECLARATIONS: Record<ASTNode["type"], { kind: string; symbol: numbe
   FlowDeclaration: { kind: "flow", symbol: SymbolKind.Function },
   ProviderDeclaration: { kind: "provider", symbol: SymbolKind.Object },
   ApiDeclaration: { kind: "api", symbol: SymbolKind.Function },
+  McpDeclaration: { kind: "mcp", symbol: SymbolKind.Object },
   CheckDeclaration: { kind: "check", symbol: SymbolKind.Function },
   CapabilityDeclaration: { kind: "capability", symbol: SymbolKind.Object },
 };

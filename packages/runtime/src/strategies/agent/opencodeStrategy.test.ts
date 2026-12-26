@@ -140,7 +140,7 @@ describe("OpenCodeStrategy.extractUsage", () => {
   });
 
   test("an agent without write permission can only read and search", () => {
-    const env = new OpenCodeStrategy().buildEnv(agent());
+    const env = new OpenCodeStrategy().buildEnv(agent({ allowWeb: false }));
     const rules = JSON.parse(env.OPENCODE_CONFIG_CONTENT!).agents["sam-read-only"].permissions;
 
     expect(rules[0]).toEqual({ action: "*", resource: "*", effect: "deny" });
@@ -161,7 +161,7 @@ describe("OpenCodeStrategy.extractUsage", () => {
   });
 
   test("an agent with write permission may also edit, with no shell or MCP tools", () => {
-    const writer = agent({ permissionMode: "acceptEdits", allowWrites: true });
+    const writer = agent({ permissionMode: "acceptEdits", allowWrites: true, allowCommands: false, allowWeb: false });
     const env = new OpenCodeStrategy().buildEnv(writer);
     const rules = JSON.parse(env.OPENCODE_CONFIG_CONTENT!).agents["sam-writer"].permissions;
 

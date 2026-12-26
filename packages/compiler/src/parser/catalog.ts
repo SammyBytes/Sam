@@ -6,6 +6,7 @@ import {
   ForgeProvider,
   ProviderProtocol,
   SandboxProvider,
+  DocumentProvider,
   VcsKeep,
   VcsShare,
   VcsMode,
@@ -89,6 +90,7 @@ export const CAPABILITY_PROVIDER_VALUES: Record<string, readonly string[]> = {
   [CapabilityKind.VCS]: Object.values(VcsProvider),
   [CapabilityKind.FORGE]: Object.values(ForgeProvider),
   [CapabilityKind.SANDBOX]: Object.values(SandboxProvider),
+  [CapabilityKind.DOCUMENT]: Object.values(DocumentProvider),
 };
 
 /** Property values that are a closed set, keyed by property name. */

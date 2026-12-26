@@ -1,6 +1,6 @@
 # Sam (`.sb`)
 
-[![Version](https://img.shields.io/badge/version-0.14.0-blue.svg)](https://github.com/SammyBytes/Sam/releases)
+[![Version](https://img.shields.io/badge/version-0.15.0-blue.svg)](https://github.com/SammyBytes/Sam/releases)
 [![Runtime](https://img.shields.io/badge/runtime-Bun-000000.svg?logo=bun&logoColor=white)](https://bun.sh)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](./LICENSE-MIT)
 
@@ -115,7 +115,7 @@ sam run review.sb "diff --git a/src/auth.ts b/src/auth.ts"
 ### Prerequisites
 
 * [Bun](https://bun.sh/) `>= 1.4.2` when building from source. Prebuilt binaries are self-contained.
-* The `opencode` CLI on your `PATH` when using the `opencode` runner. The `mock` runner requires no external binary.
+* The CLI of each local runner you use on your `PATH`: `opencode` for `opencode`, `claude` for `claude` and `agy` for `antigravity`. The `mock` runner requires no external binary.
 * An OpenAI-compatible API key for HTTP provider agents. Local servers such as Ollama do not require one.
 
 ### Install a prebuilt binary (no clone)
@@ -211,7 +211,7 @@ mkdir -p ~/.local/bin
 cp dist/sam ~/.local/bin/sam
 
 sam --version
-# 0.14.0
+# 0.15.0
 
 ```
 
@@ -248,7 +248,7 @@ includes a `sam-vscode-<version>.vsix` asset whose version matches the `sam`
 binary. Download it and install it from the command line:
 
 ```bash
-code --install-extension sam-vscode-0.14.0.vsix
+code --install-extension sam-vscode-0.15.0.vsix
 ```
 
 Or use **Extensions → … → Install from VSIX…** in VS Code. Set `sam.serverPath`
@@ -305,6 +305,14 @@ sam <command> [options]
 | `sam plan <file>` | Print the static call graph of a flow without running it. |
 | `sam compile <file> [-o <output>]` | Compile a `.sb` file to TypeScript. Prints to stdout when `-o` is omitted. |
 | `sam ast <file>` | Print the parsed AST as JSON. |
+| `sam stats [dir]` | Compare the recorded runs of each flow. |
+| `sam serve [dir] [--check]` | Run flows on webhooks and schedules, or only validate them. |
+| `sam approvals [dir]` | Show what `sam serve` runs are waiting to have approved. |
+| `sam approve <id> [dir]` | Approve a waiting question. |
+| `sam deny <id> [dir]` | Deny a waiting question. |
+| `sam audit <file>` | Check that a run's audit record was not edited. |
+| `sam mcp sync <file>` | Write the lock file with the types of a program's MCP tools. |
+| `sam copies` | Review, apply or discard the copies of a folder left by agents. |
 | `sam --version` | Print the CLI version. |
 | `sam --help` | Show global or command-specific help. |
 
@@ -337,6 +345,13 @@ written and the command exits `2`. Write failures exit `1`.
 | `--dry-run` | Record planned agent and check calls without executing them. |
 | `--dry-run-check` | Synthetic check outcome: `pass`, `fail`, or comma-separated `Name:outcome`. |
 | `--dry-run-agent` | Synthetic agent outcome: `pass`, `fail`, or comma-separated `Name:outcome`. |
+| `--dry-run-api` | Synthetic `api` call outcome: `pass`, `fail`, or comma-separated `Name:outcome`. |
+| `--dry-run-approve` | Synthetic answer to `approve`: `pass` or `fail`. |
+| `--events` | Stream run events as NDJSON on stdout. Cannot be combined with `--json`. |
+| `--events-verbose` | Like `--events`, with prompts, outputs and the result in the events. |
+| `--no-stdin` | Never read the flow input from stdin. |
+| `--args-stdin` | Read the flow arguments from stdin as a JSON array of strings. |
+| `--approve-stdin` | For hosts: write `approve` questions to stdout and read the answers from stdin. |
 | `--` | Pass values that begin with `-` as flow arguments. |
 
 If no flow arguments are provided and stdin is not a TTY, a single `string` parameter is populated from stdin.
@@ -389,7 +404,7 @@ code. Scripts should branch on the code, not the message.
 | `6` | A provider or remote API failed. |
 | `7` | A model, permission or write-scope check rejected the run. |
 | `8` | A capability, worktree or publish operation failed. |
-| `9` | The runner reported budget exhaustion. |
+| `9` | The runner reported budget exhaustion, or a token limit was reached. |
 | `10` | A `file("...")` read failed. |
 
 The same mapping applies to `sam compile` and `sam ast` for codes `2` and `3`.
@@ -424,6 +439,9 @@ Initial rules:
 | `lint/reasoning-budget` | warning | `reasoning_effort: medium`/`high` with `max_tokens` below 512. |
 | `lint/retries-clamped` | warning | An agent `retries` above the runtime limit of 5. |
 | `lint/unenforced-schema` | warning | A schema-backed `use` whose provider lacks `strict_schema: true`. |
+| `lint/unpinned-package` | warning | An `mcp` server that runs a package without an exact version. |
+| `lint/rule-of-two` | warning | Untrusted text and sensitive data reach a step that can also write or send, with no `approve`. |
+| `lint/model-chosen-target` | warning | An `api` path parameter taken from agent output, so the model picks which record is used. |
 
 #### Configuration
 
@@ -521,9 +539,39 @@ and for each step its model, outcome, retries, duration, tokens and reported cos
 sam stats                 # success, first-try success, retries, time and cost per step
 sam stats --by-version    # apart for each Sam version and change of the .sb file
 sam stats -f Fix --json
+sam stats --last 20       # only the 20 newest runs of each flow
 ```
 
+With `--last`, the `runs` of `--json` counts only the runs selected.
+
 A cost shown as `?` was not reported by the runner; `+` marks a total that leaves some calls out.
+
+### `sam serve [dir]`
+
+The same `.sb` file works with `sam run` and `sam serve`. Webhooks and schedules are configured in `sam.toml`. Every
+webhook needs a secret, the server listens on `127.0.0.1` by default, each event runs as its own `sam run`, and a flow
+that can write starts only with `allow_writes = true`.
+
+```bash
+sam serve --check   # validate the configuration and every flow
+sam serve
+```
+
+By default `approve` is denied at once. With `[serve.approval]`, a run waits for a person, who answers with
+`sam approvals`, then `sam approve <id>` or `sam deny <id>`. See [`docs/serve.md`](./docs/serve.md) before exposing it.
+
+### `sam audit <file>`
+
+`[audit]` in `sam.toml` records every `sam run` in its own file under `.sam/audit`: agent calls, `api` and MCP calls,
+checks and approvals, with hashes chained so that an edit shows. `content = true` also keeps what was sent and
+answered, after data protection. A flow cannot opt out, and `sam compile` refuses such a project.
+
+```toml
+[audit]
+content = false
+```
+
+`sam audit <file>` verifies one record.
 
 ### `sam ast <file>`
 
@@ -673,16 +721,16 @@ agent ReleaseSummarizer {
 
 | Property | Required | Type | Description |
 | --- | --- | --- | --- |
-| `runner` | Yes | Identifier | Execution strategy: `opencode` or `mock`. |
+| `runner` | Yes | Identifier | Execution strategy: `claude`, `opencode`, `antigravity` (the Antigravity CLI, `agy` 1.6 or later) or `mock`. |
 | `workspace` | Yes | String or `env("VAR")` | Working directory for the spawned process. |
 | `system_prompt` | No | String or `env("VAR")` | Instructions prepended to every prompt. |
 | `model` | No | String or `env("VAR")` | Model passed to the runner. |
-| `permission_mode` | No | `"plan"` or `"acceptEdits"` | Without `acceptEdits` and `allow_writes`, an `opencode` agent can only read and search. |
-| `permissions` | No | Block | Required to write: `allow_writes`, `allow_paths` and a `vcs` in `worktree` mode. |
+| `permission_mode` | No | `"plan"` or `"acceptEdits"` | An `opencode` agent writes only with `permission_mode: "acceptEdits"` **and** `permissions { allow_writes: true }` (with a `vcs` in `worktree` mode); otherwise it can only read and search. |
+| `permissions` | No | Block | Required to write (`allow_writes`, `allow_paths` and a `vcs` in `worktree` mode), and, from edition `2027`, to run commands (`allow_commands`) or reach the web (`allow_web`). |
 | `timeout` | No | Duration | Execution timeout. Write `60s` or `500ms`; a bare number is seconds and must be at most 3600. The runtime converts it to milliseconds. |
 | `max_input_chars` | No | Number | Positive integer cap on the input prompt length. Longer prompts fail with `INPUT_TOO_LARGE` before the process is spawned. The system prompt is not counted. |
 
-Local runners are one-shot commands (`claude -p`, `opencode run`), so Sam does
+Local runners are one-shot commands (`claude -p`, `opencode run`, `agy` in print mode), so Sam does
 not keep a warm process between calls. The runtime does own a
 `RunnerSupervisor` that:
 
@@ -695,6 +743,40 @@ not keep a warm process between calls. The runtime does own a
 `sam run` disposes the runtime after the flow, which kills anything still
 tracked. Hosts that embed `@sam-lang/runtime` can inject a supervisor with
 `createRunnerSupervisor()` and call `runtime.dispose()` when the run ends.
+
+#### Token limits and fallbacks
+
+`token_limit` is how many tokens an agent may use in one run. At the limit, `on_token_limit: "stop"` (the default)
+refuses the call with `TOKEN_LIMIT_REACHED`, and `"warn"` makes it anyway. `fallback` names the agent that takes the
+calls from then on. It needs its own `token_limit` and gets no more freedom than the agent it replaces. See
+[token limits and fallbacks](./docs/agent-capabilities.md#token-limits-and-fallbacks).
+
+```sb
+edition "2027"
+
+schema Summary {
+  text: string
+}
+
+agent Writer {
+  runner: claude,
+  workspace: ".",
+  token_limit: 40000,
+  fallback: Backup
+}
+
+agent Backup {
+  runner: antigravity,
+  workspace: ".",
+  token_limit: 20000,
+  on_token_limit: "stop"
+}
+
+flow main(task: string) {
+  let summary = use Writer<Summary>(task)?
+  return summary
+}
+```
 
 #### Claude Code permissions
 
@@ -728,17 +810,20 @@ agent ClaudeReviewer {
 | --- | --- | --- |
 | `allowed_models` | unset | Comma-separated allow-list. A `model` outside the list is a compile error, and the runtime re-checks it after `env()` resolution. |
 | `allow_writes` | `false` | Required before `acceptEdits` or `bypassPermissions` compiles. Without it, set `permission_mode: "plan"`. |
-| `allow_paths` | unset | Comma-separated globs for `Edit`/`Write`. Required with `allow_writes`. After the runner exits, the runtime rejects any changed path outside the list or in the always-denied set (CI workflows, `.env`, keys, secrets). |
+| `allow_paths` | unset | Comma-separated globs for `Edit`/`Write`. Required with `allow_writes`. Sam adds the list to what the agent receives. After the runner exits, the runtime rejects any changed path outside the list or in the always-denied set (CI workflows, `.env`, keys, secrets). |
+| `allow_commands` | `false` in `2027` | Lets the agent run shell commands. Needs `allow_writes`. A command can write outside the agent's copy, where `allow_paths` is not checked: grant it only for work you would run yourself. |
+| `allow_web` | `false` in `2027` | Lets the agent search and read the web. Without it, a granted command can still use the network. |
 | `auth` | `session` | `session` uses the local `claude.ai` login. `api_key` expects `ANTHROPIC_API_KEY` and is required for `bare: true`; use it for CI and unattended runs. |
 
 Write-capable agents must also declare a `vcs` capability with
 `mode: worktree`. The allow-list is checked against the disposable worktree, and
 a violating run is discarded instead of returning a partial result.
 
-`permissions` is only valid on `runner: claude`. Claude-only options
-(`permission_mode`, `max_turns`, `fallback_model`, `allowed_tools`,
-`disallowed_tools`, `max_budget_usd`, `bare`, `permissions`) are rejected on
-provider agents and on other runners instead of being silently ignored.
+`permissions` is valid on `claude`, `opencode` and `antigravity` agents (`auth` on `claude` only). The other options
+(`max_turns`, `fallback_model`, `allowed_tools`, `disallowed_tools`, `max_budget_usd`, `bare`) are Claude-only and are
+rejected elsewhere instead of being silently ignored. With `edition "2027"`, commands and the web are denied to all three
+unless granted (`2026`, or no edition, keeps them as before, except a shell for an `opencode` agent that cannot write), by
+rules Sam passes on each call, and checked with the real agents (Claude Code 2.1.358, OpenCode 2.4.5, agy 1.6.3).
 
 #### VCS capabilities
 
@@ -894,7 +979,7 @@ default. See [`.env.example`](./.env.example) for a copyable template.
 
 ### Environment variables
 
-`env("VAR_NAME")` is supported for provider `base_url` and `api_key`; agent `model`, `workspace`, `system_prompt`, `fallback_model`, `allowed_tools` and `disallowed_tools`; and capability `base`, `root` and `repository`. Values resolve through `Bun.env.VAR_NAME` at runtime, falling back to an empty string when unset.
+`env("VAR_NAME")` is supported for provider `base_url` and `api_key`; agent `model`, `workspace`, `system_prompt`, `fallback_model`, `allowed_tools` and `disallowed_tools`; capability `base`, `root` and `repository`; `api` `base_url` and `token`; and `mcp` `token` and `env`. Values resolve through `Bun.env.VAR_NAME` at runtime, falling back to an empty string when unset, except in `mcp`, where a missing variable is an error.
 
 Bun loads `.env` from the current working directory automatically. [`.env.example`](./.env.example) lists common provider variables for Groq, OpenRouter, OpenAI, Ollama, and custom OpenAI-compatible servers.
 
@@ -947,6 +1032,12 @@ flow main(input: string) {
 ```
 
 Template literals support `${expression}` interpolation using identifiers, member access, and flow calls. A template without interpolation is treated as a plain string.
+
+### Publishing results
+
+`publish Name(title, body)` turns what a flow worked out into something that stays: a pull request from the
+worktree the run shared (`vcs` with `share: run`), or a Markdown file (`document`). Sam does it, not a model, and it
+never merges. See [agent capabilities](docs/agent-capabilities.md#publish-what-a-flow-leaves-behind).
 
 ### Runtime checks
 
@@ -1006,7 +1097,7 @@ flow main() {
 Paths must be relative and must resolve inside the workspace, symlinks
 included. Absolute paths, `..` escapes, missing files, directories and files
 above 1 MiB fail with a `FileReadError`; `sam run` reports a
-`FILE_READ_ERROR` and exits with code `1`. A leading UTF-8 BOM is removed from
+`FILE_READ_ERROR` and exits with code `10`. A leading UTF-8 BOM is removed from
 the returned text.
 
 ### Bounded loops
@@ -1153,6 +1244,121 @@ flow Summarize(doc: string) {
 
 Both forms expose `ok`, `value`, and `error`, so flows can branch with `if (!result.ok)`.
 
+### API calls, sensitive data and approval
+
+An `api` declares one request to another system, and `call` makes it from a flow, with no model. It uses `https`, or
+`http` on this machine, and follows no redirects. In `sam.toml`, `[api] allowed_hosts` limits where it may go.
+
+The values of a `sensitive` field, in `api` responses and agent answers that use the schema, never reach a model:
+prompts carry a placeholder, and `call` and the result get the real value back.
+
+`approve "question" (data)` asks a person. The question is fixed in the source, and with nobody to answer the result
+is `APPROVAL_DENIED`.
+
+```sam
+edition "2027"
+
+schema Member {
+  id: string,
+  name: string,
+  email: string sensitive
+}
+
+api GetMember(memberId: string) {
+  method: "GET",
+  base_url: env("API_URL"),
+  path: "/members/{memberId}",
+  token: env("API_TOKEN"),
+  returns: Member
+}
+
+api SendReminder(memberId: string, member: Member) {
+  method: "POST",
+  base_url: env("API_URL"),
+  path: "/members/{memberId}/reminders",
+  token: env("API_TOKEN"),
+  body: member
+}
+
+flow main(memberId: string) {
+  let member = call GetMember(memberId)?
+  let ok = approve "Send the reminder?" (member.name)
+  if (!ok.ok) {
+    return ok
+  }
+  return call SendReminder(member.id, member)
+}
+```
+
+`approve` alone does not bind the data shown to what is sent later. To enforce it, a project sets:
+
+```toml
+[approval]
+required = true
+```
+
+Then Sam asks before every `api` call that is not a `GET`, every `publish` and every `mut` MCP tool, and the program
+cannot opt out. It does not cover what an agent does with its own tools.
+
+Unmarked free text goes to the model as it is, unless `sam.toml` names your own data protector, a URL or a command:
+
+```toml
+[data]
+protector = "https://dlp.internal/protect"
+```
+
+If the protector fails, the model is not called. See [sensitive data](./docs/SECURITY_AND_DATA.md#sensitive-data) for
+its format and limits, the [proposals](./docs/proposals/) for the design, and [`examples/api`](./examples/api) for a
+local server and a flow to try.
+
+### MCP servers
+
+A program names the servers and each tool that exists for it; `mut` marks a tool that changes something. A flow calls
+them, and a `claude` agent can be given some ([proposal](./docs/proposals/mcp-tools.md)).
+
+```sam
+mcp github {
+  url: "https://api.githubcopilot.com/mcp/",
+  token: env("GITHUB_TOKEN"),
+  tools: [issue_read, mut add_issue_comment]
+}
+
+flow main(number: number) {
+  let issue = github.issue_read(method: "get", owner: "SammyBytes", repo: "Sam", issue_number: number)?
+  github.add_issue_comment(owner: "SammyBytes", repo: "Sam", issue_number: number, body: "Seen", approve: true)?
+  return issue
+}
+```
+
+1. `sam mcp sync flow.sb` writes `flow.mcp.lock.json` with each tool's types. Review and commit it. It starts local
+   servers and sends tokens, so run it only on programs you trust.
+2. `sam check` and `sam run` check arguments against that file. A run also stops if the server no longer offers what was reviewed.
+
+A call gives the usual result: `ok`, `value`, `error`. `approve: true` asks a person first, as `[approval] required`
+does for every `mut` tool. In `sam.toml`, `[mcp] allowed_hosts = ["api.githubcopilot.com"]` limits where a remote
+server may be. What a tool returns is untrusted input, like any other data from outside.
+
+To let the model decide, list tools in the agent's `capabilities`. It sees those and no others, whatever the settings
+of your machine allow, and never the server's token. A `mut` tool cannot be given to an agent.
+
+```sam
+agent Triage {
+  runner: claude,
+  workspace: ".",
+  capabilities: [github.issue_read]
+}
+```
+
+### Stopping on failure with `?`
+
+A `?` after `use`, `call`, `check`, `publish` or an MCP tool call ends the flow with that result when it failed,
+and otherwise gives its value. A `check` has no `value`, so its whole result is kept. It cannot be used inside a parallel `for`.
+
+```sam
+let spec = use Specifier<Spec>(task)?
+let design = use Architect<Design>(spec.scope)?
+```
+
 ## Execution Model
 
 `sam run` performs the following steps:
@@ -1178,7 +1384,7 @@ The temporary file is always removed, including when the flow returns a failed `
 | [`@sam-lang/analysis`](./packages/analysis) | Host-facing offline analysis: project config, lint rules and suppressions shared by `sam check` and editor hosts. |
 | [`@sam-lang/formatter`](./packages/formatter) | Deterministic `sam fmt` implementation with comment and directive preservation. |
 | [`@sam-lang/lsp`](./packages/lsp) | Private language server exposed as `sam lsp`: diagnostics, document symbols, hover, completion, navigation, rename and formatting over stdio. |
-| [`@sam-lang/cli`](./packages/cli) | Citty command surface: `init`, `run`, `check`, `fmt`, `lsp`, `plan`, `compile`, and `ast`. |
+| [`@sam-lang/cli`](./packages/cli) | Citty command surface: the commands in the [CLI Reference](#cli-reference). |
 | [`@sam-lang/compiler`](./packages/compiler) | Lexer, parser, AST, codegen, entry resolution, and CLI argument coercion. |
 | [`@sam-lang/runtime`](./packages/runtime) | `createRuntime`, local runner and HTTP provider strategies, process/HTTP execution, retries, timeouts, and `Result` values. |
 
@@ -1231,9 +1437,11 @@ The test suite covers the compiler frontend, code generation, entry resolution, 
 
 ### Editions and the edition guard
 
-Sam programs may start with an `edition "2026"` header. When the header is omitted, the parser defaults to `edition "2026"`, so existing programs keep compiling unchanged. Only editions listed in `SUPPORTED_EDITIONS` are accepted; anything else fails with the supported list.
+Sam programs may start with an `edition "2026"` or `edition "2027"` header. When the header is omitted, the parser defaults to `edition "2026"`, so existing programs keep compiling unchanged. Only editions listed in `SUPPORTED_EDITIONS` are accepted; anything else fails with the supported list.
 
-Editions are the compatibility boundary, as in Rust: a word can become reserved in a new edition while programs that declare an older edition keep parsing. Because `edition "2026"` is still pre-1.0 and has no external users, new syntax is added directly to 2026 instead of introducing a second edition for every keyword. `check` is reserved in 2026; after 1.0, a new reserved word must ship in a new edition and older editions must keep accepting it as an identifier.
+In `edition "2027"`, which `sam init` writes, an agent runs no shell commands and reaches no web unless it says so with `permissions { allow_commands: true, allow_web: true }`. `allow_commands` also needs `allow_writes`, and a command can write outside the agent's copy, where `allow_paths` does not reach.
+
+Editions are the compatibility boundary, as in Rust: a word can become reserved in a new edition while programs that declare an older edition keep parsing. `check` is reserved in 2026; after 1.0, a new reserved word must ship in a new edition and older editions must keep accepting it as an identifier.
 
 The edition freeze and upgrade rules are part of
 [`docs/COMPATIBILITY.md`](./docs/COMPATIBILITY.md) §2.1 and §3.
@@ -1295,6 +1503,7 @@ Step 1 proves who produced the checksum list, step 2 ties your file to it, and s
 * **v0.12.0 — Shared Semantic Model & Navigation** *(Done)*: a deterministic semantic model in `@sam-lang/compiler` for declarations, lexical scopes, best-effort types and resolved references. The LSP consumes it for reference hovers, go to definition, find references and single-document rename, and for local binding and `use Agent<Schema>` completion.
 * **v0.13.0 — Hardening & Verifiable Releases** *(Done)*: formatter, LSP and `@sam-lang/spec` hardening; a published compatibility, deprecation and migration policy (binding from 1.0); refreshed architecture and security docs; a model compatibility matrix and CI cost guide; VS Code `.vsix` distribution; and releases signed with Sigstore, with SBOM and provenance.
 * **v0.14.0 — Antigravity & Token Limits** *(Done)*: the `antigravity` runner; token limits per agent and per run, with fallback agents; and file changes without git, on a copy of the folder.
+* **v0.15.0 — Tools, limits and records** *(Done)*: MCP tools from a flow or a `claude` agent; `api` calls, human approval and `sensitive` data; `sam serve`; an audit record; and commands and the web denied to agents unless granted.
 * **v1.0.0 — Stable** *(Planned, not scheduled)*: cut only when the criteria in [`docs/COMPATIBILITY.md`](./docs/COMPATIBILITY.md#7-criteria-for-cutting-100) hold, such as more than one verified model and a decided `sandbox`. Until then Sam stays `0.x` and may change between minor releases.
 
 Sam Studio, a self-hosted compiler written in Sam, the web runtime and the embedded agent harness are post-1.0 work: the TypeScript toolchain is stabilized first.

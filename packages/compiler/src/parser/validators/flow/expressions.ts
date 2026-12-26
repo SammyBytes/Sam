@@ -58,9 +58,28 @@ export function validateExpression(
       break;
     }
 
+    case "McpCallExpression": {
+      const tools = ctx.mcpTools.get(expr.server);
+      if (!tools?.has(expr.tool)) {
+        semanticError(`SemanticError: Flow '${ctx.flowName}' calls '${expr.server}.${expr.tool}', which mcp '${expr.server}' does not list in 'tools'.`);
+      }
+      for (const arg of expr.arguments) validateExpression(arg.value, ctx);
+      break;
+    }
+
     case "ApproveExpression":
       validateExpression(expr.value, ctx);
       break;
+
+    case "PublishExpression": {
+      const problem = ctx.publishable.get(expr.vcsName) ?? "is not a declared vcs or document";
+      if (problem) {
+        semanticError(`SemanticError: Flow '${ctx.flowName}' cannot publish '${expr.vcsName}', which ${problem}.`);
+      }
+      validateExpression(expr.title, ctx);
+      validateExpression(expr.body, ctx);
+      break;
+    }
 
     case "ForStatement":
       validateForLoop(expr, true, ctx);

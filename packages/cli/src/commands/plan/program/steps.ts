@@ -32,9 +32,23 @@ export interface PlanApproveStep {
   message: string;
 }
 
+export interface PlanPublishStep {
+  kind: "publish";
+  id?: string;
+  name: string;
+}
+
 export interface PlanApiStep {
   kind: "api";
   id?: string;
+  name: string;
+}
+
+/** A call a flow makes to a tool of an `mcp` server. */
+export interface PlanMcpStep {
+  kind: "mcp";
+  id?: string;
+  /** `server.tool`. */
   name: string;
 }
 
@@ -46,6 +60,18 @@ export interface PlanApi {
   destination: string;
   /** Variable holding the credential. A literal one is never printed. */
   credential?: string;
+}
+
+/** An MCP server and the only tools the program may use from it. */
+export interface PlanMcp {
+  name: string;
+  /** The URL, or the command with its arguments. */
+  destination: string;
+  /** Variable holding the token. */
+  credential?: string;
+  /** Variables a local server gets. */
+  env: string[];
+  tools: { name: string; mutates: boolean }[];
 }
 
 /** Both sides of a conditional, at least one of which contains a call. */
@@ -83,7 +109,9 @@ export type PlanStep =
   | PlanAgentStep
   | PlanCheckStep
   | PlanApiStep
+  | PlanMcpStep
   | PlanApproveStep
+  | PlanPublishStep
   | PlanBranchStep
   | PlanLoopStep
   | PlanForStep;
@@ -97,5 +125,7 @@ export interface PlanReport {
   checks: number;
   /** Declared `api`s. Absent when the program has none. */
   apis?: PlanApi[];
+  /** Declared `mcp` servers. Absent when the program has none. */
+  mcp?: PlanMcp[];
   steps: PlanStep[];
 }

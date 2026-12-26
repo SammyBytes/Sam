@@ -1,5 +1,5 @@
 import type { Diagnostic, SourceSpan } from "@sam-lang/diagnostics";
-import type { AgentNode, ApiCallExpressionNode, ApiNode, FlowNode, ProgramNode, SchemaNode, UseExpressionNode } from "../parser/ast";
+import type { AgentNode, ApiCallExpressionNode, McpCallExpressionNode, ApiNode, FlowNode, ProgramNode, PublishExpressionNode, SchemaNode, UseExpressionNode } from "../parser/ast";
 import { declaredToAct } from "./agentReach";
 import { visit } from "./visit";
 
@@ -17,6 +17,10 @@ interface Declarations {
   agents: Map<string, AgentNode>;
   apis: Map<string, ApiNode>;
   sensitiveSchemas: Set<string>;
+  /** Destinations that ask a person before anything is published. */
+  approvedDestinations: Set<string>;
+  /** `server.tool` entries marked `mut`. */
+  mutatingTools: Set<string>;
 }
 
 type Report = (message: string, span?: SourceSpan) => void;
@@ -48,12 +52,18 @@ export function analyzeRuleOfTwo(program: ProgramNode): Diagnostic[] {
 }
 
 function declarationsOf(program: ProgramNode): Declarations {
-  const declarations: Declarations = { agents: new Map(), apis: new Map(), sensitiveSchemas: new Set() };
+  const declarations: Declarations = { agents: new Map(), apis: new Map(), sensitiveSchemas: new Set(), approvedDestinations: new Set(), mutatingTools: new Set() };
   const schemas: SchemaNode[] = [];
   for (const node of program.body) {
     if (node.type === "AgentDeclaration") declarations.agents.set(node.name, node);
     if (node.type === "ApiDeclaration") declarations.apis.set(node.name, node);
+    if (node.type === "McpDeclaration") {
+      for (const tool of node.tools) if (tool.mutates) declarations.mutatingTools.add(`${node.name}.${tool.name}`);
+    }
     if (node.type === "SchemaDeclaration") schemas.push(node);
+    if (node.type === "CapabilityDeclaration" && node.properties.some((property) => property.name === "approve" && property.value.value === true)) {
+      declarations.approvedDestinations.add(node.name);
+    }
   }
   // a schema that holds a sensitive one is sensitive too
   for (let size = -1; size !== declarations.sensitiveSchemas.size; ) {
@@ -92,6 +102,9 @@ function analyzeFlow(flow: FlowNode, declarations: Declarations, report: Report)
     if (node.type === "ApiCallExpression") {
       const returns = declarations.apis.get(node.apiName as string)?.returns;
       return { untrusted: true, sensitive: declarations.sensitiveSchemas.has(returns ?? ""), exposed: new Set() };
+    }
+    if (node.type === "McpCallExpression") {
+      return { untrusted: true, sensitive: declarations.sensitiveSchemas.has((node.schema as string) ?? ""), exposed: new Set() };
     }
     if (node.type === "CallExpression" && (node.callee as { name?: string }).name === "file") {
       return { untrusted: true, sensitive: false, exposed: new Set() };
@@ -132,6 +145,10 @@ function analyzeFlow(flow: FlowNode, declarations: Declarations, report: Report)
       useLabels(node as unknown as UseExpressionNode);
     } else if (node.type === "ApiCallExpression") {
       checkWrite(node as unknown as ApiCallExpressionNode);
+    } else if (node.type === "McpCallExpression") {
+      checkTool(node as unknown as McpCallExpressionNode);
+    } else if (node.type === "PublishExpression") {
+      checkPublish(node as unknown as PublishExpressionNode);
     }
   });
 
@@ -142,6 +159,23 @@ function analyzeFlow(flow: FlowNode, declarations: Declarations, report: Report)
     const exposed = call.arguments.filter((argument) => !isApproved(argument)).flatMap((argument) => [...labelsOf(argument).exposed]);
     if (exposed.length === 0) return;
     report(`Agent '${exposed[0]}' reads untrusted text, sees sensitive data and its answer is sent with '${call.apiName}'.`, call.apiSpan);
+  }
+
+  /** A tool marked `mut` writes elsewhere, like an api that is not a `GET`. */
+  function checkTool(call: McpCallExpressionNode): void {
+    if (call.approve || !declarations.mutatingTools.has(`${call.server}.${call.tool}`)) return;
+    const values = call.arguments.map((argument) => argument.value);
+    const exposed = values.filter((value) => !isApproved(value)).flatMap((value) => [...labelsOf(value).exposed]);
+    if (exposed.length === 0) return;
+    report(`Agent '${exposed[0]}' reads untrusted text, sees sensitive data and its answer is sent with '${call.server}.${call.tool}'.`, call.toolSpan);
+  }
+
+  /** A title and a body leave the machine just like a request does. */
+  function checkPublish(publish: PublishExpressionNode): void {
+    if (declarations.approvedDestinations.has(publish.vcsName)) return;
+    const exposed = [publish.title, publish.body].filter((part) => !isApproved(part)).flatMap((part) => [...labelsOf(part).exposed]);
+    if (exposed.length === 0) return;
+    report(`Agent '${exposed[0]}' reads untrusted text, sees sensitive data and its answer is published with '${publish.vcsName}'.`, publish.span);
   }
 
   function isApproved(argument: unknown): boolean {

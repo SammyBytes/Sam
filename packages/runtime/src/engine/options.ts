@@ -1,3 +1,4 @@
+import type { McpDefinition } from "../mcp/types";
 import type { AuditLog } from "../audit/log";
 import type { ApiCallRecord } from "../api/types";
 import type { Approver } from "../approval/approval";
@@ -35,6 +36,10 @@ export interface RuntimeOptions {
   runnerSupervisor?: RunnerSupervisor;
   /** Configuration for the supervisor the runtime creates on its own. */
   runnerSupervisorOptions?: RunnerSupervisorOptions;
+  /** Hosts a remote `mcp` server may be on (`[mcp] allowed_hosts`). Every host when omitted. */
+  mcpAllowedHosts?: readonly string[];
+  /** The declared servers, for the agents that are given tools. */
+  mcpServers?: McpDefinition[];
   /** Hosts `call` may reach (`[api] allowed_hosts`). Every host when omitted. */
   apiAllowedHosts?: readonly string[];
   /** Records every agent call, `api` call and approval. */

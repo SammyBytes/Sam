@@ -30,6 +30,7 @@ export type TokenType =
   | "COLON"
   | "SEMICOLON"
   | "DOT"
+  | "STAR"
   | "COMMA"
   | "EQUALS"
   | "NOT"
@@ -38,6 +39,7 @@ export type TokenType =
   | "LESS_THAN"
   | "EQUALS_EQUALS"
   | "PIPE"
+  | "QUESTION"
   | "TEMPLATE_HEAD" // `Hi ${
   | "TEMPLATE_MIDDLE" // , had ${
   | "TEMPLATE_TAIL" //  alerts`
@@ -104,10 +106,12 @@ export const SINGLE_CHAR_TOKENS: Record<string, TokenType> = {
   ":": "COLON",
   ";": "SEMICOLON",
   ".": "DOT",
+  "*": "STAR",
   ",": "COMMA",
   "=": "EQUALS",
   "!": "NOT",
   ">": "GREATER_THAN",
   "<": "LESS_THAN",
   "|": "PIPE",
+  "?": "QUESTION",
 };

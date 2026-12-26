@@ -1,4 +1,5 @@
 /** TypeScript for one IR expression. */
+import { mcpVariableName } from "../generateMcp";
 import type { Expr, Traced } from "../../../ir";
 import { apiVariableName } from "../generateApi";
 import { checkVariableName } from "../generateCheck";
@@ -13,8 +14,11 @@ export function emitExpression(expression: Expr): string {
       return expression.name;
     case "template":
       return emitTemplate(expression.chunks, expression.values);
-    case "member":
-      return `${emitExpression(expression.object)}.${expression.property}`;
+    case "member": {
+      const object = emitExpression(expression.object);
+      // `await x.ok` would read `ok` from the promise
+      return object.startsWith("await ") ? `(${object}).${expression.property}` : `${object}.${expression.property}`;
+    }
     case "binary":
       return `${emitExpression(expression.left)} ${OPERATORS[expression.operator]} ${emitExpression(expression.right)}`;
     case "unary":
@@ -30,8 +34,12 @@ export function emitExpression(expression: Expr): string {
       return `await runCheck(${checkVariableName(expression.check)}${options(expression)})`;
     case "api":
       return `await sam.call(${apiVariableName(expression.api)}, [${list(expression.args)}]${options(expression)})`;
+    case "mcp":
+      return emitMcp(expression);
     case "approve":
       return `await sam.approve(${JSON.stringify(expression.message)}, ${emitExpression(expression.value)}${options(expression)})`;
+    case "publish":
+      return `await sam.publish(${JSON.stringify(expression.vcs)}, ${emitExpression(expression.title)}, ${emitExpression(expression.body)}${options(expression)})`;
     case "readFile":
       return `await sam.file(${emitExpression(expression.path)})`;
     case "callFlow":
@@ -39,6 +47,13 @@ export function emitExpression(expression: Expr): string {
     case "call":
       return `${emitExpression(expression.callee)}(${list(expression.args)})`;
   }
+}
+
+function emitMcp({ server, tool, args, approve, schema, cancel }: Extract<Expr, { op: "mcp" }>): string {
+  const given = args.map(({ name, value }) => `${JSON.stringify(name)}: ${emitExpression(value)}`);
+  const extra = [...(approve ? ["approve: true"] : []), ...(schema ? [`schema: ${schema}Schema`] : []), ...(cancel ? [`signal: ${cancel}`] : [])];
+  const last = extra.length === 0 ? "" : `, { ${extra.join(", ")} }`;
+  return `await sam.mcp(${mcpVariableName(server)}, ${JSON.stringify(tool)}, { ${given.join(", ")} }${last})`;
 }
 
 const list = (items: Expr[]): string => items.map(emitExpression).join(", ");

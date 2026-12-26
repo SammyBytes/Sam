@@ -220,6 +220,7 @@ export default defineCommand({
     }
 
     let apiAllowedHosts: readonly string[] | undefined;
+    let mcpAllowedHosts: readonly string[] | undefined;
     let dataProtector: Awaited<ReturnType<typeof loadDataProtector>>;
     let requireApproval = false;
     let auditConfig: Awaited<ReturnType<typeof loadAuditConfig>>;
@@ -227,6 +228,7 @@ export default defineCommand({
     try {
       metricsDirectory = await loadMetricsDirectory(program.sourceDir);
       apiAllowedHosts = await loadAllowedHosts(program.sourceDir);
+      mcpAllowedHosts = await loadAllowedHosts(program.sourceDir, "mcp");
       dataProtector = await loadDataProtector(program.sourceDir);
       requireApproval = await loadApprovalRequired(program.sourceDir);
       auditConfig = await loadAuditConfig(program.sourceDir);
@@ -265,6 +267,7 @@ export default defineCommand({
         dryRun: args.dryRun,
         dryRunOutcomes,
         apiAllowedHosts,
+        mcpAllowedHosts,
         dataProtector,
         requireApproval,
         auditConfig,

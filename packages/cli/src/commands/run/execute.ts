@@ -14,6 +14,7 @@ import {
   type Approver,
   type ProtectorTarget,
   defineApi,
+  defineMcp,
   createUsageCollector,
   type EventTap,
   FileReadError,
@@ -49,6 +50,7 @@ export interface ExecuteProgramOptions {
   requireApproval?: boolean;
   /** Hosts `call` may reach; every host when omitted. */
   apiAllowedHosts?: readonly string[];
+  mcpAllowedHosts?: readonly string[];
   /** What happens at `tokenLimit`. */
   onTokenLimit?: "stop" | "warn";
 }
@@ -93,6 +95,7 @@ export async function executeProgram(
     useGlobalRuntime: true,
     sourceDir: program.sourceDir,
     instrument: options.events !== undefined,
+    mcpLock: program.mcpLock,
   });
 
   // `tmpdir()` is a symlink on macOS (`/var` -> `/private/var`). Import
@@ -129,6 +132,7 @@ export async function executeProgram(
         tokenLimit: options.tokenLimit,
         onTokenLimit: options.onTokenLimit,
         apiAllowedHosts: options.apiAllowedHosts,
+        mcpAllowedHosts: options.mcpAllowedHosts,
         approver: options.approver,
         approverName: options.approverName ?? process.env.USER ?? process.env.USERNAME,
         audit,
@@ -152,6 +156,7 @@ export async function executeProgram(
           usageCollector,
           options.dryRunOutcomes,
           options.requireApproval,
+          new Set(capabilities.filter((item) => "approve" in item && item.approve).map((item) => item.name)),
         )
       : runtime;
     return options.events ? options.events.wrapRuntime(effective) : effective;
@@ -174,16 +179,19 @@ export async function executeProgram(
     ...(dryRunCollector ? { dryRun: dryRunCollector.report() } : {}),
   });
 
+  const observedCheck = options.events ? options.events.wrapCheck(checkRunner) : checkRunner;
+  // the generated module creates its runtime before a flow can run a check
+  const recordedCheck: typeof runCheck = (spec, checkOptions) => runtime!.recordChecks(observedCheck)(spec, checkOptions);
+
   try {
     Object.assign(globalThis, {
       z,
       createRuntime: createRuntimeWithUsage,
       chunk,
       defineApi,
+      defineMcp,
       sensitive,
-      runCheck: options.events
-        ? options.events.wrapCheck(checkRunner)
-        : checkRunner,
+      runCheck: recordedCheck,
     });
     await Bun.write(tempFile, tsCode);
     const mod = await import(pathToFileURL(tempFile).href);

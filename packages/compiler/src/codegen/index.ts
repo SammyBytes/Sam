@@ -1,3 +1,5 @@
+import { mcpVariableName } from "./generators/generateMcp";
+import { grantedTools } from "./mcpLock";
 import type { ProgramNode } from "../parser/ast";
 import { emitDeclarations, type Parts } from "./declarations";
 import { generateImports } from "./imports";
@@ -20,21 +22,28 @@ export const generateCode = (program: ProgramNode, options?: CodegenOptions): st
     parts.schemas.join("\n\n"),
     parts.checks.join("\n"),
     parts.apis.join("\n"),
+    parts.servers.join("\n"),
     constantList("providers", parts.providers),
     constantList("capabilities", parts.capabilities),
-    needsRuntime ? generateRuntimeCall(parts, options) : "",
+    needsRuntime ? generateRuntimeCall(parts, options, grantedServers(program)) : "",
     parts.flows.join("\n\n"),
   ]
     .filter((section) => section !== "")
     .join("\n\n");
 };
 
-function runtimeSymbols({ checks, apis }: Parts, usesSensitive: boolean): string[] {
+/** The variables of the servers whose tools some agent is given. */
+function grantedServers(program: ProgramNode): string[] {
+  return [...new Set(grantedTools(program).map((entry) => mcpVariableName(entry.split(".")[0] ?? "")))];
+}
+
+function runtimeSymbols({ checks, apis, servers }: Parts, usesSensitive: boolean): string[] {
   return [
     "createRuntime",
     "chunk",
     ...(checks.length > 0 ? ["runCheck"] : []),
     ...(apis.length > 0 ? ["defineApi"] : []),
+    ...(servers.length > 0 ? ["defineMcp"] : []),
     ...(usesSensitive ? ["sensitive"] : []),
   ];
 }
@@ -42,3 +51,4 @@ function runtimeSymbols({ checks, apis }: Parts, usesSensitive: boolean): string
 function constantList(name: string, entries: readonly string[]): string {
   return entries.length === 0 ? "" : `const ${name} = [\n  ${entries.join(",\n  ")}\n];`;
 }
+export { checkMcpCalls, usesMcpTools, type McpLockFile } from "./mcpLock";

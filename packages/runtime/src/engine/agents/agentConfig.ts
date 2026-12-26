@@ -37,6 +37,10 @@ export type LocalAgentConfig = {
   allowWrites?: boolean;
   /** Comma-separated globs the run may change, enforced after execution. */
   allowPaths?: string;
+  /** `true` grants shell commands and `false` denies them; left out, as before edition 2027. */
+  allowCommands?: boolean;
+  /** The same for searching and reading the web. */
+  allowWeb?: boolean;
   /** Comma-separated model allow-list, enforced at runtime after env expansion. */
   allowedModels?: string;
   /** Authentication the run expects. Documentation and validation only. */
@@ -49,6 +53,8 @@ export type LocalAgentConfig = {
   onTokenLimit?: "stop" | "warn";
   /** Capability instance names resolved by the runtime. */
   capabilities?: string[];
+  /** Set by the runtime for one call: the filter that holds the agent's MCP tools. */
+  mcp?: { configPath: string; toolNames: string[] };
 };
 
 export type ProviderAgentConfig = {

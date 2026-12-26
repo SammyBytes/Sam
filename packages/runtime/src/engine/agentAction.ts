@@ -38,7 +38,8 @@ export async function executeAgent(
 
 function resolveCapabilities(agent: RunnerAgent, registered: Map<string, CapabilityConfig>): Result<CapabilityConfig[], AgentError> {
   const resolved: CapabilityConfig[] = [];
-  for (const name of agent.capabilities ?? []) {
+  // `server.tool` entries are MCP tools, handled apart
+  for (const name of (agent.capabilities ?? []).filter((entry) => !entry.includes("."))) {
     const capability = registered.get(name);
     if (!capability) {
       return err({

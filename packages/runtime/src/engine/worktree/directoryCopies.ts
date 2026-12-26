@@ -17,7 +17,7 @@ import type { AgentError } from "../../errors";
 import { err, ok, type Result } from "../../result";
 import { lineDiff } from "./lineDiff";
 import { INSTALLED, live, mirror, type SharedTurn } from "./sharedWorktree";
-import { isSensitivePath } from "./writeScope";
+import { isAgentConfigPath, isSensitivePath } from "./writeScope";
 
 /** Never copied: other tools' records, and build output. Installed dependencies are linked, not copied. */
 const SKIPPED = new Set([".git", ".sam", ".sam-studio", "target", "__pycache__"]);
@@ -275,7 +275,7 @@ export function copyDiff(project: string, copy: string, file: string): string {
 }
 
 /** A path inside the project that reaches outside it through a link is never written. */
-function throughLink(root: string, file: string): boolean {
+export function throughLink(root: string, file: string): boolean {
   let at = root;
   for (const part of file.split("/")) {
     at = path.join(at, part);
@@ -300,7 +300,7 @@ export function applyCopy(project: string, copy: string, leaveOut: string[] = []
   const record = find(root, copy);
   const now = record.head;
   const files = changesOf(record, leaveOut);
-  const refused = files.filter((file) => file.split("/").some((part) => part === ".." || part === "") || isSensitivePath(file) || throughLink(root, file));
+  const refused = files.filter((file) => file.split("/").some((part) => part === ".." || part === "") || isSensitivePath(file) || isAgentConfigPath(file) || throughLink(root, file));
   if (refused.length) throw new Error(`These cannot be written: ${refused.join(", ")}.`);
   const theirs = files.filter((file) => {
     const full = path.join(root, file);

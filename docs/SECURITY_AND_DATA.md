@@ -775,6 +775,8 @@ bidirectional and invisible characters written as `\u{…}`. With no terminal to
 required = true
 ```
 
+It also asks before every `publish` in a flow. A single destination can ask with `approve: true`.
+
 Then `sam run` shows the destination and body of every `api` call that is not a `GET`, and sends it only on a yes,
 whatever the program says. `sam compile` writes `required` and `[api] allowed_hosts` into its output. That output
 has nobody to ask, so there every `approve`, and every write that needs one, is denied. Approval does not cover what an agent does with its own tools.
@@ -801,6 +803,19 @@ content = false      # default
 With this table every `sam run` writes one file, readable by its owner: each agent call (model, runner or provider,
 permissions, outcome, duration), `api` call and approval, with hashes of inputs and outputs. `content = true` also
 stores them, with marked data hidden. A run that cannot write its record stops.
+
+Each `check` a flow runs adds one entry with its name, `ok` and `exitCode` (`-1` for a timeout or a command that could
+not start). With `content = true` it also holds the tail of the output, after data protection. The command, working
+directory and duration are not recorded. The output is protected whole and only then cut to 4000 characters.
+
+Each run of a `verify` command, on every attempt and at `publish`, adds a `verify` entry with `command`, `attempt`
+(`1` at `publish`), `ok` and `exitCode`. A command skipped after a failure has none. The `command` is always recorded,
+after data protection. `output` is recorded only with `content = true`: protected whole, then cut to its last 4000
+characters.
+
+Each time a writing agent is refused for breaking its write scope, on any attempt, a `write_refusal` entry holds the
+`agent` name and `refused`: every refused `path`, after data protection, with its `reason` (`not_allowed`, `sensitive`
+or `agent_config`). It never holds file contents.
 
 ```bash
 sam audit .sam/audit/<file>.jsonl

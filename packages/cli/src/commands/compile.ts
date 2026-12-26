@@ -1,3 +1,4 @@
+import { loadMcpLock } from "./mcp/lockFile";
 import { loadAllowedHosts, loadApprovalRequired, loadAuditConfig } from "@sam-lang/analysis";
 import { defineCommand } from "citty";
 import { dirname, resolve } from "node:path";
@@ -52,6 +53,8 @@ export default defineCommand({
       output = generateCode(ast, {
         sourceDir,
         apiAllowedHosts: await loadAllowedHosts(sourceDir),
+        mcpAllowedHosts: await loadAllowedHosts(sourceDir, "mcp"),
+        mcpLock: loadMcpLock(sourcePath),
         requireApproval: await loadApprovalRequired(sourceDir),
       });
     } catch (error) {

@@ -20,7 +20,7 @@ Bun, Node.js ni `node_modules` en la máquina. Fija una etiqueta de versión en
 lugar de `latest` para que CI no cambie sin que lo sepas:
 
 ```bash
-VERSION=v0.14.0
+VERSION=v0.15.0
 ASSET=sam-linux-x64
 
 curl -fsSL -o "$ASSET" \

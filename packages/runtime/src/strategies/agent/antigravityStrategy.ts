@@ -3,8 +3,9 @@ import type { IAgentStrategy } from "./agentStrategy";
 import type { AgentConfig } from "../../engine/agents/agentConfig";
 import type { RunnerUsage } from "../../usage/usage";
 
-/** Never granted to an agent Sam starts: nothing checks afterwards what a command or a tool server did. */
-const NEVER = ["command(*)", "mcp(*)", "execute_url(*)", "read_url(*)"];
+/** What `permissions` can grant. Tool servers never: nothing checks afterwards what one did. */
+const COMMANDS = ["command(*)"];
+const WEB = ["execute_url(*)", "read_url(*)"];
 
 interface Envelope {
   status?: string;
@@ -40,7 +41,11 @@ export class AntigravityStrategy implements IAgentStrategy {
 
   buildArgs(agent: AgentConfig, inputPrompt: string, schema?: z.ZodTypeAny): string[] {
     const writes = "runner" in agent && agent.permissionMode === "acceptEdits" && agent.allowWrites === true;
-    const settings = { permissions: { allow: [], deny: writes ? NEVER : [...NEVER, "write_file(*)"] } };
+    const commands = "runner" in agent && agent.allowCommands === true;
+    const web = "runner" in agent && agent.allowWeb === true;
+    const allow = [...(commands ? COMMANDS : []), ...(web ? WEB : [])];
+    const deny = ["mcp(*)", ...(commands ? [] : COMMANDS), ...(web ? [] : WEB), ...(writes ? [] : ["write_file(*)"])];
+    const settings = { permissions: { allow, deny } };
     const args = ["--mode", "accept-edits", "--settings", JSON.stringify(settings), "--output-format", "json", "--disable-slash-commands", "--no-server"];
 
     if (agent.model) args.push("--model", agent.model);

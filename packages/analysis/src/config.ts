@@ -179,26 +179,27 @@ export function applyConfig(
 
 /**
  * `[api] allowed_hosts` of the nearest `sam.toml`, which limits where `call`
- * may send whatever a program says.
+ * may send whatever a program says. `[mcp] allowed_hosts` does the same for
+ * remote `mcp` servers.
  *
  * @returns `undefined` when the project does not restrict hosts.
  * @throws {@link CheckConfigError} on a malformed list: a typo must not open every host.
  */
-export async function loadAllowedHosts(startDir: string): Promise<string[] | undefined> {
+export async function loadAllowedHosts(startDir: string, table: "api" | "mcp" = "api"): Promise<string[] | undefined> {
   const path = await findConfigPath(startDir);
   if (path === undefined) return undefined;
 
   const raw = await readToml(path);
-  const api = isTable(raw) ? raw.api : undefined;
-  if (api === undefined) return undefined;
-  if (!isTable(api)) throw new CheckConfigError(`Invalid config in ${path}: 'api' must be a table`);
+  const found = isTable(raw) ? raw[table] : undefined;
+  if (found === undefined) return undefined;
+  if (!isTable(found)) throw new CheckConfigError(`Invalid config in ${path}: '${table}' must be a table`);
 
-  const unknown = Object.keys(api).find((key) => key !== "allowed_hosts");
-  if (unknown) throw new CheckConfigError(`Invalid config in ${path}: unknown key 'api.${unknown}'`);
-  const hosts = api.allowed_hosts;
+  const unknown = Object.keys(found).find((key) => key !== "allowed_hosts");
+  if (unknown) throw new CheckConfigError(`Invalid config in ${path}: unknown key '${table}.${unknown}'`);
+  const hosts = found.allowed_hosts;
   if (hosts === undefined) return undefined;
   if (!Array.isArray(hosts) || !hosts.every((host) => typeof host === "string")) {
-    throw new CheckConfigError(`Invalid config in ${path}: 'api.allowed_hosts' must be a list of hosts`);
+    throw new CheckConfigError(`Invalid config in ${path}: '${table}.allowed_hosts' must be a list of hosts`);
   }
   return hosts;
 }

@@ -82,7 +82,7 @@ describe("ClaudeStrategy", () => {
       args.flatMap((arg, index) =>
         arg === "--disallowedTools" ? [args[index + 1]] : [],
       ),
-    ).toEqual(["Bash", "Edit"]);
+    ).toEqual(expect.arrayContaining(["Bash", "Edit"]));
     expect(args[args.indexOf("--max-budget-usd") + 1]).toBe("2.5");
     expect(args).toContain("--bare");
   });
@@ -197,6 +197,27 @@ describe("budget detection", () => {
     });
 
     expect(strategy.detectBudgetExhaustion(rawOutput)).toBeUndefined();
+  });
+});
+
+describe("budget detection reads the envelope, not the text", () => {
+  const spent = { type: "result", subtype: "error_max_budget_usd", is_error: true, total_cost_usd: 0.2 };
+
+  test("an answer that names the error is not an exhausted budget", () => {
+    const rawOutput = JSON.stringify({
+      type: "result",
+      subtype: "success",
+      result: 'detectBudgetExhaustion looks for "error_max_budget_usd"',
+    });
+
+    expect(strategy.detectBudgetExhaustion(rawOutput)).toBeUndefined();
+  });
+
+  test("finds the envelope after what the process wrote to stderr", () => {
+    const rawOutput = `warning: something\n${JSON.stringify(spent)}`;
+
+    expect(strategy.detectBudgetExhaustion(rawOutput)).toEqual({});
+    expect(strategy.extractUsage(rawOutput)?.costUsd).toBe(0.2);
   });
 });
 

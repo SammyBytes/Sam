@@ -5,7 +5,29 @@ import { lowerExpression } from "./expression";
 import { lowerBounded, lowerCollect, lowerForStatement, lowerParallel } from "./loops";
 
 export function lowerBody(statements: StatementNode[], context: LowerContext): Stmt[] {
-  return statements.map((statement) => lowerStatement(statement, context));
+  return statements.flatMap((statement) =>
+    (statement.type === "LetStatement" || statement.type === "ExpressionStatement") && statement.propagate
+      ? lowerPropagated(statement, context)
+      : [lowerStatement(statement, context)],
+  );
+}
+
+/** `x?` is the result kept aside, a `return` of it when it failed, and then its value. */
+function lowerPropagated(statement: Extract<StatementNode, { type: "LetStatement" | "ExpressionStatement" }>, context: LowerContext): Stmt[] {
+  const expression = statement.type === "LetStatement" ? statement.value : statement.expression;
+  const name = context.temps.take("__try");
+  const result = { op: "name", name } as const;
+  const failed: Stmt = {
+    op: "if",
+    condition: { op: "unary", operator: "!", argument: { op: "member", object: result, property: "ok" } },
+    then: [{ op: "return", value: result, route: context.route }],
+    else: [],
+  };
+  const kept: Stmt[] = [{ op: "let", name, value: lowerExpression(expression, context) }, failed];
+  if (statement.type !== "LetStatement") return kept;
+  // a `check` result has no `value`: its exit code and output are the result itself
+  const value = expression.type === "CheckExpression" ? result : ({ op: "member", object: result, property: "value" } as const);
+  return [...kept, { op: "let", name: String(statement.name), value }];
 }
 
 function lowerStatement(statement: StatementNode, context: LowerContext): Stmt {

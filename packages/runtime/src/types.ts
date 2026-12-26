@@ -1,5 +1,8 @@
+import type { McpCallError, McpCallOptions, McpDefinition } from "./mcp";
 import type { Approve } from "./approval/approval";
+import type { Published } from "./engine/publish/destination";
 import type { ApiCall } from "./api/client";
+import type { runCheck } from "./builtins/check";
 import type { ParallelResult, Result, WorkerOutcome } from "./result";
 import type { AgentError } from "./errors";
 import type { FlowUsageReport } from "./usage/usage";
@@ -30,8 +33,15 @@ export type Runtime = {
   file: (path: string) => Promise<string>;
   /** `call Api(...)`: an HTTP request made by Sam from a declared `api`. */
   call: ApiCall;
+  /** `server.tool(...)`: a call Sam makes to a declared `mcp` server. */
+  mcp: (server: McpDefinition, tool: string, args: Record<string, unknown>, options?: McpCallOptions) => Promise<Result<unknown, McpCallError>>;
   /** `approve "question" (value)`: a person's yes before going on. */
   approve: Approve;
+
+  /** `publish Copy(title, body)`: Sam hands the text to the destination `Copy` declares. */
+  publish: (vcs: string, title: string, body: string, options?: { signal?: AbortSignal }) => Promise<Result<Published, AgentError>>;
+  /** Wraps a check runner so each result is in the audit before the flow gets it. */
+  recordChecks: (run: typeof runCheck) => typeof runCheck;
   /**
    * Reports a control-flow position (`if` branch, `for`/`loop` round). It is a
    * no-op unless a host decorates the runtime to observe it.

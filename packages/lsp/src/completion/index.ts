@@ -68,6 +68,7 @@ const DECLARATION_KINDS = new Set([
   "vcs",
   "forge",
   "sandbox",
+  "document",
   "check",
   "permissions",
   "schema",
