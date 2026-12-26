@@ -33,8 +33,7 @@ const ANSWERS_ONLY = { readOnly: "enforced", writeInCopy: "none", networkOff: "e
 export const RUNNER_CAPABILITIES: Readonly<Record<AgentRunnerKind, AgentCapabilities>> = {
   [AgentRunner.CLAUDE]: { structuredOutput: "native", readOnly: "enforced", writeInCopy: "enforced", networkOff: "none", tools: "advisory", turnLimit: "enforced", budgetUsd: "enforced", usage: "reported" },
   [AgentRunner.ANTIGRAVITY]: { structuredOutput: "native", readOnly: "enforced", writeInCopy: "enforced", networkOff: "advisory", tools: "none", turnLimit: "none", budgetUsd: "none", usage: "reported" },
-  // Sam passes it no permissions, so it cannot vouch for any of them
-  [AgentRunner.OPENCODE]: { structuredOutput: "validated", readOnly: "none", writeInCopy: "none", networkOff: "none", tools: "none", turnLimit: "none", budgetUsd: "none", usage: "reported" },
+  [AgentRunner.OPENCODE]: { structuredOutput: "validated", readOnly: "enforced", writeInCopy: "enforced", networkOff: "none", tools: "none", turnLimit: "none", budgetUsd: "none", usage: "reported" },
   [AgentRunner.MOCK]: { structuredOutput: "native", ...ANSWERS_ONLY, turnLimit: "none", budgetUsd: "none", usage: "none" },
 };
 

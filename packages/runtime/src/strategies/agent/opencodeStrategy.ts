@@ -59,6 +59,34 @@ function extractLastJsonObject(raw: string): string | undefined {
   return last;
 }
 
+/**
+ * The OpenCode agents Sam brings: rules given to the whole session are not enough, because the ones a project gives
+ * its own agents win over them. Everything is refused and then given back; the last rule that matches wins.
+ * A writer may edit inside its worktree and nothing else: a shell or an MCP tool would act outside it.
+ */
+function samAgent(agent: AgentConfig): { name: string; actions: string[] } {
+  const writes = "runner" in agent && agent.permissionMode === "acceptEdits" && agent.allowWrites === true;
+  const reads = ["read", "glob", "grep"];
+  return writes ? { name: "sam-writer", actions: [...reads, "edit"] } : { name: "sam-read-only", actions: reads };
+}
+
+/** The person's inline configuration, if any, with Sam's agent added to it. */
+function withSamAgent(inline: string | undefined, agent: AgentConfig): string {
+  let config: { agents?: object } = {};
+  try {
+    const parsed: unknown = JSON.parse(inline ?? "{}");
+    if (parsed && typeof parsed === "object") config = parsed;
+  } catch {
+    // not plain JSON: Sam cannot add to it, and the restriction matters more
+  }
+  const { name, actions } = samAgent(agent);
+  const permissions = [
+    { action: "*", resource: "*", effect: "deny" },
+    ...actions.map((action) => ({ action, resource: "*", effect: "allow" })),
+  ];
+  return JSON.stringify({ ...config, agents: { ...config.agents, [name]: { mode: "primary", permissions } } });
+}
+
 /** One event from `opencode run --format json` (NDJSON). */
 interface OpenCodeEvent {
   type?: string;
@@ -120,6 +148,7 @@ export class OpenCodeStrategy implements IAgentStrategy {
       );
     }
     const args = ["run", "--standalone", "--format", "json"];
+    args.push("--agent", samAgent(agent).name);
     if (agent.model) {
       args.push("--model", agent.model);
     }
@@ -193,8 +222,9 @@ export class OpenCodeStrategy implements IAgentStrategy {
    * markers into this process. OpenCode then resolves the parent project and
    * writes there instead of the isolated worktree.
    */
-  buildEnv(): Record<string, string | undefined> {
+  buildEnv(agent: AgentConfig): Record<string, string | undefined> {
     return {
+      OPENCODE_CONFIG_CONTENT: withSamAgent(process.env.OPENCODE_CONFIG_CONTENT, agent),
       OPENCODE: undefined,
       OPENCODE_SESSION_ID: undefined,
       OPENCODE_TERMINAL: undefined,

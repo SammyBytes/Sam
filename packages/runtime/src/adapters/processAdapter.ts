@@ -22,7 +22,7 @@ export async function askProcess(strategy: IAgentStrategy, call: ProcessCall): P
   const { agent, options } = call;
   const binary = strategy.getBinaryName();
   const args = strategy.buildArgs(agent, call.prompt, call.schema);
-  const result = await agentExecute(agent, binary, args, options, childEnv(strategy, call.env));
+  const result = await agentExecute(agent, binary, args, options, childEnv(strategy, agent, call.env));
   if (!result.ok) {
     const budget = result.error.code === "EXECUTION_ERROR" ? strategy.detectBudgetExhaustion?.(result.error.stderr) : undefined;
     return err(budget ? budgetError(agent.name, budget.budgetUsd) : result.error);
@@ -36,10 +36,10 @@ export async function askProcess(strategy: IAgentStrategy, call: ProcessCall): P
 }
 
 /** Changes to the inherited environment; `undefined` removes a variable. */
-function childEnv(strategy: IAgentStrategy, extra: Record<string, string> = {}): Record<string, string | undefined> {
+function childEnv(strategy: IAgentStrategy, agent: LocalAgentConfig, extra: Record<string, string> = {}): Record<string, string | undefined> {
   // an agent gets no credential of Sam's beyond the ones it signs in with
   const withheld = withheldNames(process.env, strategy.ownCredentials);
-  return { ...Object.fromEntries(withheld.map((name) => [name, undefined])), ...strategy.buildEnv?.(), ...extra };
+  return { ...Object.fromEntries(withheld.map((name) => [name, undefined])), ...strategy.buildEnv?.(agent), ...extra };
 }
 
 function readAnswer(strategy: IAgentStrategy, agent: LocalAgentConfig, stdout: string): Result<string, AgentError> {

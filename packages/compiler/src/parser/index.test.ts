@@ -1556,10 +1556,10 @@ test("accepts bare mode with API-key authentication", () => {
   expect(() => new Parser(tokenize(code)).parse()).not.toThrow();
 });
 
-test("rejects the permissions block on non-claude runners", () => {
+test("rejects the permissions block on a runner that cannot be held to it", () => {
   const code = `
-    agent OpenCodeReviewer {
-      runner: opencode,
+    agent Rehearsal {
+      runner: mock,
       workspace: ".",
       permissions { allow_writes: true }
     }
@@ -1568,6 +1568,15 @@ test("rejects the permissions block on non-claude runners", () => {
   expect(() => new Parser(tokenize(code)).parse()).toThrow(
     /only supported by runner 'claude'/,
   );
+});
+
+test("an opencode agent writes only with a write mode and allowed paths", () => {
+  const parse = (body: string) => () =>
+    new Parser(tokenize(`agent Fixer { runner: opencode, workspace: ".", ${body} }`)).parse();
+
+  expect(parse(`permissions { allow_writes: true }`)).toThrow(/needs 'allow_paths'/);
+  expect(parse(`permission_mode: "acceptEdits"`)).toThrow(/can write to the workspace/);
+  expect(parse(`permission_mode: "bypassPermissions"`)).toThrow(/does not have permission_mode/);
 });
 
 test("rejects unknown permission keys", () => {

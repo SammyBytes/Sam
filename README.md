@@ -664,6 +664,8 @@ agent ReleaseSummarizer {
 | `workspace` | Yes | String or `env("VAR")` | Working directory for the spawned process. |
 | `system_prompt` | No | String or `env("VAR")` | Instructions prepended to every prompt. |
 | `model` | No | String or `env("VAR")` | Model passed to the runner. |
+| `permission_mode` | No | `"plan"` or `"acceptEdits"` | Without `acceptEdits` and `allow_writes`, an `opencode` agent can only read and search. |
+| `permissions` | No | Block | Required to write: `allow_writes`, `allow_paths` and a `vcs` in `worktree` mode. |
 | `timeout` | No | Duration | Execution timeout. Write `60s` or `500ms`; a bare number is seconds and must be at most 3600. The runtime converts it to milliseconds. |
 | `max_input_chars` | No | Number | Positive integer cap on the input prompt length. Longer prompts fail with `INPUT_TOO_LARGE` before the process is spawned. The system prompt is not counted. |
 
