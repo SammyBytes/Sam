@@ -5,7 +5,8 @@ import type { LocalAgentConfig } from "../agents/agentConfig";
 import type { ForgeSessionInfo } from "../capabilities";
 import { publishVcs } from "../publish/publishVcs";
 import { publishEnv } from "../secrets";
-import { checkWriteScope, validateWriteScope } from "../worktree/writeScope";
+import type { IgnoredSnapshot } from "../worktree/ignoredFiles";
+import { checkWriteScope, excuseChanges, snapshotGuarded, validateWriteScope } from "../worktree/writeScope";
 import type { ExecuteOptions } from "./options";
 import type { RunPolicy } from "./policy";
 import type { FailureStage, Workspace } from "./workspace";
@@ -49,12 +50,20 @@ async function checkAndPublish(delivery: Delivery, first: string): Promise<Resul
   const failed = (error: AgentError, stage: FailureStage) => workspace.fail(error, stage);
 
   let answer = first;
+  const baseline = new Map(workspace.turn?.baseline);
   for (let attempt = 1; ; attempt++) {
     // checked on every attempt: a retry writes too, and leaving `allow_paths` is never retried
-    const scope = writeScope(workspace);
+    const scope = writeScope(workspace, baseline);
     if (!scope.ok) return failed(scope.error, "agent-failure");
+    const before = guardedFiles(workspace);
+    if (!before.ok) return failed(before.error, "agent-failure");
     const verified = await verify(delivery);
     if (verified.ok) break;
+
+    // what `verify` wrote is not the retrying agent's doing
+    const after = guardedFiles(workspace);
+    if (!after.ok) return failed(after.error, "post-agent-failure");
+    excuseChanges(baseline, before.value, after.value);
 
     const again = await retry(delivery, attempt, verified.error);
     if (!again) return failed(verified.error, "post-agent-failure");
@@ -83,8 +92,14 @@ async function retry({ policy, options, askAgain }: Delivery, attempt: number, e
   );
 }
 
+/** Only a writing agent in a git copy is judged by its ignored files. */
+function guardedFiles({ agent, session, turn }: Workspace): Result<IgnoredSnapshot, AgentError> {
+  if (!agent.allowWrites || !session || turn?.changedPaths) return ok(new Map());
+  return snapshotGuarded(agent.workspace, agent.name);
+}
+
 /** A writing agent must have stayed inside `allow_paths`. */
-function writeScope({ agent, session, turn }: Workspace): Result<void, AgentError> {
+function writeScope({ agent, session, turn }: Workspace, baseline: IgnoredSnapshot): Result<void, AgentError> {
   if (!agent.allowWrites) return ok(undefined);
   const failure = (message: string) => err<AgentError>({ code: "WRITE_SCOPE_CHECK_FAILED", agentName: agent.name, workspace: agent.workspace, message });
   if (!session) return failure(`Agent '${agent.name}' allows writes but is not running in an isolated worktree.`);
@@ -93,7 +108,7 @@ function writeScope({ agent, session, turn }: Workspace): Result<void, AgentErro
   try {
     const scope = turn?.changedPaths
       ? checkWriteScope(agent.name, turn.changedPaths(), allowed)
-      : validateWriteScope(agent.name, agent.workspace, allowed, session.baseCommit);
+      : validateWriteScope(agent.name, agent.workspace, allowed, session.baseCommit, baseline);
     return scope.ok ? ok(undefined) : scope;
   } catch (error) {
     return failure(`Could not inspect changes in '${agent.workspace}': ${error instanceof Error ? error.message : String(error)}`);

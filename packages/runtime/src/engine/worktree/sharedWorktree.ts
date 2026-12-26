@@ -12,7 +12,8 @@ import path from "node:path";
 
 import type { AgentError } from "../../errors";
 import { err, ok, type Result } from "../../result";
-import { isSensitivePath } from "./writeScope";
+import { INSTALLED, type IgnoredSnapshot } from "./ignoredFiles";
+import { discardGuarded, isSensitivePath, snapshotGuarded } from "./writeScope";
 
 /** Git names a folder in full; on Windows only the native call also expands short names such as `RUNNER~1`. */
 const realpath = (folder: string): string => realpathSync.native(folder);
@@ -47,6 +48,8 @@ export interface SharedTurn {
   branch: string;
   /** Commit this turn started from. */
   baseCommit: string;
+  /** Guarded ignored files already in the copy when the turn started. */
+  baseline?: IgnoredSnapshot;
   /** What changed since the turn started, for a copy that git does not keep. */
   changedPaths?: () => string[];
   /** Records the agent's changes (or drops them) and lets the next one in. */
@@ -80,8 +83,7 @@ export function inSharedCopy(cwd: string): string {
   return found.length === 1 ? path.join(found[0]!.worktreePath, path.relative(found[0]!.repoRoot, folder)) : cwd;
 }
 
-/** Installed dependencies: ignored by git, and too slow or impossible to install again for every run. */
-export const INSTALLED = new Set(["node_modules", ".venv", "venv", "vendor"]);
+export { INSTALLED };
 
 function link(target: string, at: string): void {
   if (process.platform !== "win32") symlinkSync(target, at);
@@ -166,9 +168,23 @@ function reset(worktreePath: string, to: string): void {
   git(worktreePath, ["clean", "-qfd"]);
 }
 
+/** Returns why the guarded files could not be removed. */
+function discard(worktreePath: string, to: string, baseline: IgnoredSnapshot): string | undefined {
+  // reset first, so the ignore rules are the ones the baseline was taken with
+  reset(worktreePath, to);
+  try {
+    discardGuarded(worktreePath, baseline);
+    return undefined;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
 /** The shared worktrees of one runtime instance. */
 export class SharedWorktrees {
   private readonly copies = new Map<string, Copy>();
+  /** Why a copy takes no more turns, by its path: the next baseline would excuse what was left in it. */
+  private readonly unclean = new Map<string, string>();
   private queue: Promise<void> = Promise.resolve();
 
   /** Waits until no other agent is using the copy, creating it on first use. */
@@ -181,20 +197,38 @@ export class SharedWorktrees {
       return opened;
     }
     const copy = opened.value;
+    const left = this.unclean.get(copy.worktreePath);
+    if (left !== undefined) {
+      release();
+      const message = `The shared copy '${copy.worktreePath}' takes no more turns, because files a turn left there could not be removed: ${left}`;
+      return err({ code: "WRITE_SCOPE_CHECK_FAILED", agentName, workspace: copy.worktreePath, message });
+    }
     // whatever a check left behind is not the next agent's doing
     reset(copy.worktreePath, "HEAD");
     const baseCommit = line(copy.worktreePath, ["rev-parse", "HEAD"])!;
+    const baseline = snapshotGuarded(copy.worktreePath, agentName);
+    if (!baseline.ok) {
+      release();
+      return baseline;
+    }
     let finished = false;
     return ok({
       workspace: copy.worktreePath,
       worktreePath: copy.worktreePath,
       branch: copy.branch,
       baseCommit,
+      baseline: baseline.value,
       finish: (keep: boolean) => {
         if (finished) return;
         finished = true;
-        if (!keep || !options.writes || commit(copy.worktreePath, `sam: ${agentName}`) !== undefined) reset(copy.worktreePath, baseCommit);
-        release();
+        try {
+          if (keep && options.writes && commit(copy.worktreePath, `sam: ${agentName}`) === undefined) return;
+          // not thrown: the turn already has a result, which must reach the caller
+          const why = discard(copy.worktreePath, baseCommit, baseline.value);
+          if (why !== undefined) this.unclean.set(copy.worktreePath, why);
+        } finally {
+          release();
+        }
       },
     });
   }
