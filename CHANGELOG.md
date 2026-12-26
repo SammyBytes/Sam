@@ -10,6 +10,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 - The audit record has one entry for each `check` a flow runs: name, outcome and exit code, plus the protected output
   tail when it keeps content.
+- `sam stats --last <n>` summarizes only the n newest recorded runs of each flow;
+  the `runs` of `--json` then counts those.
 - `publish Name(title, body)` in a flow: Sam, not a model, hands the text to the destination `Name` declares. A `vcs`
   with `share: run` (now allowed with `publish`) verifies and publishes only the agents' commits, never merging; a
   `document` writes a Markdown file in the project. `approve: true` on either asks a person first, and
@@ -63,6 +65,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Fixed
 
+- A `claude` answer that only mentioned `error_max_budget_usd` was thrown away as an exhausted budget, and a call that did run out was not counted in usage or metrics.
 - A condition such as `if (check Tests.ok)` was always false: the compiled code read `ok` before awaiting the result.
 - The values of `--dry-run-api` and `--dry-run-approve` are no longer passed to the flow as arguments.
 
