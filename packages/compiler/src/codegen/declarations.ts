@@ -37,7 +37,7 @@ const EMITTERS: {
   [Kind in Declaration["type"]]: [keyof Parts, (node: Extract<Declaration, { type: Kind }>, context: Context) => string];
 } = {
   SchemaDeclaration: ["schemas", (node) => generateSchema(node)],
-  AgentDeclaration: ["agents", (node, { options }) => generateAgent(node, options)],
+  AgentDeclaration: ["agents", (node, { options }) => (refuseMcpAgent(node), generateAgent(node, options))],
   ProviderDeclaration: ["providers", (node) => generateProvider(node)],
   CapabilityDeclaration: ["capabilities", (node) => generateCapability(node)],
   CheckDeclaration: ["checks", (node) => generateCheck(node)],
