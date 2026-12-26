@@ -125,6 +125,23 @@ describe("sam stats --last", () => {
   });
 });
 
+describe("sam stats --last at its limits", () => {
+  test("takes an n beyond any number of runs as all of them", async () => {
+    await withRuns(history, async (project) => {
+      expect((await statsJson(project, "--last", "9".repeat(400))).runs).toBe(6);
+    });
+  });
+
+  test.each(["--last --json", "--last=0x2", "--last=+2"])("rejects `%s`", async (option) => {
+    await withRuns(history, async (project) => {
+      const result = await sam(project, "stats", ...option.split(" "));
+      expect(result.code).toBe(ExitCode.Usage);
+      expect(result.stderr).toContain("--last");
+      expect(result.stdout).toBe("");
+    });
+  });
+});
+
 describe("sam stats without --last", () => {
   const lines = [line("A", 1, 1000), line("B", 2, 2000)];
   const row = { flow: "A", step: "Ok", model: null, calls: 1, ok: 1, first_try: 1, retries: 0, avg_ms: 1000, tokens: 0, cost_usd: null, unpriced: 0 };

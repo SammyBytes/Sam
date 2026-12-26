@@ -36,4 +36,15 @@ describe("lastRuns", () => {
     older.steps = [{ kind: "check", name: "Ok", ok: true, duration_ms: 1, retries: 0, verify_retries: 0, usage: null }];
     expect(ids(lastRuns([older, record("A", "empty", 2)], 1))).toEqual(["empty"]);
   });
+
+  test("an unreadable time does not push out a newer run for an older one", () => {
+    const damaged = { ...record("A", "damaged", 1), time: "garbage" };
+    const records = [record("A", "middle", 2), damaged, record("A", "newest", 3), record("A", "oldest", 1)];
+    expect(ids(lastRuns(records, 2))).not.toContain("oldest");
+  });
+
+  test("compares instants, not the text of the time", () => {
+    const later = { ...record("A", "later", 1), time: "2026-01-01T23:00:00.000-05:00" };
+    expect(ids(lastRuns([later, record("A", "earlier", 2)], 1))).toEqual(["later"]);
+  });
 });
