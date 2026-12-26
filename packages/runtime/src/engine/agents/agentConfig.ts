@@ -37,6 +37,10 @@ export type LocalAgentConfig = {
   allowWrites?: boolean;
   /** Comma-separated globs the run may change, enforced after execution. */
   allowPaths?: string;
+  /** Lets the agent run shell commands. */
+  allowCommands?: boolean;
+  /** Lets the agent search and read the web. */
+  allowWeb?: boolean;
   /** Comma-separated model allow-list, enforced at runtime after env expansion. */
   allowedModels?: string;
   /** Authentication the run expects. Documentation and validation only. */

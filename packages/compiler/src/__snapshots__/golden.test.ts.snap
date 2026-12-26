@@ -2214,18 +2214,18 @@ const capabilities = [
 ];
 
 const sam = createRuntime([
-  { name: "IsolatedPatchAgent", runner: "claude", workspace: ".", capabilities: ["Worktree"], model: "sonnet", permissionMode: "acceptEdits", allowWrites: true, allowPaths: "src/**, tests/**, docs/**, examples/**, README.md", allowedModels: "sonnet, haiku", maxTurns: 16, allowedTools: "Read, Grep, Glob, Edit, Write, Bash(git status:*), Bash(git diff:*), Bash(bun test:*)", disallowedTools: "WebFetch, WebSearch", maxBudgetUsd: 0.75, systemPrompt: "You work inside a disposable git worktree created from HEAD. Implement the requested change with the smallest diff you can, then run the most relevant tests. Do not push, do not touch files outside the task, and do not edit .env files or .github/workflows. Answer only with the requested JSON. files_changed is a comma-separated list of paths relative to the repository root. tests_run is the exact command(s) you ran, or none. remaining_risk is one short sentence.", timeout: 600000 }
+  { name: "IsolatedPatchAgent", runner: "claude", workspace: ".", capabilities: ["Worktree"], model: "sonnet", permissionMode: "acceptEdits", allowWrites: true, allowPaths: "src/**, tests/**, docs/**, examples/**, README.md", allowCommands: true, allowedModels: "sonnet, haiku", maxTurns: 16, allowedTools: "Read, Grep, Glob, Edit, Write, Bash(git status:*), Bash(git diff:*), Bash(bun test:*)", disallowedTools: "WebFetch, WebSearch", maxBudgetUsd: 0.75, systemPrompt: "You work inside a disposable git worktree created from HEAD. Implement the requested change with the smallest diff you can, then run the most relevant tests. Do not push, do not touch files outside the task, and do not edit .env files or .github/workflows. Answer only with the requested JSON. files_changed is a comma-separated list of paths relative to the repository root. tests_run is the exact command(s) you ran, or none. remaining_risk is one short sentence.", timeout: 600000 }
 ], [], { workspace: "<dir>" }, capabilities);
 
 export async function ProposePatch(task: string) {
   const proposal = await sam.use("IsolatedPatchAgent", \`Implement this task in the isolated worktree:
 
-\${typeof (task) === "object" && (task) !== null ? JSON.stringify(task) : (task)}\`, PatchProposalSchema, { node: "ProposePatch:35:18" });
+\${typeof (task) === "object" && (task) !== null ? JSON.stringify(task) : (task)}\`, PatchProposalSchema, { node: "ProposePatch:36:18" });
   if (!proposal.ok) {
-    sam.mark("ProposePatch:37:3", "then");
+    sam.mark("ProposePatch:38:3", "then");
     return proposal;
   } else {
-    sam.mark("ProposePatch:37:3", "else");
+    sam.mark("ProposePatch:38:3", "else");
   }
   return proposal.value;
 }"
@@ -2248,9 +2248,9 @@ export async function ProposePatch(task: string) {
       },
     },
   ],
-  "model": "bf2a265c8be9a88dc192363021b6e5ef1cb4890de5bdafb8a1c358c81c07368c",
-  "plain": "6a5c9f8b0ed89c74e291fc41effca52b80bcce8dafb2a7b23a2708398b67f4eb",
-  "tree": "5c1ae007caa6b5c8de5e7a5d5e5df4781b4352362bff3c135690fe97ba1a14d6",
+  "model": "bdf0851b9f6791396faa398d62aae99bf097da8348e6327028903395beec3fb1",
+  "plain": "2dc675f5c23530eff35c69bcb9d8f05bf2b4f1b19b6d344b4f2c7ae83d43b46b",
+  "tree": "0329159d1a70869c6e5b4c044077173795fa6ce21012067baee063b0cb49af7f",
 }
 `;
 

@@ -7,7 +7,8 @@ import type { AgentNode } from "../parser/ast";
 
 /** Declared to write the workspace, or given a tool that reaches out (`lint/rule-of-two`). */
 export function declaredToAct(agent: AgentNode): boolean {
-  return allowsWrites(agent) || /\b(Bash|WebFetch|WebSearch)\b/.test(textOf(agent, "allowed_tools"));
+  // commands need writes, so `allowsWrites` covers them
+  return allowsWrites(agent) || reachesWeb(agent);
 }
 
 /**
@@ -16,7 +17,7 @@ export function declaredToAct(agent: AgentNode): boolean {
  * tools. A runner left to its own settings, such as `opencode`, may write.
  */
 export function isCertainlyReadOnly(agent: AgentNode): boolean {
-  if (allowsWrites(agent) || agent.properties.some((property) => property.name === "capabilities")) return false;
+  if (allowsWrites(agent) || reachesWeb(agent) || agent.properties.some((property) => property.name === "capabilities")) return false;
   if (/\b(Bash|Edit|Write)\b/.test(textOf(agent, "allowed_tools"))) return false;
 
   const runner = textOf(agent, "runner");
@@ -25,6 +26,10 @@ export function isCertainlyReadOnly(agent: AgentNode): boolean {
 
 function allowsWrites(agent: AgentNode): boolean {
   return agent.properties.some(({ value }) => value.type === "PermissionsBlock" && value.value.allowWrites === true);
+}
+
+function reachesWeb(agent: AgentNode): boolean {
+  return agent.properties.some(({ value }) => value.type === "PermissionsBlock" && value.value.allowWeb === true);
 }
 
 /** A property written as a string or a name; empty when absent or anything else. */

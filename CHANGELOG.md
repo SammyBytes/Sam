@@ -6,6 +6,15 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Changed (may break a flow)
+
+- An agent no longer runs shell commands or reaches the web unless it says so: `permissions { allow_commands: true,
+  allow_web: true }`. `allow_commands` needs `allow_writes`, and a command can write outside the agent's copy, where
+  `allow_paths` does not reach. Before, a `claude` agent with `acceptEdits` ran commands, and one in `plan` mode read the
+  web, without declaring either. `allowed_tools` naming `Bash`, `WebFetch` or `WebSearch` needs the permission.
+- A `claude` agent never gets the tools that reach beyond its run, such as `RemoteTrigger`, `CronCreate` or
+  `SendMessage`.
+
 ### Added
 
 - `sam mcp sync <file.sb>` asks each declared `mcp` server for its tools and writes their schemas to

@@ -82,7 +82,7 @@ describe("ClaudeStrategy", () => {
       args.flatMap((arg, index) =>
         arg === "--disallowedTools" ? [args[index + 1]] : [],
       ),
-    ).toEqual(["Bash", "Edit"]);
+    ).toEqual(expect.arrayContaining(["Bash", "Edit"]));
     expect(args[args.indexOf("--max-budget-usd") + 1]).toBe("2.5");
     expect(args).toContain("--bare");
   });

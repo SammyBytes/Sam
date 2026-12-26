@@ -1,6 +1,6 @@
 /** What an agent's runner can guarantee; see `RUNNER_PROFILES`. */
 
-import { RUNNER_PROFILES, type AgentRunnerKind } from "@sam-lang/spec";
+import { CLAUDE_COMMAND_TOOLS, CLAUDE_NEVER_TOOLS, CLAUDE_WEB_TOOLS, RUNNER_PROFILES, type AgentRunnerKind } from "@sam-lang/spec";
 import type { AgentPermissions, AgentPropertyNode } from "../../ast";
 import type { Token } from "../../../lexer/tokens";
 import { failAgent } from "./fail";
@@ -54,6 +54,12 @@ export function validateRunnerGuarantees(
     failAgent(agentToken, `'allow_paths' is only meaningful with 'allow_writes: true'.`);
   }
 
+  // a command writes wherever it likes, so it cannot go with a read-only agent
+  if (permissions.allowCommands && !permissions.allowWrites) {
+    failAgent(agentToken, `'allow_commands: true' needs 'allow_writes: true': a command can write.`);
+  }
+  refuseUngrantedTools(agentToken, properties, permissions);
+
   // only Claude Code can be told how to sign in; the others use their own session
   if (permissions.auth !== undefined && !profile.properties.includes("bare")) {
     failAgent(agentToken, `'permissions { auth }' is not supported by runner '${runner}'.`);
@@ -74,6 +80,26 @@ export function validateRunnerGuarantees(
     permissions.auth !== "api_key"
   ) {
     failAgent(agentToken, `'bare: true' needs API-key authentication. Add 'permissions { auth: "api_key" }'.`);
+  }
+}
+
+/** `allowed_tools` cannot quietly grant what `permissions` denies. */
+function refuseUngrantedTools(agentToken: Token, properties: AgentPropertyNode[], permissions: AgentPermissions): void {
+  const listed = properties.find((prop) => prop.name === "allowed_tools")?.value;
+  if (listed?.type !== "StringLiteral") return;
+
+  for (const entry of splitCommaList(listed.value)) {
+    // `Bash(git *)` is still Bash
+    const tool = entry.split("(")[0]!.trim();
+    if (CLAUDE_NEVER_TOOLS.includes(tool)) {
+      failAgent(agentToken, `'allowed_tools' names '${tool}', which reaches beyond the run: Sam never gives it.`);
+    }
+    if (CLAUDE_COMMAND_TOOLS.includes(tool) && !permissions.allowCommands) {
+      failAgent(agentToken, `'allowed_tools' names '${tool}', which needs 'permissions { allow_commands: true }'.`);
+    }
+    if (CLAUDE_WEB_TOOLS.includes(tool) && !permissions.allowWeb) {
+      failAgent(agentToken, `'allowed_tools' names '${tool}', which needs 'permissions { allow_web: true }'.`);
+    }
   }
 }
 

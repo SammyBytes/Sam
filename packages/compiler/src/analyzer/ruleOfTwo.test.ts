@@ -13,7 +13,7 @@ api Open() { method: "GET", base_url: "https://crm.example.com", path: "/p", ret
 api Send(reply: Reply) { method: "POST", base_url: "https://crm.example.com", path: "/r", body: reply }
 agent Reader { runner: mock, workspace: "." }
 agent Writer { runner: claude, workspace: ".", permission_mode: "acceptEdits", capabilities: [Tree], permissions { allow_writes: true, allow_paths: "src/**" } }
-agent Shell { runner: claude, workspace: ".", allowed_tools: "Read, Bash" }
+agent Web { runner: claude, workspace: ".", permissions { allow_web: true } }
 `;
 
 const warnings = (body: string) =>
@@ -36,8 +36,8 @@ describe("rule of two", () => {
     expect(found[0]!.message).toContain("can change files");
   });
 
-  test("warns when an agent with a shell reads it", () => {
-    expect(warnings("let claim = call Get()  let done = use unsafe Shell(claim.value.text)")).toHaveLength(1);
+  test("warns when an agent with the web reads it", () => {
+    expect(warnings("let claim = call Get()  let done = use unsafe Web(claim.value.text)")).toHaveLength(1);
   });
 
   test.each([

@@ -38,6 +38,9 @@ agent Investigador {
   model: env("SCOUT_MODEL"),
   workspace: ".",
   permission_mode: "dontAsk",
+  permissions {
+    allow_web: true
+  },
   allowed_tools: "WebSearch, WebFetch",
   disallowed_tools: "Bash, Edit, Write",
   max_budget_usd: 0.35,
@@ -50,6 +53,9 @@ agent Verificador {
   model: env("REVIEW_MODEL"),
   workspace: ".",
   permission_mode: "dontAsk",
+  permissions {
+    allow_web: true
+  },
   allowed_tools: "WebSearch, WebFetch",
   disallowed_tools: "Bash, Edit, Write",
   max_budget_usd: 0.55,

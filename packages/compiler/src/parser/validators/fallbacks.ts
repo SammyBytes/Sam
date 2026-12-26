@@ -28,10 +28,12 @@ function widens(agent: AgentNode, next: AgentNode): string | undefined {
   const taken = capabilityEntries(next);
   if (held.handles.join() !== taken.handles.join()) return "it declares other capabilities";
   if (!within(taken.tools, held.tools)) return "it may use more MCP tools";
-  if (runner === AgentRunner.OPENCODE) return undefined;
-
   const own = permissionsOf(agent);
   const theirs = permissionsOf(next);
+  if (theirs.allowCommands && !own.allowCommands) return "it may run commands";
+  if (theirs.allowWeb && !own.allowWeb) return "it may reach the web";
+  if (runner === AgentRunner.OPENCODE) return undefined;
+
   if (theirs.allowWrites && !own.allowWrites) return "it may change files";
   if (theirs.allowWrites && !within(list(theirs.allowPaths), list(own.allowPaths))) return "its 'allow_paths' go further";
   if (prop(next, "permission_mode")?.value === "bypassPermissions" && prop(agent, "permission_mode")?.value !== "bypassPermissions") return "it bypasses permissions";
