@@ -55,16 +55,20 @@ describe("a check in the audit", () => {
     expect(checks(lines)).toMatchObject([{ ok: false, exitCode: 3 }]);
   });
 
-  test.each([
-    ["a timeout", { command: "exec sleep 5", timeoutMs: 50 }],
-    ["a spawn failure", { cwd: "./no-such-directory-for-check" }],
-  ])("records %s with exit code -1", async (_, change) => {
+  async function expectNoExitCode(change: Partial<typeof SPEC>) {
     const { lines, check } = recording();
 
     await check({ ...SPEC, ...change });
 
     expect(checks(lines)).toMatchObject([{ ok: false, exitCode: -1 }]);
-  });
+  }
+
+  // `cmd.exe` has no `exec sleep`, and killing it there leaves the child running
+  test.skipIf(process.platform === "win32")("records a timeout with exit code -1", () =>
+    expectNoExitCode({ command: "exec sleep 5", timeoutMs: 50 }),
+  );
+
+  test("records a spawn failure with exit code -1", () => expectNoExitCode({ cwd: "./no-such-directory-for-check" }));
 
   test("adds one entry per run, in loops and parallel workers, with a valid chain", async () => {
     const { lines, audit, sam, check } = recording();
