@@ -121,6 +121,12 @@ export class ClaudeStrategy implements IAgentStrategy {
       args.push("--bare");
     }
 
+    // Sam's own filter is the one server, and its tools are the ones granted. Not last: both flags take a list.
+    if ("runner" in agent && agent.mcp) {
+      for (const tool of agent.mcp.toolNames) args.push("--allowedTools", tool);
+      args.push("--mcp-config", agent.mcp.configPath);
+    }
+
     // Only the servers Sam passes, never the ones configured on this machine.
     args.push("--strict-mcp-config");
 

@@ -1165,7 +1165,7 @@ Both forms expose `ok`, `value`, and `error`, so flows can branch with `if (!res
 ### MCP servers
 
 A program names the servers and each tool that exists for it; `mut` marks a tool that changes something. A flow calls
-them; agents cannot yet ([proposal](./docs/proposals/mcp-tools.md)).
+them, and a `claude` agent can be given some ([proposal](./docs/proposals/mcp-tools.md)).
 
 ```sam
 mcp github {
@@ -1188,6 +1188,17 @@ flow main(number: number) {
 A call gives the usual result: `ok`, `value`, `error`. `approve: true` asks a person first, as `[approval] required`
 does for every `mut` tool. In `sam.toml`, `[mcp] allowed_hosts = ["api.githubcopilot.com"]` limits where a remote
 server may be. What a tool returns is untrusted input, like any other data from outside.
+
+To let the model decide, list tools in the agent's `capabilities`. It sees those and no others, whatever the settings
+of your machine allow, and never the server's token. A `mut` tool cannot be given to an agent.
+
+```sam
+agent Triage {
+  runner: claude,
+  workspace: ".",
+  capabilities: [github.issue_read]
+}
+```
 
 ### Stopping on failure with `?`
 

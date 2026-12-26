@@ -16,15 +16,19 @@ describe("generating code with mcp", () => {
     expect(code).not.toContain("sam.mcp(");
   });
 
-  test("is refused for an agent with a tool", () => {
-    expect(() => generateCode(parse(`${SERVER}\n${AGENT}`))).toThrow("Agents cannot use MCP tools yet");
+  const LOCK = { servers: { Hub: { tools: { read: { inputSchema: { type: "object" } } } } } };
+
+  test("hands the server to the runtime when an agent is given one of its tools", () => {
+    const code = generateCode(parse(`${SERVER}\n${AGENT}`), { mcpLock: LOCK });
+
+    expect(code).toContain("mcpServers: [mcp$Hub]");
   });
 
   // a second parsed source stands in for an import
-  test("is refused for an agent added from another source", () => {
+  test("needs the reviewed types of a granted tool, wherever the agent comes from", () => {
     const program = parse("flow main(a: string) { return a }");
     program.body.push(...parse(`${SERVER}\n${AGENT}`).body);
 
-    expect(() => generateCode(program)).toThrow("Agents cannot use MCP tools yet");
+    expect(() => generateCode(program)).toThrow("sam mcp sync");
   });
 });

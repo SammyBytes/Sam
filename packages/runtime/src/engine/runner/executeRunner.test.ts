@@ -20,6 +20,12 @@ afterAll(() => {
 });
 
 describe("executeRunner", () => {
+  test("does not run an agent without the tools it was given", async () => {
+    const result = await executeRunner({ name: "M", runner: "mock", workspace: folder, capabilities: ["Hub.read"] }, "hi");
+
+    expect(result.ok ? "" : result.error.code).toBe("RUNNER_NOT_SUPPORTED");
+  });
+
   test("never publishes from the copy a run shares", async () => {
     // there is no remote: a push would fail the call
     const result = await executeRunner({ name: "M", runner: "mock", workspace: folder }, "hi", undefined, { shared }, [

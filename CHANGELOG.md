@@ -14,7 +14,10 @@ All notable changes to Sam are documented in this file. The format follows
 - A flow calls an MCP tool with `server.tool(name: value)`, checked against the lock file when the program is
   compiled. A tool that changed since it was synced stops the call, `approve: true` asks a person first, `?` and
   `<Schema>` work, and each call is in the audit record. `sam plan` and `--dry-run` show it without starting a
-  server. Agents cannot use tools yet.
+  server.
+- A `claude` agent can be given tools in `capabilities`. It talks to a server Sam runs on `127.0.0.1` for that call,
+  which publishes only those tools, as reviewed; each call is checked, recorded and passed through the data protector.
+  Other runners and HTTP providers are a compile error.
 - A writing agent is told its `allow_paths`: Sam adds them to its input, so it does not have to guess. What is
   refused is unchanged.
 - `?` after `use`, `call`, `check` or `publish` ends the flow with that result when it failed, and otherwise gives its

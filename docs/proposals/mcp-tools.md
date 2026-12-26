@@ -1,7 +1,8 @@
 # Proposal: `mcp`, tools a flow or an agent may use
 
 **Status: partly implemented (unreleased).** The declaration, `capabilities` entries, `sam plan` and `sam mcp sync`
-work, and a flow can call tools. The filter for agents does not exist: a program that gives an agent a tool is refused.
+work, and a flow can call tools. The filter works with `claude`; other
+runners and HTTP providers are a compile error.
 `sam check` does not read the lock file yet (`sam compile` and `sam run` do). Agreed on 2026-12-26.
 
 ## 1. Problem
@@ -77,7 +78,11 @@ Claude Code 2.1.358, an `allow` rule in the settings let a tool run that was not
 
 So an agent never connects to the real server. Sam connects to it and offers the agent a server of its own on
 `localhost`, with a new name and token on each run, publishing only the tools in `capabilities`. It validates each
-call, keeps the server's secrets and records what was called. The filter is **not built or tested**.
+call, keeps the server's secrets and records what was called.
+
+Tried with Claude Code 2.1.358 and a made-up server (2026-12-26): with an `allow` rule in the project settings for a
+tool that was not granted, the agent could not see it. Agents run in plan mode, which blocks MCP calls unless a tool
+says it only reads, so the filter says that of granted tools, none of which is `mut`.
 
 | Who calls | First version |
 | --- | --- |

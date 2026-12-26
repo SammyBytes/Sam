@@ -97,9 +97,10 @@ export function createRecorder(audit: AuditLog | undefined, guard: DataGuard, ap
       await audit.record(await writeRefusalEntry(agent, violations, forRecord));
     },
 
-    async mcp(server: string, tool: string, args: unknown, result: Result<unknown, { code: string }>): Promise<void> {
+    async mcp(server: string, tool: string, args: unknown, result: Result<unknown, { code: string }>, agent?: string): Promise<void> {
       await audit?.record({
         kind: "mcp",
+        ...(agent ? { agent } : {}),
         server,
         tool,
         ok: result.ok,

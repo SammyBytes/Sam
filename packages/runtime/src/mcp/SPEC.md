@@ -9,6 +9,7 @@ Talks to the servers an `mcp` declaration names. Used by `sam mcp sync` and by t
 | `http.ts` | A remote server, JSON or an event stream |
 | `headers.ts` | Arguments a stateless server wants repeated as headers |
 | `caller.ts` | A run's tool calls: lock comparison, approval, result |
+| `filter.ts` | The server an agent talks to: the granted tools only |
 | `lock.ts` | The reviewed shape of each declared tool |
 
 ## Rules

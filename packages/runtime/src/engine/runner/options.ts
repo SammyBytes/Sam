@@ -1,6 +1,7 @@
 import type { AgentError } from "../../errors";
 import type { RetryInfo } from "../../events";
 import type { Result } from "../../result";
+import type { Filter } from "../../mcp/filter";
 import type { Recorder } from "../recorder";
 import type { RunnerUsage } from "../../usage/usage";
 import type { RunnerSupervisor } from "../runnerSupervisor";
@@ -26,4 +27,6 @@ export interface ExecuteOptions {
   shared?: SharedWorktrees;
   directories?: DirectoryCopies;
   recorder?: Recorder;
+  /** Starts the filter for an agent that was granted MCP tools. */
+  toolFilter?: (agentName: string, granted: string[]) => Filter;
 }

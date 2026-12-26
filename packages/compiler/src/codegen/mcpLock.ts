@@ -8,6 +8,10 @@ export interface McpLockFile {
 
 /** Every call names a locked tool, with the arguments that tool takes. */
 export function checkMcpCalls(program: ProgramNode, lock?: McpLockFile): void {
+  for (const entry of grantedTools(program)) {
+    const [server = "", tool = ""] = entry.split(".");
+    if (!lock?.servers[server]?.tools[tool]) semanticError(`SemanticError: '${entry}' has no types yet. Run 'sam mcp sync' on this program and commit the lock file.`);
+  }
   for (const call of mcpCalls(program.body)) {
     const where = `'${call.server}.${call.tool}'`;
     const schema = lock?.servers[call.server]?.tools[call.tool]?.inputSchema;
@@ -28,6 +32,15 @@ function checkArguments(call: McpCallExpressionNode, schema: Record<string, unkn
   for (const name of required) {
     if (!given.has(name)) semanticError(`SemanticError: ${where} needs the argument '${name}'.`);
   }
+}
+
+/** Every `server.tool` an agent is given. */
+export function grantedTools(program: ProgramNode): string[] {
+  return program.body.flatMap((node) => {
+    if (node.type !== "AgentDeclaration") return [];
+    const value = node.properties.find((property) => property.name === "capabilities")?.value;
+    return value?.type === "CapabilityList" ? value.value.filter((name) => name.includes(".")) : [];
+  });
 }
 
 /** The tool calls anywhere in the flows. */

@@ -5,6 +5,7 @@ import type { AgentError } from "../../errors";
 import { err, ok, type Result } from "../../result";
 import type { LocalAgentConfig } from "../agents/agentConfig";
 import type { CapabilityConfig } from "../capabilities";
+import type { Filter } from "../../mcp/filter";
 import { inputTooLarge } from "./inputSize";
 import type { SharedTurn } from "../worktree/sharedWorktree";
 import { deliver } from "./delivery";
@@ -22,9 +23,18 @@ export async function executeRunner(
   capabilities: CapabilityConfig[] = [],
 ): Promise<Result<string, AgentError>> {
   const held: { turn?: SharedTurn } = {};
+  let filter: Filter | undefined;
   try {
-    return await runInWorkspace(held, agent, inputPrompt, schema, options, capabilities);
+    const granted = (agent.capabilities ?? []).filter((entry) => entry.includes("."));
+    if (granted.length > 0) {
+      // never silently run an agent without tools its program gave it
+      if (agent.runner !== "claude" || !options?.toolFilter) return toolsUnavailable(agent);
+      filter = options.toolFilter(agent.name, granted);
+    }
+    const equipped = filter ? { ...agent, mcp: { configPath: filter.configPath, toolNames: filter.toolNames } } : agent;
+    return await runInWorkspace(held, equipped, inputPrompt, schema, options, capabilities);
   } finally {
+    filter?.close();
     // however the call ended, the next agent must get its turn; a turn already closed ignores this
     held.turn?.finish(false);
   }
@@ -65,6 +75,10 @@ async function runInWorkspace(
     return askProcess(adapter, { agent: workspace.agent, prompt: next, schema, env: githubEnv.value ?? {}, options });
   };
   return deliver({ workspace, policy: policy.value, githubEnv: githubEnv.value, options, askAgain }, answer.value);
+}
+
+function toolsUnavailable(agent: LocalAgentConfig): Result<never, AgentError> {
+  return err({ code: "RUNNER_NOT_SUPPORTED", agentName: agent.name, runner: agent.runner, message: `Agent '${agent.name}' cannot be given MCP tools here.` });
 }
 
 /** `allowed_models`, checked after `env()` has been expanded. */
