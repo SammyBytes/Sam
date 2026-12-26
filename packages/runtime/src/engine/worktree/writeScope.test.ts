@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import {
   collectChangedPaths,
   findWriteViolations,
@@ -144,6 +144,25 @@ test("never allows an agent's own configuration, whatever allow_paths says", () 
 
   expect(findWriteViolations(paths, ["**"]).map((violation) => violation.path)).toEqual(paths);
   expect(findWriteViolations(["docs/opencode.md", "src/claude.ts"], ["**"])).toEqual([]);
+});
+
+test("refuses a sensitive file an agent wrote where git ignores it", () => {
+  const repo = createRepo();
+  writeFileSync(join(repo, ".gitignore"), ".env\n*.pem\ndist/\nnode_modules/\n.venv/\n");
+  for (const file of [".env", "certs/server.pem", "dist/out.js", "node_modules/pkg/.env", ".venv/lib/ca.pem"]) {
+    mkdirSync(dirname(join(repo, file)), { recursive: true });
+    writeFileSync(join(repo, file), "x\n");
+  }
+
+  const result = validateWriteScope("Writer", repo, "**");
+
+  expect(result.ok).toBe(false);
+  if (!result.ok && result.error.code === "WRITE_SCOPE_VIOLATION") {
+    expect(result.error.violations.sort((a, b) => a.path.localeCompare(b.path))).toEqual([
+      { path: ".env", reason: "sensitive" },
+      { path: "certs/server.pem", reason: "sensitive" },
+    ]);
+  }
 });
 
 test("sees configuration an agent wrote where git ignores it", () => {
