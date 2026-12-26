@@ -2826,3 +2826,47 @@ export async function Forms(items: string[], limit: number) {
   "tree": "75eccacff34bcd2817e603b6586634e64675e4b91d42d5691de780d41a36e63d",
 }
 `;
+
+exports[`golden programs examples/api/reminder.sb 1`] = `
+{
+  "code": 
+"import { z } from "zod";
+import { createRuntime, chunk, defineApi, sensitive } from "@sam-lang/runtime";
+
+export const MemberSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: sensitive(z.string()),
+});
+
+export type Member = z.infer<typeof MemberSchema>;
+
+export const ReminderSchema = z.object({
+  id: z.string(),
+  sentTo: sensitive(z.string()),
+});
+
+export type Reminder = z.infer<typeof ReminderSchema>;
+
+const api$GetMember = defineApi({ name: "GetMember", method: "GET", baseUrl: Bun.env.API_URL ?? "", path: "/members/{memberId}", params: ["memberId"], token: Bun.env.API_TOKEN ?? "", returns: MemberSchema, timeoutMs: 30000, retries: 0, maxCalls: 100 });
+const api$SendReminder = defineApi({ name: "SendReminder", method: "POST", baseUrl: Bun.env.API_URL ?? "", path: "/members/{memberId}/reminders", params: ["memberId","member"], body: "member", token: Bun.env.API_TOKEN ?? "", returns: ReminderSchema, timeoutMs: 30000, retries: 0, maxCalls: 100 });
+
+const sam = createRuntime([], [], { workspace: "<dir>" });
+
+export async function main() {
+  const member = await sam.call(api$GetMember, ["m-1"]);
+  if (!member.ok) {
+    sam.mark("main:33:3", "then");
+    return member;
+  } else {
+    sam.mark("main:33:3", "else");
+  }
+  return await sam.call(api$SendReminder, [member.value.id, member.value]);
+}"
+,
+  "diagnostics": [],
+  "model": "1e5c81e2c79a472a0483d7b8cecf077b493746760450f40824a8f6cd7213a371",
+  "plain": "1259b62822a991d64a1b125b34795231d596d98cf3f620977a3ea53bc36bdd51",
+  "tree": "fbe5373199858ea736835e8546cda78da8acf50000d43e884cd7925fb78b0bc5",
+}
+`;
