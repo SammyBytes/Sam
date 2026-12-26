@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { lstatSync, readdirSync, readFileSync, readlinkSync, rmSync } from "node:fs";
 import path from "node:path";
 
@@ -34,7 +35,7 @@ function fingerprint(file: string): string {
   if (stats.isSymbolicLink()) return `link:${readlinkSync(file)}`;
   // reading a pipe would never return
   if (!stats.isFile()) return "not-a-file";
-  return new Bun.CryptoHasher("sha256").update(readFileSync(file)).digest("hex");
+  return createHash("sha256").update(new Uint8Array(readFileSync(file))).digest("hex");
 }
 
 /** Throws when git or a file cannot be read. */

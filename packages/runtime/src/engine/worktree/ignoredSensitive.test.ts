@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -119,5 +119,77 @@ describe("a git-ignored sensitive file in a shared copy", () => {
 
     expect(existsSync(path.join(first.workspace, "a/.env"))).toBe(false);
     expect(existsSync(path.join(first.workspace, "dist/bundle.js"))).toBe(true);
+  });
+});
+
+describe("what the baseline never excuses or hides", () => {
+  test("agent configuration that was already there is still refused", () => {
+    const folder = repo();
+    write(folder, ".gitignore", `${IGNORED.join("\n")}\nopencode.json\n`);
+    write(folder, "opencode.json", "{}\n");
+
+    expect(refused(folder, snapshot(folder))).toContain("opencode.json");
+  });
+
+  // making a link on Windows needs a permission CI does not have
+  test.skipIf(process.platform === "win32")("an ignored link pointed somewhere else is refused", () => {
+    const folder = repo();
+    symlinkSync("one", path.join(folder, ".env"));
+    const before = snapshot(folder);
+    rmSync(path.join(folder, ".env"));
+    symlinkSync("two", path.join(folder, ".env"));
+
+    expect(refused(folder, before)).toEqual([".env"]);
+  });
+
+  test("a file inside a nested repository in an ignored folder is refused", () => {
+    const folder = repo();
+    mkdirSync(path.join(folder, "dist/x"), { recursive: true });
+    git(path.join(folder, "dist/x"), "init", "-q");
+    write(folder, "dist/x/.env");
+
+    expect(refused(folder)).toEqual(["dist/x/.env"]);
+  });
+
+  test("a folder git cannot read fails the check instead of passing it", () => {
+    const folder = mkdtempSync(path.join(os.tmpdir(), "sam-not-a-repo-"));
+    made.push(folder);
+
+    expect(snapshotGuarded(folder)).toMatchObject({ ok: false, error: { code: "WRITE_SCOPE_CHECK_FAILED" } });
+  });
+});
+
+describe("discarding a turn", () => {
+  test("of a read-only agent deletes what appeared during it", async () => {
+    const folder = repo();
+    const copies = shared();
+    const got = await copies.turn("Reader", folder, { writes: false });
+    if (!got.ok) throw new Error(got.error.message);
+    made.push(got.value.worktreePath);
+    write(got.value.workspace, ".env");
+
+    got.value.finish(true);
+
+    expect(existsSync(path.join(got.value.workspace, ".env"))).toBe(false);
+  });
+
+  // permissions do not stop Windows or root from deleting
+  test.skipIf(process.platform === "win32" || process.getuid?.() === 0)("that cannot clean up keeps the copy from taking more turns", async () => {
+    const folder = repo();
+    const copies = shared();
+    const first = await turn(copies, folder);
+    write(first.workspace, "secrets/token.txt");
+    const locked = path.join(first.workspace, "secrets");
+    chmodSync(locked, 0o500);
+
+    try {
+      expect(() => first.finish(false)).not.toThrow();
+      const next = await copies.turn("Writer", folder, { writes: true });
+      expect(next).toMatchObject({ ok: false, error: { code: "WRITE_SCOPE_CHECK_FAILED" } });
+      // the lock was released: asking again answers instead of waiting
+      expect((await copies.turn("Writer", folder, { writes: true })).ok).toBe(false);
+    } finally {
+      chmodSync(locked, 0o700);
+    }
   });
 });
