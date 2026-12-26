@@ -4,7 +4,7 @@ import type { McpNode } from "../parser/ast";
 const PACKAGE_RUNNERS = ["npx", "bunx", "uvx"];
 const PACKAGE_FLAGS = ["-p", "--package", "--from"];
 const EXACT_VERSION = /^(@[^/@]+\/)?[^@=<>~^]+@\d+\.\d+\.\d+([-+][\w.-]+)?$/;
-const EXACT_PYTHON_VERSION = /^[^@=<>~!]+==\d+(\.\d+)*[\w.+-]*$/;
+const EXACT_PYTHON_VERSION = /^[^@=<>~!]+==\d[\w.+-]*$/;
 
 /** A package runner without a version runs whatever was published last. The message repeats no argument. */
 export function analyzeMcp(server: McpNode): Diagnostic[] {
