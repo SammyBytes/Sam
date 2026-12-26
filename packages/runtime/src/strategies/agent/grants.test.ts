@@ -9,8 +9,18 @@ const agent = (runner: "claude" | "opencode" | "antigravity", extra: object = {}
 const after = (args: string[], flag: string) => args.flatMap((arg, at) => (arg === flag ? [args[at + 1]] : []));
 
 describe("what an agent is told about commands and the web", () => {
+  test("edition 2026, which says nothing, keeps what agents had", () => {
+    const claude = new ClaudeStrategy().buildArgs(agent("claude"), "hi");
+    const rules = (extra: object) => Object.values(JSON.parse(new OpenCodeStrategy().buildEnv(agent("opencode", extra)).OPENCODE_CONFIG_CONTENT!).agents).at(-1);
+
+    expect(after(claude, "--disallowedTools")).toEqual([...CLAUDE_NEVER_TOOLS]);
+    expect(JSON.stringify(rules({ permissionMode: "acceptEdits", allowWrites: true }))).toContain('"shell"');
+    // the security fix stays: an agent that cannot write gets no shell
+    expect(JSON.stringify(rules({}))).not.toContain('"shell"');
+  });
+
   test("claude is denied both unless granted, whatever the machine allows", () => {
-    const plain = new ClaudeStrategy().buildArgs(agent("claude"), "hi");
+    const plain = new ClaudeStrategy().buildArgs(agent("claude", { allowCommands: false, allowWeb: false }), "hi");
     const granted = new ClaudeStrategy().buildArgs(agent("claude", { allowCommands: true, allowWeb: true }), "hi");
 
     expect(after(plain, "--disallowedTools")).toEqual([...CLAUDE_NEVER_TOOLS, "Bash", "PowerShell", "Monitor", "WebFetch", "WebSearch"]);
@@ -32,7 +42,7 @@ describe("what an agent is told about commands and the web", () => {
       return (Object.values(agents).at(-1) as { permissions: { action: string }[] }).permissions.map((rule) => rule.action);
     };
 
-    expect(rules({})).toEqual(["*", "read", "glob", "grep"]);
+    expect(rules({ allowCommands: false, allowWeb: false })).toEqual(["*", "read", "glob", "grep"]);
     expect(rules({ allowWeb: true, allowCommands: true })).toEqual(["*", "read", "glob", "grep", "shell", "webfetch", "websearch"]);
   });
 

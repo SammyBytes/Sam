@@ -1,0 +1,41 @@
+---
+// The opening of the 0.15 post. Every figure comes from docs/benchmarks/mcp-tokens.md.
+import { translator, type Lang } from "../i18n";
+
+const { lang } = Astro.props as { lang: Lang };
+const t = translator(lang);
+const number = new Intl.NumberFormat(lang === "es" ? "es-ES" : "en-US", { useGrouping: "always" });
+const bars = [
+  { label: t("r015-bar-agent"), tokens: 68641, win: false },
+  { label: t("r015-bar-flow"), tokens: 23061, win: true },
+  { label: t("r015-bar-none"), tokens: 0, win: true },
+];
+---
+<section class="launch" aria-label={t("r015-label")}>
+  <p class="launch-big" aria-hidden="true">0.15</p>
+  <p class="launch-line">{t("r015-line")}</p>
+  <ul class="launch-stats">
+    <li><b>−66%</b><span>{t("r015-stat-tokens")}</span></li>
+    <li><b>0</b><span>{t("r015-stat-zero")}</span></li>
+    <li><b>3</b><span>{t("r015-stat-holes")}</span></li>
+  </ul>
+  <figure class="launch-bars">
+    <figcaption>{t("r015-bars-title")}</figcaption>
+    {bars.map((bar) => (
+      <div class:list={["launch-bar", { best: bar.win }]}>
+        <span>{bar.label}</span>
+        <i style={`--w:${(bar.tokens / 68641) * 100}%`}></i>
+        <em>{number.format(bar.tokens)}</em>
+      </div>
+    ))}
+    <small>{t("r015-bars-note")}</small>
+  </figure>
+  <figure class="launch-path">
+    <figcaption>{t("r015-path-title")}</figcaption>
+    <ol>
+      <li><b>{t("r015-path-agent")}</b><span>{t("r015-path-agent-note")}</span></li>
+      <li class="sam"><b>Sam</b><span>{t("r015-path-sam-note")}</span></li>
+      <li><b>GitHub</b><span>{t("r015-path-server-note")}</span></li>
+    </ol>
+  </figure>
+</section>

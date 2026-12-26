@@ -68,7 +68,10 @@ function extractLastJsonObject(raw: string): string | undefined {
 function samAgent(agent: AgentConfig): { name: string; actions: string[] } {
   const writes = "runner" in agent && agent.permissionMode === "acceptEdits" && agent.allowWrites === true;
   const reads = ["read", "glob", "grep"];
-  const granted = "runner" in agent ? [...(agent.allowCommands ? ["shell"] : []), ...(agent.allowWeb ? ["webfetch", "websearch"] : [])] : [];
+  // left out means edition 2026: a writer keeps its shell and anyone the web, but a reader still cannot change a thing
+  const commands = "runner" in agent && (agent.allowCommands ?? writes);
+  const web = "runner" in agent && (agent.allowWeb ?? true);
+  const granted = [...(commands ? ["shell"] : []), ...(web ? ["webfetch", "websearch"] : [])];
   const actions = [...reads, ...(writes ? ["edit"] : []), ...granted];
   return { name: writes ? "sam-writer" : "sam-read-only", actions };
 }

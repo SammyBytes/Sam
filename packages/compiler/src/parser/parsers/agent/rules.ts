@@ -1,6 +1,6 @@
 /** Rules that look at several properties together. */
 
-import type { AgentPropertyNode } from "../../ast";
+import type { AgentPropertyNode, SamEdition } from "../../ast";
 import type { Token } from "../../../lexer/tokens";
 import { AGENT_PROPERTY_VALIDATORS } from "./properties";
 import { validateRunnerGuarantees, validateRunnerSpecificProperties } from "./runnerRules";
@@ -10,6 +10,7 @@ import { failAgent } from "./fail";
 export function validateAgentProperties(
   agentToken: Token,
   properties: AgentPropertyNode[],
+  edition: SamEdition,
 ): void {
   const present = new Set<string>();
 
@@ -30,7 +31,7 @@ export function validateAgentProperties(
   validateExecutionTarget(agentToken, present);
   validateCapabilityCompatibility(agentToken, properties);
   validatePromptExclusivity(agentToken, present);
-  validateRunnerGuarantees(agentToken, properties);
+  validateRunnerGuarantees(agentToken, properties, edition);
   validateRunnerSpecificProperties(agentToken, properties);
   validateTokenLimit(agentToken, properties);
 }

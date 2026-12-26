@@ -1,6 +1,6 @@
 # Sam (`.sb`)
 
-[![Version](https://img.shields.io/badge/version-0.14.0-blue.svg)](https://github.com/SammyBytes/Sam/releases)
+[![Version](https://img.shields.io/badge/version-0.15.0-blue.svg)](https://github.com/SammyBytes/Sam/releases)
 [![Runtime](https://img.shields.io/badge/runtime-Bun-000000.svg?logo=bun&logoColor=white)](https://bun.sh)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](./LICENSE-MIT)
 
@@ -211,7 +211,7 @@ mkdir -p ~/.local/bin
 cp dist/sam ~/.local/bin/sam
 
 sam --version
-# 0.14.0
+# 0.15.0
 
 ```
 
@@ -248,7 +248,7 @@ includes a `sam-vscode-<version>.vsix` asset whose version matches the `sam`
 binary. Download it and install it from the command line:
 
 ```bash
-code --install-extension sam-vscode-0.14.0.vsix
+code --install-extension sam-vscode-0.15.0.vsix
 ```
 
 Or use **Extensions → … → Install from VSIX…** in VS Code. Set `sam.serverPath`
@@ -732,8 +732,8 @@ agent ClaudeReviewer {
 | `allowed_models` | unset | Comma-separated allow-list. A `model` outside the list is a compile error, and the runtime re-checks it after `env()` resolution. |
 | `allow_writes` | `false` | Required before `acceptEdits` or `bypassPermissions` compiles. Without it, set `permission_mode: "plan"`. |
 | `allow_paths` | unset | Comma-separated globs for `Edit`/`Write`. Required with `allow_writes`. Sam adds the list to what the agent receives. After the runner exits, the runtime rejects any changed path outside the list or in the always-denied set (CI workflows, `.env`, keys, secrets). |
-| `allow_commands` | `false` | Lets the agent run shell commands. Needs `allow_writes`. A command can write outside the agent's copy, where `allow_paths` is not checked: grant it only for work you would run yourself. |
-| `allow_web` | `false` | Lets the agent search and read the web. Without it, a granted command can still use the network. |
+| `allow_commands` | `false` in `2027` | Lets the agent run shell commands. Needs `allow_writes`. A command can write outside the agent's copy, where `allow_paths` is not checked: grant it only for work you would run yourself. |
+| `allow_web` | `false` in `2027` | Lets the agent search and read the web. Without it, a granted command can still use the network. |
 | `auth` | `session` | `session` uses the local `claude.ai` login. `api_key` expects `ANTHROPIC_API_KEY` and is required for `bare: true`; use it for CI and unattended runs. |
 
 Write-capable agents must also declare a `vcs` capability with
@@ -742,7 +742,8 @@ a violating run is discarded instead of returning a partial result.
 
 `permissions` is valid on `claude`, `opencode` and `antigravity` agents (`auth` on `claude` only). The other options
 (`max_turns`, `fallback_model`, `allowed_tools`, `disallowed_tools`, `max_budget_usd`, `bare`) are Claude-only and are
-rejected elsewhere instead of being silently ignored. Commands and the web are denied to all three unless granted, by
+rejected elsewhere instead of being silently ignored. With `edition "2027"`, commands and the web are denied to all three
+unless granted (`2026`, or no edition, keeps them as before, except a shell for an `opencode` agent that cannot write), by
 rules Sam passes on each call, and checked with the real agents (Claude Code 2.1.358, OpenCode 2.4.5, agy 1.6.3).
 
 #### VCS capabilities
@@ -1354,6 +1355,7 @@ Step 1 proves who produced the checksum list, step 2 ties your file to it, and s
 * **v0.12.0 — Shared Semantic Model & Navigation** *(Done)*: a deterministic semantic model in `@sam-lang/compiler` for declarations, lexical scopes, best-effort types and resolved references. The LSP consumes it for reference hovers, go to definition, find references and single-document rename, and for local binding and `use Agent<Schema>` completion.
 * **v0.13.0 — Hardening & Verifiable Releases** *(Done)*: formatter, LSP and `@sam-lang/spec` hardening; a published compatibility, deprecation and migration policy (binding from 1.0); refreshed architecture and security docs; a model compatibility matrix and CI cost guide; VS Code `.vsix` distribution; and releases signed with Sigstore, with SBOM and provenance.
 * **v0.14.0 — Antigravity & Token Limits** *(Done)*: the `antigravity` runner; token limits per agent and per run, with fallback agents; and file changes without git, on a copy of the folder.
+* **v0.15.0 — Tools, limits and records** *(Done)*: MCP tools from a flow or a `claude` agent; `api` calls, human approval and `sensitive` data; `sam serve`; an audit record; and commands and the web denied to agents unless granted.
 * **v1.0.0 — Stable** *(Planned, not scheduled)*: cut only when the criteria in [`docs/COMPATIBILITY.md`](./docs/COMPATIBILITY.md#7-criteria-for-cutting-100) hold, such as more than one verified model and a decided `sandbox`. Until then Sam stays `0.x` and may change between minor releases.
 
 Sam Studio, a self-hosted compiler written in Sam, the web runtime and the embedded agent harness are post-1.0 work: the TypeScript toolchain is stabilized first.

@@ -3,7 +3,8 @@ import { tokenize } from "../../../lexer";
 import { generateCode } from "../../../codegen";
 import { Parser } from "../..";
 
-const source = (lines: string, runner = "claude") => `vcs W { provider: git, mode: worktree }
+const source = (lines: string, runner = "claude", edition = "2027") => `edition "${edition}"
+vcs W { provider: git, mode: worktree }
 agent A {
   runner: ${runner},
   workspace: ".",
@@ -16,9 +17,16 @@ const WRITER = 'capabilities: [W],\n  permission_mode: "acceptEdits",\n  permiss
 
 describe("commands and web", () => {
   test.each(["claude", "opencode", "antigravity"])("reach the runtime of %s only when declared", (runner) => {
-    expect(compile(source('permission_mode: "plan"', runner))).not.toMatch(/allow(Web|Commands)/);
+    expect(compile(source('permission_mode: "plan"', runner))).toContain("allowCommands: false, allowWeb: false");
     expect(compile(source(WRITER, runner))).toContain("allowCommands: true");
     expect(compile(source("permissions { allow_web: true }", runner))).toContain("allowWeb: true");
+  });
+
+  test("are left to the runner before edition 2027, as they were", () => {
+    const old = compile(source('allowed_tools: "Bash, WebSearch"', "claude", "2026"));
+
+    expect(old).not.toMatch(/allow(Web|Commands)/);
+    expect(compile(source('permission_mode: "plan"'))).toContain("allowCommands: false, allowWeb: false");
   });
 
   test.each([

@@ -9,7 +9,7 @@
 export const SOURCE_FILE = "main.sb";
 export const ENV_FILE = ".env.example";
 
-export const SOURCE_TEMPLATE = `edition "2026"
+export const SOURCE_TEMPLATE = `edition "2027"
 
 schema Reply {
   message: string

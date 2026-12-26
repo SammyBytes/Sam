@@ -1,7 +1,7 @@
 /** What an agent's runner can guarantee; see `RUNNER_PROFILES`. */
 
 import { CLAUDE_COMMAND_TOOLS, CLAUDE_NEVER_TOOLS, CLAUDE_WEB_TOOLS, RUNNER_PROFILES, type AgentRunnerKind } from "@sam-lang/spec";
-import type { AgentPermissions, AgentPropertyNode } from "../../ast";
+import { deniesByDefault, type AgentPermissions, type AgentPropertyNode, type SamEdition } from "../../ast";
 import type { Token } from "../../../lexer/tokens";
 import { failAgent } from "./fail";
 
@@ -15,6 +15,7 @@ function runnerOf(properties: AgentPropertyNode[]): AgentRunnerKind | undefined 
 export function validateRunnerGuarantees(
   agentToken: Token,
   properties: AgentPropertyNode[],
+  edition: SamEdition,
 ): void {
   const runner = runnerOf(properties);
   if (!runner) return;
@@ -58,7 +59,8 @@ export function validateRunnerGuarantees(
   if (permissions.allowCommands && !permissions.allowWrites) {
     failAgent(agentToken, `'allow_commands: true' needs 'allow_writes: true': a command can write.`);
   }
-  refuseUngrantedTools(agentToken, properties, permissions);
+  // before 2027 an agent had commands and the web without saying so
+  if (deniesByDefault(edition)) refuseUngrantedTools(agentToken, properties, permissions);
 
   // only Claude Code can be told how to sign in; the others use their own session
   if (permissions.auth !== undefined && !profile.properties.includes("bare")) {
