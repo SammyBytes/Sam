@@ -1,6 +1,7 @@
 import type { ProgramNode } from "../parser/ast";
 import { generateFlow } from "./generators/flow/generateFlow";
 import { generateAgent } from "./generators/generateAgent";
+import { refuseMcp } from "./mcp";
 import { generateApi } from "./generators/generateApi";
 import { generateCapability } from "./generators/generateCapability";
 import { generateCheck } from "./generators/generateCheck";
@@ -39,6 +40,7 @@ const EMITTERS: {
   CapabilityDeclaration: ["capabilities", (node) => generateCapability(node)],
   CheckDeclaration: ["checks", (node) => generateCheck(node)],
   ApiDeclaration: ["apis", (node) => generateApi(node)],
+  McpDeclaration: ["capabilities", (node) => refuseMcp(node.name)],
   FlowDeclaration: ["flows", (node, { options, flowNames }) => generateFlow(node, flowNames, { instrument: options?.instrument })],
 };
 
