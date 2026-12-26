@@ -113,6 +113,15 @@ export function createRuntime(
       return result;
     },
 
+    recordChecks(run) {
+      return async (spec, options) => {
+        let output: string | undefined;
+        const result = await run(spec, { ...options, onOutput: (whole) => (output = whole) });
+        await recorder.check(spec.name ?? "check", result, output ?? result.output_tail);
+        return result;
+      };
+    },
+
     async use<TSchema>(
       agentName: string,
       inputPrompt: string,

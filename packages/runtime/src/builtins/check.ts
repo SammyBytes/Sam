@@ -28,9 +28,21 @@ const stripAnsi = (text: string): string =>
   text.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, "").trim();
 
 /** Keeps the end of the output, where failures usually are. */
-function tail(text: string): string {
+export function tail(text: string): string {
   if (text.length <= MAX_OUTPUT_TAIL) return text;
   return `…${text.slice(text.length - MAX_OUTPUT_TAIL)}`;
+}
+
+export interface CheckOptions {
+  signal?: AbortSignal;
+  node?: string;
+  /** Receives the output before it is cut to its tail, so it can be protected whole. */
+  onOutput?: (output: string) => void;
+}
+
+function outcome(exitCode: number, output: string, options?: CheckOptions): CheckResult {
+  options?.onOutput?.(output);
+  return { ok: exitCode === 0, exit_code: exitCode, output_tail: tail(output) };
 }
 
 /**
@@ -59,7 +71,7 @@ function tail(text: string): string {
  */
 export async function runCheck(
   spec: CheckSpec,
-  options?: { signal?: AbortSignal; node?: string },
+  options?: CheckOptions,
 ): Promise<CheckResult> {
   // with `share: run`, what is being checked lives in the run's copy
   const cwd = inSharedCopy(resolve(spec.cwd));
@@ -97,28 +109,16 @@ export async function runCheck(
 
     if (timedOut) {
       const message = `Check timed out after ${spec.timeoutMs}ms.`;
-      return {
-        ok: false,
-        exit_code: -1,
-        output_tail: tail([message, output].filter(Boolean).join("\n")),
-      };
+      return outcome(-1, [message, output].filter(Boolean).join("\n"), options);
     }
 
-    return {
-      ok: exitCode === 0,
-      exit_code: exitCode,
-      output_tail: tail(output),
-    };
+    return outcome(exitCode, output, options);
   } catch (error) {
     const details = error instanceof Error ? error.message : String(error);
     const prefix = options?.signal?.aborted
       ? "Check aborted."
       : "Check failed to start:";
-    return {
-      ok: false,
-      exit_code: -1,
-      output_tail: tail(`${prefix} ${details}`.trim()),
-    };
+    return outcome(-1, `${prefix} ${details}`.trim(), options);
   } finally {
     if (timer) clearTimeout(timer);
   }

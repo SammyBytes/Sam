@@ -8,6 +8,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- The audit record has one entry for each `check` a flow runs: name, outcome and exit code, plus the protected output
+  tail when it keeps content.
 - `sam stats --last <n>` summarizes only the n newest recorded runs of each flow;
   the `runs` of `--json` then counts those.
 - `publish Name(title, body)` in a flow: Sam, not a model, hands the text to the destination `Name` declares. A `vcs`

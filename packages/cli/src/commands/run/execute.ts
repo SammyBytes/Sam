@@ -175,6 +175,10 @@ export async function executeProgram(
     ...(dryRunCollector ? { dryRun: dryRunCollector.report() } : {}),
   });
 
+  const observedCheck = options.events ? options.events.wrapCheck(checkRunner) : checkRunner;
+  // the generated module creates its runtime before a flow can run a check
+  const recordedCheck: typeof runCheck = (spec, checkOptions) => runtime!.recordChecks(observedCheck)(spec, checkOptions);
+
   try {
     Object.assign(globalThis, {
       z,
@@ -182,9 +186,7 @@ export async function executeProgram(
       chunk,
       defineApi,
       sensitive,
-      runCheck: options.events
-        ? options.events.wrapCheck(checkRunner)
-        : checkRunner,
+      runCheck: recordedCheck,
     });
     await Bun.write(tempFile, tsCode);
     const mod = await import(pathToFileURL(tempFile).href);
