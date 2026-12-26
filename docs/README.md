@@ -26,6 +26,8 @@ is the entry point for installation, the CLI reference and the language guide.
   tools each agent may use.
 - [`proposals/early-return.md`](./proposals/early-return.md): `?`, stop a flow
   on a failed result.
+- [`proposals/write-refusals.md`](./proposals/write-refusals.md): tell a writer
+  its paths, and optionally let it correct a refused write.
 - [`proposals/serve.md`](./proposals/serve.md): `sam serve`, flows started by
   webhooks and schedules.
 - [`proposals/adapters.md`](./proposals/adapters.md): one internal model and
