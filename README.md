@@ -1162,6 +1162,16 @@ flow Summarize(doc: string) {
 
 Both forms expose `ok`, `value`, and `error`, so flows can branch with `if (!result.ok)`.
 
+### Stopping on failure with `?`
+
+A `?` after `use`, `call`, `check` or `publish` ends the flow with that result when it failed, and otherwise gives its
+value. A `check` has no `value`, so its whole result is kept. It cannot be used inside a parallel `for`.
+
+```sam
+let spec = use Specifier<Spec>(task)?
+let design = use Architect<Design>(spec.scope)?
+```
+
 ## Execution Model
 
 `sam run` performs the following steps:
