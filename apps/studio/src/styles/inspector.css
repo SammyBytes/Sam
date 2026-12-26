@@ -156,7 +156,8 @@
 .bench .receives__source b { flex-basis: 100%; color: var(--text-secondary); font-weight: 600; }
 .bench .receives button { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--surface-active); color: var(--text-primary); }
 .bench .receives button:hover { border-color: var(--accent-from); }
-.bench .receives button[aria-pressed="true"] { background: var(--surface-active); border-color: var(--accent-from); }
+.bench .receives button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-violet-500) 34%, transparent); border-color: var(--color-violet-400); font-weight: 600; }
+.bench .receives button[aria-pressed="true"]::before { content: "✓ "; }
 .bench .receives__add { justify-self: start; }
 .bench .receives dl { margin: 0; display: grid; gap: 2px; font-size: 13px; }
 .bench .receives dt { color: var(--text-secondary); font-size: 12px; }
@@ -166,3 +167,14 @@
 .may label { display: flex; align-items: center; gap: 10px; min-height: 36px; margin-top: 8px; cursor: pointer; }
 .bench .may label input { flex: none; width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--color-violet-500); }
 .may label:has(input:disabled) { cursor: default; opacity: .6; }
+
+/* one part of an agent at a time, so each has the room it needs */
+.bench .tabs { display: flex; gap: 4px; padding: 6px 12px; position: sticky; top: 0; z-index: 2; grid-column: 1 / -1; background: var(--surface-raised, #12151c); border-block: 1px solid var(--surface-overlay); }
+.bench .tabs button { flex: 1; min-height: 34px; border-radius: 9px; font-size: 13px; color: var(--text-secondary); }
+.bench .tabs button:hover { background: var(--surface-hover); color: var(--text-primary); }
+.bench .tabs button[aria-selected="true"] { background: var(--surface-active); color: var(--text-primary); font-weight: 600; }
+.bench .tabs[data-tab="task"] ~ :not(.does),
+.bench .tabs[data-tab="answer"] ~ :not(.answers-to, .preview),
+.bench .tabs[data-tab="rights"] ~ :not(.rights),
+.bench .tabs[data-tab="settings"] ~ :not(.limit, .more) { display: none; }
+.bench--side .does .editor__box { min-height: 130px; }

@@ -1,5 +1,6 @@
 // What the tutorial draws over the editor: a light on the section in hand, a note that says what it is for, when
 // to use it and what to do now, and a hand that shows the gesture to whoever stops.
+import { showTabFor } from "../../state/tabs";
 import { Show, createEffect, createSignal, onCleanup } from "solid-js";
 import { setConfirming, confirming } from "../../state/execution";
 import { run } from "../../state/rehearsal";
@@ -50,6 +51,7 @@ export function Coach(props: { at: Beat }) {
     setIdle(Math.floor((Date.now() - since) / 1000));
     const aim = step()?.aim();
     const key = `${props.at.lesson}.${props.at.at}.${aim}`;
+    if (aim && key !== shown) showTabFor(aim);
     const part = aim && key !== shown ? document.querySelector(`.bench__body ${aim}`) : null;
     if (part) { shown = key; part.scrollIntoView({ block: "nearest" }); }
   }, 200);

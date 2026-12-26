@@ -10,11 +10,16 @@ const messages = (file: string) => new Set([...read(file).matchAll(/^([\w.-]+) =
 const css = () => [...new Bun.Glob("**/*.css").scanSync(ROOT)].map(read).join("\n");
 
 describe("the What it receives section", () => {
-  test("sits between the task and the answer of an agent", () => {
-    const panel = read("features/inspector/agent/AgentPanel.tsx");
-    const at = ["<TaskSection", "<ReceivesSection", "<AnswerSection"].map((tag) => panel.indexOf(tag));
+  test("sits with the instructions, in the task tab", () => {
+    const task = read("features/inspector/agent/TaskSection.tsx");
+    const at = ["<Editor", "<ReceivesSection"].map((tag) => task.indexOf(tag));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));
+  });
+
+  test("writes a value at the cursor, keeping the focus in the instructions", () => {
+    expect(section()).toContain("props.add(");
+    expect(section()).toContain("preventDefault");
   });
 
   test("toggles are real buttons that say whether they are pressed", () => {
@@ -25,7 +30,7 @@ describe("the What it receives section", () => {
   });
 
   test("renders and calls core", () => {
-    for (const call of ["receives(", "toggle(", "toggleAll(", "choose("]) expect(section()).toContain(call);
+    for (const call of ["receives(", "toggleAll(", "unchoose("]) expect(section()).toContain(call);
     expect(section()).not.toContain("dataFor(");
     expect(section()).not.toMatch(/\.prompt\.(includes|replace|split)/);
   });

@@ -24,7 +24,7 @@ const read = (node: Node): string =>
     return (el.tagName === "DIV" ? "\n" : "") + read(el);
   }).join("");
 
-export function Editor(props: { value: string; data: Datum[]; onChange: (text: string) => void }) {
+export function Editor(props: { value: string; data: Datum[]; onChange: (text: string) => void; api?: (insert: (ref: string) => void) => void }) {
   let box!: HTMLDivElement;
   let range: Range | null = null;
   const [ask, setAsk] = createSignal<string | null>(null);
@@ -63,6 +63,8 @@ export function Editor(props: { value: string; data: Datum[]; onChange: (text: s
     const node = at.startContainer;
     if (ask() !== null && node.nodeType === Node.TEXT_NODE && /@[^@\s]*$/.test(node.textContent!.slice(0, at.startOffset))) at.setStart(node, at.startOffset - ask()!.length - 1);
     at.deleteContents();
+    // a chip never sticks to the word before it
+    if (at.startContainer.nodeType === Node.TEXT_NODE && /\S$/.test(at.startContainer.textContent!.slice(0, at.startOffset))) { const gap = document.createTextNode("\u00a0"); at.insertNode(gap); at.setStartAfter(gap); at.collapse(true); }
     const space = document.createTextNode("\u00a0");
     at.insertNode(space);
     at.insertNode(chip(ref));
@@ -74,6 +76,7 @@ export function Editor(props: { value: string; data: Datum[]; onChange: (text: s
     setAsk(null);
     props.onChange(read(box));
   };
+  props.api?.(insert);
   const key = (e: KeyboardEvent) => {
     if (ask() === null || !found().length) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") setActive((active() + (e.key === "ArrowDown" ? 1 : found().length - 1)) % found().length);
@@ -92,7 +95,7 @@ export function Editor(props: { value: string; data: Datum[]; onChange: (text: s
           <For each={found()}>{(d) => <li><button type="button" tabindex="-1" data-active={found()[active()]?.ref === d.ref ? "" : undefined} onPointerEnter={() => setHint(d.step.id)} onPointerLeave={() => setHint(null)} onPointerDown={(e) => { e.preventDefault(); insert(d.ref); setHint(null); }}>{pretty(d.ref)}</button></li>}</For>
         </ul>
       </Show>
-      <Show when={props.data.length > 0}>
+      <Show when={props.data.length > 0 && !props.api}>
         <button type="button" class="editor__add" aria-expanded={ask() !== null ? "true" : "false"} onPointerDown={(e) => e.preventDefault()} onClick={() => { setSpot({ left: 0, top: box.offsetHeight + 34 }); setActive(0); setAsk(ask() === null ? "" : null); }}>{tr("prompt-use")}<small>{tr("prompt-or")}</small></button>
       </Show>
     </div>
