@@ -34,6 +34,8 @@ interface Copy {
 export interface LentCopy extends Copy {
   /** True when its history holds work the user had not committed. */
   carriesUnsavedWork(): boolean;
+  /** Files the agents' commits change. */
+  changedFiles(): string[];
   reset(): void;
 }
 
@@ -205,6 +207,7 @@ export class SharedWorktrees {
       return {
         ...copy,
         carriesUnsavedWork: () => line(copy.worktreePath, ["log", "--format=%s", `${copy.baseCommit}..HEAD`])?.split("\n").includes(STARTING_POINT) ?? true,
+        changedFiles: () => line(copy.worktreePath, ["diff", "--name-only", copy.baseCommit, "HEAD"])?.split("\n").filter(Boolean) ?? [],
         reset: () => reset(copy.worktreePath, "HEAD"),
       };
     });

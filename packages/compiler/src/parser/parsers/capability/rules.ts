@@ -73,6 +73,7 @@ export function validateCapability(
       }
       assertRetries(byName.get("verify_retries"), label);
       assertLabels(byName.get("labels"), label);
+      assertBoolean(byName.get("approve"), "approve", label);
       break;
 
     case CapabilityKind.FORGE:
@@ -91,6 +92,7 @@ export function validateCapability(
     case CapabilityKind.DOCUMENT:
       assertOneOf(providerName, DOCUMENT_PROVIDERS, "provider", label);
       assertDocumentPath(byName.get("path"), label);
+      assertBoolean(byName.get("approve"), "approve", label);
       break;
 
     case CapabilityKind.SANDBOX:
@@ -109,6 +111,12 @@ function assertRetries(property: CapabilityPropertyNode | undefined, label: stri
   const value = property.value.type === "NumberLiteral" ? property.value.value : NaN;
   if (!Number.isInteger(value) || value < 0 || value > MAX_VERIFY_RETRIES) {
     syntaxError(`SyntaxError: 'verify_retries' in ${label} must be a whole number from 0 to ${MAX_VERIFY_RETRIES}.`);
+  }
+}
+
+function assertBoolean(property: CapabilityPropertyNode | undefined, name: string, label: string): void {
+  if (property && property.value.type !== "BooleanLiteral") {
+    syntaxError(`SyntaxError: '${name}' in ${label} must be true or false.`);
   }
 }
 

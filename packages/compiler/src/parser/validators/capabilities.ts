@@ -151,6 +151,11 @@ function validateVcsCapability(capability: CapabilityNode): void {
     semanticError(`SemanticError: 'labels' in vcs '${capability.name}' requires 'publish: pr'.`);
   }
 
+  // an agent publishing by itself asks nobody, so the word would promise what does not happen
+  if (props.has("approve") && !(props.has("share") && publish !== VcsPublish.NONE)) {
+    semanticError(`SemanticError: 'approve' in vcs '${capability.name}' requires 'share: run' and 'publish'.`);
+  }
+
   if (publish !== VcsPublish.NONE && mode !== VcsMode.WORKTREE) {
     semanticError(
       `SemanticError: 'publish: ${publish}' in vcs '${capability.name}' requires 'mode: worktree'.`,

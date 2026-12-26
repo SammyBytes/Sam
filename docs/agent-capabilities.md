@@ -105,6 +105,7 @@ A capability list must contain at least one name and cannot repeat a name.
 | `root` | string or `env("...")` | `os.tmpdir()` | Folder where worktrees are created; relative paths resolve from the repository root |
 | `publish` | `none`, `commit`, `push`, `pr` | `none` | What the runtime does after a successful run |
 | `draft` | `true`, `false` | `false` | Open the pull request as a draft; requires `publish: pr` |
+| `approve` | `true`, `false` | `false` | A person says yes before `publish`; requires `share: run` and `publish` |
 | `labels` | non-empty list of names | none | Labels for the pull request; requires `publish: pr` |
 | `verify` | non-empty list of command strings | none | Runtime commands that must exit `0` before success |
 | `verify_retries` | whole number 0 to 5 | `0` | Times a failed `verify` is sent back to the same agent, in the same worktree |
@@ -166,6 +167,12 @@ flow Build(task: string) {
 - The title and body come from the flow. Values marked `sensitive` are replaced before they leave.
 - A pull request needs exactly one `forge` in the program. A `provider: directory` copy cannot be published.
 - `sam run --dry-run` publishes nothing.
+
+#### Asking a person first
+
+Optional. `approve: true` on a destination (a shared `vcs` or a `document`) shows the title, the body and the files
+before anything is published, and a no publishes nothing. `[approval] required = true` in `sam.toml` asks for every
+destination and a program cannot opt out. Without a terminal or an approval channel the answer is no.
 
 ### A folder without git
 

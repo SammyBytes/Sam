@@ -775,6 +775,8 @@ bidirectional and invisible characters written as `\u{…}`. With no terminal to
 required = true
 ```
 
+It also asks before every `publish` in a flow. A single destination can ask with `approve: true`.
+
 Then `sam run` shows the destination and body of every `api` call that is not a `GET`, and sends it only on a yes,
 whatever the program says. `sam compile` writes `required` and `[api] allowed_hosts` into its output. That output
 has nobody to ask, so there every `approve`, and every write that needs one, is denied. Approval does not cover what an agent does with its own tools.

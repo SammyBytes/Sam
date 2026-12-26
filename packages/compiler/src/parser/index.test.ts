@@ -2236,3 +2236,11 @@ test("publish can also write a document, which only a flow uses", () => {
   for (const bad of ["../review.md", "/review.md", "review.txt"]) expect(parse(bad)).toThrow(/inside the project/);
   expect(parse("review.md", 'agent A { runner: mock, workspace: ".", capabilities: [Report] }')).toThrow(/only 'publish' in a flow/);
 });
+
+test("approve on a destination is true or false, and only where the flow publishes", () => {
+  const parse = (vcs: string) => () => new Parser(tokenize(`vcs W { provider: git, mode: worktree, ${vcs} }`)).parse();
+
+  expect(parse("share: run, publish: push, approve: true")).not.toThrow();
+  expect(parse("share: run, publish: push, approve: 1")).toThrow(/true or false/);
+  expect(parse("publish: push, approve: true")).toThrow(/requires 'share: run'/);
+});

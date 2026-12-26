@@ -152,6 +152,7 @@ export async function executeProgram(
           usageCollector,
           options.dryRunOutcomes,
           options.requireApproval,
+          new Set(capabilities.filter((item) => "approve" in item && item.approve).map((item) => item.name)),
         )
       : runtime;
     return options.events ? options.events.wrapRuntime(effective) : effective;

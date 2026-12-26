@@ -32,6 +32,8 @@ export interface VcsCapabilityConfig extends CapabilityBase {
   verify?: string[];
   /** How many times a failed `verify` is handed back to the agent before giving up. */
   verifyRetries?: number;
+  /** A person says yes before `publish`; only with `share: run`. */
+  approve?: boolean;
 }
 
 /** A `forge` instance emitted by the compiler. */
@@ -54,6 +56,8 @@ export interface DocumentCapabilityConfig extends CapabilityBase {
   kind: "document";
   /** Inside the project, relative to it. */
   path?: string;
+  /** A person says yes before `publish` writes it. */
+  approve?: boolean;
 }
 
 export type CapabilityConfig =

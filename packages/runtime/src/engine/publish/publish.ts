@@ -9,7 +9,7 @@ import { publishDocument } from "./publishDocument";
  */
 export async function publish(host: PublishHost, name: string, text: PublishText, signal?: AbortSignal): Promise<PublishOutcome> {
   const capability = host.capabilities.get(name);
-  if (capability?.kind === "document") return publishDocument(host, capability, text);
+  if (capability?.kind === "document") return publishDocument(host, capability, text, signal);
   if (capability?.kind === "vcs") return publishCopy(host, capability, text, signal);
   return err({ code: "CAPABILITY_ERROR", agentName: `publish ${name}`, capability: name, message: `'${name}' is not something a flow can publish.` });
 }

@@ -17,6 +17,8 @@ interface Declarations {
   agents: Map<string, AgentNode>;
   apis: Map<string, ApiNode>;
   sensitiveSchemas: Set<string>;
+  /** Destinations that ask a person before anything is published. */
+  approvedDestinations: Set<string>;
 }
 
 type Report = (message: string, span?: SourceSpan) => void;
@@ -48,12 +50,15 @@ export function analyzeRuleOfTwo(program: ProgramNode): Diagnostic[] {
 }
 
 function declarationsOf(program: ProgramNode): Declarations {
-  const declarations: Declarations = { agents: new Map(), apis: new Map(), sensitiveSchemas: new Set() };
+  const declarations: Declarations = { agents: new Map(), apis: new Map(), sensitiveSchemas: new Set(), approvedDestinations: new Set() };
   const schemas: SchemaNode[] = [];
   for (const node of program.body) {
     if (node.type === "AgentDeclaration") declarations.agents.set(node.name, node);
     if (node.type === "ApiDeclaration") declarations.apis.set(node.name, node);
     if (node.type === "SchemaDeclaration") schemas.push(node);
+    if (node.type === "CapabilityDeclaration" && node.properties.some((property) => property.name === "approve" && property.value.value === true)) {
+      declarations.approvedDestinations.add(node.name);
+    }
   }
   // a schema that holds a sensitive one is sensitive too
   for (let size = -1; size !== declarations.sensitiveSchemas.size; ) {
@@ -148,6 +153,7 @@ function analyzeFlow(flow: FlowNode, declarations: Declarations, report: Report)
 
   /** A title and a body leave the machine just like a request does. */
   function checkPublish(publish: PublishExpressionNode): void {
+    if (declarations.approvedDestinations.has(publish.vcsName)) return;
     const exposed = [publish.title, publish.body].filter((part) => !isApproved(part)).flatMap((part) => [...labelsOf(part).exposed]);
     if (exposed.length === 0) return;
     report(`Agent '${exposed[0]}' reads untrusted text, sees sensitive data and its answer is published with '${publish.vcsName}'.`, publish.span);

@@ -38,3 +38,11 @@ test("does not write through a link that leaves the project", async () => {
   expect((await writeTo(project, "reports/review.md")).ok).toBe(false);
   expect(fs.readdirSync(outside)).toEqual([]);
 });
+
+test("writes nothing when the document asks for approval and nobody gives it", async () => {
+  const project = folder();
+  const runtime = createRuntime([], [], { workspace: project, approver: async () => false }, [{ name: "Report", kind: "document", provider: "markdown", path: "r.md", approve: true }]);
+
+  expect((await runtime.publish("Report", "t", "b")).ok).toBe(false);
+  expect(fs.existsSync(path.join(project, "r.md"))).toBe(false);
+});

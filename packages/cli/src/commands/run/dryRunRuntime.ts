@@ -45,6 +45,8 @@ export function createDryRunRuntime(
   usage: UsageCollector,
   policy?: DryRunOutcomePolicy,
   requireApproval = false,
+  /** Destinations that declare `approve: true`. */
+  asking: ReadonlySet<string> = new Set(),
 ): Runtime {
   const findAgent = (name: string): AgentConfig | undefined =>
     agents.find((agent) => agent.name === name);
@@ -78,6 +80,12 @@ export function createDryRunRuntime(
 
     // nothing is committed, pushed or opened
     publish: async (vcs, title) => {
+      if (requireApproval || asking.has(vcs)) {
+        const message = `Publish '${vcs}'?`;
+        const answer = outcomeFor(policy?.approvals ?? PASS, message);
+        collector.record({ kind: "approve", message, outcome: answer });
+        if (answer === "fail") return err({ code: "APPROVAL_DENIED", agentName: `publish ${vcs}`, message: `'publish ${vcs}' was not approved; nothing was published.` });
+      }
       collector.record({ kind: "publish", vcs, title });
       return ok({ location: "" });
     },

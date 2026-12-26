@@ -7,7 +7,7 @@ import type { FetchLike } from "../github/githubAppAuth";
 import { githubIdentity } from "../runner/identity";
 import { publishEnv } from "../secrets";
 import type { SharedWorktrees } from "../worktree/sharedWorktree";
-import type { PublishOutcome, PublishText } from "./destination";
+import { denied, type Confirm, type PublishOutcome, type PublishText } from "./destination";
 import { publishVcs } from "./publishVcs";
 
 /** Hard limit applied to each `verify` command. */
@@ -21,6 +21,9 @@ export interface PublishHost {
   forgeApiBaseUrl?: string;
   /** The folder a `document` is written in. */
   workspace?: string;
+  confirm: Confirm;
+  /** `[approval] required`: ask for every destination, whatever it declares. */
+  requireApproval?: boolean;
 }
 
 /**
@@ -63,6 +66,12 @@ export async function publishCopy(host: PublishHost, vcs: VcsCapabilityConfig, t
     const title = await host.guard.outbound(text.title);
     const body = await host.guard.outbound(text.body);
     if (!title.ok || !body.ok) return err({ code: "DATA_PROTECTION_FAILED", agentName: actor, message: "The data protector failed, so nothing was published." });
+
+    const files = copy.changedFiles();
+    if (files.length > 0 && (vcs.approve || host.requireApproval)) {
+      const what = { title: title.value, body: body.value, publish: vcs.publish, files };
+      if (!(await host.confirm(`Publish '${name}'?`, what, signal))) return denied(name);
+    }
 
     const published = await publishVcs({
       agentName: actor,

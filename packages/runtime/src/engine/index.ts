@@ -98,7 +98,16 @@ export function createRuntime(
     },
 
     async publish(vcs, title, body, options) {
-      const host = { capabilities: capabilityMap, shared, guard, forgeFetch: runtimeOptions.forgeFetch, forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl, workspace: runtimeOptions.workspace };
+      const host = {
+        capabilities: capabilityMap,
+        shared,
+        guard,
+        forgeFetch: runtimeOptions.forgeFetch,
+        forgeApiBaseUrl: runtimeOptions.forgeApiBaseUrl,
+        workspace: runtimeOptions.workspace,
+        requireApproval: runtimeOptions.requireApproval,
+        confirm: async (question: string, data: unknown, signal?: AbortSignal) => (await approve(question, data, { signal })).ok,
+      };
       const result = await publish(host, vcs, { title, body }, options?.signal);
       await recorder.publish(vcs, title, body, result);
       return result;

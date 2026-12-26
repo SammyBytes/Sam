@@ -30,6 +30,9 @@ export function generateCapability(node: CapabilityNode): string {
   const draft = props.get("draft");
   if (draft) fields.push(`draft: ${JSON.stringify(draft.value.value)}`);
 
+  const approve = props.get("approve");
+  if (approve) fields.push(`approve: ${JSON.stringify(approve.value.value)}`);
+
   const retries = props.get("verify_retries");
   if (retries) fields.push(`verifyRetries: ${JSON.stringify(retries.value.value)}`);
 

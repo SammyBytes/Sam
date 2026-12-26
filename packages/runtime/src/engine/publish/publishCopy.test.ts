@@ -25,7 +25,7 @@ function git(cwd: string, ...args: string[]): string {
 }
 
 /** A repository with a remote, a shared copy and a fake GitHub. */
-function setup(vcs: Partial<Extract<CapabilityConfig, { kind: "vcs" }>> = {}) {
+function setup(vcs: Partial<Extract<CapabilityConfig, { kind: "vcs" }>> = {}, options: Parameters<typeof createRuntime>[2] = {}) {
   const repo = folder();
   const remote = folder();
   git(remote, "init", "-q", "--bare");
@@ -46,7 +46,7 @@ function setup(vcs: Partial<Extract<CapabilityConfig, { kind: "vcs" }>> = {}) {
   const agent: LocalAgentConfig = { name: "Writer", runner: "mock", workspace: repo, capabilities: ["Copy"] };
   const copy: CapabilityConfig = { name: "Copy", kind: "vcs", provider: "git", mode: "worktree", share: "run", publish: "pr", root: folder(), labels: ["generated-by-sam"], ...vcs };
   const forge: CapabilityConfig = { name: "Origin", kind: "forge", provider: "github", auth: "none", repository: "o/r" };
-  const runtime = createRuntime([agent], [], { forgeFetch }, [copy, forge]);
+  const runtime = createRuntime([agent], [], { forgeFetch, ...options }, [copy, forge]);
   const work = () => runtime.use("Writer", "work", z.object({ summary: z.string() }));
   /** What an agent's turn leaves: a commit in the copy. */
   const commitInCopy = async () => {
@@ -112,4 +112,36 @@ test("refuses to publish before any agent worked, or with nothing committed", as
   expect(empty.ok).toBe(false);
   if (!empty.ok) expect(empty.error.message).toContain("No changes");
   expect(requests).toHaveLength(0);
+});
+
+test.each([
+  ["the destination asks", { approve: true }, {}],
+  ["the project requires it", {}, { requireApproval: true }],
+])("asks a person when %s, showing what would leave, and a no publishes nothing", async (_why, vcs, project) => {
+  const asked: string[] = [];
+  const approver = async (request: { data: string }) => {
+    asked.push(request.data);
+    return false;
+  };
+  const { remote, requests, runtime, commitInCopy } = setup(vcs, { ...project, approver });
+  await commitInCopy();
+
+  const published = await runtime.publish("Copy", "A title", "The body");
+
+  expect(published.ok).toBe(false);
+  if (!published.ok) expect(published.error.code).toBe("APPROVAL_DENIED");
+  expect(asked[0]).toContain("A title");
+  expect(asked[0]).toContain("feature.txt");
+  expect(requests).toHaveLength(0);
+  expect(git(remote, "branch", "--list")).toBe("");
+});
+
+test("publishes after a yes, and nobody to ask means no", async () => {
+  const yes = setup({ approve: true }, { approver: async () => true });
+  await yes.commitInCopy();
+  expect((await yes.runtime.publish("Copy", "t", "b")).ok).toBe(true);
+
+  const nobody = setup({ approve: true });
+  await nobody.commitInCopy();
+  expect((await nobody.runtime.publish("Copy", "t", "b")).ok).toBe(false);
 });
