@@ -6,6 +6,7 @@ export * from "./api";
 export * from "./approval";
 export * from "./audit";
 export * from "./errors";
+export * from "./metrics";
 export * from "./privacy";
 export * from "./types";
 
