@@ -1,6 +1,6 @@
 // What the step gets from earlier ones: press a property to put it in the instructions.
 
-import { createMemo, For, Index, Show } from "solid-js";
+import { createMemo, For, Show } from "solid-js";
 import { choose, type Group, receives, toggle, toggleAll } from "../../../core/receives";
 import { flow } from "../../../state/store";
 import { useStep } from "../shared";
@@ -15,7 +15,7 @@ export function ReceivesSection(props: { id: string }) {
       <p class="help">{tr("receives-only")}</p>
       <Show when={seen().groups.length > 0} fallback={<p class="empty">{tr("receives-connect")}</p>}>
         {/* the groups are made again on every change: by position, the pressed button keeps the focus */}
-        <Index each={seen().groups}>{(group) => <Source group={group()} prompt={step().prompt} change={(prompt) => set({ prompt })} />}</Index>
+        <For each={seen().groups} keyed={false}>{(group) => <Source group={group()} prompt={step().prompt} change={(prompt) => set({ prompt })} />}</For>
         <Gets groups={seen().groups} />
         <Show when={seen().unused}>
           <p class="help help--warn" role="note">{tr("receives-unused")}</p>
@@ -31,9 +31,9 @@ function Source(props: { group: Group; prompt: string; change: (prompt: string) 
   return (
     <div class="receives__source" role="group" aria-label={props.group.name}>
       <b>{props.group.name}</b>
-      <Index each={props.group.items}>
+      <For each={props.group.items} keyed={false}>
         {(item) => <button type="button" aria-pressed={item().chosen ? "true" : "false"} onClick={() => props.change(toggle(props.prompt, item().ref))}>{item().label}</button>}
-      </Index>
+      </For>
       <Show when={props.group.items.length > 1}>
         <button type="button" aria-pressed={props.group.items.every((i) => i.chosen) ? "true" : "false"} onClick={() => props.change(toggleAll(props.prompt, refs()))}>{tr("receives-all")}</button>
       </Show>
