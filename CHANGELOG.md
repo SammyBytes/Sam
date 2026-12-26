@@ -9,6 +9,8 @@ All notable changes to Sam are documented in this file. The format follows
 ### Added
 
 - `labels` on a `vcs` capability with `publish: pr`, for the pull request it opens.
+- `[metrics]` in `sam.toml` keeps each run's numbers in `.sam/metrics` (outcome, retries, time, tokens and reported
+  cost per step, never content), and `sam stats` compares them, also by version with `--by-version`.
 - `verify_retries` on a `vcs` capability: a failed `verify` is handed back to the agent, in the same worktree, up to
   5 times before the run fails. Nothing is published until it passes.
 - Editor completion for `api`, `call` and `approve`, and highlighting for `api`, `call`, `approve` and `sensitive`.

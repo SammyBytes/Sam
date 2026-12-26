@@ -289,3 +289,31 @@ export async function loadAuditConfig(startDir: string): Promise<AuditConfig | u
   }
   return { directory, content };
 }
+
+/**
+ * `[metrics]` of the nearest `sam.toml`: where each run's numbers are kept.
+ *
+ * @returns The folder, or `undefined` when the project keeps none.
+ * @throws {@link CheckConfigError} on a malformed table.
+ */
+export async function loadMetricsDirectory(startDir: string): Promise<string | undefined> {
+  const path = await findConfigPath(startDir);
+  if (path === undefined) return undefined;
+
+  const raw = await readToml(path);
+  const metrics = isTable(raw) ? raw.metrics : undefined;
+  if (metrics === undefined) return undefined;
+  const valid =
+    isTable(metrics) &&
+    Object.keys(metrics).every((key) => key === "dir") &&
+    (metrics.dir === undefined || (typeof metrics.dir === "string" && metrics.dir !== ""));
+  if (!valid) throw new CheckConfigError(`Invalid config in ${path}: [metrics] takes only 'dir' (text)`);
+
+  const { dir = ".sam/metrics" } = metrics as { dir?: string };
+  const root = dirname(path);
+  const directory = resolve(root, dir);
+  if (directory === root || root.startsWith(join(directory, "/"))) {
+    throw new CheckConfigError(`Invalid config in ${path}: [metrics] 'dir' needs a folder of its own, not the project's`);
+  }
+  return directory;
+}
