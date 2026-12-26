@@ -56,11 +56,32 @@ export function createRecorder(audit: AuditLog | undefined, guard: DataGuard, ap
     async approval(message: string, data: unknown, approved: boolean): Promise<void> {
       await audit?.record({
         kind: "approval",
-        message,
+        // the question can quote the data it asks about
+        message: await forRecord(message),
         approved,
         by: approverName,
         dataHash: fingerprint(data),
         ...(audit.content ? { data: await forRecord(data) } : {}),
+      });
+    },
+
+    /** A call that is about to be made again: an HTTP status, a lost connection or a failed `verify`. */
+    async retry(who: { agent: string } | { api: string }, attempt: number, reason: string): Promise<void> {
+      if (!audit) return;
+      await audit.record({ kind: "retry", ...who, attempt, reason: await forRecord(reason) });
+    },
+
+    /** Each model call of an agent that was asked more than once. */
+    async attempt(agent: string, attempt: number, input: string, result: Result<string, AgentError>): Promise<void> {
+      if (!audit) return;
+      await audit.record({
+        kind: "attempt",
+        agent,
+        attempt,
+        ok: result.ok,
+        ...(result.ok ? { outputHash: fingerprint(result.value) } : { error: result.error.code }),
+        inputHash: fingerprint(input),
+        ...(audit.content ? { input: await forRecord(input), ...(result.ok ? { output: await forRecord(result.value) } : {}) } : {}),
       });
     },
 

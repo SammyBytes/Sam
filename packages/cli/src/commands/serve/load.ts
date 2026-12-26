@@ -72,14 +72,20 @@ async function loadFlow(trigger: TriggerConfig): Promise<FlowNode> {
   generateCode(program, { sourceDir: dirname(trigger.file), mcpLock: loadMcpLock(trigger.file), requireApproval: await loadApprovalRequired(dirname(trigger.file)) });
 
   if (!trigger.allowWrites && canWrite(program)) {
-    throw new Error('the flow may write (a writing api, or an agent without permission_mode: "plan"); add allow_writes = true to accept that');
+    throw new Error('the flow may write (a `publish`, a writing api or tool, or an agent without permission_mode: "plan"); add allow_writes = true to accept that');
   }
   return resolveEntryFlow(program, undefined);
 }
 
+function publishes(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return false;
+  return (value as { type?: unknown }).type === "PublishExpression" || Object.values(value).some(publishes);
+}
+
 /** An event is untrusted input, so writing is something the operator opts into. */
 export function canWrite(program: ProgramNode): boolean {
-  return program.body.some((node) => {
+  // `publish` pushes, opens a pull request or writes a file, with no agent involved
+  return publishes(program.body) || program.body.some((node) => {
     if (node.type === "ApiDeclaration") return node.method !== "GET";
     if (node.type === "McpDeclaration") return node.tools.some((tool) => tool.mutates);
     return node.type === "AgentDeclaration" && !isCertainlyReadOnly(node);

@@ -6,6 +6,18 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- `sam serve` counts `publish` as writing. A webhook or schedule whose flow published needed no `allow_writes`, so an
+  event could push or open a pull request. Such a trigger now needs `allow_writes = true`.
+- The audit record no longer stores an approval's question unprotected: it can quote the data it asks about.
+- `sam audit` notices a line edited by repeating a key, which before still verified.
+
+### Audit
+
+- Each retry is recorded: an HTTP provider or an `api` asked again, and every model call of an agent sent back by
+  `verify`.
+
 ### Changed (may break a flow)
 
 - An agent no longer runs shell commands or reaches the web unless it says so: `permissions { allow_commands: true,

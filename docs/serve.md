@@ -93,10 +93,9 @@ requests to the server (`GET /approvals`, `POST /approvals/<id>` with
 - It does not do TLS. Put it behind a reverse proxy.
 - Secrets need at least 16 characters and are not passed to the runs.
 - An event body is untrusted input. A flow that may write starts only if its
-  trigger says `allow_writes = true`. It may write if it has a non-`GET` `api`
-  or an agent that is not certainly read-only: read-only means `runner: mock`,
-  an HTTP provider, or `permission_mode: "plan"`, without capabilities or a
-  shell in `allowed_tools`.
+  trigger says `allow_writes = true`. It may write if it has a `publish`, a non-`GET` `api`, an MCP tool marked `mut`,
+  or an agent that is not certainly read-only: read-only means `runner: mock`, an HTTP provider, or
+  `permission_mode: "plan"`, without capabilities, `allow_web` or writing tools.
 - Nobody is at a terminal, so `approve` denies, unless runs are told to wait
   (see below).
 - Events and results are kept in `.sam/serve/`, readable by the owner only, and
