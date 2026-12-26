@@ -8,7 +8,13 @@ export function lastRuns(records: readonly RunMetrics[], n: number): RunMetrics[
 
 /** The sort is stable: of two equal times, the later line stays the newer one. */
 function oldestFirst(records: readonly RunMetrics[]): RunMetrics[] {
-  return [...records].sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+  return [...records].sort((a, b) => instant(a) - instant(b));
+}
+
+/** An unreadable time counts as the oldest: NaN would leave the other runs out of order. */
+function instant(record: RunMetrics): number {
+  const time = Date.parse(record.time);
+  return Number.isNaN(time) ? Number.MIN_SAFE_INTEGER : time;
 }
 
 function byFlow(records: readonly RunMetrics[]): Map<string, RunMetrics[]> {
