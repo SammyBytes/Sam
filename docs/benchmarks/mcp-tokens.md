@@ -35,7 +35,7 @@ word, so a cheaper way cannot win by losing information.
 
 ## What it says
 
-- When the calls are known in advance, making them in the flow used **65–67% fewer tokens**, cost **19–34% less** and
+- When the calls are known in advance, making them in the flow used **65–66% fewer tokens**, cost **19–34% less** and
   took about **half the time**. In both sizes, the dearest flow run was cheaper than the cheapest agent run.
 - Cost falls much less than tokens because most of what an agent repeats is read from the cache, which is cheap.
 - A task that needs no model costs nothing.
