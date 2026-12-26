@@ -10,6 +10,7 @@ const main = defineCommand({
   subCommands: {
     run: () => import("./commands/run").then((m) => m.default),
     audit: () => import("./commands/audit").then((m) => m.default),
+    stats: () => import("./commands/stats").then((m) => m.default),
     compile: () => import("./commands/compile").then((m) => m.default),
     check: () => import("./commands/check").then((m) => m.default),
     plan: () => import("./commands/plan").then((m) => m.default),
