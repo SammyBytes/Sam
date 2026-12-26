@@ -115,7 +115,7 @@ sam run review.sb "diff --git a/src/auth.ts b/src/auth.ts"
 ### Prerequisites
 
 * [Bun](https://bun.sh/) `>= 1.4.2` when building from source. Prebuilt binaries are self-contained.
-* The `opencode` CLI on your `PATH` when using the `opencode` runner. The `mock` runner requires no external binary.
+* The CLI of each local runner you use on your `PATH`: `opencode` for `opencode`, `claude` for `claude` and `agy` for `antigravity`. The `mock` runner requires no external binary.
 * An OpenAI-compatible API key for HTTP provider agents. Local servers such as Ollama do not require one.
 
 ### Install a prebuilt binary (no clone)
@@ -345,6 +345,13 @@ written and the command exits `2`. Write failures exit `1`.
 | `--dry-run` | Record planned agent and check calls without executing them. |
 | `--dry-run-check` | Synthetic check outcome: `pass`, `fail`, or comma-separated `Name:outcome`. |
 | `--dry-run-agent` | Synthetic agent outcome: `pass`, `fail`, or comma-separated `Name:outcome`. |
+| `--dry-run-api` | Synthetic `api` call outcome: `pass`, `fail`, or comma-separated `Name:outcome`. |
+| `--dry-run-approve` | Synthetic answer to `approve`: `pass` or `fail`. |
+| `--events` | Stream run events as NDJSON on stdout. Cannot be combined with `--json`. |
+| `--events-verbose` | Like `--events`, with prompts, outputs and the result in the events. |
+| `--no-stdin` | Never read the flow input from stdin. |
+| `--args-stdin` | Read the flow arguments from stdin as a JSON array of strings. |
+| `--approve-stdin` | For hosts: write `approve` questions to stdout and read the answers from stdin. |
 | `--` | Pass values that begin with `-` as flow arguments. |
 
 If no flow arguments are provided and stdin is not a TTY, a single `string` parameter is populated from stdin.
@@ -397,7 +404,7 @@ code. Scripts should branch on the code, not the message.
 | `6` | A provider or remote API failed. |
 | `7` | A model, permission or write-scope check rejected the run. |
 | `8` | A capability, worktree or publish operation failed. |
-| `9` | The runner reported budget exhaustion. |
+| `9` | The runner reported budget exhaustion, or a token limit was reached. |
 | `10` | A `file("...")` read failed. |
 
 The same mapping applies to `sam compile` and `sam ast` for codes `2` and `3`.
@@ -972,7 +979,7 @@ default. See [`.env.example`](./.env.example) for a copyable template.
 
 ### Environment variables
 
-`env("VAR_NAME")` is supported for provider `base_url` and `api_key`; agent `model`, `workspace`, `system_prompt`, `fallback_model`, `allowed_tools` and `disallowed_tools`; and capability `base`, `root` and `repository`. Values resolve through `Bun.env.VAR_NAME` at runtime, falling back to an empty string when unset.
+`env("VAR_NAME")` is supported for provider `base_url` and `api_key`; agent `model`, `workspace`, `system_prompt`, `fallback_model`, `allowed_tools` and `disallowed_tools`; capability `base`, `root` and `repository`; `api` `base_url` and `token`; and `mcp` `token` and `env`. Values resolve through `Bun.env.VAR_NAME` at runtime, falling back to an empty string when unset, except in `mcp`, where a missing variable is an error.
 
 Bun loads `.env` from the current working directory automatically. [`.env.example`](./.env.example) lists common provider variables for Groq, OpenRouter, OpenAI, Ollama, and custom OpenAI-compatible servers.
 
@@ -1344,8 +1351,8 @@ agent Triage {
 
 ### Stopping on failure with `?`
 
-A `?` after `use`, `call`, `check` or `publish` ends the flow with that result when it failed, and otherwise gives its
-value. A `check` has no `value`, so its whole result is kept. It cannot be used inside a parallel `for`.
+A `?` after `use`, `call`, `check`, `publish` or an MCP tool call ends the flow with that result when it failed,
+and otherwise gives its value. A `check` has no `value`, so its whole result is kept. It cannot be used inside a parallel `for`.
 
 ```sam
 let spec = use Specifier<Spec>(task)?
