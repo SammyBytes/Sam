@@ -17,3 +17,9 @@ export const CLAUDE_PERMISSION_MODES = [
 
 /** A value from {@link CLAUDE_PERMISSION_MODES}. */
 export type ClaudePermissionMode = (typeof CLAUDE_PERMISSION_MODES)[number];
+
+/** Claude Code tools that run commands: denied unless `allow_commands`. */
+export const CLAUDE_COMMAND_TOOLS: readonly string[] = ["Bash", "PowerShell", "Monitor"];
+
+/** Claude Code tools that reach the web: denied unless `allow_web`. */
+export const CLAUDE_WEB_TOOLS: readonly string[] = ["WebFetch", "WebSearch"];

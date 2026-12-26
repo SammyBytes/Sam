@@ -4,6 +4,8 @@ export const PERMISSION_KEYS = new Set([
   "allowed_models",
   "allow_writes",
   "allow_paths",
+  "allow_commands",
+  "allow_web",
   "auth",
 ]);
 

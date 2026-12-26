@@ -47,6 +47,12 @@ export function renderPropertyValue(value: PropertyValue): string {
       if (block.allowPaths !== undefined) {
         entries.push(`allow_paths: ${JSON.stringify(block.allowPaths)}`);
       }
+      if (block.allowCommands !== undefined) {
+        entries.push(`allow_commands: ${String(block.allowCommands)}`);
+      }
+      if (block.allowWeb !== undefined) {
+        entries.push(`allow_web: ${String(block.allowWeb)}`);
+      }
       if (block.auth !== undefined) {
         entries.push(`auth: ${block.auth}`);
       }

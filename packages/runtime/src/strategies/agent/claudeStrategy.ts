@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { CLAUDE_COMMAND_TOOLS, CLAUDE_WEB_TOOLS } from "@sam-lang/spec";
 import { z } from "zod";
 import type { IAgentStrategy } from "./agentStrategy";
 import type { AgentConfig } from "../../engine/agents/agentConfig";
@@ -110,6 +111,14 @@ export class ClaudeStrategy implements IAgentStrategy {
     if ("disallowedTools" in agent && agent.disallowedTools) {
       for (const tool of splitList(agent.disallowedTools)) {
         args.push("--disallowedTools", tool);
+      }
+    }
+
+    // said on every call: otherwise what this machine allows would decide
+    if ("runner" in agent) {
+      for (const [tools, granted] of [[CLAUDE_COMMAND_TOOLS, agent.allowCommands], [CLAUDE_WEB_TOOLS, agent.allowWeb]] as const) {
+        const flag = granted ? "--allowedTools" : "--disallowedTools";
+        for (const tool of tools) args.push(flag, tool);
       }
     }
 

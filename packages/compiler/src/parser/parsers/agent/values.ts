@@ -115,6 +115,12 @@ function parsePermissionsBlock(context: IParserContext): AgentPropertyType {
         permissions.allowWrites = value.value === "true";
         break;
       }
+      case "allow_commands":
+      case "allow_web": {
+        const value = context.consume("BOOLEAN", `Expected true or false for '${key.value}'`);
+        permissions[key.value === "allow_web" ? "allowWeb" : "allowCommands"] = value.value === "true";
+        break;
+      }
       case "allow_paths": {
         const value = context.consume(
           "STRING",

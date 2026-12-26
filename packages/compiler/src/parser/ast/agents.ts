@@ -12,6 +12,10 @@ export interface AgentPermissions {
   allowWrites?: boolean;
   /** Comma-separated globs the agent may change. Required with `allow_writes`. */
   allowPaths?: string;
+  /** Lets the agent run shell commands. Denied when omitted; needs `allow_writes`. */
+  allowCommands?: boolean;
+  /** Lets the agent search and read the web. Denied when omitted. */
+  allowWeb?: boolean;
   /** Authentication the run expects. */
   auth?: "session" | "api_key";
 }
