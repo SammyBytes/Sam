@@ -165,3 +165,20 @@ test("sees configuration an agent wrote where git ignores it", () => {
     expect(result.error.violations.map((violation) => violation.path).sort()).toEqual(["opencode.json", "sub/.claude/settings.json"]);
   }
 });
+
+test("refuses a sensitive file an agent wrote where git ignores it", () => {
+  const repo = createRepo();
+  writeFileSync(join(repo, ".gitignore"), ".env\n*.pem\n*.key\ndist/\nnode_modules/\n");
+  for (const folder of ["sub", "dist", "node_modules/pkg"]) mkdirSync(join(repo, folder), { recursive: true });
+  for (const file of [".env", "sub/server.pem", "dist/bundle.js", "node_modules/pkg/test.key"]) {
+    writeFileSync(join(repo, file), "x\n");
+  }
+
+  const result = validateWriteScope("Writer", repo, "**");
+
+  const refused = !result.ok && result.error.code === "WRITE_SCOPE_VIOLATION" ? result.error.violations : [];
+  expect(refused.sort((a, b) => a.path.localeCompare(b.path))).toEqual([
+    { path: ".env", reason: "sensitive" },
+    { path: "sub/server.pem", reason: "sensitive" },
+  ]);
+});
