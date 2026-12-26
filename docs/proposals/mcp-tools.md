@@ -1,6 +1,7 @@
 # Proposal: `mcp`, tools a flow or an agent may use
 
-**Status: step 1 (syntax) implemented.** `mcp` and `server.tool` capabilities are checked, but nothing runs them. Agreed on 2026-12-26.
+**Status: partly implemented (unreleased).** The declaration, `capabilities` entries, `sam plan` and `sam mcp sync`
+work. Calls from a flow and the filter for agents do not: `sam compile` and `sam run` refuse a program with `mcp`. Agreed on 2026-12-26.
 
 ## 1. Problem
 
