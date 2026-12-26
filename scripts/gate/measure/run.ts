@@ -83,7 +83,18 @@ async function caughtByTests(repo: string, out: string, commit: string, head: st
   return bugged.results.filter((r) => r.outcome !== "pass" && r.outcome !== "skipped" && passed.has(`${r.file} ${r.fullName}`)).map((r) => r.name);
 }
 
-async function measure(commit: string, dir: string, spent: { usd: number }): Promise<Result> {
+/** The bug an earlier measurement used, applied again, so that two versions of Gate compare. */
+async function again(repo: string, commit: string, bug: Bug): Promise<{ head: string; bug: Bug; lines: number[] } | string> {
+  git(repo, ["checkout", "-qf", commit]);
+  const changed = change(repo, `${commit}~1`, commit).files;
+  const placed = place(bug, readFileSync(join(repo, bug.file), "utf8"), changed);
+  if (typeof placed === "string") return placed;
+  await Bun.write(join(repo, bug.file), placed.source);
+  git(repo, ["-c", "user.name=gate", "-c", "user.email=gate@localhost", "-c", "commit.gpgsign=false", "commit", "-qm", `bug in ${commit}`, "--", bug.file]);
+  return { head: git(repo, ["rev-parse", "HEAD"]).trim(), bug, lines: placed.lines };
+}
+
+async function measure(commit: string, dir: string, spent: { usd: number }, from?: string): Promise<Result> {
   const started = Date.now();
   const before = spent.usd;
   const title = git(ROOT, ["log", "-1", "--format=%s", commit]).trim();
@@ -93,11 +104,15 @@ async function measure(commit: string, dir: string, spent: { usd: number }): Pro
   try {
     const repo = join(scratch, "repo");
     git(ROOT, ["clone", "-q", "--no-checkout", git(ROOT, ["rev-parse", "--show-toplevel"]).trim(), repo]);
-    const injected = await inject(repo, commit, spent);
+    const earlier = from ? Bun.file(join(from, `${commit}.json`)) : undefined;
+    const known = earlier && await earlier.exists() ? (await earlier.json() as Result).bug : undefined;
+    const injected = known ? await again(repo, commit, known) : await inject(repo, commit, spent);
     if (typeof injected === "string") return done({ skipped: injected });
     const out = join(dir, commit);
     const number = title.match(/\(#(\d+)\)$/)?.[1];
     const body = number ? Bun.spawnSync(["gh", "pr", "view", number, "--json", "body", "-q", ".body"], { cwd: ROOT }).stdout.toString() : "";
+    const promises = from ? Bun.file(join(from, commit, "promises.md")) : undefined;
+    if (promises && await promises.exists()) await Bun.write(join(out, "promises.md"), promises);
     await writePromises(`${title}\n\n${body.split("**Checked")[0]}`, out, samModels);
     const receipt: Receipt = await check({
       repo, out, adapter: typescript, models: samModels, box: contained, base: `${commit}~1`, head: injected.head,
@@ -124,9 +139,12 @@ async function measure(commit: string, dir: string, spent: { usd: number }): Pro
 }
 
 if (import.meta.main) {
-  const [flag, folder, ...commits] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const at = args.indexOf("--from");
+  const from = at < 0 ? undefined : resolve(args.splice(at, 2)[1]!);
+  const [flag, folder, ...commits] = args;
   if (flag !== "--dir" || !folder || !commits.length) {
-    console.error("Usage: bun scripts/gate/measure/run.ts --dir <folder> <commit>...");
+    console.error("Usage: bun scripts/gate/measure/run.ts --dir <folder> [--from <folder of an earlier run>] <commit>...");
     process.exit(2);
   }
   const dir = resolve(folder);
@@ -139,11 +157,11 @@ if (import.meta.main) {
       continue;
     }
     // one run costs up to about a dollar
-    if (spent.usd > MAX_USD - 0.9) {
+    if (spent.usd > MAX_USD - 0.8) {
       console.error(`Stopping at ${spent.usd.toFixed(2)} USD.`);
       break;
     }
-    const result = await measure(commit, dir, spent);
+    const result = await measure(commit, dir, spent, from);
     await Bun.write(file, JSON.stringify(result, null, 2));
     console.error(`MEASURED ${commit} spent=${spent.usd.toFixed(2)} ${JSON.stringify({ ...result, alerts: result.alerts.length, bug: result.bug?.why })}`);
   }

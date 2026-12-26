@@ -6,6 +6,7 @@ import type { Adapter, MutationRequest } from "../adapter";
 import { codeLines, exportedNames, manifestAlerts, testMarkers } from "./code";
 import { parseJunit } from "./junit";
 import { testsReaching } from "./related";
+import { declarationsAt, statements } from "./statements";
 
 export const STRYKER = "@stryker-mutator/core@10.2.0";
 
@@ -23,7 +24,7 @@ async function install(dir: string, args: string[]) {
   if (code !== 0) throw new Error(`bun ${args.join(" ")} failed: ${error.slice(-500)}`);
 }
 
-async function mutate(dir: string, { ranges, tests, skip }: MutationRequest, box: Box): Promise<Mutant[]> {
+async function mutate(dir: string, { ranges, tests, skip, timeoutMs }: MutationRequest, box: Box): Promise<Mutant[]> {
   const without = skip.length ? ["-t", `^(?!(?:${skip.map(escape).join("|")})$)`] : [];
   const report = "reports/mutation/mutation.json";
   rmSync(join(dir, report), { force: true });
@@ -37,8 +38,12 @@ async function mutate(dir: string, { ranges, tests, skip }: MutationRequest, box
     reporters: ["json"],
     timeoutMS: 60000,
   }));
-  const run = await box(["node", "node_modules/.bin/stryker", "run", "gate.stryker.json"], dir);
-  if (run.code !== 0 || !existsSync(join(dir, report))) throw new Error(run.output.slice(-800));
+  const run = await box(["node", "node_modules/.bin/stryker", "run", "gate.stryker.json"], dir, timeoutMs);
+  if (run.code !== 0 || !existsSync(join(dir, report))) {
+    // the line that names the error, not the last of its stack
+    const lines = run.output.replace(/\x1B\[[0-9;]*m/g, "").trim().split("\n");
+    throw new Error(lines.find((line) => /\b\w*Error\b[:\]]| ERROR /.test(line))?.slice(0, 300) ?? lines.at(-1) ?? "no output");
+  }
   const { files } = await Bun.file(join(dir, report)).json() as { files: Record<string, { mutants: StrykerMutant[] }> };
   return Object.entries(files).flatMap(([file, { mutants }]) => mutants.flatMap((m) => {
     const status = m.status === "Survived" || m.status === "NoCoverage" ? "survived"
@@ -63,6 +68,8 @@ export const typescript: Adapter = {
   isTest,
   codeLines,
   testMarkers,
+  statements,
+  declarationsAt,
   manifestAlerts,
   exports: exportedNames,
   blindTestPath: (source) => posix.join(posix.dirname(source), "gate.blind.test.ts"),

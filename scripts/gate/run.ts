@@ -8,12 +8,12 @@ import { change, git } from "./repo";
 import { contained, uncontained } from "./sandbox";
 
 const USAGE = `Usage: bun run gate --task <file> [--base origin/main] [--head HEAD] [--repo .] [--out <folder>]
-                    [--refactor] [--yes] [--unsafe-no-sandbox]
+                    [--minutes 10] [--refactor] [--yes] [--unsafe-no-sandbox]
 
 The first run writes the promises and stops: edit them and run the same command again.`;
 
 const DEFAULTS: Record<string, string> = { base: "origin/main", head: "HEAD", repo: "." };
-const VALUES = new Set(["task", "base", "head", "repo", "out"]);
+const VALUES = new Set(["task", "base", "head", "repo", "out", "minutes"]);
 const FLAGS = new Set(["refactor", "yes", "unsafe-no-sandbox", "help"]);
 
 export function parseOptions(argv: string[]) {
@@ -52,7 +52,7 @@ export async function main(argv: string[]): Promise<number> {
     return 0;
   }
   const receipt = await check({
-    repo, out, adapter, base: values.get("base")!, head, refactor: flags.has("refactor"),
+    repo, out, adapter, base: values.get("base")!, head, refactor: flags.has("refactor"), minutes: Number(values.get("minutes")) || undefined,
     models: samModels, box: unsafe ? uncontained : contained, log: (line) => console.error(`gate: ${line}`),
   });
   const text = renderReceipt(receipt);

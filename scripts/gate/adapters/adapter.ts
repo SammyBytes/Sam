@@ -17,6 +17,10 @@ export interface Adapter {
   isTest(file: string): boolean;
   /** Numbers of the lines that can carry behavior. */
   codeLines(source: string): Set<number>;
+  /** Line number to the line its statement starts on. */
+  statements(source: string): Map<number, number>;
+  /** Public names of the declarations that hold these lines. */
+  declarationsAt(source: string, lines: number[]): string[];
   testMarkers(source: string): TestMarkers;
   /** Alerts about what a manifest change brings in. */
   manifestAlerts(file: string, before: string, after: string): string[];
@@ -26,7 +30,7 @@ export interface Adapter {
   blindTestPath(source: string): string;
   /** Installs what running needs. Runs outside the box: it needs the network. */
   prepare(dir: string, mutation: boolean): Promise<void>;
-  /** Tests of the repository that reach any of these files. */
+  /** Tests of the repository that reach any of these files, the closest first. */
   relatedTests(dir: string, sources: string[]): Promise<string[]>;
   runTests(dir: string, files: string[], box: Box): Promise<TestRun>;
   /** Breaks each range on purpose and says whether the tests notice. */
@@ -38,4 +42,6 @@ export interface MutationRequest {
   tests: string[];
   /** Full names of tests that must not run, because they already fail. */
   skip: string[];
+  /** Give up after this long. */
+  timeoutMs?: number;
 }

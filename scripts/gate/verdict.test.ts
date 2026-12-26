@@ -80,6 +80,13 @@ describe("lines", () => {
     expect(toRead(judged).map((l) => l.line)).toEqual([4, 3]);
   });
 
+  test("a line without a mutant takes the verdict of its statement", () => {
+    const spread = [1, 2, 3].map((line) => ({ file: "src/publish.ts", line, text: "x", statement: 1 }));
+    expect(judgeLines(spread, [mutant(2, "killed")], []).map((l) => l.state)).toEqual(["new-tests", "new-tests", "new-tests"]);
+    expect(judgeLines(spread, [mutant(2, "survived")], []).map((l) => l.state)).toEqual(["survived", "survived", "survived"]);
+    expect(judgeLines(spread, [mutant(1, "killed"), mutant(2, "survived")], []).map((l) => l.state)).toEqual(["new-tests", "survived", "new-tests"]);
+  });
+
   test("with no blind tests the repository still counts", () => {
     expect(judgeLines(lines.slice(0, 1), [], [mutant(1, "killed")])[0]!.state).toBe("old-tests");
   });

@@ -50,24 +50,31 @@ export const mutantKey = (m: Mutant) => `${m.file}:${m.line}:${m.column}:${m.mut
  * @param repo the survivors (or all, if there were no blind tests) run against the repository's tests
  */
 export function judgeLines(
-  lines: { file: string; line: number; text: string }[],
+  lines: { file: string; line: number; text: string; statement?: number }[],
   blind: Mutant[],
   repo: Mutant[],
 ): LineVerdict[] {
   const byRepo = new Map(repo.map((m) => [mutantKey(m), m]));
   const all = new Map([...blind, ...repo].map((m) => [mutantKey(m), m]));
   const killedByBlind = new Set(blind.filter((m) => m.status === "killed").map(mutantKey));
-  return lines.map(({ file, line, text }) => {
-    const mine = [...all.entries()].filter(([, m]) => m.file === file && m.line === line);
-    const survivors = mine.filter(([k]) => !killedByBlind.has(k) && byRepo.get(k)?.status !== "killed");
-    const state = mine.length === 0 ? "unchecked"
-      : survivors.length ? "survived"
-      : mine.every(([k]) => killedByBlind.has(k)) ? "new-tests"
+  const survived = (k: string) => !killedByBlind.has(k) && byRepo.get(k)?.status !== "killed";
+  return lines.map(({ file, line, text, statement }) => {
+    const lineOf = new Set(lines.filter((l) => l.file === file && statement !== undefined && l.statement === statement).map((l) => l.line));
+    lineOf.add(line);
+    const whole = [...all.entries()].filter(([, m]) => m.file === file && lineOf.has(m.line));
+    const survivors = whole.filter(([k, m]) => m.line === line && survived(k));
+    const elsewhere = whole.filter(([k]) => !survived(k));
+    // a survivor is read on its own line; a statement with only survivors leaves every line unproven
+    const state = survivors.length ? "survived"
+      : !whole.length ? "unchecked"
+      : !elsewhere.length ? "survived"
+      : elsewhere.every(([k]) => killedByBlind.has(k)) ? "new-tests"
       : "old-tests";
+    const culprits = survivors.length ? survivors : elsewhere.length ? [] : whole;
     return {
       file, line, text, state,
       sensitive: isSensitive(file),
-      textOnly: survivors.length > 0 && survivors.every(([, m]) => m.mutator === "StringLiteral"),
+      textOnly: culprits.length > 0 && culprits.every(([, m]) => m.mutator === "StringLiteral"),
     };
   });
 }

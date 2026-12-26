@@ -34,7 +34,7 @@ export interface Mutant {
 }
 
 /** Runs a command inside a workspace, contained or not. */
-export type Box = (command: string[], dir: string) => Promise<{ code: number; output: string }>;
+export type Box = (command: string[], dir: string, timeoutMs?: number) => Promise<{ code: number; output: string }>;
 
 export interface PromiseVerdict {
   id: string;

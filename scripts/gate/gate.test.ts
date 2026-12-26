@@ -80,7 +80,7 @@ describe("gate", () => {
   });
 
   test("says which lines to read", () => {
-    expect(receipt.lines.map((l) => [l.line, l.state])).toEqual([[2, "new-tests"], [3, "unchecked"], [4, "survived"]]);
+    expect(receipt.lines.map((l) => [l.line, l.state])).toEqual([[2, "new-tests"], [3, "survived"], [4, "survived"]]);
     expect(receipt.notChecked).toEqual([{ file: "notes.md", lines: 2 }]);
   });
 
@@ -90,7 +90,7 @@ describe("gate", () => {
 
   test("keeps failing tests out of the sabotage, and asks the repository only about survivors", () => {
     expect(asked[0]!.skip).toEqual(["P2: has a name"]);
-    expect(asked[1]).toEqual({ ranges: [{ file: "src/clamp.ts", from: 4, to: 4 }], tests: ["src/clamp.test.ts"], skip: [] });
+    expect(asked[1]).toMatchObject({ ranges: [{ file: "src/clamp.ts", from: 4, to: 4 }], tests: ["src/clamp.test.ts"], skip: [] });
   });
 
   test("the blind writer sees the old test and never the new code", () => {
@@ -108,6 +108,14 @@ describe("gate", () => {
     expect(calls).toBe(2);
     expect(result.promises.map((p) => p.state)).toEqual(["untested", "untested"]);
     expect(result.alerts.join()).toContain("was discarded");
+  }, 60_000);
+
+  test("says what the clock did not let it reach", async () => {
+    const out = join(root, "late");
+    await writePromises("cap numbers", out, models);
+    const result = await check({ repo: join(root, "repo"), out, adapter, models, base: "main", head: "change", box: uncontained, minutes: -1 });
+    expect(result.alerts).toContain("Out of time, sabotage did not reach: src/clamp.ts");
+    expect(new Set(result.lines.map((l) => l.state))).toEqual(new Set(["unchecked"]));
   }, 60_000);
 
   test("adds up what the models cost", () => {

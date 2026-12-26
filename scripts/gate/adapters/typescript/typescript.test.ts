@@ -6,6 +6,7 @@ import { adapterContract } from "../contract";
 import { codeLines, exportedNames, manifestAlerts, testMarkers } from "./code";
 import { typescript } from "./index";
 import { parseJunit } from "./junit";
+import { declarationsAt, statements } from "./statements";
 
 const header = 'import { expect, test } from "bun:test";\n';
 
@@ -58,6 +59,26 @@ describe("typescript adapter", () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  test("groups a statement over lines, and keeps a block body apart", () => {
+    const source = [
+      "export async function run(a: number) {",
+      "  const x = await call({",
+      "    labels: a,",
+      "  });",
+      "  if (a > 1 &&",
+      "    x) {",
+      "    return fail(\"(\");",
+      "  }",
+      "  return x",
+      "    .value;",
+      "}",
+    ].join("\n");
+    const starts = statements(source);
+    expect([1, 2, 3, 4, 5, 6, 7, 9, 10].map((n) => starts.get(n))).toEqual([1, 2, 2, 2, 5, 5, 7, 9, 9]);
+    expect(declarationsAt(source, [3, 9])).toEqual(["run"]);
+    expect(declarationsAt("function hidden() {\n  return 1;\n}", [2])).toEqual([]);
   });
 
   test("counts tests, assertions and skips", () => {
