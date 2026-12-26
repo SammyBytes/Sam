@@ -20,6 +20,8 @@ describe("OpenCodeStrategy", () => {
       "--standalone",
       "--format",
       "json",
+      "--agent",
+      "sam-read-only",
       "hello",
     ]);
   });
@@ -35,6 +37,8 @@ describe("OpenCodeStrategy", () => {
       "--standalone",
       "--format",
       "json",
+      "--agent",
+      "sam-read-only",
       "--model",
       "opencode/deepseek-v4.1-flash-free",
       "hello",
@@ -95,7 +99,7 @@ describe("OpenCodeStrategy", () => {
   });
 
   test("clears inherited OpenCode session markers", () => {
-    expect(new OpenCodeStrategy().buildEnv()).toEqual({
+    expect(new OpenCodeStrategy().buildEnv(agent({ permissionMode: "acceptEdits", allowWrites: true }))).toMatchObject({
       OPENCODE: undefined,
       OPENCODE_SESSION_ID: undefined,
       OPENCODE_TERMINAL: undefined,
@@ -133,5 +137,36 @@ describe("OpenCodeStrategy.extractUsage", () => {
     const raw = '{"type":"text","part":{"text":"hello"}}';
 
     expect(new OpenCodeStrategy().extractUsage(raw)).toBeUndefined();
+  });
+
+  test("an agent without write permission can only read and search", () => {
+    const env = new OpenCodeStrategy().buildEnv(agent());
+    const rules = JSON.parse(env.OPENCODE_CONFIG_CONTENT!).agents["sam-read-only"].permissions;
+
+    expect(rules[0]).toEqual({ action: "*", resource: "*", effect: "deny" });
+    expect(rules.slice(1).map((rule: { action: string }) => rule.action)).toEqual(["read", "glob", "grep"]);
+  });
+
+  test("keeps the person's own inline configuration", () => {
+    const before = process.env.OPENCODE_CONFIG_CONTENT;
+    process.env.OPENCODE_CONFIG_CONTENT = JSON.stringify({ model: "a/b", agents: { mine: { mode: "primary" } } });
+    try {
+      const config = JSON.parse(new OpenCodeStrategy().buildEnv(agent()).OPENCODE_CONFIG_CONTENT!);
+      expect(config.model).toBe("a/b");
+      expect(Object.keys(config.agents)).toEqual(["mine", "sam-read-only"]);
+    } finally {
+      if (before === undefined) delete process.env.OPENCODE_CONFIG_CONTENT;
+      else process.env.OPENCODE_CONFIG_CONTENT = before;
+    }
+  });
+
+  test("an agent with write permission may also edit, with no shell or MCP tools", () => {
+    const writer = agent({ permissionMode: "acceptEdits", allowWrites: true });
+    const env = new OpenCodeStrategy().buildEnv(writer);
+    const rules = JSON.parse(env.OPENCODE_CONFIG_CONTENT!).agents["sam-writer"].permissions;
+
+    expect(new OpenCodeStrategy().buildArgs(writer, "hello")).toContain("sam-writer");
+    expect(rules[0]).toEqual({ action: "*", resource: "*", effect: "deny" });
+    expect(rules.slice(1).map((rule: { action: string }) => rule.action)).toEqual(["read", "glob", "grep", "edit"]);
   });
 });

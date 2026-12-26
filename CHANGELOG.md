@@ -32,12 +32,17 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Security
 
+- `opencode` agents without `allow_writes: true` could write files and run commands. They can now only read and
+  search, whatever the project's OpenCode configuration says. Writers can also edit their worktree, but get no
+  shell and no MCP tools.
 - Agents and `check` commands no longer receive the keys your program gives to its providers, nor the
   `SAM_GITHUB_APP_*` credentials. Neither do the git hooks run while publishing. Claude keeps `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`.
 - `claude` agents run with `--strict-mcp-config`: they no longer load the MCP servers configured on the machine.
 
 ### Changed
 
+- **May break:** an `opencode` agent can no longer run commands or read the web; one that edits files needs `permission_mode:
+  "acceptEdits"`, `permissions { allow_writes: true, allow_paths: "..." }` and a worktree.
 - **May break:** a `check` that used a provider's key, an `opencode` agent that signed in with a key your program also
   declares for a provider (use `opencode auth login`), and a Claude agent that relied on an MCP server from the
   machine through `allowed_tools`.
