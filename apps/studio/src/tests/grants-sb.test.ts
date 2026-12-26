@@ -222,3 +222,44 @@ describe("stand-ins and agents online", () => {
     await expectAccepted(c.flow);
   });
 });
+
+/** Both switches on, on every agent card, whether or not it can use them. */
+function grantAll(flow: Flow): Flow {
+  const agents = Object.values(flow.steps).filter((s) => s.kind === "agent");
+  return agents.reduce((made, s) => patch(made, s.id, { commands: true, web: true }), flow);
+}
+
+describe("grants that must not leak or break the file", () => {
+  test("every starter and example stays accepted with every switch on", async () => {
+    const flows = STARTERS.flatMap(({ key }) => [starter(key), example(key, "antigravity"), example(key, "opencode")]);
+    const refused = await Promise.all(flows.map((flow) => sam("check", save(toSb(grantAll(flow))))));
+    expect(refused.filter(Boolean)).toEqual([]);
+  }, 60_000);
+
+  test("a stand-in that cannot change files gets no commands", async () => {
+    const standIn = { provider: "opencode" as const, model: "default", limit: 1000 };
+    const c = card("claude", { writes: "**", commands: true, tokenLimit: 1000, standIn });
+    const backup = agent(toSb(c.flow), `${blockName(c)}_backup`);
+    expect(backup).not.toContain("allow_commands");
+    expect(backup).not.toContain("allow_writes");
+    await expectAccepted(c.flow);
+  });
+
+  test("a card moved to a provider that cannot change files loses its commands", async () => {
+    const c = card("claude", { writes: "**", commands: true });
+    const moved = migrate(c.flow, [c.id], "opencode");
+    expect(toSb(moved)).not.toContain("allow_commands");
+    await expectAccepted(moved);
+  });
+
+  test("the stand-in of a read-only card that keeps loop notes gets no commands", async () => {
+    const loop = starter("loop");
+    const repeat = Object.values(loop.steps).find((s) => s.kind === "repeat")!;
+    const standIn = { provider: "antigravity" as const, model: "default", limit: 1000 };
+    let flow = patch(loop, repeat.id, { memory: true });
+    for (const s of Object.values(loop.steps).filter((x) => x.kind === "agent")) flow = patch(flow, s.id, { writes: "", commands: true, tokenLimit: 1000, standIn });
+    expect(toSb(flow)).toContain("_backup");
+    expect(toSb(flow)).not.toContain("allow_commands");
+    await expectAccepted(flow);
+  });
+});
