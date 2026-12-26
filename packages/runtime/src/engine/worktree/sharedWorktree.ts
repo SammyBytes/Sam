@@ -12,7 +12,8 @@ import path from "node:path";
 
 import type { AgentError } from "../../errors";
 import { err, ok, type Result } from "../../result";
-import { isSensitivePath } from "./writeScope";
+import type { IgnoredSnapshot } from "./ignoredFiles";
+import { discardGuarded, isSensitivePath, snapshotGuarded } from "./writeScope";
 
 /** Git names a folder in full; on Windows only the native call also expands short names such as `RUNNER~1`. */
 const realpath = (folder: string): string => realpathSync.native(folder);
@@ -47,6 +48,8 @@ export interface SharedTurn {
   branch: string;
   /** Commit this turn started from. */
   baseCommit: string;
+  /** Guarded ignored files already in the copy when the turn started. */
+  baseline?: IgnoredSnapshot;
   /** What changed since the turn started, for a copy that git does not keep. */
   changedPaths?: () => string[];
   /** Records the agent's changes (or drops them) and lets the next one in. */
@@ -166,6 +169,12 @@ function reset(worktreePath: string, to: string): void {
   git(worktreePath, ["clean", "-qfd"]);
 }
 
+function discard(worktreePath: string, to: string, baseline: IgnoredSnapshot): void {
+  // reset first, so the ignore rules are the ones the baseline was taken with
+  reset(worktreePath, to);
+  discardGuarded(worktreePath, baseline);
+}
+
 /** The shared worktrees of one runtime instance. */
 export class SharedWorktrees {
   private readonly copies = new Map<string, Copy>();
@@ -184,17 +193,26 @@ export class SharedWorktrees {
     // whatever a check left behind is not the next agent's doing
     reset(copy.worktreePath, "HEAD");
     const baseCommit = line(copy.worktreePath, ["rev-parse", "HEAD"])!;
+    const baseline = snapshotGuarded(copy.worktreePath, agentName);
+    if (!baseline.ok) {
+      release();
+      return baseline;
+    }
     let finished = false;
     return ok({
       workspace: copy.worktreePath,
       worktreePath: copy.worktreePath,
       branch: copy.branch,
       baseCommit,
+      baseline: baseline.value,
       finish: (keep: boolean) => {
         if (finished) return;
         finished = true;
-        if (!keep || !options.writes || commit(copy.worktreePath, `sam: ${agentName}`) !== undefined) reset(copy.worktreePath, baseCommit);
-        release();
+        try {
+          if (!keep || !options.writes || commit(copy.worktreePath, `sam: ${agentName}`) !== undefined) discard(copy.worktreePath, baseCommit, baseline.value);
+        } finally {
+          release();
+        }
       },
     });
   }
