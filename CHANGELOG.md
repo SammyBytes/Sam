@@ -63,6 +63,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Fixed
 
+- A `claude` answer that only mentioned `error_max_budget_usd` was thrown away as an exhausted budget, and a call that did run out was not counted in usage or metrics.
 - A condition such as `if (check Tests.ok)` was always false: the compiled code read `ok` before awaiting the result.
 - The values of `--dry-run-api` and `--dry-run-approve` are no longer passed to the flow as arguments.
 
