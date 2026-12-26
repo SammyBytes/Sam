@@ -11,6 +11,7 @@ export const KIND: Record<Kind, { label: string; hint: string; icon: string }> =
   if: { get label() { return tr("kind-if"); }, get hint() { return tr("kind-if-hint"); }, icon: "M6 3v12M18 3a3 3 0 100 6 3 3 0 000-6zM6 15a3 3 0 100 6 3 3 0 000-6zM18 9a9 9 0 01-9 9" },
   each: { get label() { return tr("kind-each"); }, get hint() { return tr("kind-each-hint"); }, icon: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" },
   repeat: { get label() { return tr("kind-repeat"); }, get hint() { return tr("kind-repeat-hint"); }, icon: "M17 2l4 4-4 4M3 11v-1a4 4 0 014-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 01-4 4H3" },
+  code: { get label() { return tr("kind-code"); }, get hint() { return tr("kind-code-hint"); }, icon: "M8 6l-6 6 6 6M16 6l6 6-6 6" },
   end: { get label() { return tr("kind-end"); }, get hint() { return tr("kind-end-hint"); }, icon: "M6 3v18M6 4h11l-2 4 2 4H6" },
 };
 

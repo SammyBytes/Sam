@@ -9,7 +9,7 @@ import { AgentMark, brandOf } from "./AgentMark";
 import { backend } from "./backend";
 import { Icon, Tile, when } from "./parts";
 import { AGENT_NAMES, AGENT_SITES, agentState, addProfile, freeName, matching, nameProblem, short, type Profile, type Provider } from "./projects";
-import { example, openExample, agents, detect, closeDialog, create, current, openFolder, openProject, projects, providers, setCreating, keepProfiles, LAYOUTS, setLayout, variant, home, say, page, tutorial, takeGuide, go } from "./state";
+import { example, openExample, agents, detect, closeDialog, create, current, openFile, openFolder, openProject, projects, providers, setCreating, keepProfiles, LAYOUTS, setLayout, variant, home, say, page, tutorial, takeGuide, go } from "./state";
 import { finished } from "./lessonsDone";
 
 function Start() {
@@ -17,6 +17,7 @@ function Start() {
     <>
       <button type="button" class="button button--primary" onClick={() => setCreating(true)}><Icon name="plus" />{t("new-project")}</button>
       <button type="button" class="button" onClick={openFolder}><Icon name="folder" />{t("open-folder")}</button>
+      <button type="button" class="button" onClick={openFile}><Icon name="folder" />{t("open-file")}</button>
     </>
   );
 }

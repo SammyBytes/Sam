@@ -43,6 +43,20 @@ up: board, side panel, top bar and its menu, step picker, dialog, note (`--layer
 `bun run check:boundaries` enforces what may import what. The native side (`src-tauri/`) gives the window a fixed
 set of commands and no shell.
 
+## A `.sb` of your own
+
+"Open .sb file…" shows any program, wherever it is (`core/source.ts`, `src-tauri/src/source.rs`).
+
+- The text is what counts. The flow is drawn from it, left to right; statements without a card are shown as
+  "Code" cards, as written.
+- Only instructions, model and budget can be edited. The edit replaces that piece of text, is read back, and is
+  refused unless it changed exactly what was asked. Anything else is put back and the file is not written.
+- A change made outside is read within two seconds and is never written over.
+- Running runs the file as it is. A key it names (`*_API_KEY`, `*_TOKEN`) is taken from the keychain; other
+  variables must be in the environment Studio was opened from.
+- Positions are kept only when asked, in a `.ui.sb` next to the file, which never replaces another drawing.
+- Not yet: more than one flow (the first public one is drawn), adding, removing or connecting steps, export.
+
 ## Not yet
 
 Importing hand-written `.sb` files, settings for publishing branches.

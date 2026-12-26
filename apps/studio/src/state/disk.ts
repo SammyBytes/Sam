@@ -6,6 +6,14 @@ export type Disk = {
   save: (folder: string, name: string, flow: string, sb: string | null, keepOld: boolean) => void;
   keepRun: (folder: string, name: string, at: number, record: string) => void;
   runs: (folder: string, name: string) => Promise<string[]>;
+  /** A `.sb` of the person's own, opened as it is. */
+  source: {
+    read: (path: string) => Promise<string>;
+    /** `false` when the file no longer says `expected`: nothing is written. */
+    write: (path: string, expected: string, text: string) => Promise<boolean>;
+    positions: (path: string) => Promise<string | null>;
+    keepPositions: (path: string, drawing: string) => Promise<void>;
+  };
 };
 
 /** The flow's file name inside the project; empty for its first one. */

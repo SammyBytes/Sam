@@ -7,11 +7,11 @@ import { type Flow } from "./types";
 export type Activity = { kind: "text" | "thinking" | "tool"; text: string };
 
 export type RunEvent =
-  | { type: "step:start"; name: string; prompt: string; worker?: number }
-  | { type: "step:retry"; name: string; worker?: number; reason: string }
-  | { type: "step:activity"; name: string; worker?: number; activity: Activity }
+  | { type: "step:start"; name: string; prompt: string; worker?: number; node?: string }
+  | { type: "step:retry"; name: string; worker?: number; node?: string; reason: string }
+  | { type: "step:activity"; name: string; worker?: number; node?: string; activity: Activity }
   | { type: "notice"; kind: "near" | "reached" | "handover" | "over"; agent: string; to: string; used: number; limit: number }
-  | { type: "step:end"; name: string; worker?: number; ok: boolean; output: unknown; error: string; cost: number | null; tokens?: number }
+  | { type: "step:end"; name: string; worker?: number; node?: string; ok: boolean; output: unknown; error: string; cost: number | null; tokens?: number }
   | { type: "run:end"; ok: boolean; result: unknown; error: string; cost: number | null; tokens?: number };
 
 type Obj = Record<string, unknown>;
@@ -43,7 +43,7 @@ export function readEvent(line: string): RunEvent | null {
   if (!isObj(e)) return null;
   const name = str(e.name);
   // which of several going at once: without it their answers would be mixed up
-  const worker = typeof e.worker === "number" ? { worker: e.worker } : {};
+  const worker = { ...(typeof e.worker === "number" ? { worker: e.worker } : {}), ...(typeof e.node === "string" ? { node: e.node } : {}) };
   if (e.type === "notice" && (e.kind === "near" || e.kind === "reached" || e.kind === "handover" || e.kind === "over")) {
     return { type: e.type, kind: e.kind, agent: str(e.agent), to: str(e.to), used: Number(e.used) || 0, limit: Number(e.limit) || 0 };
   }

@@ -1,4 +1,5 @@
 // A real run: turns `sam`'s events into the same log a rehearsal fills.
+import { openedFile } from "./file";
 import { createSignal } from "solid-js";
 import { pretty } from "../core/data";
 import { readEvent, type RunEvent, shortTokens } from "../core/events";
@@ -19,7 +20,7 @@ const answerOf = (output: unknown): { label: string; value: string }[] => {
 };
 
 /** How each event changes the log. Kept apart from the run itself so it can be tested with plain lines. */
-export function follow(flow: Flow) {
+export function follow(flow: Flow, nodes: Record<string, string> = {}) {
   const cards = cardsByBlock(flow);
   let serial = 0;
   // a stand-in goes by the card it stands in for
@@ -39,7 +40,8 @@ export function follow(flow: Flow) {
       const why = event.error || (event.result as { error?: { message?: string } } | undefined)?.error?.message;
       return { done: true, live: "", result: failed || event.result === undefined ? "" : show(event.result), error: failed ? why || tr("flow-failed") : undefined, cost: event.cost ?? log.cost, tokens: event.tokens || log.tokens };
     }
-    const step = flow.steps[cards[event.name] ?? ""];
+    // two steps may use one agent: the place of the call tells them apart
+    const step = flow.steps[nodes[event.node ?? ""] ?? cards[event.name] ?? ""];
     if (!step) return {};
     if (event.type === "step:start") {
       const into = flow.links.filter((l) => l.to === step.id).map((l) => `${l.from}:${l.out}`);
@@ -83,14 +85,16 @@ export async function execute(folder: string, flow: Flow, input: string, tokenLi
   if (!real) return;
   stopRun();
   put({ on: true, asking: false, real: true, input, done: false, entries: [], wires: [], cost: 0, tokens: 0, result: "", notes: [], error: undefined });
-  const apply = follow(flow);
+  const file = openedFile();
+  const apply = follow(flow, Object.fromEntries(Object.entries(file?.refs ?? {}).flatMap(([id, r]) => (r.node ? [[r.node, id]] : []))));
   // only a flow that changes files has branches to follow
-  const rest = Object.values(flow.steps).some((s) => s.kind === "agent" && s.writes) ? watch(folder) : undefined;
+  const rest = !file && Object.values(flow.steps).some((s) => s.kind === "agent" && s.writes) ? watch(folder) : undefined;
   let stopped = false;
   // what happened, apart from what is on screen: closing the panel must not lose it
   let log = current();
   const say = (change: Partial<typeof log>) => { log = { ...log, ...change }; if (!stopped) put(change); };
-  const run = real.start(folder, { name: flowName, flow: JSON.stringify(flow, null, 2), sb: toSb(flow, { git: await lookForGit(folder) }), input, needed: keysNeeded(flow), tokenLimit, onTokenLimit }, (line) => {
+  const run = real.start(folder, { name: flowName, flow: JSON.stringify(flow, null, 2), // a file of the person's own runs as it is; only the keys it names are taken from the keychain
+    sb: file?.text ?? toSb(flow, { git: await lookForGit(folder) }), input, needed: file ? file.env.filter((v) => /_(API_KEY|TOKEN)$/.test(v)).map((v) => ({ variable: v, provider: "custom" as const, base: v })) : keysNeeded(flow), tokenLimit, onTokenLimit }, (line) => {
     const event = readEvent(line);
     if (event && !stopped) say(apply(event, log));
   });

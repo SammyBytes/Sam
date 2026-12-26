@@ -11,6 +11,7 @@
     ".": {
       "types": "./src/index.ts",
       "bun": "./src/index.ts",
+      "browser": "./src/index.ts",
       "import": "./dist/index.js"
     }
   },

@@ -3,6 +3,33 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import { SAMPLE, freeName } from "./projects";
 
 /** An agent that may be installed on this computer. */
+const DEMO_SB = `// written by hand
+schema Verdict {
+  approved: boolean,
+  problems: string[]
+}
+
+agent Reviewer {
+  runner: claude,
+  model: "sonnet",
+  workspace: ".",
+  max_budget_usd: 0.25
+}
+
+flow main(change: string) {
+  let verdict = use Reviewer<Verdict>(\`Say whether this is ready:
+\${change}\`)
+  if (!verdict.ok) {
+    return verdict
+  }
+  if (verdict.value.approved) {
+    return change
+  }
+  let fix = use unsafe Reviewer(verdict.value.problems)
+  return fix.value
+}
+`;
+
 export type Agent = { id: "claude" | "antigravity" | "opencode" | "ollama"; installed: boolean; version: string | null; running: boolean | null; models?: string[] };
 
 export type Running = { done: Promise<void>; stop: () => void };
@@ -38,6 +65,11 @@ export type Backend = {
   show: (path: string) => Promise<void>;
   /** `name` is the flow's file name; empty for the project's first one. */
   readFlow: (folder: string, name: string) => Promise<string | null>;
+  pickSource: () => Promise<string | null>;
+  readSource: (path: string) => Promise<string>;
+  writeSource: (path: string, expected: string, text: string) => Promise<boolean>;
+  readPositions: (path: string) => Promise<string | null>;
+  writePositions: (path: string, drawing: string) => Promise<void>;
   /** Returns the names of the copies it had to make before writing. */
   saveFlow: (folder: string, name: string, flow: string, sb: string | null, keepOld: boolean) => Promise<string[]>;
   listFlows: (folder: string) => Promise<{ name: string; flow: string }[]>;
@@ -78,6 +110,11 @@ const native: Backend = {
   exist: (paths) => invoke<boolean[]>("folders_exist", { paths }),
   show: (path) => invoke<void>("show_folder", { path }),
   readFlow: (folder, name) => invoke<string | null>("read_project_flow", { folder, name }),
+  pickSource: () => invoke<string | null>("pick_source"),
+  readSource: (path) => invoke<string>("read_source", { path }),
+  writeSource: (path, expected, text) => invoke<boolean>("write_source", { path, expected, text }),
+  readPositions: (path) => invoke<string | null>("read_positions", { path }),
+  writePositions: (path, drawing) => invoke<void>("write_positions", { path, drawing }),
   saveFlow: (folder, name, flow, sb, keepFlow) => invoke<string[]>("save_project_flow", { folder, name, flow, sb, keepFlow }),
   listFlows: (folder) => invoke<{ name: string; flow: string }[]>("list_flows", { folder }),
   removeFlow: (folder, name) => invoke<void>("remove_flow", { folder, name }),
@@ -141,6 +178,15 @@ export function demoBackend(): Backend {
       throw new Error(`A browser cannot open ${path}.`);
     },
     readFlow: async (folder, name) => localStorage.getItem(`sam-demo-disk:${folder}:${name}`),
+    pickSource: async () => "/home/demo/Documents/review.sb",
+    readSource: async (path) => localStorage.getItem(`sam-demo-file:${path}`) ?? DEMO_SB,
+    writeSource: async (path, expected, text) => {
+      if ((localStorage.getItem(`sam-demo-file:${path}`) ?? DEMO_SB) !== expected) return false;
+      localStorage.setItem(`sam-demo-file:${path}`, text);
+      return true;
+    },
+    readPositions: async (path) => localStorage.getItem(`sam-demo-at:${path}`),
+    writePositions: async (path, drawing) => localStorage.setItem(`sam-demo-at:${path}`, drawing),
     saveFlow: async (folder, name, flow) => {
       localStorage.setItem(`sam-demo-disk:${folder}:${name}`, flow);
       return [];
