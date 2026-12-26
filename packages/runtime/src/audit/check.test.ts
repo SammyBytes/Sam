@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { runCheck, type CheckSpec } from "../builtins/check";
+import { MAX_OUTPUT_TAIL, runCheck, type CheckSpec } from "../builtins/check";
 import { createRuntime } from "../engine";
 import type { RuntimeOptions } from "../engine/options";
 import { createAuditLog, type AuditLog } from "./log";
@@ -104,6 +104,20 @@ describe("check output in the audit", () => {
 
     expect(checks(lines)).toMatchObject([{ output: WITHHELD }]);
     expect(lines.join("")).not.toContain("Ana-output");
+  });
+
+  test("keeps no piece of a protected value that the output tail cuts in two", async () => {
+    const hideToken: RuntimeOptions["protector"] = async (text) => ({
+      text: text.replaceAll("token-SECRET42", "<secret_1>"),
+      replacements: text.includes("token-SECRET42") ? { "<secret_1>": "token-SECRET42" } : {},
+    });
+    const { lines, check } = recording(true, hideToken);
+    const filler = MAX_OUTPUT_TAIL - "SECRET42".length;
+
+    await check({ ...SPEC, command: `bun -e "process.stdout.write('token-SECRET42' + 'x'.repeat(${filler}))"` });
+
+    expect(checks(lines)).toHaveLength(1);
+    expect(lines.join("")).not.toContain("SECRET42");
   });
 });
 
