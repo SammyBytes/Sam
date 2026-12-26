@@ -26,6 +26,7 @@ export type Expr =
   | ({ op: "check"; check: string } & Traced)
   | { op: "api"; api: string; args: Expr[]; cancel?: string }
   | { op: "approve"; message: string; value: Expr; cancel?: string }
+  | { op: "publish"; vcs: string; title: Expr; body: Expr; cancel?: string }
   | { op: "readFile"; path: Expr }
   | { op: "callFlow"; flow: string; args: Expr[] }
   | { op: "call"; callee: Expr; args: Expr[] };

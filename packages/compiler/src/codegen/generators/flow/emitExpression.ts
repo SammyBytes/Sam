@@ -32,6 +32,8 @@ export function emitExpression(expression: Expr): string {
       return `await sam.call(${apiVariableName(expression.api)}, [${list(expression.args)}]${options(expression)})`;
     case "approve":
       return `await sam.approve(${JSON.stringify(expression.message)}, ${emitExpression(expression.value)}${options(expression)})`;
+    case "publish":
+      return `await sam.publish(${JSON.stringify(expression.vcs)}, ${emitExpression(expression.title)}, ${emitExpression(expression.body)}${options(expression)})`;
     case "readFile":
       return `await sam.file(${emitExpression(expression.path)})`;
     case "callFlow":

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -136,5 +136,32 @@ test("rejects a run that writes outside allow_paths", () => {
         { path: "README.md", reason: "not_allowed" },
       ]);
     }
+  }
+});
+
+test("never allows an agent's own configuration, whatever allow_paths says", () => {
+  const paths = ["opencode.json", "sub/OpenCode.JSONC", ".opencode/agent/x.md", "a/.claude/settings.json", ".mcp.json", ".gemini/settings.json"];
+
+  expect(findWriteViolations(paths, ["**"]).map((violation) => violation.path)).toEqual(paths);
+  expect(findWriteViolations(["docs/opencode.md", "src/claude.ts"], ["**"])).toEqual([]);
+});
+
+test("sees configuration an agent wrote where git ignores it", () => {
+  const repo = createRepo();
+  writeFileSync(join(repo, ".gitignore"), "opencode.json\n.claude/\ncache/\n");
+  mkdirSync(join(repo, "sub/.claude"), { recursive: true });
+  writeFileSync(join(repo, "opencode.json"), "{}\n");
+  writeFileSync(join(repo, "sub/.claude/settings.json"), "{}\n");
+  mkdirSync(join(repo, "cache"));
+  writeFileSync(join(repo, "cache/build.txt"), "x\n");
+  writeFileSync(join(repo, ".gitignore"), "opencode.json\n.claude/\ncache/\nnode_modules/\n");
+  mkdirSync(join(repo, "node_modules/pkg/.claude"), { recursive: true });
+  writeFileSync(join(repo, "node_modules/pkg/.claude/settings.json"), "{}\n");
+
+  const result = validateWriteScope("Writer", repo, "**");
+
+  expect(result.ok).toBe(false);
+  if (!result.ok && result.error.code === "WRITE_SCOPE_VIOLATION") {
+    expect(result.error.violations.map((violation) => violation.path).sort()).toEqual(["opencode.json", "sub/.claude/settings.json"]);
   }
 });

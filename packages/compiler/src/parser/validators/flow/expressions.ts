@@ -62,6 +62,16 @@ export function validateExpression(
       validateExpression(expr.value, ctx);
       break;
 
+    case "PublishExpression": {
+      const problem = ctx.publishable.get(expr.vcsName) ?? "is not a declared vcs or document";
+      if (problem) {
+        semanticError(`SemanticError: Flow '${ctx.flowName}' cannot publish '${expr.vcsName}', which ${problem}.`);
+      }
+      validateExpression(expr.title, ctx);
+      validateExpression(expr.body, ctx);
+      break;
+    }
+
     case "ForStatement":
       validateForLoop(expr, true, ctx);
       break;

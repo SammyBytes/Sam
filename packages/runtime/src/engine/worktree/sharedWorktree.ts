@@ -26,6 +26,17 @@ interface Copy {
   repoRoot: string;
   worktreePath: string;
   branch: string;
+  /** Commit the copy was made from. */
+  baseCommit: string;
+}
+
+/** A copy held still so it can be published. */
+export interface LentCopy extends Copy {
+  /** True when its history holds work the user had not committed. */
+  carriesUnsavedWork(): boolean;
+  /** Files the agents' commits change. */
+  changedFiles(): string[];
+  reset(): void;
 }
 
 /** What one agent gets while it holds the shared worktree. */
@@ -162,11 +173,7 @@ export class SharedWorktrees {
 
   /** Waits until no other agent is using the copy, creating it on first use. */
   async turn(agentName: string, workspace: string, options: { root?: string; base?: string; writes: boolean }): Promise<Result<SharedTurn, AgentError>> {
-    let release!: () => void;
-    const mine = new Promise<void>((resolve) => (release = resolve));
-    const before = this.queue;
-    this.queue = before.then(() => mine);
-    await before;
+    const release = await this.wait();
 
     const opened = this.open(agentName, workspace, options);
     if (!opened.ok) {
@@ -192,6 +199,31 @@ export class SharedWorktrees {
     });
   }
 
+  /** Every copy of the run, with no agent working in them until `release`. */
+  async lend(): Promise<{ copies: LentCopy[]; release: () => void }> {
+    const release = await this.wait();
+    const copies = [...this.copies.values()].map((copy) => {
+      reset(copy.worktreePath, "HEAD");
+      return {
+        ...copy,
+        carriesUnsavedWork: () => line(copy.worktreePath, ["log", "--format=%s", `${copy.baseCommit}..HEAD`])?.split("\n").includes(STARTING_POINT) ?? true,
+        changedFiles: () => line(copy.worktreePath, ["diff", "--name-only", copy.baseCommit, "HEAD"])?.split("\n").filter(Boolean) ?? [],
+        reset: () => reset(copy.worktreePath, "HEAD"),
+      };
+    });
+    return { copies, release };
+  }
+
+  /** One holder of the copies at a time. */
+  private async wait(): Promise<() => void> {
+    let release!: () => void;
+    const mine = new Promise<void>((resolve) => (release = resolve));
+    const before = this.queue;
+    this.queue = before.then(() => mine);
+    await before;
+    return release;
+  }
+
   private open(agentName: string, workspace: string, options: { root?: string; base?: string }): Result<Copy, AgentError> {
     if (!existsSync(workspace)) {
       return err({ code: "WORKSPACE_NOT_FOUND", agentName, workspace: path.resolve(workspace), message: `Workspace '${path.resolve(workspace)}' does not exist for agent '${agentName}'.` });
@@ -210,6 +242,7 @@ export class SharedWorktrees {
       const worktreePath = path.join(realpath(root), `sam-worktree-${crypto.randomUUID()}`);
       const added = git(repoRoot, ["worktree", "add", "-q", "-b", branch, worktreePath, options.base ?? "HEAD"]);
       if (!added.ok) return failed(added.why);
+      const baseCommit = line(worktreePath, ["rev-parse", "HEAD"])!;
       // a copy of another commit is asked for as it is: only a copy of HEAD takes the unsaved work
       const why = options.base === undefined ? carry(repoRoot, worktreePath) : undefined;
       if (why !== undefined) {
@@ -218,7 +251,7 @@ export class SharedWorktrees {
         return failed(why);
       }
       linkInstalled(repoRoot, worktreePath);
-      copy = { repoRoot, worktreePath, branch };
+      copy = { repoRoot, worktreePath, branch, baseCommit };
       this.copies.set(repoRoot, copy);
       live.add(this.copies);
     }

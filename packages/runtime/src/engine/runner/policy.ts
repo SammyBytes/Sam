@@ -17,7 +17,8 @@ export function runPolicy(agentName: string, capabilities: CapabilityConfig[]): 
     return refuse(vcs.name, `vcs provider '${vcs.provider}' is not supported by agent '${agentName}'.`);
   }
   const publish = vcs?.publish ?? "none";
-  if (!vcs || publish === "none") return ok({ vcs, forge });
+  // a shared copy is published by `publish` in the flow, not by an agent
+  if (!vcs || publish === "none" || vcs.share === "run") return ok({ vcs, forge });
 
   if (vcs.mode !== "worktree") {
     return refuse(vcs.name, `vcs '${vcs.name}' uses 'publish: ${publish}', which requires 'mode: worktree'.`);

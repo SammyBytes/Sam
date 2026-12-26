@@ -42,8 +42,15 @@ export interface DryRunApproveRequest {
   outcome: SyntheticOutcome;
 }
 
+/** A publication a dry run leaves undone. */
+export interface DryRunPublishRequest {
+  kind: "publish";
+  vcs: string;
+  title: string;
+}
+
 /** A planned effect, captured without executing it. */
-export type DryRunRequest = DryRunAgentRequest | DryRunCheckRequest | DryRunApiRequest | DryRunApproveRequest;
+export type DryRunRequest = DryRunAgentRequest | DryRunCheckRequest | DryRunApiRequest | DryRunApproveRequest | DryRunPublishRequest;
 
 /** The plan produced by a dry run. */
 export interface DryRunReport {

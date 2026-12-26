@@ -1,6 +1,6 @@
 import { semanticError } from "@sam-lang/diagnostics";
 import { CapabilityKind, VcsMode, VcsPublish } from "@sam-lang/spec";
-import type { AgentNode, CapabilityNode } from "../ast";
+import type { AgentNode, CapabilityNode, ProgramNode } from "../ast";
 import type { Declarations } from "./declarations";
 
 /** Checks the declared capabilities, then how each agent uses them. */
@@ -33,6 +33,9 @@ function validateAgentCapabilities(
   if (prop?.value.type === "CapabilityList") {
     for (const name of prop.value.value) {
       const capability = capabilities.get(name);
+      if (capability?.kind === CapabilityKind.DOCUMENT) {
+        semanticError(`SemanticError: Agent '${agent.name}' cannot use document '${name}': only 'publish' in a flow writes it.`);
+      }
       if (!capability) {
         semanticError(
           `SemanticError: Agent '${agent.name}' references an undeclared capability '${name}'.`,
@@ -98,10 +101,16 @@ function validateVcsCapability(capability: CapabilityNode): void {
       semanticError(`SemanticError: 'share' in vcs '${capability.name}' requires 'mode: worktree'.`);
     }
     // the shared copy is the run's result: it is always kept, and publishing it is not supported yet
-    for (const other of ["keep", "publish"]) {
-      if (props.has(other)) {
-        semanticError(`SemanticError: '${other}' in vcs '${capability.name}' cannot be used with 'share: run'.`);
-      }
+    if (props.has("keep")) {
+      semanticError(`SemanticError: 'keep' in vcs '${capability.name}' cannot be used with 'share: run'.`);
+    }
+    // the flow publishes it, with `publish`; a directory copy has no commits to publish
+    if (props.has("publish") && String(props.get("provider")?.value.value) === "directory") {
+      semanticError(`SemanticError: 'publish' in vcs '${capability.name}' cannot be used with 'provider: directory'.`);
+    }
+    // there `verify` runs once, at `publish`, so no agent's answer can be sent back
+    if (props.has("publish") && props.has("verify_retries")) {
+      semanticError(`SemanticError: 'verify_retries' in vcs '${capability.name}' cannot be used with 'share: run' and 'publish'.`);
     }
   }
 
@@ -142,9 +151,33 @@ function validateVcsCapability(capability: CapabilityNode): void {
     semanticError(`SemanticError: 'labels' in vcs '${capability.name}' requires 'publish: pr'.`);
   }
 
+  // an agent publishing by itself asks nobody, so the word would promise what does not happen
+  if (props.has("approve") && !(props.has("share") && publish !== VcsPublish.NONE)) {
+    semanticError(`SemanticError: 'approve' in vcs '${capability.name}' requires 'share: run' and 'publish'.`);
+  }
+
   if (publish !== VcsPublish.NONE && mode !== VcsMode.WORKTREE) {
     semanticError(
       `SemanticError: 'publish: ${publish}' in vcs '${capability.name}' requires 'mode: worktree'.`,
     );
   }
+}
+
+/** For each destination, why `publish` cannot use it; an empty text when it can. */
+export function publishableCopies(program: ProgramNode): Map<string, string> {
+  const capabilities = program.body.filter((node): node is CapabilityNode => node.type === "CapabilityDeclaration");
+  const forges = capabilities.filter((node) => node.kind === CapabilityKind.FORGE).length;
+  const problem = (node: CapabilityNode): string => {
+    const value = (name: string) => node.properties.find((property) => property.name === name)?.value.value;
+    if (value("share") === undefined) return "has no 'share: run'";
+    const publish = String(value("publish") ?? VcsPublish.NONE);
+    if (publish === VcsPublish.NONE) return "has no 'publish'";
+    if (publish === VcsPublish.PR && forges !== 1) return "opens a pull request and needs exactly one forge";
+    return "";
+  };
+  return new Map(
+    capabilities
+      .filter((node) => node.kind === CapabilityKind.VCS || node.kind === CapabilityKind.DOCUMENT)
+      .map((node) => [node.name, node.kind === CapabilityKind.DOCUMENT ? "" : problem(node)]),
+  );
 }

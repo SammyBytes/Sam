@@ -48,6 +48,8 @@ export function renderExpression(node: ExpressionNode): string {
       return `check ${node.checkName}`;
     case "ApproveExpression":
       return `approve ${JSON.stringify(node.message)} (${renderExpression(node.value)})`;
+    case "PublishExpression":
+      return `publish ${node.vcsName}(${renderExpression(node.title)}, ${renderExpression(node.body)})`;
     case "ApiCallExpression":
       return `call ${node.apiName}(${node.arguments.map(renderExpression).join(", ")})`;
     case "LoopExpression":
