@@ -13,8 +13,11 @@ export function emitExpression(expression: Expr): string {
       return expression.name;
     case "template":
       return emitTemplate(expression.chunks, expression.values);
-    case "member":
-      return `${emitExpression(expression.object)}.${expression.property}`;
+    case "member": {
+      const object = emitExpression(expression.object);
+      // `await x.ok` would read `ok` from the promise
+      return object.startsWith("await ") ? `(${object}).${expression.property}` : `${object}.${expression.property}`;
+    }
     case "binary":
       return `${emitExpression(expression.left)} ${OPERATORS[expression.operator]} ${emitExpression(expression.right)}`;
     case "unary":
