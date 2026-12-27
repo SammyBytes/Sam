@@ -298,4 +298,4 @@ r015-path-agent-note = sees only the tools you gave it
 r015-path-sam-note = checks, records and holds the token
 r015-path-server-note = gets the call, never the agent
 road-studio-015-title = Studio catches up
-road-studio-015-text = Sam Studio 0.1.0-alpha.4: cards for APIs, private data and permissions, and a choice of the folder the agents work in.
+road-studio-015-text = Sam Studio 0.1.0-alpha.5: cards for APIs, private data and permissions, a choice of the folder the agents work in, and files attached like in a chat.
