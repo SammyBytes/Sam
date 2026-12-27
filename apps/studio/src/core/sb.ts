@@ -145,7 +145,9 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
     if (s.kind === "agent") {
       s = agents.find((a) => a.id === s.id)!;
       const data = dataFor(flow, s.id);
-      const feed = s.prompt ? text(s.prompt) : data.length ? ref(data.at(-1)!.ref) : input;
+      // the shape only carries names: what goes in each one is told with the task
+      const asks = s.fields.filter((f) => f.about?.trim()).map((f) => `- ${fieldName(f.name)}: ${f.about!.replace(/[{}]/g, "")}`);
+      const feed = s.prompt ? text(asks.length ? `${s.prompt}\n\n${tr("answer-fill")}\n${asks.join("\n")}` : s.prompt) : data.length ? ref(data.at(-1)!.ref) : input;
       lines.push(`${pad}let ${names.value(s.id)} = ${s.fields.length ? `use ${names.block(s.id)}<${names.block(s.id)}Answer>` : `use unsafe ${names.block(s.id)}`}(${feed})`);
       // an agent that fails ends the flow with its error, before anything reads an answer that is not there
       lines.push(`${pad}if (!${names.value(s.id)}.ok) {`, `${pad}  return ${names.value(s.id)}`, `${pad}}`);

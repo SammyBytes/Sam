@@ -31,11 +31,10 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
     change((f) => renameStep(f, props.id, clean), `${props.id}-name`);
   };
   /** Writing the answer gets the room it needs. */
-  const [shaping, setShaping] = createSignal(false);
 
   return (
     <Show when={flow().steps[props.id]}>
-      <aside class="bench bench--side" aria-label={tr("step-of", { name: step().name })} data-kind={step().kind} data-shaping={shaping() && step().kind === "agent" ? "" : undefined}>
+      <aside class="bench bench--side" aria-label={tr("step-of", { name: step().name })} data-kind={step().kind}>
         <header class="bench__head">
           <Show when={step().kind === "agent"} fallback={<span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={step().icon || KIND[step().kind].icon} /></svg></span>}><Mark id={step().provider} /></Show>
           <label class="bench__title">
@@ -50,7 +49,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
         <div class="bench__body">
           <Advices list={advices().filter((a) => a.id === props.id)} />
           <Show when={step().kind === "start"}><StartPanel /></Show>
-          <Show when={step().kind === "agent"}><AgentPanel id={props.id} rename={rename} shaping={shaping()} onShaping={setShaping} /></Show>
+          <Show when={step().kind === "agent"}><AgentPanel id={props.id} rename={rename} /></Show>
           <Show when={step().kind === "check"}><CheckPanel id={props.id} /></Show>
           <Show when={step().kind === "if"}><DecisionPanel id={props.id} /></Show>
           <Show when={step().kind === "each"}><EachPanel id={props.id} /></Show>

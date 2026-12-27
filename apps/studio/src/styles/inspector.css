@@ -116,28 +116,15 @@
 .bench--side .bench__body > section.who { grid-template-columns: 138px 1fr; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: color-mix(in srgb, var(--mark) 10%, transparent); padding-block: 9px; }
 .bench .models input { width: 160px; padding: 3px 8px; font-size: 12px; }
 /* while the answer is being written: wide, with an example beside it */
-.bench.bench--side[data-shaping] { width: min(720px, calc(100vw - 24px)); }
-.bench--side[data-shaping] .bench__body { display: grid; grid-template-columns: 1fr 260px; align-content: start; }
-.bench--side[data-shaping] .bench__body > section { grid-column: 1 / -1; }
-.bench--side[data-shaping] .bench__body > section.answers-to { grid-column: 1; }
-.bench--side[data-shaping] .bench__body > section.preview { grid-column: 2; border-top: 1px solid var(--surface-overlay); border-left: 1px solid var(--surface-overlay); align-content: start; }
-.bench--side[data-shaping] .preview p { display: grid; gap: 2px; }
-.bench--side[data-shaping] .does .editor__box { min-height: 0; max-height: 46px; overflow: hidden; }
-.bench--side[data-shaping] .does :is(.editor__add, .may, .help, .warn, .roles) { display: none; }
 /* the key, last */
 .bench__key { padding: 8px 16px; border-top: 1px solid var(--surface-overlay); }
 .bench__key:not(:has(*)) { display: none; }
 .bench__key .paste, .bench__key .paste__ok { margin: 0; }
-.bench--side[data-shaping] .preview .mirror p { display: flex; align-items: center; gap: 8px; height: 22px; margin: 0; padding-left: calc(var(--depth) * 14px); white-space: nowrap; font-size: 12.5px; }
 .mirror p b { flex: none; font-family: var(--font-code); font-weight: 400; color: var(--text-tertiary); }
 .mirror p span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .mirror__tags { display: flex; gap: 3px; }
 .mirror__tags i { font-style: normal; font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--surface-active); color: var(--text-tertiary); }
 .mirror__tags i[data-on] { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-base); }
-.bench--side[data-shaping] .preview .mirror p span { white-space: nowrap; }
-.bench--side[data-shaping] .bench__body { overflow-x: hidden; grid-template-columns: minmax(0, 1fr) 300px; }
-.bench--side[data-shaping] .bench__body > section { min-width: 0; }
-.bench--side[data-shaping] .preview .mirror p { overflow: hidden; min-width: 0; }
 /* the example answer, line for line with the shape */
 .mirror { padding-top: 9px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .who__move { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 12px; color: var(--text-tertiary); }
@@ -196,8 +183,17 @@
 .bench .recipes b { font-size: 13.5px; }
 .bench .recipes span { font: 12px var(--font-mono, monospace); color: var(--color-violet-400); }
 .bench .recipes small { font-size: 12px; line-height: 1.4; color: var(--text-tertiary); }
-.bench .answers-to h4 { margin: 14px 0 6px; font-size: 12.5px; }
-.bench .uses { list-style: none; margin: 0; padding: 0; font-size: 13px; }
-.bench .uses li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--surface-overlay); }
-.bench .uses span { color: var(--text-tertiary); text-align: right; }
-.bench .uses li[data-unused] span { color: var(--status-warn); }
+
+/* the task the answer comes from */
+.bench .origin { display: grid; gap: 4px; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 12px; border-left: 3px solid var(--color-violet-500); border-radius: 0 10px 10px 0; background: var(--surface-overlay); font-size: 12.5px; color: var(--text-tertiary); }
+.bench .origin q { font-size: 13px; color: var(--text-primary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bench .origin[data-empty] { border-color: var(--status-warn); color: var(--status-warn); }
+/* one card for each field: its name, what goes in it, who reads it */
+.bench .answers-to > .fields > .fieldrow { padding: 10px; border: 1px solid var(--surface-active); border-radius: 12px; }
+.bench .guide { display: grid; gap: 4px; margin-top: 8px; }
+.bench .guide label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
+.bench .guide textarea { width: 100%; resize: vertical; font: inherit; font-weight: 400; font-size: 13px; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--surface-active); background: var(--surface-base); color: var(--text-primary); }
+.bench .guide p { margin: 0; font-size: 12px; color: var(--text-tertiary); }
+.bench .guide p[data-unused] { color: var(--status-warn); }
+.bench .guide__sample { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bench .guide__sample:empty { display: none; }

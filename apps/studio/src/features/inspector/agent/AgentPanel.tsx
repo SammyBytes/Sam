@@ -7,22 +7,20 @@ import { useStep } from "../shared";
 import { AdvancedSection } from "./AdvancedSection";
 import { AnswerSection } from "./AnswerSection";
 import { LimitSection } from "./LimitSection";
-import { PreviewSection } from "./PreviewSection";
 import { RightsSection, TaskSection } from "./TaskSection";
 import { WhoSection } from "./WhoSection";
 
-export function AgentPanel(props: { id: string; rename: (name: string) => void; shaping: boolean; onShaping: (on: boolean) => void }) {
+export function AgentPanel(props: { id: string; rename: (name: string) => void }) {
   const { step } = useStep(() => props.id);
   return (
     <>
       <WhoSection id={props.id} />
       {/* the sections after it are shown or hidden by the tab it names, in inspector.css */}
       <nav class="tabs" role="tablist" data-tab={tab()}>
-        <For each={TABS}>{(name) => <button type="button" role="tab" aria-selected={tab() === name ? "true" : "false"} onClick={() => { setTab(name); if (name !== "answer") props.onShaping(false); }}>{tr(`tab-${name}`)}</button>}</For>
+        <For each={TABS}>{(name) => <button type="button" role="tab" aria-selected={tab() === name ? "true" : "false"} onClick={() => { setTab(name); }}>{tr(`tab-${name}`)}</button>}</For>
       </nav>
-      <TaskSection id={props.id} rename={props.rename} onClick={() => props.onShaping(false)} />
-      <AnswerSection id={props.id} onFocus={() => props.onShaping(true)} />
-      <PreviewSection id={props.id} />
+      <TaskSection id={props.id} rename={props.rename} />
+      <AnswerSection id={props.id} />
       <RightsSection id={props.id} />
       <LimitSection id={props.id} />
       <Show when={step().provider === "claude"}>
