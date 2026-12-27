@@ -1,3 +1,4 @@
+import "./drop";
 import { language, t } from "./i18n";
 import "@fontsource-variable/geist";
 import "../tokens/tokens.css";

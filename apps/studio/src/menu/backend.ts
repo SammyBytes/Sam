@@ -34,6 +34,7 @@ export type Backend = {
   folderNames: (parent: string) => Promise<string[]>;
   pickFiles: (folder: string) => Promise<string[]>;
   folderInfo: (folder: string) => Promise<{ files: number; unsaved: number }>;
+  attach: (folder: string, paths: string[]) => Promise<{ folder: string | null; files: string[]; copied: string[] }>;
   /** Returns the path of the new project's folder, which may carry a number if the name was taken. */
   createProject: (parent: string, name: string) => Promise<string>;
   exist: (paths: string[]) => Promise<boolean[]>;
@@ -79,6 +80,7 @@ const native: Backend = {
   folderNames: (parent) => invoke<string[]>("folder_names", { parent }),
   pickFiles: (folder) => invoke<string[]>("pick_files", { folder }),
   folderInfo: (folder) => invoke<{ files: number; unsaved: number }>("folder_info", { folder }),
+  attach: (folder, paths) => invoke<{ folder: string | null; files: string[]; copied: string[] }>("attach", { folder, paths }),
   createProject: (parent, name) => invoke<string>("new_project", { parent, name }),
   exist: (paths) => invoke<boolean[]>("folders_exist", { paths }),
   show: (path) => invoke<void>("show_folder", { path }),
@@ -145,6 +147,11 @@ export function demoBackend(): Backend {
     folderNames: async (parent) => namesIn(parent),
     // a browser reads no folder: made up, with an empty one for a project of its own
     pickFiles: async (folder) => [`${folder}/src/reports/page.tsx`],
+    // no real paths in a browser: each one is taken as a file brought from elsewhere
+    attach: async (_folder, paths) => {
+      const files = paths.map((path) => `adjuntos/${path.split("/").at(-1)}`);
+      return { folder: null, files, copied: files };
+    },
     folderInfo: async (folder) => (folder.endsWith("imported-flow") ? { files: 42, unsaved: 2 } : { files: 0, unsaved: 0 }),
     createProject: async (parent, name) => {
       const path = `${parent}/${freeName(name, namesIn(parent))}`;

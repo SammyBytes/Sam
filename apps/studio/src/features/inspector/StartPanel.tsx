@@ -3,6 +3,7 @@
 import { run, setInput } from "../../state/rehearsal";
 import { tr } from "../../i18n";
 import { WorkFolder } from "./WorkFolder";
+import { Composer } from "../run/Composer";
 
 export function StartPanel() {
   return (
@@ -10,7 +11,7 @@ export function StartPanel() {
       <WorkFolder />
       <section>
         <h3>{tr("start-what")}</h3>
-        <textarea rows="3" aria-label={tr("test-text")} value={run().input} onInput={(e) => setInput(e.currentTarget.value)} />
+        <Composer label={tr("test-text")} value={run().input} onInput={setInput} />
         <p class="help">{tr("test-text-note")}</p>
       </section>
     </>
