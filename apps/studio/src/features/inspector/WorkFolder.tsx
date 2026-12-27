@@ -34,6 +34,11 @@ export function WorkFolder() {
     <Show when={project}>
       <section class="work">
         <h3>{tr("work-title")}</h3>
+        <div class="work__buttons" role="group" aria-label={tr("work-title")}>
+          <button type="button" class="work__kind" aria-pressed={flow().textOnly ? "true" : "false"} onClick={() => change((f) => ({ ...f, textOnly: true, folder: undefined, focus: undefined }))}>{tr("work-text")}</button>
+          <button type="button" class="work__kind" aria-pressed={flow().textOnly ? "false" : "true"} onClick={() => change((f) => ({ ...f, textOnly: undefined }))}>{tr("work-files-of")}</button>
+        </div>
+        <Show when={!flow().textOnly} fallback={<p class="help">{tr("work-text-note")}</p>}>
         <p class="help">{tr("work-help")}</p>
         <p class="work__path">{flow().folder || tr("work-own")}</p>
         <div class="work__buttons">
@@ -49,6 +54,7 @@ export function WorkFolder() {
           <ul class="work__focus"><For each={flow().focus ?? []}>{(path) => <li><span>{path}</span><button type="button" aria-label={tr("remove")} onClick={() => drop(path)}>×</button></li>}</For></ul>
           <button type="button" class="top__button" onClick={() => void addFiles()}>{tr("work-add-files")}</button>
           <Show when={outside()}><p class="help help--warn">{tr("work-outside")}</p></Show>
+        </Show>
         </Show>
       </section>
     </Show>
