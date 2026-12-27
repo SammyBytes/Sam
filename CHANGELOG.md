@@ -8,6 +8,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Sam Studio: choose in the Input card the folder the agents work in and the files to look at first; a run over an empty folder is warned about.
 - Studio: a text or list of texts in an agent's answer can be locked as private (`sensitive`), so later models get a
   placeholder instead of the value.
 - Studio: a "Call an API" card (method, URL, body, a saved key in one header, and answer fields for later cards),

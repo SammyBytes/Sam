@@ -77,6 +77,9 @@ export const [open, setOpen] = createSignal(false);
 export const [hint, setHint] = createSignal<string | null>(null);
 
 let saving: ReturnType<typeof setTimeout> | undefined;
+/** Where the agents work: the folder the person chose, or the project's. */
+export const workFolder = (): string | null => flow().folder || project;
+
 // in a project, the folder is where the flow lives; on its own, the browser keeps it
 const folder = project ? disk() : undefined;
 /** The drawing in the folder could not be read: it is set aside before the first write over it. */
@@ -95,7 +98,7 @@ const write = () => {
 /** Reads the project's flow; call before the first render. */
 export async function load(): Promise<void> {
   if (!folder) return;
-  await lookForGit(project);
+  await lookForGit(workFolder());
   const text = await folder.load(project!, flowName);
   const found = read(text);
   unreadable = text !== null && !found;
