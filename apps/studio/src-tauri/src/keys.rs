@@ -44,8 +44,8 @@ impl Vault for Keychain {
 /// A variable of the list, alone or with a profile's suffix: `OPENAI_API_KEY_WORK`.
 fn known(name: &str) -> bool {
     let plain = |suffix: &str| !suffix.is_empty() && suffix.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
-    // the keys of "Call an API" cards and of MCP servers have prefixes of their own
-    let of_card = ["STUDIO_API_", "STUDIO_MCP_"].iter().any(|prefix| name.strip_prefix(prefix).is_some_and(plain));
+    // the keys of "Call an API" cards have a prefix of their own
+    let of_card = name.strip_prefix("STUDIO_API_").is_some_and(plain);
     name.len() <= 80 && (of_card || BASES.iter().any(|base| name == *base || name.strip_prefix(base).and_then(|rest| rest.strip_prefix('_')).is_some_and(plain)))
 }
 

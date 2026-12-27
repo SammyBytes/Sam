@@ -22,7 +22,6 @@ export function agentsIn(text: string | null): number | undefined {
 }
 
 window.studioDisk = {
-  after,
   load: (folder, name) => after(folder, () => backend.readFlow(folder, name)),
   keepRun: (folder, name, at, record) => void after(folder, () => backend.saveRun(folder, name, at, record)).catch((error) => say(t("not-saved", { why: String(error) }))),
   runs: (folder, name) => after(folder, () => backend.runs(folder, name)),
