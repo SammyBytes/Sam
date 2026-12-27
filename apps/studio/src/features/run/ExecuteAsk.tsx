@@ -1,17 +1,19 @@
 // What a real run is about to do and what it can cost, before doing it.
-import { For, Show, createSignal, untrack } from "solid-js";
+import { For, Show, createEffect, createSignal, untrack } from "solid-js";
 import { quotaLines, spendingCap } from "../../core/events";
 import { everyAgent } from "../../core/limits";
 import { providerOf, runnable, useInstalled, type Installed } from "../../core/providers";
 import { keysNeeded, type Needed } from "../../core/sb";
 import { execute, setConfirming } from "../../state/execution";
-import { run } from "../../state/rehearsal";
+import { run, setInput as setText } from "../../state/rehearsal";
 import { lookForGit, runner } from "../../state/runner";
 import { disk, type FolderInfo } from "../../state/disk";
-import { change, now, project } from "../../state/store";
+import { change, flow as live, now, project, workFolder } from "../../state/store";
 import { Mark } from "../../ui/Mark";
 import { tr } from "../../i18n";
 import { Layer } from "../../ui/layers";
+import { WorkFolder } from "../inspector/WorkFolder";
+import { giveInput, inputReaches } from "../../core/input";
 import { advice } from "../../core/advice";
 import { Advices } from "../inspector/Advices";
 import { coaching } from "../guide/lessons";
@@ -42,14 +44,14 @@ export function ExecuteAsk() {
   };
   // changes are made in a copy kept apart: say it before anything is spent
   const writes = agents.filter((a) => providerOf(a.provider).canWrite && a.writes);
-  // which kind of copy depends on whether the folder has a git history
+  // which kind of copy depends on whether the folder has a git history; the folder can be changed right here
   const [git, setGit] = createSignal<boolean>();
-  // read once, like the flow: this sheet is made again after any change
-  const folder = flow.folder || project;
-  if (writes.length) void lookForGit(folder).then(setGit);
-  // said before spending anything: agents that find no files answer that there are none
   const [info, setInfo] = createSignal<FolderInfo>();
-  if (folder) void disk()?.folderInfo(folder).then(setInfo, () => {});
+  createEffect(workFolder, (folder) => {
+    if (!folder) return;
+    if (writes.length) void lookForGit(folder).then(setGit);
+    void disk()?.folderInfo(folder).then(setInfo, () => setInfo(undefined));
+  });
   // Antigravity has no spending cap of its own: what is left of the quota, and a ceiling for this run
   const [quota, setQuota] = createSignal<string[]>([]);
   if (agents.some((a) => a.provider === "antigravity")) void runner()!.quota().then((text) => setQuota(quotaLines(text)));
@@ -59,6 +61,7 @@ export function ExecuteAsk() {
   const [warn, setWarn] = createSignal(localStorage.getItem(AT_LIMIT) === "warn");
   // the sheet is read once: after a fix it is made again
   const again = () => {
+    setText(input());
     setConfirming(false);
     queueMicrotask(() => setConfirming(true));
   };
@@ -81,10 +84,12 @@ export function ExecuteAsk() {
           </ul>
         </Show>
         <Advices list={advice(flow)} onFixed={again} />
-        <p class="ask__cost">{tr("work-in")} <b>{flow.textOnly ? tr("work-text") : flow.folder || tr("work-own")}</b></p>
-        <Show when={!flow.textOnly && info() && !info()!.files}><p class="ask__lacks">{tr("work-empty")}</p></Show>
-        <Show when={writes.length && git() && info()?.unsaved}><p class="ask__lacks">{tr("work-unsaved", { n: info()!.unsaved })}</p></Show>
-        <label>{tr("input-text")}<textarea rows={3} value={input()} onInput={(e) => setInput(e.currentTarget.value)} /></label>
+        <label>{tr("input-text")}<textarea rows={3} placeholder={tr("input-hint")} value={input()} onInput={(e) => setInput(e.currentTarget.value)} /></label>
+        <Show when={!inputReaches(live())}>
+          <p class="ask__lacks">{tr("input-unused")} <Show when={agents.length}><button type="button" class="ask__swap" onClick={() => { change(giveInput); again(); }}>{tr("input-give", { who: agents[0]!.name })}</button></Show></p>
+        </Show>
+        <WorkFolder />
+        <Show when={!live().textOnly && writes.length && git() && info()?.unsaved}><p class="ask__lacks">{tr("work-unsaved", { n: info()!.unsaved })}</p></Show>
         <ul class="ask__who">
           <For each={agents}>{(a) => <li><Mark id={a.provider} /><b>{a.id.endsWith("~in") ? tr("stand-in-of", { who: a.name }) : a.name}</b><span>{providerOf(a.provider).title} · {a.model}</span></li>}</For>
         </ul>

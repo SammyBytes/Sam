@@ -43,7 +43,7 @@ export function summary(id: string): string {
   if (s.kind === "api") return s.api?.url ? `${s.api.method} ${s.api.url}` : tr("api-no-url");
   if (s.kind === "approve") return s.prompt.replace(/\s+/g, " ").trim() || tr("which-question");
   if (s.kind === "end") return s.result ? tr("gives", { what: `{${s.result}}` }) : tr("gives-last");
-  return tr("example", { input: run().input });
+  return run().input.trim() ? tr("example", { input: run().input }) : tr("example-none");
 }
 
 /** Text with its data as pills. */
