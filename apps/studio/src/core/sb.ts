@@ -5,19 +5,13 @@ import { grantsOf } from "./grants";
 import { meet, next, outputs } from "./graph";
 import { everyAgent, standInOf } from "./limits";
 import { type ProviderId, providerOf } from "./providers";
-import { fieldName, namesOf } from "./names";
-import { profileSlug } from "./profiles";
+import { grantsFor, tokenKey, validServers } from "./mcp/problems";
+import { mcpBlocks } from "./mcp/write";
+import { backup, blockOf, chosen, fieldName, naming } from "./names";
 import { NOTES, memoryOf } from "./rules";
 import { schemaBlocks } from "./schema";
 import { type Flow, type Step } from "./types";
 import { tr } from "../i18n";
-
-// a chosen profile is its own `provider` block, with its own variable
-const chosen = (s: Step) => (s.profile && s.profile.of === s.provider && !providerOf(s.provider).local ? profileSlug(s.profile.name) : "");
-const blockOf = (s: Step) => [providerOf(s.provider).block, chosen(s)].filter(Boolean).join("_");
-// an agent still called like its provider would clash with the `provider` block of the same name
-const naming = (flow: Flow) => namesOf(flow, everyAgent(flow).flatMap((x) => blockOf(x) || []));
-const backup = (block: string) => `${block}_backup`;
 
 /** The card behind each name in the file: what `sam`'s events call the steps. */
 export function cardsByBlock(flow: Flow): Record<string, string> {
@@ -53,6 +47,10 @@ export function keysNeeded(flow: Flow): Needed[] {
   for (const s of Object.values(flow.steps)) {
     const key = s.kind === "api" ? apiKey(s) : undefined;
     if (key) found.set(key, { variable: key, base: key });
+  }
+  for (const server of validServers(flow).filter((s) => s.token)) {
+    const key = tokenKey(server.name);
+    found.set(key, { variable: key, base: key });
   }
   return [...found.values()];
 }
@@ -103,7 +101,7 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
   const lines: string[] = [];
   for (const a of agents.filter((s) => s.fields.length)) lines.push(...schemaBlocks(`${names.block(a.id)}Answer`, a.fields));
   // once anyone writes, every agent that could works in the run's copy, so each sees what came before
-  const copy = agents.some((a) => a.writes && providerOf(a.provider).canWrite) ? ["  capabilities: [Worktree],"] : [];
+  const copy = agents.some((a) => a.writes && providerOf(a.provider).canWrite);
   /** One `agent` block. `of` is the step it belongs to: a stand-in gets that one's permissions. */
   const declare = (a: Step, block: string, of: Step, extra: string[]) => {
     const p = providerOf(a.provider);
@@ -116,7 +114,8 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
     const works = Boolean(p.canWrite && own.canWrite);
     const writes = works ? of.writes : "";
     const mode = writes ? "acceptEdits" : p.canWrite || web ? "plan" : "";
-    const may = [...(works ? copy : []), ...(mode ? [`  permission_mode: "${mode}",`] : []), ...permissionLines(writes, commands, web)];
+    const capabilities = [...(works && copy ? ["Worktree"] : []), ...grantsFor(flow, of, a)];
+    const may = [...(capabilities.length ? [`  capabilities: [${capabilities.join(", ")}],`] : []), ...(mode ? [`  permission_mode: "${mode}",`] : []), ...permissionLines(writes, commands, web)];
     // said up front: an agent that tries to run something is refused, and may then never approve
     const limits = p.canWrite && !commands ? [`  system_prompt: ${JSON.stringify(tr("no-commands"))},`] : [];
     lines.push(`agent ${block} {`, ...who, ...limits, ...may, ...(a.provider === "claude" ? [`  max_budget_usd: ${of.budget},`] : []), ...extra, `  timeout: 300`, "}", "");
@@ -139,8 +138,9 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
   ]));
   for (const c of checks) lines.push(`check ${names.block(c.id)} {`, `  run: "${c.command.replace(/"/g, "'")}",`, '  cwd: ".",', '  timeout: 120s', "}", "");
   // a throwaway copy of the repository, one for the whole run
-  if (!options.mock && copy.length) lines.unshift("vcs Worktree {", `  provider: ${options.git === false ? "directory" : "git"},`, "  mode: worktree,", "  share: run", "}", "");
+  if (!options.mock && copy) lines.unshift("vcs Worktree {", `  provider: ${options.git === false ? "directory" : "git"},`, "  mode: worktree,", "  share: run", "}", "");
   for (const a of apis) lines.push(...apiDeclaration(flow, a, names.block(a.id), names.block));
+  if (!options.mock) lines.push(...mcpBlocks(flow));
   if (flow.edition) lines.unshift('edition "2027"', "");
   lines.push(`flow ${names.flow}(${input}: string) {`);
 

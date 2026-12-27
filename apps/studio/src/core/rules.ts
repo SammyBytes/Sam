@@ -1,5 +1,6 @@
 import { apiProblem } from "./api/problems";
 import { standInOf } from "./limits";
+import { grantProblem, serverProblem } from "./mcp/problems";
 import { answersOf, dataFor, isJudge, nearestData, pretty } from "./data";
 import { after, bodyOf, patch, renameItem, scopes } from "./graph";
 import { type ProviderId, providerOf } from "./providers";
@@ -61,6 +62,7 @@ export function problems(flow: Flow): { id: string; text: string; short: string 
     else if (lost) need(tr("rule-uses", { what: pretty(lost) }));
     else if (s.kind === "agent" && !s.prompt.trim()) need(tr("rule-say-what"));
     else if (s.kind === "agent" && s.fields.some((f) => f.type === "object" && !f.fields.length)) need(tr("rule-inside-field", { name: s.fields.find((f) => f.type === "object" && !f.fields.length)!.name }));
+    else if (s.kind === "agent" && grantProblem(flow, s)) need(grantProblem(flow, s)!);
     else if (s.kind === "api" && apiProblem(flow, s)) need(apiProblem(flow, s)!);
     else if (s.kind === "check" && !s.command.trim()) need(tr("rule-command"));
     else if (s.kind === "approve" && !s.prompt.trim()) need(tr("rule-question"));
@@ -69,6 +71,11 @@ export function problems(flow: Flow): { id: string; text: string; short: string 
     else if (s.kind === "each" && !s.list) need(tr("rule-list"));
     else if ((s.kind === "each" || s.kind === "repeat") && !bodyOf(flow, s.id).length) need(tr("rule-inside"));
     else if (s.kind === "repeat" && !s.cond.ref) need(tr("rule-stop"));
+  }
+  // a server belongs to no card: it is reported on the start of the flow
+  for (const server of flow.servers ?? []) {
+    const short = serverProblem(flow, server);
+    if (short) out.push({ id: "start", short, text: `${server.name}: ${short}` });
   }
   return out;
 }

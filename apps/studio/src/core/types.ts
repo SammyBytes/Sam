@@ -21,6 +21,8 @@ export type Step = {
   /** Granted to a local agent; only written in a flow with an edition. */
   commands?: boolean; web?: boolean;
   api?: ApiSettings;
+  /** MCP tools it may use, each as `server.tool`. */
+  mcp?: string[];
   /** Tokens it may use in a run; without it, no limit. */
   tokenLimit?: number;
   /** What happens at the limit when nobody takes over: stop (the default) or warn and go on. */
@@ -39,4 +41,9 @@ export type Flow = {
   name: string; steps: Record<string, Step>; links: Link[];
   /** The language edition it is written in; flows saved before there was one have none. */
   edition?: "2027";
+  /** The MCP servers it declares. */
+  servers?: McpServer[];
 };
+
+/** Reached by `url` or started by `command`. A `token` is a key Studio keeps; its value is never in the flow. */
+export type McpServer = { name: string; url?: string; command?: string; args?: string[]; token?: boolean; tools: string[] };
