@@ -224,3 +224,12 @@
 .bench .api__key summary { cursor: pointer; font-size: 12.5px; font-weight: 600; }
 .bench .api__key[open] { display: grid; gap: 8px; }
 .bench .api__key button { justify-self: start; padding: 5px 11px; border-radius: 9px; border: 1px solid var(--surface-active); }
+
+/* a chip can be picked up and pressed */
+.editor__box .token { cursor: grab; user-select: none; touch-action: none; }
+.editor__box .token:hover { outline: 1px solid var(--data); }
+.editor__box .token[data-moving] { opacity: .5; cursor: grabbing; }
+.editor__how { margin: 0; font-size: 11.5px; color: var(--text-tertiary); }
+.editor__menu .editor__out { color: var(--status-warn); }
+.bench .api__seen { margin: 0; font-size: 12.5px; line-height: 1.9; overflow-wrap: anywhere; }
+.bench .api__seen > span:first-child { display: block; color: var(--text-tertiary); font-size: 11.5px; }

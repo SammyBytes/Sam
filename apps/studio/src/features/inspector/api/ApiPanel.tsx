@@ -6,6 +6,7 @@ import { field, type Field, type FieldType } from "../../../core/schema";
 import type { ApiSettings } from "../../../core/types";
 import { change, flow } from "../../../state/store";
 import { useStep } from "../shared";
+import { Words } from "../../canvas/shared";
 import { ApiKey } from "./ApiKey";
 import { tr } from "../../../i18n";
 
@@ -36,6 +37,7 @@ export function ApiPanel(props: { id: string }) {
         </div>
         <p class="api__means">{tr(`api-means-${api().method.toLowerCase()}`)}</p>
         <label class="api__row">{tr("api-url")}<input placeholder="https://api.example.com/users" value={api().url} onChange={(e) => set({ url: e.currentTarget.value.trim() })} /></label>
+        <Show when={api().url.includes("{")}><p class="api__seen"><span>{tr("api-url-seen")}</span><Words text={api().url} /></p></Show>
         <Show when={data().length > 0}>
           <div class="api__data"><span>{tr("api-insert")}</span><For each={data()}>{(d) => <button type="button" onClick={() => add(d.ref)}>{pretty(d.ref)}</button>}</For></div>
         </Show>

@@ -28,9 +28,9 @@ export function Card(props: { id: string }) {
   const cut = useCut(props.id, todo);
   const doubt = () =>(!run().on && !todo() ? advices().find((a) => a.id === props.id) : undefined);
   /** How many answer names fit on the card. */
-  const shown = () => (memoryOf(flow(), props.id) === "reads" ? 0 : (pills()[0]?.name.length ?? 0) + (pills()[1]?.name.length ?? 0) > 15 ? 1 : 2);
+  const shown = () => (cut.marker() ? 1 : memoryOf(flow(), props.id) === "reads" ? 0 : (pills()[0]?.name.length ?? 0) + (pills()[1]?.name.length ?? 0) > 15 ? 1 : 2);
   /** With answers and other marks on one row, words give way to signs so none is cut. */
-  const full = () => pills().length > 0 && Boolean(step().writes) && Boolean(granted() || pills().length > 1);
+  const full = () => pills().length > 0 && (Boolean(cut.marker()) || Boolean(step().writes) && Boolean(granted() || pills().length > 1));
   const granted = () => {
     const { commands, web } = grantsOf(flow(), step());
     if (commands && web) return tr("grant-both-mark");

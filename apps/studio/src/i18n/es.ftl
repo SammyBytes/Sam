@@ -932,3 +932,7 @@ api-key-help = Ponle un nombre. El valor se queda en tu llavero.
 api-answer = Qué te devuelve
 api-answer-help = Nombra los datos que quieres de la respuesta, como los llama el servicio. Las tarjetas siguientes pueden recibir cada uno.
 api-fine-print = Lo que esta tarjeta no puede
+chip-how = Arrastra una etiqueta azul para moverla; púlsala para cambiarla o quitarla.
+chip-remove = Quitar
+chip-change = Cambiar por { $what }
+api-url-seen = Preguntará a:
