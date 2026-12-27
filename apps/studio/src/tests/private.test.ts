@@ -109,7 +109,7 @@ describe("the lock in the answer tab", () => {
   });
 
   test("lives only in the answer tab, next to its code preview", () => {
-    const users = [...new Bun.Glob("features/**/*.tsx").scanSync(ROOT)].filter((file) => /import \{[^}]*\bShape\b[^}]*\} from/.test(read(file)));
+    const users = [...new Bun.Glob("features/**/*.tsx").scanSync(ROOT)].map((file) => file.replaceAll("\\", "/")).filter((file) => /import \{[^}]*\bShape\b[^}]*\} from/.test(read(file)));
     expect(users).toEqual(["features/inspector/agent/AnswerSection.tsx"]);
     expect(read(users[0]!)).toContain("<ShapeCode");
   });
