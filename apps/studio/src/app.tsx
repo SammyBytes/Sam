@@ -39,6 +39,7 @@ import { carried, context, setContext, dragged, palette, panning, setPalette, se
 import { Mark } from "./ui/Mark";
 import { tr } from "./i18n";
 import { Layer } from "./ui/layers";
+import { dragging } from "./state/attach";
 
 export function App() {
   // the whole path in view when a rehearsal starts and when it ends
@@ -90,6 +91,7 @@ export function App() {
       <Show when={testing() && !run().real}><RunPanel onAdd={(id, out) => { stopRun(); setSelected(id); setTimeout(() => addAfter(id, out), 60); }} onChange={askRun} /></Show>
       <Show when={toast()} keyed>{(t) => <div class="toast" data-side={open() || testing() ? "" : undefined} role="status">{t.text}<Show when={t.undo}><button type="button" onClick={() => { undo(); setToast(null); }}>{tr("undo")}</button></Show></div>}</Show>
       <Show when={connections()}><Connections used={usedProviders(flow())} /></Show>
+      <Show when={dragging()}><div class="dropzone"><p>{tr("attach-drop")}</p></div></Show>
       <Sheet />
       <MoveSheet />
       <Show when={context()} keyed>{(at) => <ContextMenu at={at} />}</Show>

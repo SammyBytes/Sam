@@ -140,3 +140,18 @@
 .ask .work { margin-top: 14px; display: grid; gap: 8px; }
 .ask .work h3 { margin: 0; font-size: 14px; }
 .ask .work .help { margin: 0; }
+.composer { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--surface-active); border-radius: 16px; background: var(--surface-base); }
+.composer:focus-within, .composer[data-over] { border-color: var(--color-violet-500); }
+.composer textarea, .ask .composer textarea, .bench .composer textarea { width: 100%; box-sizing: border-box; border: 0; outline: 0; background: transparent; padding: 4px 6px; font-size: 14px; line-height: 1.55; resize: vertical; }
+.composer__files { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.composer__files li { display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 6px 5px 9px; border-radius: 10px; background: var(--surface-overlay); font-size: 12.5px; }
+.composer__files i { font-style: normal; }
+.composer__files span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.composer__files button { padding: 0 4px; color: var(--text-tertiary); }
+.composer__bar { display: flex; align-items: center; gap: 8px; }
+.composer__add { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--surface-active); font-size: 18px; line-height: 1; }
+.composer__add:hover { border-color: var(--color-violet-500); }
+.composer__bar small { font-size: 12px; color: var(--text-tertiary); }
+.ask__label { margin: 12px 0 6px; font-size: 14px; }
+.dropzone { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; pointer-events: none; background: color-mix(in srgb, var(--color-violet-500) 16%, transparent); border: 2px dashed var(--color-violet-500); }
+.dropzone p { margin: 0; padding: 14px 22px; border-radius: 14px; background: var(--surface-raised); font-size: 15px; font-weight: 600; }

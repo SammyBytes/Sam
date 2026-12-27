@@ -13,6 +13,7 @@ import { Mark } from "../../ui/Mark";
 import { tr } from "../../i18n";
 import { Layer } from "../../ui/layers";
 import { WorkFolder } from "../inspector/WorkFolder";
+import { Composer } from "./Composer";
 import { giveInput, inputReaches } from "../../core/input";
 import { advice } from "../../core/advice";
 import { Advices } from "../inspector/Advices";
@@ -84,7 +85,8 @@ export function ExecuteAsk() {
           </ul>
         </Show>
         <Advices list={advice(flow)} onFixed={again} />
-        <label>{tr("input-text")}<textarea rows={3} placeholder={tr("input-hint")} value={input()} onInput={(e) => setInput(e.currentTarget.value)} /></label>
+        <p class="ask__label">{tr("input-text")}</p>
+        <Composer label={tr("input-text")} value={input()} onInput={setInput} />
         <Show when={!inputReaches(live())}>
           <p class="ask__lacks">{tr("input-unused")} <Show when={agents.length}><button type="button" class="ask__swap" onClick={() => { change(giveInput); again(); }}>{tr("input-give", { who: agents[0]!.name })}</button></Show></p>
         </Show>
