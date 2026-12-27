@@ -939,6 +939,7 @@ api-url-seen = It will ask:
 mcp-bad-name = “{ $name }” cannot name a server: use up to 64 letters, numbers or _, not starting with a number, and not a word Sam keeps for itself
 mcp-repeated-name = Two servers are called “{ $name }”, ignoring capitals: rename one
 mcp-taken-name = “{ $name }” already names something else in this flow: rename the server
+mcp-control-character = The command or an argument has a hidden character Sam cannot write: type it again by hand
 mcp-bad-url = The server’s address is not valid
 mcp-not-https = The server’s address must start with https:// (http:// only for localhost)
 mcp-url-credentials = Take the user and password out of the address: keep the token as a key

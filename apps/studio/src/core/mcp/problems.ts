@@ -7,6 +7,9 @@ import { tr } from "../../i18n";
 const SERVER = /^[A-Za-z_]\w{0,63}$/;
 const TOOL = /^[A-Za-z_]\w*$/;
 
+// a `.sb` string can only escape a line break and a tab: `sam` reads any other escape as plain letters
+const UNWRITABLE = /[\x00-\x08\x0B-\x1F\p{Cs}]/u;
+
 export const tokenKey = (name: string): string => `STUDIO_MCP_${name.toUpperCase()}`;
 
 function nameProblem(flow: Flow, { name }: McpServer): string | undefined {
@@ -17,6 +20,8 @@ function nameProblem(flow: Flow, { name }: McpServer): string | undefined {
 }
 
 function urlProblem(text: string): string | undefined {
+  // `URL` silently drops some of these, so the address confirmed would not be the one written
+  if (/[\s\x00-\x1F]/.test(text)) return tr("mcp-bad-url");
   let url: URL;
   try {
     url = new URL(text);
@@ -31,6 +36,7 @@ function reachProblem({ url, command, args, token }: McpServer): string | undefi
   if (Boolean(url) === Boolean(command)) return tr("mcp-url-or-command");
   if (url && args?.length) return tr("mcp-args-on-url");
   if (command && token) return tr("mcp-token-on-command");
+  if (command && [command, ...(args ?? [])].some((part) => UNWRITABLE.test(part))) return tr("mcp-control-character");
   return url ? urlProblem(url) : undefined;
 }
 

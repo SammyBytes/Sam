@@ -939,6 +939,7 @@ api-url-seen = Preguntará a:
 mcp-bad-name = «{ $name }» no sirve de nombre para un servidor: usa hasta 64 letras, números o _, sin empezar por un número y que no sea una palabra que Sam reserva
 mcp-repeated-name = Hay dos servidores llamados «{ $name }», sin contar mayúsculas: cambia el nombre de uno
 mcp-taken-name = «{ $name }» ya nombra otra cosa en este flujo: cambia el nombre del servidor
+mcp-control-character = El comando o un argumento tiene un carácter oculto que Sam no puede escribir: tecléalo de nuevo a mano
 mcp-bad-url = La dirección del servidor no es válida
 mcp-not-https = La dirección del servidor debe empezar por https:// (http:// solo para localhost)
 mcp-url-credentials = Quita el usuario y la contraseña de la dirección: guarda el token como clave
