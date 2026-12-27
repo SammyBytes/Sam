@@ -1,12 +1,15 @@
 import { describe, expect, test } from "bun:test";
+import { flush } from "solid-js";
 import { presets } from "../core/presets";
 import { setLanguage } from "../menu/i18n";
 import { one, problemsOf, type Api } from "./api-fixtures.test";
 
 function inBoth<T>(say: () => T): [T, T] {
   setLanguage("en");
+  flush();
   const en = say();
   setLanguage("es");
+  flush();
   return [en, say()];
 }
 

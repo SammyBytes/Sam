@@ -1,5 +1,6 @@
 // A card says which of the values it receives its clamped summary does not show.
 import { afterEach, describe, expect, test } from "bun:test";
+import { flush } from "solid-js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { insert } from "../core/compose";
@@ -53,6 +54,7 @@ describe("the marker on a card", () => {
   for (const lang of ["en", "es"] as const) {
     test(`gives the count and the hidden names (${lang})`, () => {
       setLanguage(lang);
+      flush();
       const marker = cutMarker(checked(), ["Uno.titulo", "Pruebas.ok"])!;
       expect(marker.mark).toBe(tr("cut-mark", { n: 2 }));
       expect(marker.mark).toContain("2");
