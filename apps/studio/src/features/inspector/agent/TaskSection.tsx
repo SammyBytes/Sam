@@ -13,11 +13,11 @@ import { ReceivesSection } from "./ReceivesSection";
 import { GrantsSection, Permission } from "./GrantsSection";
 import { tr } from "../../../i18n";
 
-export function TaskSection(props: { id: string; rename: (name: string) => void; onClick: () => void }) {
+export function TaskSection(props: { id: string; rename: (name: string) => void }) {
   const { step, data, set } = useStep(() => props.id);
   let insert = (_ref: string) => {};
   return (
-      <section class="does" onClick={props.onClick} ref={(el) => setTimeout(() => { if (!untrack(() => step().prompt.trim())) el.querySelector<HTMLElement>(".editor__box")?.focus({ preventScroll: true }); }, 60)}>
+      <section class="does" ref={(el) => setTimeout(() => { if (!untrack(() => step().prompt.trim())) el.querySelector<HTMLElement>(".editor__box")?.focus({ preventScroll: true }); }, 60)}>
         <h3>{tr("prompt-label")}</h3>
         <Show when={!step().prompt.trim()}>
           <div class="roles"><span>{tr("start-as")}</span><For each={[["review", tr("role-reviewer")], ["summary", tr("role-summary")], ["plan", tr("role-planner")]]}>{(r) => <button type="button" onClick={() => change((f) => asRole(f, props.id, r[0]!))}>{r[1]}</button>}</For></div>

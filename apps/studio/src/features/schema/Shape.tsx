@@ -1,3 +1,4 @@
+import { type JSX } from "@solidjs/web";
 import { For, Show, createSignal, untrack } from "solid-js";
 import { type Field, type FieldType, TYPES, cleanName, field } from "../../core/schema";
 import { KINDS, Kinds } from "./Kinds";
@@ -15,6 +16,8 @@ type Props = {
   onRenames?: (pairs: [string, string][]) => void;
   onFocus?: () => void;
   nested?: boolean;
+  /** What the owner shows with each field. */
+  under?: (id: string) => JSX.Element;
 };
 
 function Row(props: { id: string; owner: Props; fresh: boolean }) {
@@ -53,6 +56,7 @@ function Row(props: { id: string; owner: Props; fresh: boolean }) {
           <input ref={(el) => (option = el)} placeholder={f().options.length ? tr("another-option-ph") : tr("write-option-ph")} aria-label={tr("new-option", { name: f().name })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addOption(e.currentTarget); } }} onChange={(e) => addOption(e.currentTarget)} />
         </div>
       </Show>
+      {props.owner.under?.(props.id)}
       <Show when={f().type === "object"}>
         <div class="fieldrow__inside">
           <Shape nested fields={f().fields} onChange={(fields) => set({ fields })} />

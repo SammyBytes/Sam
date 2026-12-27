@@ -2,14 +2,15 @@
 
 import { For, Show } from "solid-js";
 import { RECIPES } from "../../../core/recipes";
-import { uses } from "../../../core/uses";
-import { change, flow, now } from "../../../state/store";
+import { setTab } from "../../../state/tabs";
+import { FieldGuide } from "./FieldGuide";
+import { change, now } from "../../../state/store";
 import { Shape } from "../../schema/Shape";
 import { ShapeCode } from "../../schema/ShapeCode";
 import { useStep } from "../shared";
 import { tr } from "../../../i18n";
 
-export function AnswerSection(props: { id: string; onFocus: () => void }) {
+export function AnswerSection(props: { id: string }) {
   const { step, set } = useStep(() => props.id);
   /** Answers renamed in the text keep everything that reads them pointing at them. */
   const renamed = (pairs: [string, string][]) => {
@@ -22,7 +23,13 @@ export function AnswerSection(props: { id: string; onFocus: () => void }) {
   return (
       <section class="answers-to">
         <h3>{tr("answers-what")}</h3>
-        <p class="help">{tr("answer-explain")}</p>
+        {/* where the answer comes from: the task of this very card */}
+        <Show when={step().prompt.trim()} fallback={<button type="button" class="origin" data-empty="" onClick={() => setTab("task")}>{tr("origin-empty")}</button>}>
+          <button type="button" class="origin" onClick={() => setTab("task")}>
+            <span>{tr("origin", { name: step().name })}</span>
+            <q>{step().prompt.replace(/\{([^{}]+)\.([^{}]+)\}/g, "[$2]")}</q>
+          </button>
+        </Show>
         <Show when={step().fields.length === 0}>
           <div class="recipes" role="group" aria-label={tr("recipes")}>
             <For each={RECIPES}>{(r) => (
@@ -35,13 +42,7 @@ export function AnswerSection(props: { id: string; onFocus: () => void }) {
           </div>
           <p class="help">{tr("answer-free")}</p>
         </Show>
-        <Shape fields={step().fields} onChange={(fields) => set({ fields }, "fields")} onRenames={renamed} onFocus={props.onFocus} />
-        <Show when={step().fields.length > 0}>
-          <h4>{tr("answer-used")}</h4>
-          <ul class="uses">
-            <For each={uses(flow(), props.id)}>{(u) => <li data-unused={u.by.length ? undefined : ""}><b>{u.field}</b><span>{u.by.length ? u.by.join(", ") : tr("answer-unused")}</span></li>}</For>
-          </ul>
-        </Show>
+        <Shape fields={step().fields} onChange={(fields) => set({ fields }, "fields")} onRenames={renamed} under={(field) => <FieldGuide step={props.id} field={field} />} />
         <ShapeCode name={step().name} fields={step().fields} />
       </section>
   );

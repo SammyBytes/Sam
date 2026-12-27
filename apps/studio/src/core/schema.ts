@@ -4,7 +4,7 @@ import { tr } from "../i18n";
 
 export type FieldType = "string" | "number" | "boolean" | "choice" | "object";
 
-export type Field = { id: string; name: string; type: FieldType; list: boolean; options: string[]; fields: Field[] };
+export type Field = { id: string; name: string; type: FieldType; list: boolean; options: string[]; fields: Field[]; /** What the agent must put here, in the person's words. */ about?: string };
 
 /** What a piece of data is to the steps that read it. */
 export type DataType = FieldType | "array";
@@ -14,7 +14,7 @@ let serial = 0;
 export const field = (name: string, type: FieldType, more: Partial<Field> = {}): Field => ({ id: `f${Date.now().toString(36)}${(serial++).toString(36)}`, name, type, list: false, options: [], fields: [], ...more });
 
 /** A copy with ids of its own. */
-export const copyField = (f: Field): Field => field(f.name, f.type, { list: f.list, options: [...f.options], fields: f.fields.map(copyField) });
+export const copyField = (f: Field): Field => field(f.name, f.type, { list: f.list, options: [...f.options], fields: f.fields.map(copyField), about: f.about });
 
 export const dataType = (f: Field): DataType => (f.list ? "array" : f.type);
 
