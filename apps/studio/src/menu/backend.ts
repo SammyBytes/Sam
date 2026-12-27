@@ -43,6 +43,7 @@ export type Backend = {
   listFlows: (folder: string) => Promise<{ name: string; flow: string }[]>;
   removeFlow: (folder: string, name: string) => Promise<void>;
   saveRun: (folder: string, name: string, at: number, record: string) => Promise<void>;
+  mcp: (folder: string, name: string, action: "tools" | "sync", sb: string, keys: string[]) => Promise<string>;
   /** The past runs of a flow, newest first. */
   runs: (folder: string, name: string) => Promise<string[]>;
 };
@@ -83,6 +84,7 @@ const native: Backend = {
   listFlows: (folder) => invoke<{ name: string; flow: string }[]>("list_flows", { folder }),
   removeFlow: (folder, name) => invoke<void>("remove_flow", { folder, name }),
   saveRun: (folder, name, at, record) => invoke<void>("save_run", { folder, name, at, record }),
+  mcp: (folder, name, action, sb, keys) => invoke<string>("mcp_run", { folder, name, action, sb, keys }),
   runs: (folder, name) => invoke<string[]>("list_runs", { folder, name }),
 };
 
@@ -158,6 +160,12 @@ export function demoBackend(): Backend {
       return Object.keys(localStorage).filter((k) => k.startsWith(prefix) && k.length > prefix.length).sort().map((k) => ({ name: k.slice(prefix.length), flow: localStorage.getItem(k)! }));
     },
     removeFlow: async (folder, name) => localStorage.removeItem(`sam-demo-disk:${folder}:${name}`),
+    // a browser reaches no server: a made-up list for whichever is asked about
+    mcp: async (_folder, _name, action, sb) => {
+      if (action === "sync") return "";
+      const offered = [["read_wiki_structure", "Lists the topics of a project's documentation"], ["read_wiki_contents", "Reads the documentation of a project"], ["ask_question", "Answers a question about a project"], ["create_issue", "Opens an issue"]];
+      return JSON.stringify(Object.fromEntries([...sb.matchAll(/^mcp (\w+) \{/gm)].map(([, name]) => [name, offered.map(([tool, description]) => ({ name: tool, description }))])));
+    },
     saveRun: async (folder, name, _at, record) => void past.set(`${folder}:${name}`, [record, ...(past.get(`${folder}:${name}`) ?? [])]),
     runs: async (folder, name) => past.get(`${folder}:${name}`) ?? [],
   };

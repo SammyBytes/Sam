@@ -63,8 +63,9 @@ describe("a sound server", () => {
     expect(validServers(flow)).toEqual([server]);
   });
 
-  test("names its key in capitals", () => {
-    expect(tokenKey("My_hub2")).toBe("STUDIO_MCP_MY_HUB2");
+  test("names its key after the address, in capitals", () => {
+    expect(tokenKey({ name: "My_hub2" })).toBe("STUDIO_MCP_MY_HUB2");
+    expect(tokenKey(hub())).toBe("STUDIO_MCP_HUB_EXAMPLE_COM");
   });
 });
 

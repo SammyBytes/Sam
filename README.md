@@ -1184,6 +1184,8 @@ flow main(number: number) {
 }
 ```
 
+`sam mcp tools flow.sb` prints, as JSON, everything each declared server offers, to choose what to name in `tools`.
+
 1. `sam mcp sync flow.sb` writes `flow.mcp.lock.json` with each tool's types. Review and commit it. It starts local
    servers and sends tokens, so run it only on programs you trust.
 2. `sam check` and `sam run` check arguments against that file. A run also stops if the server no longer offers what was reviewed.

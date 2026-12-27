@@ -8,6 +8,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- `sam mcp tools <file>` prints everything each declared mcp server offers.
+- Sam Studio connects agents to MCP servers from a gallery (Tools): paste a key or pick a folder, and choose per agent what it may use.
 - Studio: groundwork for MCP servers (a flow can declare them and grant their tools to Claude agents, written as `mcp`
   and `capabilities`, with a command for `sam mcp sync`); no screen yet. A server with hidden control characters is
   refused, never rewritten.

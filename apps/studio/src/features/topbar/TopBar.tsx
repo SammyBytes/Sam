@@ -11,6 +11,7 @@ import { setConfirming, showHistory } from "../../state/execution";
 import { runner } from "../../state/runner";
 import { place } from "../../state/motion";
 import { run, startRun, stopRun } from "../../state/rehearsal";
+import { showTools } from "../tools/state";
 import { change, flow, issues, list, now, redo, setOpen, setSelected, undo, project } from "../../state/store";
 import { menu, say, setMenu, setSheet } from "../../state/ui";
 import { Icon } from "../../ui/Icon";
@@ -51,6 +52,7 @@ export function TopBar() {
       <Show when={!empty() && offLeft()}><button type="button" class="offstage" onClick={() => focusOn("start")}>{tr("back-input")}</button></Show>
       <Show when={!empty()}><button type="button" class="top__button" title={tr("see-all-key")} onClick={fit}>{tr("see-all")}</button></Show>
       <Show when={runner() && project && !run().on}><button type="button" class="top__button" onClick={() => { setOpen(false); setSelected(null); void showHistory(project!); }}>{tr("history")}</button></Show>
+      <button type="button" class="top__button" onClick={showTools}>{tr("tools")}</button>
       <button type="button" class="top__button" data-connections="" data-missing={lacking() > 0 ? "" : undefined} onClick={() => showConnections()}>{lacking() > 0 ? tr("connections-lacking", { n: lacking() }) : tr("connections")}</button>
       <div class="top__more" ref={(el) => (more = el)}>
         <button type="button" class="top__button" aria-label={tr("more")} aria-expanded={menu() ? "true" : "false"} onClick={() => setMenu(!menu())}>⋯</button>

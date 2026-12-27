@@ -11,7 +11,11 @@ const TOOL = /^[A-Za-z_]\w*$/;
 // Invisible and direction-changing characters would make the confirmation read unlike what runs
 const UNWRITABLE = /[\x00-\x08\x0B-\x1F\x7F-\x9F\p{Cs}\p{Cf}\p{Zl}\p{Zp}]/u;
 
-export const tokenKey = (name: string): string => `STUDIO_MCP_${name.toUpperCase()}`;
+/** Named after where the key goes, never after the server's name: a flow from someone else cannot send it elsewhere. */
+export function tokenKey({ name, url }: Pick<McpServer, "name" | "url">): string {
+  const host = url && URL.canParse(url) ? new URL(url).host : name;
+  return `STUDIO_MCP_${host.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
+}
 
 function nameProblem(flow: Flow, { name }: McpServer): string | undefined {
   if (!SERVER.test(name) || RESERVED.has(name)) return tr("mcp-bad-name", { name });
@@ -53,7 +57,7 @@ export const serverProblem = (flow: Flow, server: McpServer): string | undefined
 
 export const validServers = (flow: Flow): McpServer[] => (flow.servers ?? []).filter((s) => !serverProblem(flow, s));
 
-const declared = (flow: Flow): Set<string> => new Set(validServers(flow).flatMap((s) => s.tools.map((t) => `${s.name}.${t}`)));
+const declared = (flow: Flow): Set<string> => new Set(validServers(flow).flatMap((s) => s.tools.filter((t) => !s.mut?.includes(t)).map((t) => `${s.name}.${t}`)));
 
 /** What is wrong with the tools granted to an agent. */
 export function grantProblem(flow: Flow, step: Step): string | undefined {

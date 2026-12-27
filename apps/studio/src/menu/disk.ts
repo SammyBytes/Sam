@@ -23,6 +23,8 @@ export function agentsIn(text: string | null): number | undefined {
 
 window.studioDisk = {
   after,
+  mcp: (folder, name, action, sb, keys) => after(folder, () => backend.mcp(folder, name, action, sb, keys)),
+  pickFolder: () => backend.pickFolder(),
   load: (folder, name) => after(folder, () => backend.readFlow(folder, name)),
   keepRun: (folder, name, at, record) => void after(folder, () => backend.saveRun(folder, name, at, record)).catch((error) => say(t("not-saved", { why: String(error) }))),
   runs: (folder, name) => after(folder, () => backend.runs(folder, name)),

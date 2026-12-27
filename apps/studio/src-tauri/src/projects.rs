@@ -36,7 +36,7 @@ fn free_name(taken: &[String], wanted: &str) -> String {
     (2..).map(|n| format!("{wanted}-{n}")).find(|name| !used(name)).unwrap_or_default()
 }
 
-fn absolute(path: &str) -> Result<PathBuf, String> {
+pub(crate) fn absolute(path: &str) -> Result<PathBuf, String> {
     let path = PathBuf::from(path);
     if path.is_absolute() { Ok(path) } else { Err("That is not a full folder path.".to_owned()) }
 }

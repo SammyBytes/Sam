@@ -8,6 +8,9 @@ export type Disk = {
   after: <T>(folder: string, work: () => Promise<T>) => Promise<T>;
   keepRun: (folder: string, name: string, at: number, record: string) => void;
   runs: (folder: string, name: string) => Promise<string[]>;
+  /** Asks the flow's servers: what they offer (`tools`) or locks what was offered (`sync`). Only key names travel. */
+  mcp: (folder: string, name: string, action: "tools" | "sync", sb: string, keys: string[]) => Promise<string>;
+  pickFolder: () => Promise<string | null>;
 };
 
 /** The flow's file name inside the project; empty for its first one. */

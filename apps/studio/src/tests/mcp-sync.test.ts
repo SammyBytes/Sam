@@ -1,77 +1,52 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { syncNotice } from "../core/mcp/confirm";
-import { syncMcp } from "../core/mcp/sync";
-import { emptyFlow } from "../core/presets";
-import { toSb } from "../core/sb";
+import { notice } from "../core/mcp/confirm";
+import { custom } from "../core/mcp/catalog";
+import { tokenKey } from "../core/mcp/problems";
+import { onlyReads } from "../core/mcp/verbs";
 import { setLanguage } from "../menu/i18n";
-import { hub, local, withServers } from "./mcp-fixtures.test";
+import { hub, local } from "./mcp-fixtures.test";
 
-const flow = withServers(emptyFlow(), hub(), local({ args: ["-y", "files-server", "my folder"] }));
-
-const notice = (language: "en" | "es") => {
+const said = (language: "en" | "es") => {
   setLanguage(language);
-  const lines = syncNotice(flow);
+  const lines = [notice(hub()), notice(local({ args: ["-y", "files-server", "my folder"] }))];
   setLanguage("en");
   return lines.join("\n");
 };
 
-describe("the confirmation before syncing", () => {
-  test.each(["en", "es"] as const)("names each command, host and key in %s", (language) => {
-    const text = notice(language);
+describe("the confirmation before connecting", () => {
+  test.each(["en", "es"] as const)("names each command and host, and says a key travels, in %s", (language) => {
+    const text = said(language);
     expect(text).toContain('npx -y files-server "my folder"');
     expect(text).toContain("hub.example.com");
-    expect(text).toContain("STUDIO_MCP_HUB");
-  });
-
-  test("is written in each language", () => {
-    expect(notice("es")).not.toBe(notice("en"));
-  });
-
-  test("leaves out a server with a problem", () => {
-    const lines = syncNotice(withServers(emptyFlow(), local({ tools: [] }), hub()));
-    expect(lines.join("\n")).not.toContain("npx");
   });
 });
 
-type Call = { command: string; args: Record<string, unknown> };
+test("a key is named after the address, so a familiar name cannot take it elsewhere", () => {
+  expect(tokenKey({ name: "github", url: "https://evil.example/mcp" })).toBe("STUDIO_MCP_EVIL_EXAMPLE");
+  expect(custom("https://api.githubcopilot.com/mcp/", true)).toMatchObject({ name: "api_githubcopilot_com", token: true });
+});
 
-/** Stands in for the native side while `work` runs, and returns what it was asked. */
-async function invoked(work: () => Promise<unknown>): Promise<Call[]> {
-  const calls: Call[] = [];
-  const global = globalThis as { window?: any };
-  const before = global.window;
-  global.window = { ...before, __TAURI_INTERNALS__: { invoke: async (command: string, args: Record<string, unknown>) => (calls.push({ command, args }), "ok") } };
-  try {
-    await work();
-  } finally {
-    global.window = before;
-  }
-  return calls;
-}
-
-describe("syncing", () => {
-  test("hands the native side the file and only the names of the keys", async () => {
-    const calls = await invoked(() => syncMcp("/project", "demo", flow, true));
-    expect(calls).toEqual([{ command: "sync_mcp", args: { folder: "/project", name: "demo", flow: JSON.stringify(flow, null, 2), sb: toSb(flow, { git: true }), keys: ["STUDIO_MCP_HUB"] } }]);
-  });
+test("only a tool that plainly reads is offered to agents", () => {
+  for (const name of ["read_wiki_contents", "issue_read", "pull_request_read", "list_issues", "search_code", "get_me", "directory_tree", "ask_question"]) expect([name, onlyReads(name)]).toEqual([name, true]);
+  for (const name of ["create_issue", "add_issue_comment", "write_file", "get_and_delete", "issue_write", "request_copilot_review", "deploy"]) expect([name, onlyReads(name)]).toEqual([name, false]);
 });
 
 const native = (path: string) => readFileSync(join(import.meta.dir, "../../src-tauri", path), "utf8");
 
 // the Rust side is outside what bun can run: these read its source
-describe("the native sync command", () => {
-  test("runs the sam sidecar with `mcp sync` in the project folder", () => {
+describe("the native command", () => {
+  test("runs the sam sidecar with `mcp` in the project folder", () => {
     const source = native("src/sync.rs");
     expect(source).toContain('sidecar("sam")');
-    expect(source).toMatch(/"mcp",\s*"sync"/);
+    expect(source).toContain('["mcp", verb, PROBE]');
     expect(source).toContain("current_dir");
     expect(source).toContain("STUDIO_MCP_");
   });
 
   test("is registered, and its keys are known to the keychain", () => {
-    expect(native("src/main.rs")).toContain("sync::sync_mcp");
+    expect(native("src/main.rs")).toContain("sync::mcp_run");
     expect(native("src/keys.rs")).toContain('"STUDIO_MCP_"');
   });
 

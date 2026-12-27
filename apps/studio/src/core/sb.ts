@@ -49,7 +49,7 @@ export function keysNeeded(flow: Flow): Needed[] {
     if (key) found.set(key, { variable: key, base: key });
   }
   for (const server of validServers(flow).filter((s) => s.token)) {
-    const key = tokenKey(server.name);
+    const key = tokenKey(server);
     found.set(key, { variable: key, base: key });
   }
   return [...found.values()];

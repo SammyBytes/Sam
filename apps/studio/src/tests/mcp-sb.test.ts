@@ -20,13 +20,13 @@ describe("an address server", () => {
     const sb = toSb(flow);
     expect(sb).toMatch(/^mcp Hub \{/m);
     expect(sb).toContain('url: "https://hub.example.com/mcp"');
-    expect(sb).toContain('token: env("STUDIO_MCP_HUB")');
+    expect(sb).toContain('token: env("STUDIO_MCP_HUB_EXAMPLE_COM")');
     expect(sb).toMatch(/tools: \[read, write\]/);
     expect(sb).not.toMatch(/token: "/);
   });
 
   test("asks for its key by name", () => {
-    expect(keysNeeded(flow)).toContainEqual({ variable: "STUDIO_MCP_HUB", base: "STUDIO_MCP_HUB" });
+    expect(keysNeeded(flow)).toContainEqual({ variable: "STUDIO_MCP_HUB_EXAMPLE_COM", base: "STUDIO_MCP_HUB_EXAMPLE_COM" });
   });
 
   test("without a token writes none and asks for no key", () => {

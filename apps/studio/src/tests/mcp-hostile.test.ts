@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { generateCode, Parser, tokenize } from "../../../../packages/compiler/src";
-import { syncNotice } from "../core/mcp/confirm";
+import { notice } from "../core/mcp/confirm";
 import { validServers } from "../core/mcp/problems";
 import { emptyFlow } from "../core/presets";
 import { toSb } from "../core/sb";
@@ -35,7 +35,7 @@ describe("text typed or pasted into a server", () => {
     const flow = withServers(emptyFlow(), hub({ url }));
     const written = readBack(hub({ url }))?.url;
     if (written === undefined) return expect(validServers(flow)).toEqual([]);
-    expect(syncNotice(flow)[0]).toContain(new URL(written).host);
+    expect(notice(hub({ url }))).toContain(new URL(written).host);
     expect(new URL(written).host).toBe("hub.example.com");
   });
 });

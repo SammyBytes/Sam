@@ -46,4 +46,6 @@ export type Flow = {
 };
 
 /** Reached by `url` or started by `command`. A `token` is a key Studio keeps; its value is never in the flow. */
-export type McpServer = { name: string; url?: string; command?: string; args?: string[]; token?: boolean; tools: string[] };
+export type McpServer = { name: string; url?: string; command?: string; args?: string[]; token?: boolean; tools: string[];
+  /** Those of `tools` that change something: no agent is given one. */
+  mut?: string[] };
