@@ -19,7 +19,8 @@ const identifier = (wanted: string, taken: Set<string>): string => {
 };
 
 /** A field of an answer, as written in its `schema` and read after a dot. */
-export const fieldName = (name: string): string => identifier(camel(name), new Set());
+/** A `snake_case` name is how a service spells its data, so it stays as it is. */
+export const fieldName = (name: string): string => identifier(/^[a-z][a-zA-Z0-9]*(_[a-zA-Z0-9]+)+$/.test(name) ? name : camel(name), new Set());
 
 export type Names = {
   flow: string;
