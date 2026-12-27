@@ -4,6 +4,8 @@ export type Disk = {
   load: (folder: string, name: string) => Promise<string | null>;
   /** `keepOld` sets the drawing that is there aside first: it could not be read. */
   save: (folder: string, name: string, flow: string, sb: string | null, keepOld: boolean) => void;
+  /** Runs `work` once the writes already asked for in this folder are done; later ones wait for it. */
+  after: <T>(folder: string, work: () => Promise<T>) => Promise<T>;
   keepRun: (folder: string, name: string, at: number, record: string) => void;
   runs: (folder: string, name: string) => Promise<string[]>;
 };

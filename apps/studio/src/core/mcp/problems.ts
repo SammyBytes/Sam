@@ -7,8 +7,9 @@ import { tr } from "../../i18n";
 const SERVER = /^[A-Za-z_]\w{0,63}$/;
 const TOOL = /^[A-Za-z_]\w*$/;
 
-// a `.sb` string can only escape a line break and a tab: `sam` reads any other escape as plain letters
-const UNWRITABLE = /[\x00-\x08\x0B-\x1F\p{Cs}]/u;
+// a `.sb` string can only escape a line break and a tab: `sam` reads any other escape as plain letters.
+// Invisible and direction-changing characters would make the confirmation read unlike what runs
+const UNWRITABLE = /[\x00-\x08\x0B-\x1F\x7F-\x9F\p{Cs}\p{Cf}\p{Zl}\p{Zp}]/u;
 
 export const tokenKey = (name: string): string => `STUDIO_MCP_${name.toUpperCase()}`;
 

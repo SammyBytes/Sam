@@ -952,6 +952,7 @@ mcp-repeated-tool = La misma herramienta aparece dos veces
 mcp-only-claude = Solo a los agentes Claude se les pueden dar herramientas de un servidor
 mcp-stand-in-only-claude = Su relevo no es Claude y no tendría las herramientas del servidor: elige un relevo Claude o quita las herramientas
 mcp-unknown-tool = Ningún servidor correcto declara la herramienta «{ $tool }»
+mcp-sync-incomplete = Termina el flujo antes de sincronizar: aún tiene problemas por resolver
 mcp-sync-command = Esto se ejecutará en tu equipo: { $command }
 mcp-sync-url = Esto se conectará con { $host }
 mcp-sync-url-key = Esto se conectará con { $host } y le enviará la clave { $key }

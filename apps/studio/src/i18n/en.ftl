@@ -952,6 +952,7 @@ mcp-repeated-tool = The same tool is listed twice
 mcp-only-claude = Only Claude agents can be given server tools
 mcp-stand-in-only-claude = Its stand-in is not Claude and would not get the server tools: choose a Claude stand-in or remove the tools
 mcp-unknown-tool = No sound server declares the tool “{ $tool }”
+mcp-sync-incomplete = Finish the flow before syncing: it still has problems to fix
 mcp-sync-command = This will run on your computer: { $command }
 mcp-sync-url = This will connect to { $host }
 mcp-sync-url-key = This will connect to { $host } and send it the key { $key }

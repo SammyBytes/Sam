@@ -9,7 +9,9 @@
 - **MCP servers** (groundwork, no screen yet): a flow declares each one with an address or a command and the tools
   the project may use, written as `mcp`; a Claude agent gets the granted ones in `capabilities`. A token is a saved
   key (`STUDIO_MCP_<NAME>`, written only as `env("…")`). `sam mcp sync` leaves its lock file in the project folder;
-  it must be confirmed first, since it starts the named command or sends the key to the named address.
+  it must be confirmed first, since it starts the named command or sends the key to the named address, and it is
+  refused while the flow has problems. A normal run is not confirmed: a flow from someone else can send a saved
+  `STUDIO_MCP_*` key to their address, or start their command.
 - **Projects are folders** and hold one flow or several. The first is `flow.json` and `main.sb`; the others are
   `flows/<name>.json` and `.sb`, shown as tabs. A `.sb` is written only when its flow is complete. Removing a flow
   renames its files to `.bak`.
