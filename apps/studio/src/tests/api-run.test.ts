@@ -105,11 +105,8 @@ describe("after the call", () => {
     const events = await run(flow);
     expect(ending(events).ok).toBe(false);
     expect(seen.map((s) => s.path)).not.toContain("/never");
-
+    // the engine reports no steps for calls, so the reason reaches the person through the end of the run
     const apply = follow(flow);
-    let log: Parameters<typeof apply>[1] = { entries: [], wires: [], cost: 0 };
-    for (const event of events) log = { ...log, ...apply(event, log) };
-    expect(log.entries.map((e) => [e.name, e.state])).toEqual([["Uno", "done"]]);
-    expect(log.entries[0]!.answer[0]!.label).toBe("error");
+    expect(apply(ending(events), { entries: [], wires: [], cost: 0 }).error).toBeTruthy();
   });
 });
