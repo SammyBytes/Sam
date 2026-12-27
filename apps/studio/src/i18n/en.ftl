@@ -932,3 +932,7 @@ api-key-help = Give it a name here. The value stays in your keychain.
 api-answer = What comes back
 api-answer-help = Name the data you want from the reply, as the service calls it. Later cards can receive each one.
 api-fine-print = What this card cannot do
+chip-how = Drag a blue label to move it; press it to change or remove it.
+chip-remove = Remove
+chip-change = Change to { $what }
+api-url-seen = It will ask:
