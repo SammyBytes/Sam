@@ -1,9 +1,12 @@
 // The person names things freely; a `.sb` (and the TypeScript it becomes) cannot. Every name in the file is given out here.
-import { Pascal, camel } from "./schema";
-import { type Flow } from "./types";
+import { everyAgent, standInOf } from "./limits";
+import { profileSlug } from "./profiles";
+import { providerOf } from "./providers";
+import { Pascal, camel, schemaBlocks } from "./schema";
+import { type Flow, type Step } from "./types";
 
 /** Words of Sam and of the JavaScript it compiles to, plus what the generated program already uses. */
-const RESERVED = new Set(`schema agent edition provider env true false flow private check loop stop parallel use unsafe let if else return for break continue yield in
+export const RESERVED = new Set(`schema agent edition provider env true false flow private check loop stop parallel use unsafe let if else return for break continue yield in
   await async class const var new delete this super typeof instanceof void null undefined function import export default switch case try catch finally throw while do with enum
   interface type static public protected package implements arguments eval sam chunk createRuntime value ok vcs api call`.split(/\s+/));
 
@@ -28,6 +31,31 @@ export type Names = {
   /** The variable a "for each" hands to what is inside it. */
   item: (id: string) => string;
 };
+
+// a chosen profile is its own `provider` block, with its own variable
+export const chosen = (s: Step) => (s.profile && s.profile.of === s.provider && !providerOf(s.provider).local ? profileSlug(s.profile.name) : "");
+export const blockOf = (s: Step) => [providerOf(s.provider).block, chosen(s)].filter(Boolean).join("_");
+// an agent still called like its provider would clash with the `provider` block of the same name
+export const naming = (flow: Flow) => namesOf(flow, everyAgent(flow).flatMap((x) => blockOf(x) || []));
+export const backup = (block: string) => `${block}_backup`;
+
+/** Every name the file already gives to something. */
+export function takenNames(flow: Flow): Set<string> {
+  const names = naming(flow);
+  const taken = new Set([names.flow, names.input, "Worktree", ...everyAgent(flow).flatMap((s) => blockOf(s) || [])]);
+  for (const s of Object.values(flow.steps)) {
+    if (s.kind === "start") continue;
+    taken.add(names.value(s.id));
+    if (s.kind === "each") taken.add(names.item(s.id));
+    if (s.kind === "agent" || s.kind === "check" || s.kind === "api") taken.add(names.block(s.id));
+    if (standInOf(s)) taken.add(backup(names.block(s.id)));
+    if (s.kind === "agent" && s.fields.length) for (const line of schemaBlocks(`${names.block(s.id)}Answer`, s.fields)) {
+      const schema = /^schema (\w+)/.exec(line)?.[1];
+      if (schema) taken.add(schema);
+    }
+  }
+  return taken;
+}
 
 export function namesOf(flow: Flow, taken: Iterable<string>): Names {
   const blocks = new Set([...taken, "Worktree"]);

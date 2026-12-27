@@ -6,6 +6,10 @@
   header carrying a saved key (`STUDIO_API_<NAME>`, written only as `env("…")`) and answer fields for later cards.
   Written as `api` and `call`; a failed call ends the flow. A card with a problem is left out of the `.sb`, and the
   no-cost version makes no call. A flow from someone else can send a saved `STUDIO_API_*` key to their address.
+- **MCP servers** (groundwork, no screen yet): a flow declares each one with an address or a command and the tools
+  the project may use, written as `mcp`; a Claude agent gets the granted ones in `capabilities`. A token is a saved
+  key (`STUDIO_MCP_<NAME>`, written only as `env("…")`). `sam mcp sync` leaves its lock file in the project folder;
+  it must be confirmed first, since it starts the named command or sends the key to the named address.
 - **Projects are folders** and hold one flow or several. The first is `flow.json` and `main.sb`; the others are
   `flows/<name>.json` and `.sb`, shown as tabs. A `.sb` is written only when its flow is complete. Removing a flow
   renames its files to `.bak`.
