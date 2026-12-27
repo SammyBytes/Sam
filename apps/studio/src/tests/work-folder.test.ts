@@ -17,6 +17,10 @@ test("names the files to look at first, without letting a name become code", () 
   expect(sb).not.toContain("/home/x/app");
 });
 
+test("tells agents of a text-only flow not to look for files", () => {
+  expect(toSb({ ...agent(), textOnly: true })).toContain("there are no project files");
+});
+
 test("says nothing about files when none were picked", () => {
   expect(toSb(agent())).not.toContain("Look at these first");
 });

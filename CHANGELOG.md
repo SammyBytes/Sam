@@ -23,6 +23,12 @@ All notable changes to Sam are documented in this file. The format follows
 - Studio writes new flows in edition `2027`: a local agent runs no commands and reaches no web unless its card's
   switch grants it. Flows saved before are written as they were.
 
+### Fixed
+
+- An empty `labels` list, or a blank label, is reported as a problem with `labels`, not with `verify`.
+- The README documents the features of 0.15.0, lists every CLI command and lint rule, and no longer says a failed
+  `file()` read exits `1` (it exits `10`) or that there is only one edition.
+
 ## [0.15.0] - 2026-12-26
 
 ### Security

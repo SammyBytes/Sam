@@ -159,7 +159,8 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
       // the shape only carries names: what goes in each one is told with the task
       const asks = s.fields.filter((f) => f.about?.trim()).map((f) => `- ${fieldName(f.name)}: ${f.about!.replace(/[{}]/g, "")}`);
       // the files the person pointed at, for every agent
-      const look = flow.focus?.length ? `Look at these first, with your tools: ${flow.focus.map((p) => p.replace(/[{}`$\\]/g, "")).join(", ")}` : "";
+      const look = flow.textOnly ? "Work only with what is written here: there are no project files to look for."
+        : flow.focus?.length ? `Look at these first, with your tools: ${flow.focus.map((p) => p.replace(/[{}`$\\]/g, "")).join(", ")}` : "";
       const task = [s.prompt, ...(look ? [look] : []), ...(asks.length ? [`${tr("answer-fill")}\n${asks.join("\n")}`] : [])].join("\n\n");
       const feed = s.prompt ? text(task) : data.length ? ref(data.at(-1)!.ref) : input;
       lines.push(`${pad}let ${names.value(s.id)} = ${s.fields.length ? `use ${names.block(s.id)}<${names.block(s.id)}Answer>` : `use unsafe ${names.block(s.id)}`}(${feed})`);

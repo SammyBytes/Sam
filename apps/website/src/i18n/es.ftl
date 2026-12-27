@@ -297,3 +297,5 @@ r015-path-agent = Tu agente
 r015-path-agent-note = solo ve las herramientas que le diste
 r015-path-sam-note = comprueba, anota y guarda el token
 r015-path-server-note = recibe la llamada, nunca habla con el agente
+road-studio-015-title = Studio se pone al día
+road-studio-015-text = Sam Studio 0.1.0-alpha.4: tarjetas de API, datos privados y permisos, y eliges la carpeta en la que trabajan los agentes.

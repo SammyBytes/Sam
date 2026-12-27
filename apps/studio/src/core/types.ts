@@ -38,6 +38,8 @@ export type Link = { from: string; out: string; to: string };
 export type Flow = {
   name: string; steps: Record<string, Step>; links: Link[];
   /** The language edition it is written in; flows saved before there was one have none. */
+  /** The flow works with the text it gets alone: no files are expected. */
+  textOnly?: boolean;
   /** The folder the agents work in; the project's own when absent. */
   folder?: string;
   /** Files and folders of it that agents are told to look at first. */

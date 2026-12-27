@@ -81,8 +81,8 @@ export function ExecuteAsk() {
           </ul>
         </Show>
         <Advices list={advice(flow)} onFixed={again} />
-        <p class="ask__cost">{tr("work-in")} <b>{flow.folder || tr("work-own")}</b></p>
-        <Show when={info() && !info()!.files}><p class="ask__lacks">{tr("work-empty")}</p></Show>
+        <p class="ask__cost">{tr("work-in")} <b>{flow.textOnly ? tr("work-text") : flow.folder || tr("work-own")}</b></p>
+        <Show when={!flow.textOnly && info() && !info()!.files}><p class="ask__lacks">{tr("work-empty")}</p></Show>
         <Show when={writes.length && git() && info()?.unsaved}><p class="ask__lacks">{tr("work-unsaved", { n: info()!.unsaved })}</p></Show>
         <label>{tr("input-text")}<textarea rows={3} value={input()} onInput={(e) => setInput(e.currentTarget.value)} /></label>
         <ul class="ask__who">
