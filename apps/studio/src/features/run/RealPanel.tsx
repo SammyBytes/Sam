@@ -51,6 +51,7 @@ export function RealPanel() {
         <Branches />
         <Show when={run().error}><p class="log__error" role="alert">{run().error}</p></Show>
         <Show when={run().done && !run().error && !run().result && Object.values(flow().steps).some((s) => s.kind === "repeat")}><p class="log__error" role="status">{tr("never-passed")}</p></Show>
+        <Show when={run().done && !run().error}><p class="log__over" role="status">{tr("run-over")}</p></Show>
         <Show when={run().done && run().result}>
           <div class="log__final">
             <small>{tr("flow-gives")}</small>

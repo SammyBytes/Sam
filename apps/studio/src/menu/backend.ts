@@ -19,7 +19,7 @@ export type Backend = {
   apply: (folder: string, copy: string) => Promise<void>;
   discard: (folder: string, copy: string) => Promise<void>;
   /** Saves the flow and runs it for real; `wanted` names the saved key that fills each variable. */
-  runProject: (folder: string, run: { name: string; flow: string; sb: string; input: string; wanted: Record<string, string>; tokenLimit?: number; onTokenLimit?: "warn" }, onLine: (line: string) => void) => Running;
+  runProject: (folder: string, run: { name: string; flow: string; sb: string; work?: string; input: string; wanted: Record<string, string>; tokenLimit?: number; onTokenLimit?: "warn" }, onLine: (line: string) => void) => Running;
   detectAgents: () => Promise<Agent[]>;
   quota: () => Promise<string>;
   antigravityModels: () => Promise<string[]>;
@@ -32,6 +32,8 @@ export type Backend = {
   defaultFolder: () => Promise<string>;
   pickFolder: () => Promise<string | null>;
   folderNames: (parent: string) => Promise<string[]>;
+  pickFiles: (folder: string) => Promise<string[]>;
+  folderInfo: (folder: string) => Promise<{ files: number; unsaved: number }>;
   /** Returns the path of the new project's folder, which may carry a number if the name was taken. */
   createProject: (parent: string, name: string) => Promise<string>;
   exist: (paths: string[]) => Promise<boolean[]>;
@@ -75,6 +77,8 @@ const native: Backend = {
   defaultFolder: () => invoke<string>("default_project_folder"),
   pickFolder: () => invoke<string | null>("pick_folder"),
   folderNames: (parent) => invoke<string[]>("folder_names", { parent }),
+  pickFiles: (folder) => invoke<string[]>("pick_files", { folder }),
+  folderInfo: (folder) => invoke<{ files: number; unsaved: number }>("folder_info", { folder }),
   createProject: (parent, name) => invoke<string>("new_project", { parent, name }),
   exist: (paths) => invoke<boolean[]>("folders_exist", { paths }),
   show: (path) => invoke<void>("show_folder", { path }),
@@ -139,6 +143,9 @@ export function demoBackend(): Backend {
     defaultFolder: async () => "/home/demo/Projects",
     pickFolder: async () => "/home/demo/Documents/imported-flow",
     folderNames: async (parent) => namesIn(parent),
+    // a browser reads no folder: made up, with an empty one for a project of its own
+    pickFiles: async (folder) => [`${folder}/src/reports/page.tsx`],
+    folderInfo: async (folder) => (folder.endsWith("imported-flow") ? { files: 42, unsaved: 2 } : { files: 0, unsaved: 0 }),
     createProject: async (parent, name) => {
       const path = `${parent}/${freeName(name, namesIn(parent))}`;
       disk.add(path);

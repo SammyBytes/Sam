@@ -158,7 +158,10 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
       const data = dataFor(flow, s.id);
       // the shape only carries names: what goes in each one is told with the task
       const asks = s.fields.filter((f) => f.about?.trim()).map((f) => `- ${fieldName(f.name)}: ${f.about!.replace(/[{}]/g, "")}`);
-      const feed = s.prompt ? text(asks.length ? `${s.prompt}\n\n${tr("answer-fill")}\n${asks.join("\n")}` : s.prompt) : data.length ? ref(data.at(-1)!.ref) : input;
+      // the files the person pointed at, for every agent
+      const look = flow.focus?.length ? `Look at these first, with your tools: ${flow.focus.map((p) => p.replace(/[{}`$\\]/g, "")).join(", ")}` : "";
+      const task = [s.prompt, ...(look ? [look] : []), ...(asks.length ? [`${tr("answer-fill")}\n${asks.join("\n")}`] : [])].join("\n\n");
+      const feed = s.prompt ? text(task) : data.length ? ref(data.at(-1)!.ref) : input;
       lines.push(`${pad}let ${names.value(s.id)} = ${s.fields.length ? `use ${names.block(s.id)}<${names.block(s.id)}Answer>` : `use unsafe ${names.block(s.id)}`}(${feed})`);
       // an agent that fails ends the flow with its error, before anything reads an answer that is not there
       lines.push(`${pad}if (!${names.value(s.id)}.ok) {`, `${pad}  return ${names.value(s.id)}`, `${pad}}`);
