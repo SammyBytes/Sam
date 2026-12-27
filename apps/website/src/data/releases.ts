@@ -5,8 +5,8 @@ export type System = "windows" | "linux" | "mac";
 export type Note = "windows" | "appimage" | "deb" | "unix" | "mac" | "win-cli";
 export type Download = { system: System; label: string; name: string; url: string; megabytes: number; note: Note };
 
-const studioTag = "studio-v0.1.0-alpha.4";
-const studioVersion = "0.1.0-alpha.4";
+const studioTag = "studio-v0.1.0-alpha.5";
+const studioVersion = "0.1.0-alpha.5";
 const cliTag = "v0.15.0";
 
 const make = (tag: string, system: System, label: string, name: string, megabytes: number, note: Note): Download => ({ system, label, name, url: file(tag, name), megabytes, note });
