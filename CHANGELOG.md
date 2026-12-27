@@ -8,6 +8,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Studio: a "Call an API" card (method, URL, body, a saved key in one header, and answer fields for later cards),
+  written as `api` and `call`.
 - Studio: an agent's panel has "What it receives", to choose which data of earlier steps goes into its instructions
   and see an example of it.
 - Studio: a card marks the received values its summary cuts off, and the line between two agents turns amber when

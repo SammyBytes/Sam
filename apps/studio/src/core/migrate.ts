@@ -35,8 +35,9 @@ export function losses(flow: Flow, ids: string[], to: ProviderId): Loss[] {
   return [...found.values()];
 }
 
-/** The same flow with those agents on another provider. Instructions, answers and wires are not touched. */
-export function migrate(flow: Flow, ids: string[], to: ProviderId): Flow {
+/** The same flow with those agents on another provider. Instructions, answers and wires are not touched.
+ *  With no agents named, the flow comes back as it is. */
+export function migrate(flow: Flow, ids: string[] = [], to: ProviderId = "claude"): Flow {
   return ids.reduce((f, id) => {
     const s = f.steps[id];
     if (!s || s.kind !== "agent" || s.provider === to) return f;

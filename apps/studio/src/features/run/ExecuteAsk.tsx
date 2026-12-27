@@ -85,7 +85,7 @@ export function ExecuteAsk() {
           <Show when={agents.some((a) => a.provider === "antigravity")}>{tr("quota-no-cap")} </Show>
           <Show when={agents.every((a) => a.provider === "ollama")}>{tr("runs-free")} </Show>
         </p>
-        <Show when={lacking().length}><p class="ask__lacks">{tr("key-lacking", { who: [...new Set(lacking().map((n) => providerOf(n.provider).title))].join(", ") })}</p></Show>
+        <Show when={lacking().length}><p class="ask__lacks">{tr("key-lacking", { who: [...new Set(lacking().map((n) => (n.provider ? providerOf(n.provider).title : n.variable)))].join(", ") })}</p></Show>
         <Show when={absent().length}>
           <p class="ask__lacks">{tr("unavailable", { what: absent().join(", ") })} <button type="button" class="ask__swap" onClick={swap}>{tr("use-available")}</button></p>
         </Show>

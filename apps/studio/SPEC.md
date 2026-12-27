@@ -2,6 +2,10 @@
 
 ## What it does
 
+- **"Call an API" card**: method, URL (`{step.field}` data after the server name), body (data or typed text), one
+  header carrying a saved key (`STUDIO_API_<NAME>`, written only as `env("…")`) and answer fields for later cards.
+  Written as `api` and `call`; a failed call ends the flow. A card with a problem is left out of the `.sb`, and the
+  no-cost version makes no call. A flow from someone else can send a saved `STUDIO_API_*` key to their address.
 - **Projects are folders** and hold one flow or several. The first is `flow.json` and `main.sb`; the others are
   `flows/<name>.json` and `.sb`, shown as tabs. A `.sb` is written only when its flow is complete. Removing a flow
   renames its files to `.bak`.

@@ -9,6 +9,7 @@ import { KeyPaste } from "../providers/KeyPaste";
 import { ProfilePick } from "../providers/ProfilePick";
 import { Mark } from "../../ui/Mark";
 import { AgentPanel } from "./agent/AgentPanel";
+import { ApiPanel } from "./api/ApiPanel";
 import { ApprovePanel } from "./ApprovePanel";
 import { CheckPanel } from "./CheckPanel";
 import { DecisionPanel } from "./DecisionPanel";
@@ -50,6 +51,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
           <Advices list={advices().filter((a) => a.id === props.id)} />
           <Show when={step().kind === "start"}><StartPanel /></Show>
           <Show when={step().kind === "agent"}><AgentPanel id={props.id} rename={rename} /></Show>
+          <Show when={step().kind === "api"}><ApiPanel id={props.id} /></Show>
           <Show when={step().kind === "check"}><CheckPanel id={props.id} /></Show>
           <Show when={step().kind === "if"}><DecisionPanel id={props.id} /></Show>
           <Show when={step().kind === "each"}><EachPanel id={props.id} /></Show>

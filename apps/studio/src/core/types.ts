@@ -1,7 +1,16 @@
 import { type ProviderId } from "./providers";
 import { type Field } from "./schema";
 
-export type Kind = "start" | "agent" | "check" | "if" | "each" | "repeat" | "approve" | "end";
+export type Kind = "start" | "agent" | "check" | "if" | "each" | "repeat" | "approve" | "api" | "end";
+
+export type ApiSettings = {
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  url: string;
+  /** The name of a key Studio keeps (`STUDIO_API_…`); its value is never in the flow. */
+  key?: string;
+  header?: string;
+  body?: { ref: string } | { text: string };
+};
 
 export type Condition = { ref: string; op: "true" | "false" | "==" | "!=" | ">" | "<"; value: string };
 
@@ -11,6 +20,7 @@ export type Step = {
   fields: Field[]; command: string; icon: string; writes: string; memory: boolean; cond: Condition; list: string; item: string; rounds: number; result: string; /** Minutes an "ask first" card waits for its answer. */ wait?: number;
   /** Granted to a local agent; only written in a flow with an edition. */
   commands?: boolean; web?: boolean;
+  api?: ApiSettings;
   /** Tokens it may use in a run; without it, no limit. */
   tokenLimit?: number;
   /** What happens at the limit when nobody takes over: stop (the default) or warn and go on. */

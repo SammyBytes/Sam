@@ -1,3 +1,4 @@
+import { apiProblem } from "./api/problems";
 import { standInOf } from "./limits";
 import { answersOf, dataFor, isJudge, nearestData, pretty } from "./data";
 import { after, bodyOf, patch, renameItem, scopes } from "./graph";
@@ -60,6 +61,7 @@ export function problems(flow: Flow): { id: string; text: string; short: string 
     else if (lost) need(tr("rule-uses", { what: pretty(lost) }));
     else if (s.kind === "agent" && !s.prompt.trim()) need(tr("rule-say-what"));
     else if (s.kind === "agent" && s.fields.some((f) => f.type === "object" && !f.fields.length)) need(tr("rule-inside-field", { name: s.fields.find((f) => f.type === "object" && !f.fields.length)!.name }));
+    else if (s.kind === "api" && apiProblem(flow, s)) need(apiProblem(flow, s)!);
     else if (s.kind === "check" && !s.command.trim()) need(tr("rule-command"));
     else if (s.kind === "approve" && !s.prompt.trim()) need(tr("rule-question"));
     else if (s.kind === "if" && !s.cond.ref) need(tr("rule-data"));
