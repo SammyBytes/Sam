@@ -1,4 +1,7 @@
 .bench section { padding: 14px 0; display: grid; gap: 8px; }
+.api, .api__row { display: grid; gap: 8px; }
+.api__field { display: flex; gap: 6px; align-items: center; }
+.bench .api__field input[type="checkbox"] { width: auto; }
 .bench section + section { border-top: 1px solid var(--surface-overlay); }
 .bench h3 { margin: 0; font-size: 13px; font-weight: 600; }
 .bench textarea, .bench input:not(.bench__name), .bench select { width: 100%; background: var(--surface-base); border: 1px solid var(--surface-active); border-radius: 10px; padding: 8px 10px; }
@@ -94,8 +97,8 @@
 .bench__foot button { white-space: nowrap; padding: 8px 12px; font-size: 13px; }
 .may { display: grid; gap: 6px; justify-items: start; }
 .may p { margin: 0; font-size: 13px; color: var(--text-tertiary); line-height: 1.45; }
-.may[data-warn] .seg { outline: 1px solid var(--status-warn); outline-offset: 2px; border-radius: 9px; }
-.may[data-warn] p { color: var(--status-warn); }
+.may[data-warn] .permit { border-color: var(--status-warn); }
+.may[data-warn] .permit small { color: var(--status-warn); }
 .bench--side .preview { border: 0; border-top: 1px solid var(--surface-overlay); border-radius: 0; gap: 6px; }
 .preview p { align-items: baseline; }
 .preview span { white-space: pre-wrap; }
@@ -116,28 +119,15 @@
 .bench--side .bench__body > section.who { grid-template-columns: 138px 1fr; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: color-mix(in srgb, var(--mark) 10%, transparent); padding-block: 9px; }
 .bench .models input { width: 160px; padding: 3px 8px; font-size: 12px; }
 /* while the answer is being written: wide, with an example beside it */
-.bench.bench--side[data-shaping] { width: min(720px, calc(100vw - 24px)); }
-.bench--side[data-shaping] .bench__body { display: grid; grid-template-columns: 1fr 260px; align-content: start; }
-.bench--side[data-shaping] .bench__body > section { grid-column: 1 / -1; }
-.bench--side[data-shaping] .bench__body > section.answers-to { grid-column: 1; }
-.bench--side[data-shaping] .bench__body > section.preview { grid-column: 2; border-top: 1px solid var(--surface-overlay); border-left: 1px solid var(--surface-overlay); align-content: start; }
-.bench--side[data-shaping] .preview p { display: grid; gap: 2px; }
-.bench--side[data-shaping] .does .editor__box { min-height: 0; max-height: 46px; overflow: hidden; }
-.bench--side[data-shaping] .does :is(.editor__add, .may, .help, .warn, .roles) { display: none; }
 /* the key, last */
 .bench__key { padding: 8px 16px; border-top: 1px solid var(--surface-overlay); }
 .bench__key:not(:has(*)) { display: none; }
 .bench__key .paste, .bench__key .paste__ok { margin: 0; }
-.bench--side[data-shaping] .preview .mirror p { display: flex; align-items: center; gap: 8px; height: 22px; margin: 0; padding-left: calc(var(--depth) * 14px); white-space: nowrap; font-size: 12.5px; }
 .mirror p b { flex: none; font-family: var(--font-code); font-weight: 400; color: var(--text-tertiary); }
 .mirror p span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .mirror__tags { display: flex; gap: 3px; }
 .mirror__tags i { font-style: normal; font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--surface-active); color: var(--text-tertiary); }
 .mirror__tags i[data-on] { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-base); }
-.bench--side[data-shaping] .preview .mirror p span { white-space: nowrap; }
-.bench--side[data-shaping] .bench__body { overflow-x: hidden; grid-template-columns: minmax(0, 1fr) 300px; }
-.bench--side[data-shaping] .bench__body > section { min-width: 0; }
-.bench--side[data-shaping] .preview .mirror p { overflow: hidden; min-width: 0; }
 /* the example answer, line for line with the shape */
 .mirror { padding-top: 9px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .who__move { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 12px; color: var(--text-tertiary); }
@@ -150,3 +140,114 @@
 .limit__who button { padding: 2px; border: 1px solid transparent; border-radius: 10px; }
 .limit__who button[aria-checked="true"] { border-color: var(--text-primary); }
 .help--warn { color: var(--status-warn); }
+
+.bench .receives h4 { margin: 4px 0 0; font-size: 12.5px; font-weight: 600; }
+.bench .receives__source { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; }
+.bench .receives__source b { flex-basis: 100%; color: var(--text-secondary); font-weight: 600; }
+.bench .receives button, .bench .fieldrow__lock { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--surface-active); color: var(--text-primary); }
+.bench .receives button:hover, .bench .fieldrow__lock:hover { border-color: var(--accent-from); }
+.bench .receives button[aria-pressed="true"], .bench .fieldrow__lock[aria-pressed="true"] { background: color-mix(in srgb, var(--color-violet-500) 34%, transparent); border-color: var(--color-violet-400); font-weight: 600; }
+.bench .receives button[aria-pressed="true"]::before, .bench .fieldrow__lock[aria-pressed="true"]::before { content: "✓ "; }
+.bench .fieldrow__lock { flex: none; font-size: 11.5px; }
+.bench .receives__add { justify-self: start; }
+.bench .receives dl { margin: 0; display: grid; gap: 2px; font-size: 13px; }
+.bench .receives dt { color: var(--text-secondary); font-size: 12px; }
+.bench .receives dd { margin: 0 0 6px; white-space: pre-line; overflow-wrap: anywhere; }
+
+
+/* one part of an agent at a time, so each has the room it needs */
+.bench .tabs { display: flex; gap: 4px; padding: 6px 12px; position: sticky; top: 0; z-index: 2; grid-column: 1 / -1; background: var(--surface-raised); border-block: 1px solid var(--surface-overlay); }
+.bench .tabs button { flex: 1; min-height: 34px; border-radius: 9px; font-size: 13px; color: var(--text-secondary); }
+.bench .tabs button:hover { background: var(--surface-hover); color: var(--text-primary); }
+.bench .tabs button[aria-selected="true"] { background: var(--surface-active); color: var(--text-primary); font-weight: 600; }
+.bench .tabs[data-tab="task"] ~ :not(.does),
+.bench .tabs[data-tab="answer"] ~ :not(.answers-to, .preview),
+.bench .tabs[data-tab="rights"] ~ :not(.rights),
+.bench .tabs[data-tab="settings"] ~ :not(.limit, .more) { display: none; }
+.bench--side .does .editor__box { min-height: 130px; }
+
+/* a capability and what it means, pressed as one */
+.bench .rights { display: grid; gap: 8px; align-content: start; }
+.bench .rights__sum { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text-primary); }
+.bench .permit { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid var(--surface-active); border-radius: 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+.bench .permit:hover { border-color: var(--color-violet-400); }
+.bench .permit[data-on] { background: color-mix(in srgb, var(--color-violet-500) 14%, transparent); border-color: var(--color-violet-500); }
+.bench .permit[data-disabled] { cursor: default; border-style: dashed; }
+.bench .permit[data-disabled]:hover { border-color: var(--surface-active); }
+.bench .permit span { flex: 1; display: grid; gap: 3px; }
+.bench .permit b { font-size: 13.5px; }
+.bench .permit small { font-size: 12.5px; line-height: 1.4; color: var(--text-tertiary); }
+.bench .permit input { appearance: none; flex: none; width: 36px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 999px; background: var(--surface-active) radial-gradient(circle closest-side, var(--color-white) 75%, transparent 80%) left center / 20px 20px no-repeat; cursor: inherit; transition: background-position .15s, background-color .15s; }
+.bench .permit input:checked { background-color: var(--color-violet-500); background-position: right center; }
+.bench .permit input:disabled { opacity: .5; }
+/* ready-made answers, and who reads each one */
+.bench .recipes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.bench .recipes button { display: grid; gap: 3px; align-content: start; text-align: left; padding: 10px 12px; border: 1px solid var(--surface-active); border-radius: 12px; }
+.bench .recipes button:hover { border-color: var(--color-violet-400); background: var(--surface-hover); }
+.bench .recipes b { font-size: 13.5px; }
+.bench .recipes span { font: 12px var(--font-mono, monospace); color: var(--color-violet-400); }
+.bench .recipes small { font-size: 12px; line-height: 1.4; color: var(--text-tertiary); }
+
+/* the task the answer comes from */
+.bench .origin { display: grid; gap: 4px; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 12px; border-left: 3px solid var(--color-violet-500); border-radius: 0 10px 10px 0; background: var(--surface-overlay); font-size: 12.5px; color: var(--text-tertiary); }
+.bench .origin q { font-size: 13px; color: var(--text-primary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bench .origin[data-empty] { border-color: var(--status-warn); color: var(--status-warn); }
+/* one card for each field: its name, what goes in it, who reads it */
+.bench .answers-to > .fields > .fieldrow { padding: 10px; border: 1px solid var(--surface-active); border-radius: 12px; }
+.bench .guide { display: grid; gap: 4px; margin-top: 8px; }
+.bench .guide label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
+.bench .guide textarea { width: 100%; resize: vertical; font: inherit; font-weight: 400; font-size: 13px; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--surface-active); background: var(--surface-base); color: var(--text-primary); }
+.bench .guide p { margin: 0; font-size: 12px; color: var(--text-tertiary); }
+.bench .guide p[data-unused] { color: var(--status-warn); }
+.bench .guide__sample { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bench .guide__sample:empty { display: none; }
+
+/* the three steps of a call */
+.bench .api { display: grid; gap: 9px; align-content: start; }
+.bench .api h3 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.bench .api h3 i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--color-violet-500); color: var(--color-white); font: 600 12px/1 inherit; }
+.bench .api .help { margin: 0; }
+.bench .api__methods, .bench .api__data { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bench .api__data span { font-size: 12px; color: var(--text-tertiary); }
+.bench .api__methods button, .bench .api__data button, .bench .api__add { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--surface-active); font-size: 12.5px; }
+.bench .api__methods button[aria-pressed="true"], .bench .api__data button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-violet-500) 34%, transparent); border-color: var(--color-violet-400); font-weight: 600; }
+.bench .api__methods button:disabled { opacity: .45; }
+.bench .api__data button { color: var(--color-violet-400); }
+.bench .api__means { margin: 0; font-size: 12.5px; color: var(--text-tertiary); }
+.bench .api__row { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
+.bench .api :is(input:not([type="checkbox"]), textarea, select) { width: 100%; min-width: 0; font: inherit; font-weight: 400; font-size: 13px; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--surface-active); background: var(--surface-base); color: var(--text-primary); }
+.bench .api__field { display: grid; grid-template-columns: 1fr 110px auto auto; align-items: center; gap: 6px; }
+.bench .api__field label { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.bench .api__field label input { width: auto; padding: 0; }
+.bench .api__add { justify-self: start; }
+.bench .api__warn { margin: 0; font-size: 12.5px; color: var(--status-warn); }
+.bench .api__key summary { cursor: pointer; font-size: 12.5px; font-weight: 600; }
+.bench .api__key[open] { display: grid; gap: 8px; }
+.bench .api__key button { justify-self: start; padding: 5px 11px; border-radius: 9px; border: 1px solid var(--surface-active); }
+
+/* a chip can be picked up and pressed */
+.editor__box .token { cursor: grab; user-select: none; touch-action: none; }
+.editor__box .token:hover { outline: 1px solid var(--data); }
+.editor__box .token[data-moving] { opacity: .5; cursor: grabbing; }
+.editor__how { margin: 0; font-size: 11.5px; color: var(--text-tertiary); }
+.editor__menu .editor__out { color: var(--status-warn); }
+.bench .api__seen { margin: 0; font-size: 12.5px; line-height: 1.9; overflow-wrap: anywhere; }
+.bench .api__seen > span:first-child { display: block; color: var(--text-tertiary); font-size: 11.5px; }
+.bench .api__what { margin: 0; font-size: 13.5px; line-height: 1.5; }
+.bench .api__choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bench .api__choice { display: grid; gap: 3px; align-content: start; text-align: left; padding: 10px 12px; border: 1px solid var(--surface-active); border-radius: 12px; }
+.bench .api__choice small { font-size: 12px; line-height: 1.4; color: var(--text-tertiary); }
+.bench .api__choice[aria-pressed="true"] { border-color: var(--color-violet-500); background: color-mix(in srgb, var(--color-violet-500) 14%, transparent); }
+.bench .api__data button small { display: block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--text-tertiary); }
+.bench .api__chosen { margin: 4px 0 0; font-size: 12px; font-weight: 600; }
+.bench .api__ok { margin: 0; font-size: 12.5px; color: var(--hue-ok); }
+.bench .work h4 { margin: 8px 0 0; font-size: 12.5px; }
+.bench .work__path { margin: 0; padding: 9px 11px; border-radius: 10px; background: var(--surface-overlay); font-size: 12.5px; overflow-wrap: anywhere; }
+.bench .work__buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.bench .work__kind { padding: 7px 12px; border: 1px solid var(--surface-active); border-radius: 999px; font-size: 12.5px; }
+.bench .work__kind[aria-pressed="true"] { border-color: var(--color-violet-500); background: color-mix(in srgb, var(--color-violet-500) 18%, transparent); font-weight: 600; }
+.bench .work__ok { margin: 0; font-size: 12.5px; color: var(--hue-ok); }
+.bench .work__empty { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--hue-decide); }
+.bench .work__focus { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.bench .work__focus li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--surface-overlay); font-size: 12.5px; overflow-wrap: anywhere; }
+.log__over { margin: 0; font-size: 13px; font-weight: 600; color: var(--hue-ok); }

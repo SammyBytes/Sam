@@ -24,6 +24,10 @@ export function dataFor(flow: Flow, id: string): Datum[] {
   });
 }
 
+/** The same data, the nearest step's first. */
+export const nearestData = (flow: Flow, id: string): Datum[] =>
+  dataFor(flow, id).sort((a, b) => after(flow, a.step.id).size - after(flow, b.step.id).size);
+
 /** `Revisor.aprobado` as the person reads it. */
 export const pretty = (ref: string): string => {
   const [step = "", field = ""] = ref.split(".");
@@ -51,7 +55,7 @@ export function conditionText(s: Step): string {
 
 /** The yes/no answers a step gives, which can end a repetition. */
 export const answersOf = (s: Step): { ref: string }[] =>
-  s.kind === "check" ? [{ ref: `${s.name}.ok` }] : s.kind === "agent" ? s.fields.filter(isYesNo).map((f) => ({ ref: `${s.name}.${f.name}` })) : [];
+  s.kind === "check" ? [{ ref: `${s.name}.ok` }] : s.kind === "agent" || s.kind === "api" ? s.fields.filter(isYesNo).map((f) => ({ ref: `${s.name}.${f.name}` })) : [];
 
 /** A step that answers yes or no judges the work; it is not the work. */
 export const isJudge = (s: Step): boolean => s.fields.some(isYesNo);

@@ -154,7 +154,7 @@ const does: CourseStep[] = [
   section("instruction", first, ".does", () => words(first()).length >= 8, set(first, () => ({ prompt: tr("l2-example") }))),
   section("behaviour", first, ".does", () => words(first()).length >= before + 12, set(first, (s) => ({ prompt: `${s.prompt.trim()} ${tr("l2-behaviour-example")}` })), { keep: true, enter: () => { before = words(first()).length; } }),
   section("data", first, ".does", () => /\{[^{}]+\.[^{}]+\}/.test(first()?.prompt ?? ""), () => { const step = first(); if (step) change((f) => patch(f, step.id, { prompt: `${f.steps[step.id]!.prompt.trim()} ${inputOf(f, step.id)}` })); }, { keep: true }),
-  section("files", first, ".does .may", () => look("files", opened(first()?.id)), () => {}, { keep: true }),
+  section("files", first, ".rights .may", () => look("files", opened(first()?.id)), () => {}, { keep: true }),
 ];
 
 // 3 · what it hands to the others

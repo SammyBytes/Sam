@@ -87,12 +87,14 @@ export async function execute(folder: string, flow: Flow, input: string, tokenLi
   put({ on: true, asking: false, real: true, input, done: false, entries: [], wires: [], cost: 0, tokens: 0, result: "", notes: [], error: undefined });
   const apply = follow(flow);
   // only a flow that changes files has branches to follow
-  const rest = Object.values(flow.steps).some((s) => s.kind === "agent" && s.writes) ? watch(folder) : undefined;
+  // the copies are made of the folder the agents work in; the history stays with the project
+  const work = flow.folder || folder;
+  const rest = Object.values(flow.steps).some((s) => s.kind === "agent" && s.writes) ? watch(work) : undefined;
   let stopped = false;
   // what happened, apart from what is on screen: closing the panel must not lose it
   let log = current();
   const say = (change: Partial<typeof log>) => { log = { ...log, ...change }; if (!stopped) put(change); };
-  const run = real.start(folder, { name: flowName, flow: JSON.stringify(flow, null, 2), sb: toSb(flow, { git: await lookForGit(folder) }), input, needed: keysNeeded(flow), tokenLimit, onTokenLimit }, (line) => {
+  const run = real.start(folder, { name: flowName, flow: JSON.stringify(flow, null, 2), sb: toSb(flow, { git: await lookForGit(work) }), ...(flow.folder ? { work: flow.folder } : {}), input, needed: keysNeeded(flow), tokenLimit, onTokenLimit }, (line) => {
     const event = readEvent(line);
     if (!event || stopped) return;
     if (event.type !== "approval:request") return say(apply(event, log));

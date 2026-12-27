@@ -6,6 +6,23 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Sam Studio: choose in the Input card the folder the agents work in and the files to look at first; a run over an empty folder is warned about.
+- Studio: a text or list of texts in an agent's answer can be locked as private (`sensitive`), so later models get a
+  placeholder instead of the value.
+- Studio: a "Call an API" card (method, URL, body, a saved key in one header, and answer fields for later cards),
+  written as `api` and `call`.
+- Studio: an agent's panel has "What it receives", to choose which data of earlier steps goes into its instructions
+  and see an example of it.
+- Studio: a card marks the received values its summary cuts off, and the line between two agents turns amber when
+  no data passes along it.
+
+### Changed
+
+- Studio writes new flows in edition `2027`: a local agent runs no commands and reaches no web unless its card's
+  switch grants it. Flows saved before are written as they were.
+
 ### Fixed
 
 - An empty `labels` list, or a blank label, is reported as a problem with `labels`, not with `verify`.

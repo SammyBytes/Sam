@@ -1,5 +1,6 @@
+import { apiProblem } from "./api/problems";
 import { standInOf } from "./limits";
-import { answersOf, dataFor, isJudge, pretty } from "./data";
+import { answersOf, dataFor, isJudge, nearestData, pretty } from "./data";
 import { after, bodyOf, patch, renameItem, scopes } from "./graph";
 import { type ProviderId, providerOf } from "./providers";
 import { isYesNo } from "./schema";
@@ -9,7 +10,7 @@ import { tr } from "../i18n";
 /** Points a new step at the data it most likely wants, taking the nearest step that has one of the right type. */
 export function prefill(flow: Flow, id: string): Flow {
   const step = flow.steps[id]!;
-  const near = dataFor(flow, id).sort((a, b) => after(flow, a.step.id).size - after(flow, b.step.id).size);
+  const near = nearestData(flow, id);
   if (step.kind === "if" && !step.cond.ref) {
     const best = near.find((d) => d.type === "boolean") ?? near[0];
     return best ? patch(flow, id, { cond: { ref: best.ref, op: best.type === "boolean" ? "true" : "==", value: best.options[0] ?? "" } }) : flow;
@@ -60,6 +61,7 @@ export function problems(flow: Flow): { id: string; text: string; short: string 
     else if (lost) need(tr("rule-uses", { what: pretty(lost) }));
     else if (s.kind === "agent" && !s.prompt.trim()) need(tr("rule-say-what"));
     else if (s.kind === "agent" && s.fields.some((f) => f.type === "object" && !f.fields.length)) need(tr("rule-inside-field", { name: s.fields.find((f) => f.type === "object" && !f.fields.length)!.name }));
+    else if (s.kind === "api" && apiProblem(flow, s)) need(apiProblem(flow, s)!);
     else if (s.kind === "check" && !s.command.trim()) need(tr("rule-command"));
     else if (s.kind === "approve" && !s.prompt.trim()) need(tr("rule-question"));
     else if (s.kind === "if" && !s.cond.ref) need(tr("rule-data"));

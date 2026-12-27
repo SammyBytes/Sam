@@ -2,6 +2,10 @@
 
 ## What it does
 
+- **"Call an API" card**: method, URL (`{step.field}` data after the server name), body (data or typed text), one
+  header carrying a saved key (`STUDIO_API_<NAME>`, written only as `env("…")`) and answer fields for later cards.
+  Written as `api` and `call`; a failed call ends the flow. A card with a problem is left out of the `.sb`, and the
+  no-cost version makes no call. A flow from someone else can send a saved `STUDIO_API_*` key to their address.
 - **Projects are folders** and hold one flow or several. The first is `flow.json` and `main.sb`; the others are
   `flows/<name>.json` and `.sb`, shown as tabs. A `.sb` is written only when its flow is complete. Removing a flow
   renames its files to `.bak`.
@@ -10,10 +14,20 @@
   elsewhere `sam` copies the folder (`provider: directory`). Both are reviewed, applied or discarded the same way.
 - **A step is a card.** Steps are added from a menu and joined by lines; lines never make a circle. Going round is
   what "Repeat" is for, and it has a maximum.
+- **Passing data:** an agent's panel lists what every earlier step answers, to switch on or off. Each switch writes
+  or removes `{Step.field}` in the instructions, and shows an example of what will arrive.
+- **Private fields:** a text or list of texts in an agent's answer can be locked, written as `sensitive`. The agent
+  that answers sees the value; later models get a placeholder. A model with tools or file access can still read data
+  that never passed through Sam, and files it writes keep the placeholder.
+- **Missing data shows on the board:** a card marks the received values its summary cuts off; a line between two
+  agents turns amber when no data passes along it.
 - **Each provider is its own kind of agent**, with its logo. Local tools offer the models actually installed.
 - **Dry run** calls no AI. **Run** calls `sam run`, after saying what it can cost.
 - **Agents that change files work on a copy** (`vcs { share: run }`): the steps that share it are framed, and each
   card shows its changes, to apply or discard.
+- **Commands and the web are granted card by card.** New flows are written in edition 2027, where an agent on this
+  computer has neither until its switch is on; commands also need it to change files, so OpenCode cannot have them.
+  A closed card shows what it was granted. Flows saved without an edition are written as before.
 - **Keys** go to the system keychain. The interface learns only their names; `sam` gets them as environment
   variables when it runs, which agents and checks on the computer can read.
 - **English and Spanish**, chosen in Settings, for the interface and for the flows made from then on.

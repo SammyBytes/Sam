@@ -3,14 +3,14 @@ import { For, Show, createSignal } from "solid-js";
 import { branches, decide, trouble, type Branch } from "../../state/branches";
 import { run } from "../../state/rehearsal";
 import { runner } from "../../state/runner";
-import { project } from "../../state/store";
+import { workFolder } from "../../state/store";
 import { tr } from "../../i18n";
 
 function File(props: { copy: string; file: Branch["files"][number] }) {
   const [diff, setDiff] = createSignal<string | null>(null);
   const toggle = () => {
     if (diff() !== null) return setDiff(null);
-    void runner()!.diff(project!, props.copy, props.file.path).then(setDiff, (error) => setDiff(String(error)));
+    void runner()!.diff(workFolder()!, props.copy, props.file.path).then(setDiff, (error) => setDiff(String(error)));
   };
   return (
     <li>
@@ -50,9 +50,9 @@ export function Branches() {
                   </Show>
                   <Show when={!branch().fate && !working()}>
                     <div class="branch__actions">
-                      <Show when={branch().files.length}><button type="button" class="top__run" onClick={() => void decide(project!, "apply", branch())}>{tr("apply-to-project")}</button></Show>
+                      <Show when={branch().files.length}><button type="button" class="top__run" onClick={() => void decide(workFolder()!, "apply", branch())}>{tr("apply-to-project")}</button></Show>
                       <button type="button" class="top__button" onClick={() => void runner()!.show(branch().path).catch(() => {})}>{tr("open-copy")}</button>
-                      <button type="button" class="top__button" onClick={() => void decide(project!, "discard", branch())}>{tr("discard")}</button>
+                      <button type="button" class="top__button" onClick={() => void decide(workFolder()!, "discard", branch())}>{tr("discard")}</button>
                     </div>
                   </Show>
                   <Show when={branch().fate}>

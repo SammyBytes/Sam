@@ -9,6 +9,8 @@ import { type Needed } from "../core/sb";
 
 /** The saved key behind a variable: the chosen profile's, or the usual one. A profile that is not here falls back to the usual. */
 export function keyFor(need: Needed, all = providers()): string {
+  // the key of an api card goes by its own name
+  if (!need.provider) return need.base;
   const found = all.find((p) => p.env && brandOf(p.name) === need.provider);
   if (!found || need.base !== found.env) return need.base;
   const by = (name: string | undefined) => found.profiles.find((x) => x.name === name)?.var;

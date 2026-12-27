@@ -8,7 +8,7 @@ import { answered } from "./shared";
 import { place } from "../../state/motion";
 import { run } from "../../state/rehearsal";
 import { runner } from "../../state/runner";
-import { flow, project } from "../../state/store";
+import { flow, project, workFolder } from "../../state/store";
 import { tr } from "../../i18n";
 
 /** How far below its card a branch hangs. */
@@ -56,9 +56,9 @@ function GitNode(props: { id: string }) {
           </Show>
           <Show when={state() === "waiting" && decides()}>
             <div class="gitnode__actions">
-              <Show when={branch()!.files.length}><button type="button" data-main onClick={() => void decide(project!, "apply", branch()!)}>{tr("apply")}</button></Show>
+              <Show when={branch()!.files.length}><button type="button" data-main onClick={() => void decide(workFolder()!, "apply", branch()!)}>{tr("apply")}</button></Show>
               <Show when={!(run().on && run().real)}><button type="button" onClick={open}>{tr("view")}</button></Show>
-              <button type="button" onClick={() => void decide(project!, "discard", branch()!)}>{tr("discard")}</button>
+              <button type="button" onClick={() => void decide(workFolder()!, "discard", branch()!)}>{tr("discard")}</button>
             </div>
           </Show>
         </Show>

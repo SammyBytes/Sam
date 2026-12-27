@@ -1,5 +1,6 @@
+import { type JSX } from "@solidjs/web";
 import { For, Show, createSignal, untrack } from "solid-js";
-import { type Field, type FieldType, TYPES, cleanName, field } from "../../core/schema";
+import { type Field, type FieldType, TYPES, canLock, cleanName, field } from "../../core/schema";
 import { KINDS, Kinds } from "./Kinds";
 import { tr } from "../../i18n";
 
@@ -15,6 +16,8 @@ type Props = {
   onRenames?: (pairs: [string, string][]) => void;
   onFocus?: () => void;
   nested?: boolean;
+  /** What the owner shows with each field. */
+  under?: (id: string) => JSX.Element;
 };
 
 function Row(props: { id: string; owner: Props; fresh: boolean }) {
@@ -42,8 +45,14 @@ function Row(props: { id: string; owner: Props; fresh: boolean }) {
         <button type="button" class="fieldrow__kind" data-type={f().type} aria-expanded={picking() ? "true" : "false"} title={tr("change-type")} onClick={() => setPicking(!picking())}><i>{KINDS[f().type].icon}</i>{TYPES.find((t) => t.id === f().type)!.label}</button>
         <input class="fieldrow__name" aria-label={tr("field-name-of", { name: f().name })} value={f().name} ref={(el) => { if (untrack(() => props.fresh)) queueMicrotask(() => { el.focus({ preventScroll: true }); el.select(); el.scrollIntoView({ block: "nearest" }); }); }} onChange={(e) => rename(e.currentTarget)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); rename(e.currentTarget); if (option) option.focus(); else e.currentTarget.blur(); } }} />
         <button type="button" class="fieldrow__many" aria-pressed={f().list ? "true" : "false"} title={tr("many-as-list")} onClick={() => set({ list: !f().list })}>{tr("list")}</button>
+        <Show when={canLock(f())}>
+          <button type="button" class="fieldrow__lock" aria-pressed={f().private ? "true" : "false"} title={tr("private-title", { name: f().name })} onClick={() => set({ private: !f().private })}>🔒 {tr("private")}</button>
+        </Show>
         <button type="button" class="fieldrow__remove" title={tr("remove")} aria-label={`Quitar ${f().name}`} onClick={() => props.owner.onChange(props.owner.fields.filter((x) => x.id !== props.id))}>×</button>
       </div>
+      <Show when={!canLock(f())}>
+        <p class="help">{tr("private-only-text")}</p>
+      </Show>
       <Show when={picking()}>
         <Kinds small on={f().type} onPick={(type) => { set({ type }); setPicking(false); }} />
       </Show>
@@ -53,6 +62,7 @@ function Row(props: { id: string; owner: Props; fresh: boolean }) {
           <input ref={(el) => (option = el)} placeholder={f().options.length ? tr("another-option-ph") : tr("write-option-ph")} aria-label={tr("new-option", { name: f().name })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addOption(e.currentTarget); } }} onChange={(e) => addOption(e.currentTarget)} />
         </div>
       </Show>
+      {props.owner.under?.(props.id)}
       <Show when={f().type === "object"}>
         <div class="fieldrow__inside">
           <Shape nested fields={f().fields} onChange={(fields) => set({ fields })} />
@@ -61,8 +71,6 @@ function Row(props: { id: string; owner: Props; fresh: boolean }) {
     </div>
   );
 }
-
-const example = (): Field[] => [field(tr("field-approved"), "boolean"), field(tr("name-priority"), "choice", { options: [tr("level-high"), tr("level-mid"), tr("level-low")] }), field(tr("name-findings"), "object", { list: true, fields: [field(tr("name-title"), "string"), field(tr("name-hours"), "number")] })];
 
 export function Shape(props: Props) {
   const [fresh, setFresh] = createSignal("");
@@ -76,7 +84,6 @@ export function Shape(props: Props) {
       <For each={props.fields.map((f) => f.id)}>{(id) => <Row id={id} owner={props} fresh={untrack(fresh) === id} />}</For>
       <p class="fields__add">{props.nested ? (props.fields.length ? tr("add-inside-field") : tr("what-inside")) : props.fields.length ? tr("add-field") : tr("press-type")}</p>
       <Kinds small={props.nested} onPick={add} />
-      <Show when={!props.nested && props.fields.length === 0}><button type="button" class="link" onClick={() => props.onChange(example())}>{tr("or-example")}</button></Show>
     </div>
   );
 }

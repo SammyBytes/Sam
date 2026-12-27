@@ -11,12 +11,22 @@ use crate::{detect, keys, projects, Running, MOST_RUNS};
 
 /// Saves the flow, then `sam run main.sb` in the project's folder, sending each line of the event stream.
 ///
+/// `work` is the folder the agents work in, when it is not the project's own.
+///
 /// `wanted` says which saved key goes in which variable of the `.sb`; both must be key names.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-pub async fn run_project(app: AppHandle, running: State<'_, Running>, run_id: String, folder: String, name: String, flow: String, sb: String, input: String, wanted: HashMap<String, String>, token_limit: Option<u64>, on_token_limit: Option<String>, on_line: Channel<String>) -> Result<(), String> {
+pub async fn run_project(app: AppHandle, running: State<'_, Running>, run_id: String, folder: String, name: String, flow: String, sb: String, work: Option<String>, input: String, wanted: HashMap<String, String>, token_limit: Option<u64>, on_token_limit: Option<String>, on_line: Channel<String>) -> Result<(), String> {
     projects::save_project_flow(folder.clone(), name.clone(), flow, Some(sb), false)?;
-    let file = projects::sb_of(&name)?;
+    let mut file = projects::sb_of(&name)?;
+    let mut at = projects::absolute(&folder)?;
+    if let Some(work) = work {
+        file = at.join(file).to_string_lossy().into_owned();
+        at = projects::absolute(&work)?;
+        if !at.is_dir() {
+            return Err(format!("{work} is not there any more."));
+        }
+    }
     let env = tauri::async_runtime::spawn_blocking(move || keys::environment(&wanted)).await.map_err(|e| e.to_string())??;
 
     let mut command = app
@@ -25,7 +35,7 @@ pub async fn run_project(app: AppHandle, running: State<'_, Running>, run_id: St
         .map_err(|e| e.to_string())?
         // cancelling must stop the agents sam started, not just sam
         .set_process_group(true)
-        .current_dir(&folder)
+        .current_dir(&at)
         // the window never writes to stdin, so without --no-stdin an empty input would wait forever
         .args(["run", &file, "--events-verbose", "--no-stdin", "--approve-stdin"])
         .args(token_limit.map(|n| format!("--token-limit={n}")))

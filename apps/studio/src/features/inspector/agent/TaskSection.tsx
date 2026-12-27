@@ -5,35 +5,53 @@ import { asRole } from "../../../core/compose";
 import { freeName } from "../../../core/graph";
 import { isDefaultName, providerOf } from "../../../core/providers";
 import { roleFor, wantsToChange } from "../../../core/rules";
-import { change, now } from "../../../state/store";
+import { grantsOf } from "../../../core/grants";
+import { change, flow, now } from "../../../state/store";
 import { Editor } from "../../editor/PromptEditor";
 import { useStep } from "../shared";
+import { ReceivesSection } from "./ReceivesSection";
+import { GrantsSection, Permission } from "./GrantsSection";
 import { tr } from "../../../i18n";
 
-export function TaskSection(props: { id: string; rename: (name: string) => void; onClick: () => void }) {
+export function TaskSection(props: { id: string; rename: (name: string) => void }) {
   const { step, data, set } = useStep(() => props.id);
+  let insert = (_ref: string) => {};
   return (
-      <section class="does" onClick={props.onClick} ref={(el) => setTimeout(() => { if (!untrack(() => step().prompt.trim())) el.querySelector<HTMLElement>(".editor__box")?.focus({ preventScroll: true }); }, 60)}>
+      <section class="does" ref={(el) => setTimeout(() => { if (!untrack(() => step().prompt.trim())) el.querySelector<HTMLElement>(".editor__box")?.focus({ preventScroll: true }); }, 60)}>
         <h3>{tr("prompt-label")}</h3>
         <Show when={!step().prompt.trim()}>
           <div class="roles"><span>{tr("start-as")}</span><For each={[["review", tr("role-reviewer")], ["summary", tr("role-summary")], ["plan", tr("role-planner")]]}>{(r) => <button type="button" onClick={() => change((f) => asRole(f, props.id, r[0]!))}>{r[1]}</button>}</For></div>
         </Show>
         <div onFocusOut={(e) => { if (e.currentTarget.contains(e.relatedTarget as Node | null)) return; const s = now().steps[props.id]; const role = s && isDefaultName(s.name) ? roleFor(s.prompt) : undefined; if (role) props.rename(freeName(now(), role)); }}>
-        <Editor value={step().prompt} data={data()} onChange={(prompt) => set({ prompt }, "prompt")} />
+        <Editor value={step().prompt} data={data()} onChange={(prompt) => set({ prompt }, "prompt")} api={(add) => (insert = add)} />
         </div>
-        {/* instructions that name no data get none: the agent only sees the words written here */}
-        <Show when={step().prompt.trim() && !/\{[^{}]+\.[^{}]+\}/.test(step().prompt) && data().length > 0}>
-          <p class="help help--warn" role="note">{tr("no-data-in-prompt")}</p>
-        </Show>
-        <Show when={providerOf(step().provider).canWrite} fallback={<p class="help">{tr("only-answers-note")}</p>}>
+        {/* right under the instructions: what arrives is the other half of them */}
+        <ReceivesSection id={props.id} add={(ref) => insert(ref)} />
+      </section>
+  );
+}
+
+/** What the step may do on this computer. */
+export function RightsSection(props: { id: string }) {
+  const { step, set } = useStep(() => props.id);
+  const writable = () => Boolean(providerOf(step().provider).canWrite);
+  const writes = () => writable() && step().writes !== "";
+  const note = () => {
+    if (!writable()) return tr("only-answers-note");
+    if (grantsOf(flow(), step()).commands) return tr("may-commands-note");
+    if (writes()) return tr("may-copy-note");
+    return wantsToChange(step()) ? tr("may-choose-note") : tr("may-change-note");
+  };
+  const can = () => [tr("can-read"), writes() && tr("can-write"), grantsOf(flow(), step()).commands && tr("can-run"), grantsOf(flow(), step()).web && tr("can-web")].filter(Boolean).join(", ");
+  return (
+      <section class="rights">
+        <h3>{tr("may-do")}</h3>
+        <p class="rights__sum">{flow().edition ? tr("may-sum", { what: can() }) : tr("may-sum-old")}</p>
+        <Permission title={tr("permit-read")} text={tr("permit-read-note")} on disabled />
         <div class="may" data-warn={wantsToChange(step()) ? "" : undefined}>
-          <div class="seg" role="group" aria-label={tr("may-do")}>
-            <button type="button" aria-pressed={step().writes ? "false" : "true"} onClick={() => set({ writes: "" })}>{tr("only-proposes")}</button>
-            <button type="button" aria-pressed={step().writes ? "true" : "false"} onClick={() => set({ writes: "**" })}>{tr("changes-files")}</button>
-          </div>
-          <p>{step().writes ? tr("may-copy-note") : wantsToChange(step()) ? tr("may-choose-note") : tr("may-read-note")}</p>
+          <Permission title={tr("changes-files")} text={note()} on={writes()} disabled={!writable()} onChange={(on) => (on ? set({ writes: "**" }) : set({ writes: "", commands: false }))} />
         </div>
-        </Show>
+        <GrantsSection id={props.id} />
       </section>
   );
 }

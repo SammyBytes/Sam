@@ -7,6 +7,7 @@ import { keysNeeded, type Needed } from "../../core/sb";
 import { execute, setConfirming } from "../../state/execution";
 import { run } from "../../state/rehearsal";
 import { lookForGit, runner } from "../../state/runner";
+import { disk, type FolderInfo } from "../../state/disk";
 import { change, now, project } from "../../state/store";
 import { Mark } from "../../ui/Mark";
 import { tr } from "../../i18n";
@@ -43,7 +44,12 @@ export function ExecuteAsk() {
   const writes = agents.filter((a) => providerOf(a.provider).canWrite && a.writes);
   // which kind of copy depends on whether the folder has a git history
   const [git, setGit] = createSignal<boolean>();
-  if (writes.length) void lookForGit(project).then(setGit);
+  // read once, like the flow: this sheet is made again after any change
+  const folder = flow.folder || project;
+  if (writes.length) void lookForGit(folder).then(setGit);
+  // said before spending anything: agents that find no files answer that there are none
+  const [info, setInfo] = createSignal<FolderInfo>();
+  if (folder) void disk()?.folderInfo(folder).then(setInfo, () => {});
   // Antigravity has no spending cap of its own: what is left of the quota, and a ceiling for this run
   const [quota, setQuota] = createSignal<string[]>([]);
   if (agents.some((a) => a.provider === "antigravity")) void runner()!.quota().then((text) => setQuota(quotaLines(text)));
@@ -75,6 +81,9 @@ export function ExecuteAsk() {
           </ul>
         </Show>
         <Advices list={advice(flow)} onFixed={again} />
+        <p class="ask__cost">{tr("work-in")} <b>{flow.textOnly ? tr("work-text") : flow.folder || tr("work-own")}</b></p>
+        <Show when={!flow.textOnly && info() && !info()!.files}><p class="ask__lacks">{tr("work-empty")}</p></Show>
+        <Show when={writes.length && git() && info()?.unsaved}><p class="ask__lacks">{tr("work-unsaved", { n: info()!.unsaved })}</p></Show>
         <label>{tr("input-text")}<textarea rows={3} value={input()} onInput={(e) => setInput(e.currentTarget.value)} /></label>
         <ul class="ask__who">
           <For each={agents}>{(a) => <li><Mark id={a.provider} /><b>{a.id.endsWith("~in") ? tr("stand-in-of", { who: a.name }) : a.name}</b><span>{providerOf(a.provider).title} · {a.model}</span></li>}</For>
@@ -85,7 +94,7 @@ export function ExecuteAsk() {
           <Show when={agents.some((a) => a.provider === "antigravity")}>{tr("quota-no-cap")} </Show>
           <Show when={agents.every((a) => a.provider === "ollama")}>{tr("runs-free")} </Show>
         </p>
-        <Show when={lacking().length}><p class="ask__lacks">{tr("key-lacking", { who: [...new Set(lacking().map((n) => providerOf(n.provider).title))].join(", ") })}</p></Show>
+        <Show when={lacking().length}><p class="ask__lacks">{tr("key-lacking", { who: [...new Set(lacking().map((n) => (n.provider ? providerOf(n.provider).title : n.variable)))].join(", ") })}</p></Show>
         <Show when={absent().length}>
           <p class="ask__lacks">{tr("unavailable", { what: absent().join(", ") })} <button type="button" class="ask__swap" onClick={swap}>{tr("use-available")}</button></p>
         </Show>

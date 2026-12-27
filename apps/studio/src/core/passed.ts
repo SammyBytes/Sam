@@ -3,7 +3,7 @@
 import { after } from "./graph";
 import { type Flow, type Link, type Step } from "./types";
 
-const speaks = (s: Step) => s.kind === "agent" || s.kind === "check" || s.kind === "approve";
+const speaks = (s: Step) => s.kind === "agent" || s.kind === "check" || s.kind === "approve" || s.kind === "api";
 
 export function passed(flow: Flow, ran: ReadonlySet<string>, finished: boolean): { steps: string[]; wires: string[] } {
   const from = (id: string) => [id, ...after(flow, id)];

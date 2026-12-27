@@ -96,7 +96,6 @@ kbd { font-family: var(--font-code); font-size: 11px; padding: 2px 6px; border-r
 .played__text { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text-secondary); text-align: left; }
 .played .ask__choice { font-size: 13px; margin: 0; }
 .model { display: contents; }
-.answers-to > .fields > .kinds { position: sticky; bottom: 0; z-index: 1; padding: 6px 0; background: var(--surface-raised); }
 /* coming and going; `translate` and `scale` leave each element's own transform alone */
 .leaving { animation: leave 180ms var(--ease-standard) forwards !important; }
 .leaving, .leaving * { pointer-events: none !important; }

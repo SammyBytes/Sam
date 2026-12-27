@@ -1,4 +1,5 @@
 import { For, createMemo } from "solid-js";
+import { TOKEN } from "../../core/cut";
 import { conditionText, pretty, says } from "../../core/data";
 import { H, W, isLoop, outY, rect } from "../../core/geometry";
 import { after } from "../../core/graph";
@@ -34,13 +35,12 @@ export const missing = createMemo(() => new Map(issues().map((p) => [p.id, p.sho
 /** After a rehearsal, what it never reached fades. */
 export const skipped = (id: string) => run().done && id !== "start" && !run().entries.some((e) => e.id === id) && !run().passed?.includes(id);
 
-const TOKEN = /(\{[^{}]+\.[^{}]+\})/;
-
 export function summary(id: string): string {
   const s = flow().steps[id]!;
   if (s.kind === "agent") return s.prompt.replace(/\s+/g, " ").trim() || tr("what-to-do");
   if (s.kind === "check") return s.command || tr("which-command");
   if (s.kind === "if") return conditionText(s);
+  if (s.kind === "api") return s.api?.url ? `${s.api.method} ${s.api.url}` : tr("api-no-url");
   if (s.kind === "approve") return s.prompt.replace(/\s+/g, " ").trim() || tr("which-question");
   if (s.kind === "end") return s.result ? tr("gives", { what: `{${s.result}}` }) : tr("gives-last");
   return tr("example", { input: run().input });

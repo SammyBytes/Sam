@@ -1,7 +1,16 @@
 import { type ProviderId } from "./providers";
 import { type Field } from "./schema";
 
-export type Kind = "start" | "agent" | "check" | "if" | "each" | "repeat" | "approve" | "end";
+export type Kind = "start" | "agent" | "check" | "if" | "each" | "repeat" | "approve" | "api" | "end";
+
+export type ApiSettings = {
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  url: string;
+  /** The name of a key Studio keeps (`STUDIO_API_…`); its value is never in the flow. */
+  key?: string;
+  header?: string;
+  body?: { ref: string } | { text: string };
+};
 
 export type Condition = { ref: string; op: "true" | "false" | "==" | "!=" | ">" | "<"; value: string };
 
@@ -9,6 +18,9 @@ export type Step = {
   id: string; kind: Kind; name: string; x: number; y: number;
   prompt: string; provider: ProviderId; model: string; budget: number;
   fields: Field[]; command: string; icon: string; writes: string; memory: boolean; cond: Condition; list: string; item: string; rounds: number; result: string; /** Minutes an "ask first" card waits for its answer. */ wait?: number;
+  /** Granted to a local agent; only written in a flow with an edition. */
+  commands?: boolean; web?: boolean;
+  api?: ApiSettings;
   /** Tokens it may use in a run; without it, no limit. */
   tokenLimit?: number;
   /** What happens at the limit when nobody takes over: stop (the default) or warn and go on. */
@@ -23,4 +35,14 @@ export type Step = {
 
 export type Link = { from: string; out: string; to: string };
 
-export type Flow = { name: string; steps: Record<string, Step>; links: Link[] };
+export type Flow = {
+  name: string; steps: Record<string, Step>; links: Link[];
+  /** The language edition it is written in; flows saved before there was one have none. */
+  /** The flow works with the text it gets alone: no files are expected. */
+  textOnly?: boolean;
+  /** The folder the agents work in; the project's own when absent. */
+  folder?: string;
+  /** Files and folders of it that agents are told to look at first. */
+  focus?: string[];
+  edition?: "2027";
+};

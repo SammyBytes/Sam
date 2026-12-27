@@ -9,6 +9,7 @@ import { remove } from "../core/edit";
 import { migrate } from "../core/migrate";
 import { fieldName } from "../core/names";
 import { PROVIDERS } from "../core/providers";
+import { choose, toggleAll } from "../core/receives";
 import { outputs, patch, rename } from "../core/graph";
 import { emptyFlow, presets } from "../core/presets";
 import { problems } from "../core/rules";
@@ -24,8 +25,10 @@ const dir = mkdtempSync(join(tmpdir(), "sam-studio-sb-"));
 afterAll(() => (process.env.KEEP ? console.log(`kept ${dir}`) : rmSync(dir, { recursive: true, force: true })));
 let n = 0;
 
-async function sam(...args: string[]): Promise<string | null> {
-  const proc = Bun.spawn(["bun", CLI, ...args], { cwd: dir, stdout: "pipe", stderr: "pipe", env: { ...process.env, OPENAI_API_KEY: "x", GROQ_API_KEY: "x", OPENROUTER_API_KEY: "x", CUSTOM_OPENAI_API_KEY: "x", CUSTOM_OPENAI_BASE_URL: "http://localhost:1" } });
+const sam = (...args: string[]) => samWith({}, ...args);
+
+async function samWith(env: Record<string, string>, ...args: string[]): Promise<string | null> {
+  const proc = Bun.spawn(["bun", CLI, ...args], { cwd: dir, stdout: "pipe", stderr: "pipe", env: { ...process.env, OPENAI_API_KEY: "x", GROQ_API_KEY: "x", OPENROUTER_API_KEY: "x", CUSTOM_OPENAI_API_KEY: "x", CUSTOM_OPENAI_BASE_URL: "http://localhost:1", ...env } });
   const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
   return code === 0 ? null : `${out}${err}`;
 }
@@ -156,6 +159,82 @@ describe("a flow with nothing left to fill in runs", () => {
     const flows: [string, Flow][] = Array.from({ length: Number(process.env.FLOWS ?? 150) }, (_, i) => [`seed ${i}`, random(i + 1)]);
     expect(await check(flows)).toBeGreaterThan(30);
   }, 300_000);
+});
+
+describe("a prompt edited by choosing what it receives", () => {
+  test("writes the interpolation and runs", async () => {
+    const first = insert(emptyFlow(), "ai-claude", { x: 200, y: 0 }, { id: "start", out: "next" });
+    const shaped = patch(first.flow, first.id, { prompt: choose("", "Entrada.texto"), fields: [field("titulo", "string"), field("aprobado", "boolean")] });
+    const then = insert(shaped, "ai-claude", { x: 400, y: 0 }, { id: first.id, out: "next" });
+    const name = then.flow.steps[first.id]!.name;
+    const flow = patch(then.flow, then.id, { prompt: toggleAll("Lee esto", [`${name}.titulo`, `${name}.aprobado`]) });
+    expect(toSb(flow)).toMatch(/\$\{[^}]*titulo[^}]*\}/);
+    expect(toSb(flow)).toMatch(/\$\{[^}]*aprobado[^}]*\}/);
+    expect(await accepted(flow)).toBeNull();
+  }, 30_000);
+});
+
+const SECRETS = { document: "001-7654321-9", phones: ["809-555-0142", "829-555-0177"] };
+
+/** An OpenAI-compatible server that always answers with the secrets, and keeps what it was sent. */
+function fakeModel(answer: object = SECRETS) {
+  const sent: string[] = [];
+  const server = Bun.serve({
+    port: 0,
+    async fetch(request) {
+      sent.push(await request.text());
+      return Response.json({ choices: [{ message: { content: JSON.stringify(answer) } }] });
+    },
+  });
+  return { sent, url: `http://127.0.0.1:${server.port}/v1`, stop: () => server.stop(true) };
+}
+
+/** Two agents on one's own server: the first answers private data, the second reads it. */
+function privateFlow(): Flow {
+  const first = insert(emptyFlow(), "ai-claude", { x: 200, y: 0 }, { id: "start", out: "next" });
+  const then = insert(first.flow, "ai-claude", { x: 400, y: 0 }, { id: first.id, out: "next" });
+  const moved = migrate(then.flow, [first.id, then.id], "custom");
+  const fields = [field("document", "string", { private: true }), field("phones", "string", { list: true, private: true })];
+  const shaped = patch(moved, first.id, { prompt: "Extrae: {Entrada.texto}", fields });
+  const name = shaped.steps[first.id]!.name;
+  return patch(shaped, then.id, { prompt: `Lee {${name}.document} y {${name}.phones}` });
+}
+
+describe("a flow with private fields", () => {
+  test("is accepted, and the later model gets placeholders instead of the values", async () => {
+    const model = fakeModel();
+    const file = join(dir, "private.sb");
+    writeFileSync(file, toSb(privateFlow()));
+    try {
+      expect(await sam("check", file)).toBeNull();
+      expect(await samWith({ CUSTOM_OPENAI_BASE_URL: model.url }, "run", file, "hola")).toBeNull();
+    } finally {
+      model.stop();
+    }
+    expect(model.sent).toHaveLength(2);
+    for (const secret of [SECRETS.document, ...SECRETS.phones]) expect(model.sent[1]).not.toContain(secret);
+    expect(new Set(model.sent[1]!.match(/<\w+_\d+>/g)).size).toBe(3);
+  }, 30_000);
+
+  test("hides a private text inside a list of objects, and still sends the public one", async () => {
+    const model = fakeModel({ people: [{ name: "Ana Publica", document: SECRETS.document }] });
+    const flow = privateFlow();
+    const [first, then] = Object.values(flow.steps).filter((s) => s.kind === "agent");
+    const inside = [field("name", "string"), field("document", "string", { private: true })];
+    const shaped = patch(flow, first!.id, { fields: [field("people", "object", { list: true, fields: inside })] });
+    const file = join(dir, "private-nested.sb");
+    writeFileSync(file, toSb(patch(shaped, then!.id, { prompt: `Lee {${first!.name}.people}` })));
+    try {
+      expect(await sam("check", file)).toBeNull();
+      expect(await samWith({ CUSTOM_OPENAI_BASE_URL: model.url }, "run", file, "hola")).toBeNull();
+    } finally {
+      model.stop();
+    }
+    expect(model.sent).toHaveLength(2);
+    expect(model.sent[1]).toContain("Ana Publica");
+    expect(model.sent[1]).not.toContain(SECRETS.document);
+    expect(model.sent[1]).toMatch(/<\w+_\d+>/);
+  }, 30_000);
 });
 
 describe("an agent with a chosen key profile", () => {
