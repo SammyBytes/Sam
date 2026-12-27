@@ -2,6 +2,7 @@
 
 import { For, Show } from "solid-js";
 import { RECIPES } from "../../../core/recipes";
+import { anyPrivate } from "../../../core/schema";
 import { setTab } from "../../../state/tabs";
 import { FieldGuide } from "./FieldGuide";
 import { change, now } from "../../../state/store";
@@ -41,6 +42,12 @@ export function AnswerSection(props: { id: string }) {
             )}</For>
           </div>
           <p class="help">{tr("answer-free")}</p>
+        </Show>
+        <Show when={step().fields.length > 0}>
+          <p class="help">{tr("private-why")}</p>
+        </Show>
+        <Show when={anyPrivate(step().fields)}>
+          <p class="help">{tr("private-limits")}</p>
         </Show>
         <Shape fields={step().fields} onChange={(fields) => set({ fields }, "fields")} onRenames={renamed} under={(field) => <FieldGuide step={props.id} field={field} />} />
         <ShapeCode name={step().name} fields={step().fields} />

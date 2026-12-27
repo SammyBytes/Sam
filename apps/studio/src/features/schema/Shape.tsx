@@ -1,6 +1,6 @@
 import { type JSX } from "@solidjs/web";
 import { For, Show, createSignal, untrack } from "solid-js";
-import { type Field, type FieldType, TYPES, cleanName, field } from "../../core/schema";
+import { type Field, type FieldType, TYPES, canLock, cleanName, field } from "../../core/schema";
 import { KINDS, Kinds } from "./Kinds";
 import { tr } from "../../i18n";
 
@@ -45,8 +45,14 @@ function Row(props: { id: string; owner: Props; fresh: boolean }) {
         <button type="button" class="fieldrow__kind" data-type={f().type} aria-expanded={picking() ? "true" : "false"} title={tr("change-type")} onClick={() => setPicking(!picking())}><i>{KINDS[f().type].icon}</i>{TYPES.find((t) => t.id === f().type)!.label}</button>
         <input class="fieldrow__name" aria-label={tr("field-name-of", { name: f().name })} value={f().name} ref={(el) => { if (untrack(() => props.fresh)) queueMicrotask(() => { el.focus({ preventScroll: true }); el.select(); el.scrollIntoView({ block: "nearest" }); }); }} onChange={(e) => rename(e.currentTarget)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); rename(e.currentTarget); if (option) option.focus(); else e.currentTarget.blur(); } }} />
         <button type="button" class="fieldrow__many" aria-pressed={f().list ? "true" : "false"} title={tr("many-as-list")} onClick={() => set({ list: !f().list })}>{tr("list")}</button>
+        <Show when={canLock(f())}>
+          <button type="button" class="fieldrow__lock" aria-pressed={f().private ? "true" : "false"} title={tr("private-title", { name: f().name })} onClick={() => set({ private: !f().private })}>🔒 {tr("private")}</button>
+        </Show>
         <button type="button" class="fieldrow__remove" title={tr("remove")} aria-label={`Quitar ${f().name}`} onClick={() => props.owner.onChange(props.owner.fields.filter((x) => x.id !== props.id))}>×</button>
       </div>
+      <Show when={!canLock(f())}>
+        <p class="help">{tr("private-only-text")}</p>
+      </Show>
       <Show when={picking()}>
         <Kinds small on={f().type} onPick={(type) => { set({ type }); setPicking(false); }} />
       </Show>
