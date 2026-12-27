@@ -16,6 +16,9 @@
   what "Repeat" is for, and it has a maximum.
 - **Passing data:** an agent's panel lists what every earlier step answers, to switch on or off. Each switch writes
   or removes `{Step.field}` in the instructions, and shows an example of what will arrive.
+- **Private fields:** a text or list of texts in an agent's answer can be locked, written as `sensitive`. The agent
+  that answers sees the value; later models get a placeholder. A model with tools or file access can still read data
+  that never passed through Sam, and files it writes keep the placeholder.
 - **Missing data shows on the board:** a card marks the received values its summary cuts off; a line between two
   agents turns amber when no data passes along it.
 - **Each provider is its own kind of agent**, with its logo. Local tools offer the models actually installed.

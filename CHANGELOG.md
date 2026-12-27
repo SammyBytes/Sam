@@ -8,6 +8,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Studio: a text or list of texts in an agent's answer can be locked as private (`sensitive`), so later models get a
+  placeholder instead of the value.
 - Studio: a "Call an API" card (method, URL, body, a saved key in one header, and answer fields for later cards),
   written as `api` and `call`.
 - Studio: an agent's panel has "What it receives", to choose which data of earlier steps goes into its instructions
