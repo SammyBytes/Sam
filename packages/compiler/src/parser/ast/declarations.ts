@@ -146,6 +146,8 @@ export interface StoreNode {
   unique?: string;
   /** Where `sqlite` writes, inside the project. */
   path?: string;
+  /** `encryption_key: env("...")`: the variable, never the key. */
+  keyEnv?: string;
   span?: SourceSpan;
   nameSpan?: SourceSpan;
 }

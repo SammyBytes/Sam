@@ -1,8 +1,9 @@
 # Proposal: `store`, records a flow keeps between runs
 
 **Status: part of phase 1 is implemented:** the declaration, `append`, `latest`,
-`last`, `count`, `keep`, `unique` and both providers. Not yet: `sensitive`
-fields, grants, `[store]` in `sam.toml`, `sam store` and record time. Tracked in
+`last`, `count`, `keep`, `unique` and both providers. Also
+encrypted `sensitive` fields and `[store]` in `sam.toml`. Not yet: grants,
+`sam store` and record time. Tracked in
 [#323](https://github.com/SammyBytes/Sam/issues/323); Studio cards in
 [#324](https://github.com/SammyBytes/Sam/issues/324).
 
@@ -111,8 +112,8 @@ that prefers to retry appends after the work and may then do it twice.
 ## 6. Private data
 
 - `sensitive` fields are encrypted one by one (AES-256-GCM, built into the
-  binary). Without `encryption_key` the program does not run; nothing is ever
-  written in clear.
+  binary), with a key derived from a secret of at least 16 characters. Without
+  it every operation fails; nothing is ever written in clear.
 - Records read from a store join the run's vault, so models get placeholders.
 - A step may be granted a field, visible in the source:
 
@@ -148,10 +149,11 @@ allow_grants = false                 # no step ever receives a private value
   values. Sam does this itself: the SQLite in Bun has no file encryption. The
   number of records, their sizes and the store name remain visible.
 - Each encrypted record is authenticated and bound to its store: a changed,
-  forged or moved record fails the read. A deleted record or an old copy of the
-  file is **not** detected.
-- A store remembers how it was protected and refuses to open with less, so
-  editing `sam.toml` does not expose or downgrade it.
+  forged record, or one from another store, fails the read. A deleted, repeated
+  or reordered record, or an old copy of the file, is **not** detected.
+- A store with records keeps the level it was written with. Asking for more or
+  less fails with `STORE_PROTECTION_ERROR`, so editing `sam.toml` cannot
+  downgrade it.
 - Files are created `0600`, in a directory `0700`.
 
 **What a file cannot do:** stop other programs of the same user. Permissions and
@@ -200,8 +202,9 @@ not fit a microcontroller; it would be a separate proposal.
 - `sam run --dry-run` uses an empty `memory` store and writes nothing.
 - `sqlite` runs in WAL mode with a busy timeout. A network file system is not
   supported.
-- **Schema changes:** a removed field is ignored. An added or retyped field, or a
-  new `sensitive` mark, makes reads and writes fail with `STORE_SCHEMA_MISMATCH`.
+- **Schema changes:** a removed field is ignored. An added or retyped field makes reads
+  and writes fail with `STORE_SCHEMA_MISMATCH`; adding or removing the first
+  `sensitive` mark, with `STORE_PROTECTION_ERROR`.
   Nothing is converted or deleted on its own.
 - `sam plan` lists each store, its file, the operations and every grant.
 - Under `serve`, `append` counts as writing and needs `allow_writes`.

@@ -16,6 +16,7 @@ import {
   defineApi,
   defineMcp,
   defineStore,
+  type RuntimeOptions,
   createUsageCollector,
   type EventTap,
   FileReadError,
@@ -52,6 +53,8 @@ export interface ExecuteProgramOptions {
   /** Hosts `call` may reach; every host when omitted. */
   apiAllowedHosts?: readonly string[];
   mcpAllowedHosts?: readonly string[];
+  /** `[store]` of the project. */
+  storePolicy?: RuntimeOptions["storePolicy"];
   /** What happens at `tokenLimit`. */
   onTokenLimit?: "stop" | "warn";
 }
@@ -134,6 +137,7 @@ export async function executeProgram(
         onTokenLimit: options.onTokenLimit,
         apiAllowedHosts: options.apiAllowedHosts,
         mcpAllowedHosts: options.mcpAllowedHosts,
+        storePolicy: options.storePolicy,
         approver: options.approver,
         approverName: options.approverName ?? process.env.USER ?? process.env.USERNAME,
         audit,

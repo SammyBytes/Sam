@@ -8,6 +8,8 @@ export function sensitive<T extends z.ZodTypeAny>(schema: T): T {
   return schema;
 }
 
+export const isSensitive = (schema: z.ZodTypeAny): boolean => marked.has(schema);
+
 export interface SensitiveValue {
   field: string;
   value: string;
