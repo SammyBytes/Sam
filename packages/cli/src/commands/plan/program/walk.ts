@@ -198,6 +198,7 @@ function agentStep(
   };
 
   if (expression.schema !== undefined) step.schema = expression.schema;
+  if (expression.reads) step.reads = expression.reads.map(({ store, field }) => `${store}.${field}`);
   if (declared === undefined) return step;
 
   const runner = property(declared, "runner");

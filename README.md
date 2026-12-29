@@ -441,6 +441,7 @@ Initial rules:
 | `lint/unenforced-schema` | warning | A schema-backed `use` whose provider lacks `strict_schema: true`. |
 | `lint/unpinned-package` | warning | An `mcp` server that runs a package without an exact version. |
 | `lint/rule-of-two` | warning | Untrusted text and sensitive data reach a step that can also write or send, with no `approve`. |
+| `lint/private-grant` | warning | A `use` with `reads`, which sends private values to that step's model. |
 | `lint/model-chosen-target` | warning | An `api` path parameter taken from agent output, so the model picks which record is used. |
 
 #### Configuration
@@ -1346,6 +1347,9 @@ encrypt = "all"           # every value, not only the private ones
 key_env = "STORE_KEY"     # for stores that name no key
 directory = "/var/lib/sam/claims"
 ```
+
+A model receives a placeholder for each private value. One step can be given the real one, in the source:
+`use Writer<Reply>(member.value.note) reads [Members.email]`.
 
 Encryption protects a copied or cached file. It does not stop a process of the same user, such as an agent that runs
 commands, from deleting it ([limits](./docs/proposals/store.md)).

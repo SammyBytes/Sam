@@ -12,6 +12,8 @@ import type { MarkPhase, RetryInfo } from "./events";
 
 /** Per-call options for `use` and `useUnsafe`. */
 export interface UseOptions {
+  /** `reads [Store.field]`: private values this call may receive as they are. */
+  reads?: readonly string[];
   signal?: AbortSignal;
   /** Node id of the call site, so hosts can report this call. */
   node?: string;

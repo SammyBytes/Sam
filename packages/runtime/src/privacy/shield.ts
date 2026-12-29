@@ -8,9 +8,10 @@ export async function shield(
   guard: DataGuard,
   agent: AgentConfig,
   inputPrompt: string,
+  granted?: readonly string[],
 ): Promise<Result<{ agent: AgentConfig; prompt: string }, AgentError>> {
-  const prompt = await guard.outbound(inputPrompt);
-  const instructions = agent.systemPrompt === undefined ? undefined : await guard.outbound(agent.systemPrompt);
+  const prompt = await guard.outbound(inputPrompt, granted);
+  const instructions = agent.systemPrompt === undefined ? undefined : await guard.outbound(agent.systemPrompt, granted);
   const failure = !prompt.ok ? prompt.error : instructions?.ok === false ? instructions.error : undefined;
   if (failure !== undefined) {
     return err({ code: "DATA_PROTECTION_FAILED", agentName: agent.name, message: `Agent '${agent.name}' was not called. ${failure}` });

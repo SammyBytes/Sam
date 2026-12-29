@@ -17,10 +17,11 @@ Keeps the records of a flow between runs. Design:
   sealed with AES-256-GCM (`seal.ts`, `codec.ts`). A file with records keeps its
   level of protection.
 - The key variable is registered as a secret, so agents and checks do not
-  inherit it. Values read back are kept from models.
+  inherit it. Values written or read are kept from models, except in a `use`
+  with `reads` naming that field.
 
 ## Limits
 
 Deleted, repeated or reordered records are not detected. A process of the same
 user can delete the file, and on Linux can read the key from Sam's environment.
-Grants are not implemented.
+A granted value goes to the model of that step, its fallback and its relay.

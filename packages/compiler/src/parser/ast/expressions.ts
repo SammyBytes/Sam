@@ -74,6 +74,8 @@ export type UseExpressionNode = {
   agentName: string;
   inputPrompt: ExpressionNode;
   schema?: string;
+  /** `reads [Store.field]`: private fields this call may receive. */
+  reads?: { store: string; field: string }[];
   /** Source range of the whole `use` expression. */
   span?: SourceSpan;
   /** Source range of the agent reference. */

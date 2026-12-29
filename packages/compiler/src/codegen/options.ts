@@ -23,7 +23,7 @@ export interface CodegenOptions {
   requireApproval?: boolean;
   mcpAllowedHosts?: readonly string[];
   /** `[store]` of `sam.toml`. */
-  storePolicy?: { encrypt?: "sensitive" | "all"; keyEnv?: string; directory?: string };
+  storePolicy?: { encrypt?: "sensitive" | "all"; keyEnv?: string; directory?: string; allowGrants?: boolean };
   /** The reviewed types of the tools a flow calls (`sam mcp sync`). */
   mcpLock?: McpLockFile;
 }

@@ -2,7 +2,7 @@
 
 **Status: part of phase 1 is implemented:** the declaration, `append`, `latest`,
 `last`, `count`, `keep`, `unique` and both providers. Also
-encrypted `sensitive` fields and `[store]` in `sam.toml`. Not yet: grants,
+encrypted `sensitive` fields, `[store]` in `sam.toml` and grants. Not yet:
 `sam store` and record time. Tracked in
 [#323](https://github.com/SammyBytes/Sam/issues/323); Studio cards in
 [#324](https://github.com/SammyBytes/Sam/issues/324).
@@ -121,9 +121,13 @@ that prefers to retry appends after the work and may then do it twice.
 let draft = use Writer<Reply>(member.value.note) reads [Members.email]
 ```
 
-  That step's provider receives the real value. The compiler warns, and the audit
-  record names the step and the field, never the value. A value also marked by
-  another source stays hidden.
+  That step's provider receives the real value, and so does its fallback or relay
+  if it has one. The compiler warns, and the audit record names the step and the
+  fields, never the values. A value also marked by an `api` response stays hidden;
+  a model repeating it does not count as another source. The operator's
+  `protector` still sees every prompt and may replace the value.
+- What is appended to a `sensitive` field is hidden from then on, wherever it
+  came from.
 - The key variable is never passed to agent or check processes.
 - Filters and `unique` work on encrypted fields: Sam decrypts while it scans, and
   keeps no index of them. Today only `string` fields can be sensitive, so

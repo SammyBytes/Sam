@@ -89,6 +89,7 @@ export function createRuntime(
     capabilities: capabilityMap,
     budget,
     guard,
+    grantsRefused: runtimeOptions.storePolicy?.allowGrants === false,
     recorder,
     execution: {
       forgeFetch: runtimeOptions.forgeFetch,
@@ -127,7 +128,9 @@ export function createRuntime(
     async store(definition, operation, request) {
       const result = stores.run(definition, operation, request);
       // private values read back are kept from models like any other
-      if (result.ok) for (const record of [result.value].flat()) guard.learn(definition.schema, record);
+      // and so is what is saved in a private field, wherever it came from
+      const records = operation === "append" ? [request?.record] : [result.value].flat();
+      if (result.ok) for (const record of records) guard.learnStored(definition.name, definition.schema, record);
       return result;
     },
 
@@ -177,7 +180,7 @@ export function createRuntime(
       const answer = await readAnswer(agentName, result.value, schema);
       if (!answer.ok) return answer;
       const data = guard.restore(answer.value);
-      guard.learn(schema, data);
+      guard.echo(schema, data);
       return ok(data, { vcs: result.vcs, forge: result.forge });
     },
 
