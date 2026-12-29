@@ -134,6 +134,7 @@ help-keys = Claves
 help-keys-text = Claude Code y los modelos locales no necesitan clave. Las de proveedores por internet se guardan en el llavero de tu sistema, nunca en el proyecto. Los agentes que corren en tu equipo pueden leer las claves que usa una ejecución.
 flows = Flujos
 flow-new = Flujo nuevo
+flow-rename = Cambiar el nombre de { $name }
 flow-remove = Quitar el flujo { $name }
 flow-remove-note = Sus archivos se quedan en el proyecto, renombrados a .bak.
 flow-busy = Detén su ejecución antes de quitarlo.

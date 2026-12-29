@@ -95,7 +95,7 @@ export function Coach(props: { at: Beat }) {
   const place = () => {
     const b = target();
     const w = note?.offsetWidth ?? 340, h = note?.offsetHeight ?? 260, gap = 18, edge = 16;
-    const right = window.innerWidth - w - edge, bottom = window.innerHeight - h - edge;
+    const right = window.innerWidth - w - edge, bottom = window.innerHeight - h - 76;
     const spots = [
       ...(b ? [{ x: b.x, y: b.y + b.h + gap }, { x: b.x - w - gap, y: b.y }, { x: b.x + b.w + gap, y: b.y }, { x: b.x, y: b.y - h - gap }] : []),
       { x: edge, y: bottom }, { x: right, y: bottom }, { x: edge, y: 70 }, { x: right, y: 70 },

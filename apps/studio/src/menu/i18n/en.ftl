@@ -125,6 +125,7 @@ help-keys = Keys
 help-keys-text = Claude Code and local models need no key. For online providers, keys are kept in your system keychain, never in the project. Agents running on your computer can read the keys a run uses.
 flows = Flows
 flow-new = New flow
+flow-rename = Rename { $name }
 flow-remove = Remove the flow { $name }
 flow-remove-note = Its files are kept in the project, renamed to .bak.
 flow-busy = Stop its run before removing it.
