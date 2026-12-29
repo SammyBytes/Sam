@@ -129,10 +129,9 @@ let draft = use Writer<Reply>(member.value.note) reads [Members.email]
   keeps no index of them. Today only `string` fields can be sensitive, so
   aggregates never touch them.
 
-**Without `encrypt = "all"`, only the private values are protected.** Whoever can
-write the file can change the other fields, or join the private values of one
-record with the fields of another, and a granted step would receive them. Use
-`"all"` when something untrusted can write there.
+Without `encrypt = "all"` the other fields are readable in the file, but every
+record is signed whole: changing one, or joining it with another's private
+values, fails the read.
 
 **Limits:** an agent that can run commands or read files may reach a key kept in a
 file. Records without `sensitive` marks are stored in clear.
