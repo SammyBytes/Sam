@@ -22,7 +22,7 @@ import { render } from "@solidjs/web";
 import { App } from "./app";
 import { fit } from "./state/camera";
 import { loadEnv } from "./state/env";
-import { list, load, project } from "./state/store";
+import { change, list, load, project } from "./state/store";
 import { look } from "./state/branches";
 import { startTour, tourSeen } from "./features/guide/tour";
 import { startCoach } from "./features/guide/lessons";
@@ -30,6 +30,8 @@ import { useInstalled } from "./core/providers";
 import { runner } from "./state/runner";
 
 const root = document.getElementById("root")!;
+// the flow is renamed from its tab, which belongs to the menu around this editor
+window.studioRename = (name) => change((f) => ({ ...f, name }), "name");
 animateLeaving(root);
 
 // the models really there, before anything offers one

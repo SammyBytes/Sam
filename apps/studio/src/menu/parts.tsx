@@ -8,7 +8,7 @@ import { current, openProject, projects, setRowMenu } from "./state";
 export const when = (at: number): string => { const a = ago(minutesSince(at)); return t(`ago-${a.unit}`, { count: a.count }); };
 
 export const PATHS = {
-  plus: "M12 5v14M5 12h14", folder: "M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z",
+  plus: "M12 5v14M5 12h14", pencil: "M4 20l4-1 11-11-3-3L5 16l-1 4zM14 7l3 3", folder: "M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z",
   home: "M3 11l9-7 9 7M5 10v10h14V10", grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   key: "M14 10a4 4 0 11-1.2-2.8L21 7v4h-3v3h-3l-1.6-1.6M9 10h.01", gear: "M12 9a3 3 0 100 6 3 3 0 000-6zM19 12l2-1-2-4-2 1-2-1V5h-4l-1 2-2 1-2-1-3 4 2 1v2l-2 1 3 4 2-1 2 1 1 2h4v-2l2-1 2 1 2-4-2-1z",
   spark: "M12 3l1.8 5.7L19.500 10.500l-5.7 1.800L12 18l-1.8-5.700L4.500 10.500l5.700-1.800zM19 16v4M17 18h4",

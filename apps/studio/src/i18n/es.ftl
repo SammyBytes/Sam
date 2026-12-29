@@ -212,6 +212,8 @@ undo-key = Deshacer (Ctrl Z)
 redo-key = Rehacer (Ctrl Y)
 back-input = ← Entrada
 see-all-key = Ver todo (F)
+zoom-in = Acercar
+zoom-out = Alejar
 shortcuts = Atajos de teclado
 move-all = Cambiar de proveedor todo el flujo…
 tidy = Ordenar el flujo
@@ -429,6 +431,9 @@ things-missing = { $n ->
     [one] Falta 1 cosa
    *[other] Faltan { $n } cosas
  }
+add-step-key = Añadir un paso (A)
+add-key = Añadir su clave
+before-running = Para completar antes de ejecutar
 redo = Rehacer
 connections-lacking = { $n ->
     [one] Conexiones · falta 1

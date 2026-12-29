@@ -30,6 +30,10 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Changed
 
+- Sam Studio: one header, with the project and its flows as tabs (rename one from its tab), and every action of
+  the board in a dock at the bottom, with zoom buttons.
+- Sam Studio: an "Add a step" button in that dock, and "things missing" now lists each one with a button to
+  solve it, keys included.
 - Studio writes new flows in edition `2027`: a local agent runs no commands and reaches no web unless its card's
   switch grants it. Flows saved before are written as they were.
 
