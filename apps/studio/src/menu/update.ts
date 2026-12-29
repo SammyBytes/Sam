@@ -8,8 +8,20 @@ export const [updating, setUpdating] = createSignal(false);
 export const [downloaded, setDownloaded] = createSignal(false);
 export const [failed, setFailed] = createSignal(false);
 
-/** Asked once, when the app opens. With no connection, or nothing published, nothing is said. */
+const KEY = "sam-check-updates";
+export const [checks, setChecksSignal] = createSignal(typeof localStorage === "undefined" || localStorage.getItem(KEY) !== "off");
+
+export function setChecks(on: boolean): void {
+  localStorage.setItem(KEY, on ? "on" : "off");
+  setChecksSignal(on);
+  if (on) void look();
+  else setNewer(null);
+}
+
+/** Asked once, when the app opens, unless the person turned it off. With no connection, or nothing published, nothing
+ *  is said. */
 export async function look(): Promise<void> {
+  if (typeof localStorage !== "undefined" && localStorage.getItem(KEY) === "off") return;
   setNewer(await backend.checkUpdate().catch(() => null));
 }
 

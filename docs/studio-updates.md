@@ -5,6 +5,8 @@ one only if its signature matches the public key in `apps/studio/src-tauri/tauri
 version announced (`requireSignedVersion`), so an old installer cannot be passed off as a new one. The app sends nothing
 about the person or their projects, but the website's host sees the request, as with any download.
 
+Settings has a switch to stop it looking.
+
 ## Who updates itself
 
 The AppImage, the `.deb` (it asks for the administrator password) and the Windows installer. A copy a package manager
