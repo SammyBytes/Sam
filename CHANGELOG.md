@@ -8,6 +8,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Sam Studio: says when there is a newer version and installs it with one button, after checking its signature.
+  It asks `sammybytes.github.io` when it opens. Versions up to 0.1.0-alpha.5 need one last install by hand.
 - Sam Studio: write to the agents like in a chat: attach files with a button or drag files, photos and folders onto the window, also from the run sheet.
 - Sam Studio: choose in the Input card the folder the agents work in and the files to look at first; a run over an empty folder is warned about.
 - Studio: a text or list of texts in an agent's answer can be locked as private (`sensitive`), so later models get a

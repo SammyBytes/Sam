@@ -7,6 +7,7 @@ mod folder;
 mod keys;
 mod projects;
 mod run;
+mod update;
 
 use std::sync::Mutex;
 
@@ -67,10 +68,12 @@ fn main() {
         .manage(Running::default())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![cancel_run, answer_run, projects::home_folder, projects::default_project_folder, projects::pick_folder, projects::folder_names, projects::new_project, projects::folders_exist, projects::show_folder, projects::read_project_flow, projects::save_project_flow, projects::list_flows, projects::remove_flow, projects::save_run, projects::list_runs, detect::detect_agents,
             detect::agy_quota,
             detect::agy_models, keys::save_key, keys::remove_key, keys::saved_keys, run::run_project, folder::folder_info, folder::pick_files, folder::attach, copies::project_has_history, copies::agent_changes,
-            copies::folder_changes, copies::change_diff, copies::apply_changes, copies::discard_changes])
+            copies::folder_changes, copies::change_diff, copies::apply_changes, copies::discard_changes,
+            update::check_update, update::install_update])
         .run(tauri::generate_context!())
         .expect("failed to run Sam Studio");
 }

@@ -204,3 +204,9 @@ input::placeholder { color: var(--text-secondary); }
 .lessons small { color: var(--text-secondary); }
 .lessons__n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-full); border: 1px solid var(--border-subtle); color: var(--text-secondary); }
 .lessons li[data-done] .lessons__n { border-color: var(--status-ok); color: var(--status-ok); }
+
+/* a newer version to install */
+.update { position: fixed; z-index: var(--layer-note); right: 16px; bottom: 16px; display: grid; gap: 8px; max-width: 320px; padding: 12px 14px; border-radius: 12px; background: var(--surface-overlay); border: 1px solid var(--accent-from); animation: in var(--duration-base) var(--ease-enter); }
+.update p { margin: 0; }
+.update span { display: flex; gap: 8px; align-items: center; }
+.update .button:disabled { opacity: 0.5; cursor: default; }

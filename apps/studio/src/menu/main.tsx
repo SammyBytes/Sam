@@ -11,6 +11,8 @@ import { Show } from "solid-js";
 import { render } from "@solidjs/web";
 import { Rail, Sidebar, Switcher } from "./menus";
 import { RowMenu } from "./RowMenu";
+import { UpdateNotice } from "./UpdateNotice";
+import { look } from "./update";
 import { shortcut } from "./shortcuts";
 import { Home, Keys, NewProject, Editors, Settings, Help, Learn } from "./pages";
 import { refresh, creating, page, rowMenu, setToast, toast, variant } from "./state";
@@ -32,6 +34,7 @@ function App() {
       </div>
       <Show when={rowMenu()} keyed>{(at) => <RowMenu {...at} />}</Show>
       <Show when={creating()}><NewProject /></Show>
+      <UpdateNotice />
       <Show when={toast()} keyed>{(note) => <div class="toast" role="status">{note.text}<Show when={note.undo}><button type="button" class="link" onClick={() => { note.undo!(); setToast(null); }}>{t("undo")}</button></Show></div>}</Show>
     </main>
   );
@@ -39,4 +42,5 @@ function App() {
 
 document.documentElement.lang = language();
 void refresh();
+void look();
 render(() => <App />, document.getElementById("root")!);

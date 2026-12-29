@@ -2,3 +2,4 @@ dist/
 src-tauri/target/
 src-tauri/binaries/
 src-tauri/gen/
+dist-release/
