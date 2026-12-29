@@ -177,15 +177,14 @@ asks first; `--yes` skips the question.
 4. `flash`.
 5. Read-only MCP server that never returns `sensitive` values.
 
-## 11. To decide
+## 11. Decisions
 
-Each has the recommendation this text assumes.
+Taken on 2026-12-29:
 
-1. Encryption key: an environment variable named in the file. Keychain only in
-   Studio.
-2. `keep` required with `sqlite`, so no store grows without limit.
+1. The encryption key is an environment variable named in the file. A system
+   keychain is used only by Studio.
+2. `keep` is required with `sqlite`, so no store grows without limit.
 3. `append` under `serve` needs `allow_writes`.
-4. The default file sits in the project, where CI can cache it. An agent that can
-   write there can alter records. The alternative is a user folder, safer and
-   harder to cache.
+4. The default file sits in the project, where CI can cache it. **Accepted
+   risk:** an agent that can write there can alter records.
 5. Record time is not readable from a flow in phase 1.
