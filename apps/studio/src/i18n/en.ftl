@@ -212,6 +212,8 @@ undo-key = Undo (Ctrl Z)
 redo-key = Redo (Ctrl Y)
 back-input = ← Input
 see-all-key = See all (F)
+zoom-in = Zoom in
+zoom-out = Zoom out
 shortcuts = Keyboard shortcuts
 move-all = Move the whole flow to another provider…
 tidy = Tidy the flow
@@ -429,6 +431,9 @@ things-missing = { $n ->
     [one] 1 thing missing
    *[other] { $n } things missing
  }
+add-step-key = Add a step (A)
+add-key = Add its key
+before-running = To finish before running
 redo = Redo
 connections-lacking = { $n ->
     [one] Connections · 1 missing
