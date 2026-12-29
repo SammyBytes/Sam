@@ -129,6 +129,7 @@ dl-yours = For your computer
 dl-windows-note = Windows may warn that the publisher is unknown, because the installer is not signed yet. Choose “More info” and then “Run anyway”.
 dl-appimage-note = Allow the file to run, then open it:
 dl-deb-note = On Debian or Ubuntu:
+dl-rpm-note = On Fedora and similar:
 dl-unix-note = Allow the file to run and move it to your path:
 dl-mac-note = macOS may block it the first time. Allow it in System Settings → Privacy & Security.
 dl-win-cli-note = Rename it to sam.exe and put it in a folder on your PATH.

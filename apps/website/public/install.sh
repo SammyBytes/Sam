@@ -5,8 +5,8 @@
 set -eu
 
 # both lines are written by apps/studio/scripts/release-files.ts
-VERSION=0.1.0-alpha.5
-SHA256=00460f2cbdcee399ced0b5691ed7044d9b3e7367ad998d6f81f0191090bbd6fc
+VERSION=0.1.0-alpha.6
+SHA256=7b635a31ea6c5c586b7e350db0114be7d8483ccf83f04891b92c28ea2bfa3674
 
 # everything runs from here, so a download cut short runs nothing
 main() {
