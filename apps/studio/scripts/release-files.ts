@@ -48,7 +48,7 @@ export function releaseFiles(version: string, from: string, out: string, manifes
 if (import.meta.main) {
   const [version, from, out = "dist-release"] = process.argv.slice(2);
   if (!version || !from) throw new Error("usage: bun scripts/release-files.ts <version> <artifacts folder> [output folder]");
-  const manifest = join(import.meta.dir, "../../website/public/studio/latest.json");
+  const manifest = join(import.meta.dir, "../../website/updates/latest.json");
   releaseFiles(version, from, out, manifest);
   const script = join(import.meta.dir, "../../website/public/install.sh");
   writeFileSync(script, installScript(readFileSync(script, "utf8"), version, readFileSync(join(out, "SHA256SUMS"), "utf8")));

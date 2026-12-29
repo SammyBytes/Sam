@@ -66,5 +66,5 @@ Whoever has the old key can only reach an app that has not updated yet, and only
 2. Download what the "Studio installers" run kept, signatures included: `gh run download <run-id> -D artifacts`.
 3. From `apps/studio`: `bun scripts/release-files.ts <version> artifacts`.
 4. `gh release create studio-v<version> --prerelease dist-release/*`.
-5. Commit `apps/website/public/studio/latest.json` and `install.sh` (step 3 writes both) with the new version in `apps/website/src/data/releases.ts`.
+5. Commit `apps/website/updates/latest.json` (the build serves it at `/studio/latest.json`) and `install.sh` (step 3 writes both) with the new version in `apps/website/src/data/releases.ts`.
    Merging it is what offers the update, so do it after the release is public.
