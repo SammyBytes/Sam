@@ -40,6 +40,8 @@ const products = [
           </li>
         ))}
       </ul>
+      {product.id === "studio" && <p class="aside">{t("dl-script")}</p>}
+      {product.id === "studio" && <pre>curl -fsSL https://sammybytes.github.io/Sam/install.sh | sh</pre>}
       {product.id === "studio" && <p class="aside">{t("dl-no-mac")}</p>}
     </section>
   ))}

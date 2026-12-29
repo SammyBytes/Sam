@@ -1,3 +1,5 @@
 # Sam sources are LF in the repository so `sam fmt --check` is stable across
 # checkouts on every platform.
 *.sb text eol=lf
+# Shell scripts run on Linux: CRLF would break them.
+*.sh text eol=lf

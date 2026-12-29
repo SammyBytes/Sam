@@ -8,6 +8,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Sam Studio on Linux installs with one command, without root, and is also built as an `.rpm`.
 - Sam Studio: a "What's new" page, and after an update a dialog with pictures of what is new and a button that
   builds an example to try it.
 - Sam Studio: copy, read large or save any answer, the result or the whole run (Ctrl+S) as an HTML page or

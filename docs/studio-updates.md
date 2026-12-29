@@ -9,7 +9,7 @@ Settings has a switch to stop it looking.
 
 ## Who updates itself
 
-The AppImage, the `.deb` (it asks for the administrator password) and the Windows installer. A copy a package manager
+The AppImage, the `.deb` and `.rpm` (they ask for the administrator password) and the Windows installer. A copy a package manager
 installed does not: the AUR, a repository or a store updates it. Development builds never do.
 
 The update is downloaded first and installed afterwards, so a flow started during the download is not cut off.
@@ -66,5 +66,5 @@ Whoever has the old key can only reach an app that has not updated yet, and only
 2. Download what the "Studio installers" run kept, signatures included: `gh run download <run-id> -D artifacts`.
 3. From `apps/studio`: `bun scripts/release-files.ts <version> artifacts`.
 4. `gh release create studio-v<version> --prerelease dist-release/*`.
-5. Commit `apps/website/public/studio/latest.json` with the new version in `apps/website/src/data/releases.ts`.
+5. Commit `apps/website/public/studio/latest.json` and `install.sh` (step 3 writes both) with the new version in `apps/website/src/data/releases.ts`.
    Merging it is what offers the update, so do it after the release is public.

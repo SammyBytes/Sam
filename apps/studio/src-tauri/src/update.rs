@@ -22,12 +22,17 @@ fn replaces_itself() -> bool {
     match tauri::utils::platform::bundle_type() {
         // an AppImage unpacked into a package has no file of its own to replace
         Some(BundleType::AppImage) => std::env::var_os("APPIMAGE").is_some(),
-        // a `.deb` repackaged elsewhere (the AUR, say) is not in dpkg's records
-        Some(BundleType::Deb) => std::env::current_exe().is_ok_and(|exe| {
-            std::process::Command::new("dpkg").arg("-S").arg(exe).output().is_ok_and(|out| out.status.success())
-        }),
+        // a package repackaged elsewhere (the AUR, say) is not in the records of the manager it was built for
+        Some(BundleType::Deb) => owned_by("dpkg", "-S"),
+        Some(BundleType::Rpm) => owned_by("rpm", "-qf"),
         _ => true,
     }
+}
+
+fn owned_by(manager: &str, ask: &str) -> bool {
+    std::env::current_exe().is_ok_and(|exe| {
+        std::process::Command::new(manager).arg(ask).arg(exe).output().is_ok_and(|out| out.status.success())
+    })
 }
 
 async fn newer(app: &AppHandle) -> Result<Option<Update>, String> {
