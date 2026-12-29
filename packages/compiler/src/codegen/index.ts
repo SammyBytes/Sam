@@ -23,6 +23,7 @@ export const generateCode = (program: ProgramNode, options?: CodegenOptions): st
     parts.checks.join("\n"),
     parts.apis.join("\n"),
     parts.servers.join("\n"),
+    parts.stores.join("\n"),
     constantList("providers", parts.providers),
     constantList("capabilities", parts.capabilities),
     needsRuntime ? generateRuntimeCall(parts, options, grantedServers(program)) : "",
@@ -37,13 +38,14 @@ function grantedServers(program: ProgramNode): string[] {
   return [...new Set(grantedTools(program).map((entry) => mcpVariableName(entry.split(".")[0] ?? "")))];
 }
 
-function runtimeSymbols({ checks, apis, servers }: Parts, usesSensitive: boolean): string[] {
+function runtimeSymbols({ checks, apis, servers, stores }: Parts, usesSensitive: boolean): string[] {
   return [
     "createRuntime",
     "chunk",
     ...(checks.length > 0 ? ["runCheck"] : []),
     ...(apis.length > 0 ? ["defineApi"] : []),
     ...(servers.length > 0 ? ["defineMcp"] : []),
+    ...(stores.length > 0 ? ["defineStore"] : []),
     ...(usesSensitive ? ["sensitive"] : []),
   ];
 }

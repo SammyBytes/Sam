@@ -2,6 +2,7 @@
 import { mcpVariableName } from "../generateMcp";
 import type { Expr, Traced } from "../../../ir";
 import { apiVariableName } from "../generateApi";
+import { storeVariableName } from "../generateStore";
 import { checkVariableName } from "../generateCheck";
 
 const OPERATORS = { "==": "===", "!=": "!==", "<": "<", ">": ">" } as const;
@@ -36,6 +37,8 @@ export function emitExpression(expression: Expr): string {
       return `await sam.call(${apiVariableName(expression.api)}, [${list(expression.args)}]${options(expression)})`;
     case "mcp":
       return emitMcp(expression);
+    case "store":
+      return emitStore(expression);
     case "approve":
       return `await sam.approve(${JSON.stringify(expression.message)}, ${emitExpression(expression.value)}${options(expression)})`;
     case "publish":
@@ -47,6 +50,17 @@ export function emitExpression(expression: Expr): string {
     case "call":
       return `${emitExpression(expression.callee)}(${list(expression.args)})`;
   }
+}
+
+function emitStore({ store, operation, record, fields, limit, cancel }: Extract<Expr, { op: "store" }>): string {
+  const named = `{ ${fields.map(({ name, value }) => `${JSON.stringify(name)}: ${emitExpression(value)}`).join(", ")} }`;
+  const given =
+    operation === "append"
+      ? [`record: ${record ? emitExpression(record) : named}`]
+      : [...(limit === undefined ? [] : [`limit: ${limit}`]), ...(fields.length === 0 ? [] : [`where: ${named}`])];
+  if (cancel) given.push(`signal: ${cancel}`);
+  const last = given.length === 0 ? "" : `, { ${given.join(", ")} }`;
+  return `await sam.store(${storeVariableName(store)}, ${JSON.stringify(operation)}${last})`;
 }
 
 function emitMcp({ server, tool, args, approve, schema, cancel }: Extract<Expr, { op: "mcp" }>): string {

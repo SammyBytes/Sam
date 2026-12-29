@@ -1311,6 +1311,33 @@ If the protector fails, the model is not called. See [sensitive data](./docs/SEC
 its format and limits, the [proposals](./docs/proposals/) for the design, and [`examples/api`](./examples/api) for a
 local server and a flow to try.
 
+### Stores
+
+A `store` keeps records between runs. Its operations are `append`, `latest`, `last(n)` and `count`; filters are
+equality only. `?` stops the flow on a failure.
+
+```sam
+schema Result {
+  branch: string,
+  passed: boolean
+}
+
+store History {
+  provider: sqlite,
+  schema: Result,
+  keep: 500
+}
+
+flow main(branch: string) {
+  let failures = History.count(branch: branch, passed: false)?
+  History.append(branch: branch, passed: true)?
+  return failures
+}
+```
+
+`sqlite` writes `.sam/store/<name>.db` and needs `keep`. `unique: field` refuses a repeated value. Fields marked
+`sensitive` cannot be stored yet ([proposal](./docs/proposals/store.md)).
+
 ### MCP servers
 
 A program names the servers and each tool that exists for it; `mut` marks a tool that changes something. A flow calls

@@ -1,6 +1,8 @@
 # Proposal: `store`, records a flow keeps between runs
 
-**Status: proposed. Nothing here is implemented.** Tracked in
+**Status: part of phase 1 is implemented:** the declaration, `append`, `latest`,
+`last`, `count`, `keep`, `unique` and both providers. Not yet: `sensitive`
+fields, grants, `[store]` in `sam.toml`, `sam store` and record time. Tracked in
 [#323](https://github.com/SammyBytes/Sam/issues/323); Studio cards in
 [#324](https://github.com/SammyBytes/Sam/issues/324).
 
@@ -56,10 +58,10 @@ Written like an MCP tool call, `Name.operation(...)`. Each returns `ok`, `value`
 | Operation | `value` | Phase |
 | --- | --- | --- |
 | `append(record)` or `append(field: x, ...)` | empty | 1 |
-| `latest(field: x, ...)` | the newest match; `error` `NOT_FOUND` if none | 1 |
+| `latest(field: x, ...)` | the newest match; `error` `STORE_NOT_FOUND` if none | 1 |
 | `last(n, field: x, ...)` | up to `n` matches, newest first | 1 |
 | `count(field: x, ...)` | how many match | 1 |
-| `avg(field, last: n, ...)`, `min`, `max`, `sum` | a number; `NOT_FOUND` if none | 2 |
+| `avg(field, last: n, ...)`, `min`, `max`, `sum` | a number; `STORE_NOT_FOUND` if none | 2 |
 
 - Filters are optional and mean equality; several must all match. There is no
   `or`, ordering or free query.
@@ -67,7 +69,7 @@ Written like an MCP tool call, `Name.operation(...)`. Each returns `ok`, `value`
   because the language has no object literals.
 - `latest` exists because the language cannot index a list.
 - `n` is a literal from 1 to 1000, so memory is known before the run.
-- With `unique`, appending a repeated value fails with `DUPLICATE` and writes
+- With `unique`, appending a repeated value fails with `STORE_DUPLICATE` and writes
   nothing. The test and the write are one step, so two runs cannot both win. A
   record dropped by `keep` no longer counts.
 - There is no `update` or `delete` in a flow. A new record replaces the old
@@ -199,7 +201,7 @@ not fit a microcontroller; it would be a separate proposal.
 - `sqlite` runs in WAL mode with a busy timeout. A network file system is not
   supported.
 - **Schema changes:** a removed field is ignored. An added or retyped field, or a
-  new `sensitive` mark, makes reads and writes fail with `SCHEMA_MISMATCH`.
+  new `sensitive` mark, makes reads and writes fail with `STORE_SCHEMA_MISMATCH`.
   Nothing is converted or deleted on its own.
 - `sam plan` lists each store, its file, the operations and every grant.
 - Under `serve`, `append` counts as writing and needs `allow_writes`.

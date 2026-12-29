@@ -52,6 +52,11 @@ export function renderExpression(node: ExpressionNode): string {
       return `publish ${node.vcsName}(${renderExpression(node.title)}, ${renderExpression(node.body)})`;
     case "McpCallExpression":
       return `${node.server}.${node.tool}(${node.arguments.map((item) => `${item.name}: ${renderExpression(item.value)}`).join(", ")})`;
+    case "StoreCallExpression": {
+      const named = node.fields.map((field) => `${field.name}: ${renderExpression(field.value)}`);
+      const first = node.record ? [renderExpression(node.record)] : node.limit === undefined ? [] : [String(node.limit)];
+      return `${node.store}.${node.operation}(${[...first, ...named].join(", ")})`;
+    }
     case "ApiCallExpression":
       return `call ${node.apiName}(${node.arguments.map(renderExpression).join(", ")})`;
     case "LoopExpression":

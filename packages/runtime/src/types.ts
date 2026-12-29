@@ -1,3 +1,4 @@
+import type { StoreDefinition, StoreError, StoreOperation, StoreRequest } from "./store/types";
 import type { McpCallError, McpCallOptions, McpDefinition } from "./mcp";
 import type { Approve } from "./approval/approval";
 import type { Published } from "./engine/publish/destination";
@@ -33,6 +34,8 @@ export type Runtime = {
   file: (path: string) => Promise<string>;
   /** `call Api(...)`: an HTTP request made by Sam from a declared `api`. */
   call: ApiCall;
+  /** `Name.append(...)` and the other operations of a `store`. */
+  store: (definition: StoreDefinition, operation: StoreOperation, request?: StoreRequest) => Promise<Result<unknown, StoreError>>;
   /** `server.tool(...)`: a call Sam makes to a declared `mcp` server. */
   mcp: (server: McpDefinition, tool: string, args: Record<string, unknown>, options?: McpCallOptions) => Promise<Result<unknown, McpCallError>>;
   /** `approve "question" (value)`: a person's yes before going on. */

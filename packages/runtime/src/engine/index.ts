@@ -1,4 +1,5 @@
 import type z from "zod";
+import { createStores } from "../store/store";
 import { createApiClient } from "../api/client";
 import { createMcpCaller } from "../mcp/caller";
 import { startFilter } from "../mcp/filter";
@@ -80,6 +81,8 @@ export function createRuntime(
     confirm: async (question, data, signal) => (await approve(question, data, { signal })).ok,
   });
 
+  const stores = createStores({ workspace: runtimeOptions.workspace });
+
   const runAgent = createAgentRun({
     agents: agentMap,
     providers: providerMap,
@@ -119,6 +122,10 @@ export function createRuntime(
       if (result.ok) guard.learn(api.returns, result.value);
       await recorder.api(api, args, result);
       return result;
+    },
+
+    async store(definition, operation, request) {
+      return stores.run(definition, operation, request);
     },
 
     async mcp(server, tool, args, options) {
@@ -194,6 +201,7 @@ export function createRuntime(
 
     dispose(): void {
       void tools.close();
+      stores.close();
       shared.dispose();
       directories.dispose();
       if (ownsRunnerSupervisor) runnerSupervisor.dispose();

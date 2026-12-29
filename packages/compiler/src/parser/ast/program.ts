@@ -1,7 +1,7 @@
 /** The root of the tree. */
 
 import type { SamEdition } from "./common";
-import type { SchemaNode, FlowNode, CheckNode, ApiNode, McpNode } from "./declarations";
+import type { SchemaNode, FlowNode, CheckNode, ApiNode, McpNode, StoreNode } from "./declarations";
 import type { AgentNode, ProviderNode, CapabilityNode } from "./agents";
 
 export type ASTNode =
@@ -12,6 +12,7 @@ export type ASTNode =
   | CheckNode
   | CapabilityNode
   | ApiNode
+  | StoreNode
   | McpNode;
 
 export interface ProgramNode {

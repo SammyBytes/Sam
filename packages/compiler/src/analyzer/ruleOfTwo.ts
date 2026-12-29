@@ -103,6 +103,10 @@ function analyzeFlow(flow: FlowNode, declarations: Declarations, report: Report)
       const returns = declarations.apis.get(node.apiName as string)?.returns;
       return { untrusted: true, sensitive: declarations.sensitiveSchemas.has(returns ?? ""), exposed: new Set() };
     }
+    // what was saved earlier may have come from a model or from outside
+    if (node.type === "StoreCallExpression" && node.operation !== "append") {
+      return { untrusted: true, sensitive: false, exposed: new Set() };
+    }
     if (node.type === "McpCallExpression") {
       return { untrusted: true, sensitive: declarations.sensitiveSchemas.has((node.schema as string) ?? ""), exposed: new Set() };
     }

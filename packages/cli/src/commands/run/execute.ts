@@ -15,6 +15,7 @@ import {
   type ProtectorTarget,
   defineApi,
   defineMcp,
+  defineStore,
   createUsageCollector,
   type EventTap,
   FileReadError,
@@ -190,6 +191,7 @@ export async function executeProgram(
       chunk,
       defineApi,
       defineMcp,
+      defineStore,
       sensitive,
       runCheck: recordedCheck,
     });

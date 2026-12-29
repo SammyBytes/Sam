@@ -39,6 +39,16 @@ export function lowerExpression(expression: ExpressionNode, context: LowerContex
       };
     case "ApiCallExpression":
       return { op: "api", api: expression.apiName, args: expression.arguments.map(lower), cancel };
+    case "StoreCallExpression":
+      return {
+        op: "store",
+        store: expression.store,
+        operation: expression.operation,
+        record: expression.record && lower(expression.record),
+        fields: expression.fields.map(({ name, value }) => ({ name, value: lower(value) })),
+        limit: expression.limit,
+        cancel,
+      };
     case "ApproveExpression":
       return { op: "approve", message: expression.message, value: lower(expression.value), cancel };
     case "PublishExpression":

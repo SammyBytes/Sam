@@ -10,6 +10,7 @@ export interface IParserContext {
   isAtEnd(): boolean;
   consume(type: TokenType, errorMessage: string): Token;
   /** Names declared with `mcp`, so `name.tool(...)` is read as a tool call. */
+  readonly stores: ReadonlySet<string>;
   readonly mcpServers: ReadonlySet<string>;
   readonly edition: SamEdition; // The edition of the Sam language being used
 }

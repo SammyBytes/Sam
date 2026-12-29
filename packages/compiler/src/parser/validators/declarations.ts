@@ -1,5 +1,5 @@
 import { semanticError } from "@sam-lang/diagnostics";
-import type { AgentNode, ApiNode, CapabilityNode, FlowNode, McpNode, ProgramNode, SchemaNode } from "../ast";
+import type { AgentNode, ApiNode, CapabilityNode, FlowNode, McpNode, ProgramNode, SchemaNode, StoreNode } from "../ast";
 
 /** The names a program declares, grouped by what they are. */
 export interface Declarations {
@@ -12,6 +12,7 @@ export interface Declarations {
   capabilities: Map<string, CapabilityNode>;
   apis: ApiNode[];
   servers: Map<string, McpNode>;
+  stores: StoreNode[];
 }
 
 /** Groups declarations, refusing a name used twice. */
@@ -29,6 +30,7 @@ export function collectDeclarations(program: ProgramNode): Declarations {
   const capabilities = new Map<string, CapabilityNode>();
   const apis: ApiNode[] = [];
   const servers = new Map<string, McpNode>();
+  const stores: StoreNode[] = [];
 
   for (const node of program.body) {
     const kind = node.type.replace("Declaration", "");
@@ -45,6 +47,7 @@ export function collectDeclarations(program: ProgramNode): Declarations {
     if (node.type === "FlowDeclaration") flows.push(node);
     if (node.type === "ApiDeclaration") apis.push(node);
     if (node.type === "McpDeclaration") servers.set(node.name, node);
+    if (node.type === "StoreDeclaration") stores.push(node);
     if (node.type === "CapabilityDeclaration") {
       capabilities.set(node.name, node);
     }
@@ -54,5 +57,5 @@ export function collectDeclarations(program: ProgramNode): Declarations {
     }
   }
 
-  return { declaredSymbols, providers, agents, flows, schemasNames, schemas, capabilities, apis, servers };
+  return { declaredSymbols, providers, agents, flows, schemasNames, schemas, capabilities, apis, servers, stores };
 }

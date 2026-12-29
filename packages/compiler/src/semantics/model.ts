@@ -9,7 +9,8 @@ export type DeclarationKind =
   | "flow"
   | "check"
   | "capability"
-  | "api";
+  | "api"
+  | "store";
 
 /** Kinds of names declared inside a declaration. */
 export type MemberKind = "field" | "property" | "parameter";
