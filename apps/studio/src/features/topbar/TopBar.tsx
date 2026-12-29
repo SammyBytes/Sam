@@ -2,7 +2,8 @@ import { For, Show, createSignal } from "solid-js";
 import { addAfter, select } from "../../actions/navigate";
 import { W, tidy } from "../../core/geometry";
 import { bodyOf, next, outputs } from "../../core/graph";
-import { emptyFlow } from "../../core/presets";
+import { providerOf } from "../../core/providers";
+import { KIND, emptyFlow } from "../../core/presets";
 import { problems, usedProviders } from "../../core/rules";
 import { showConnections } from "../providers/Connections";
 import { requestMove } from "../providers/move";
@@ -16,6 +17,7 @@ import { run, startRun, stopRun } from "../../state/rehearsal";
 import { change, flow, issues, list, now, redo, setOpen, setSelected, undo, project, selected } from "../../state/store";
 import { menu, say, setMenu, setSheet } from "../../state/ui";
 import { Icon } from "../../ui/Icon";
+import { Mark } from "../../ui/Mark";
 import { startTour } from "../guide/tour";
 import { tr } from "../../i18n";
 import { Layer } from "../../ui/layers";
@@ -42,7 +44,8 @@ function addStep(): void {
 export function TopBar() {
   const empty = () => list().length < 2;
   let more: HTMLDivElement | undefined;
-  const lacking = () => [...new Set(usedProviders(flow()).flatMap(missingFor))];
+  /** The providers in use that still have no key. */
+  const lacking = () => usedProviders(flow()).filter((id) => missingFor(id).length > 0);
   const [listing, setListing] = createSignal(false);
   let missingBox: HTMLDivElement | undefined;
   /** The beginning of the flow is out of sight to the left. */
@@ -91,10 +94,21 @@ export function TopBar() {
           <button type="button" class="top__todo" aria-expanded={listing() ? "true" : "false"} onClick={() => setListing(!listing())}>{tr("things-missing", { n: issues().length + lacking().length })}</button>
           <Show when={listing()}>
             <Layer close={() => setListing(false)} inside={() => missingBox} />
-            <ul class="missing">
-              <For each={lacking()}>{(name) => <li><span>{tr("missing-var", { name })}</span><button type="button" class="top__button" onClick={() => { setListing(false); showConnections(); }}>{tr("add-key")}</button></li>}</For>
-              <For each={issues()}>{(p) => <li><span>{p.text}</span><button type="button" class="top__button" onClick={() => { setListing(false); select(p.id, true); }}>{tr("fix-it")}</button></li>}</For>
-            </ul>
+            <div class="missing">
+              <p class="missing__head">{tr("before-running")}</p>
+              <ul>
+                <For each={lacking()}>{(id) => <li><button type="button" onClick={() => { setListing(false); showConnections(); }}>
+                  <Mark id={id} />
+                  <span class="missing__text"><b>{providerOf(id).title}</b><small>{tr("add-key")}</small></span>
+                  <Icon d="M9 6l6 6-6 6" />
+                </button></li>}</For>
+                <For each={issues()}>{(p) => <li data-kind={flow().steps[p.id]!.kind}><button type="button" onClick={() => { setListing(false); select(p.id, true); }}>
+                  <Show when={flow().steps[p.id]!.kind === "agent"} fallback={<span class="card__icon"><Icon d={flow().steps[p.id]!.icon || KIND[flow().steps[p.id]!.kind].icon} /></span>}><Mark id={flow().steps[p.id]!.provider} /></Show>
+                  <span class="missing__text"><b>{flow().steps[p.id]!.name}</b><small>{p.short}</small></span>
+                  <Icon d="M9 6l6 6-6 6" />
+                </button></li>}</For>
+              </ul>
+            </div>
           </Show>
         </div>
       </Show>

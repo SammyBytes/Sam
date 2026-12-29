@@ -16,11 +16,19 @@ body:has(.flowname) .offstage { top: 56px; }
 .top__todo { height: 28px; padding: 0 11px; margin: 0 2px; border-radius: 999px; font-size: 12.5px; white-space: nowrap; background: var(--status-warn-bg); color: var(--status-warn); }
 .dock .top__add { gap: 6px; color: var(--text-primary); }
 .top__missing { position: relative; }
-.missing { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%); width: 340px; max-height: 50vh; overflow: auto; margin: 0; padding: 6px; list-style: none; background: var(--surface-overlay); border: 1px solid var(--surface-active); border-radius: 12px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4); animation: fade var(--duration-fast) var(--ease-enter); }
-.missing li { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 10px; font-size: 13px; }
-.missing li span { flex: 1; overflow-wrap: anywhere; }
-.missing li .top__button { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border-default); background: transparent; }
-.missing li .top__button:hover { background: var(--surface-hover); }
+.missing { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%); width: 300px; padding: 6px; background: var(--surface-overlay); border: 1px solid var(--border-subtle); border-radius: 14px; box-shadow: var(--shadow-overlay); animation: fade var(--duration-fast) var(--ease-enter); }
+.missing__head { margin: 0; padding: 6px 10px 8px; font-size: 12px; color: var(--text-tertiary); }
+.missing ul { max-height: 46vh; overflow: auto; margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.missing li button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 10px; border-radius: 10px; text-align: left; transition: background-color var(--duration-fast) var(--ease-standard); }
+.missing li button:hover { background: var(--surface-hover); }
+.missing li button > .icon { width: 14px; height: 14px; flex: none; color: var(--text-tertiary); opacity: 0.5; }
+.missing li button:hover > .icon { opacity: 1; }
+.missing .mark { width: 28px; height: 28px; flex: none; }
+:where(.missing li) { --kind: var(--hue-data); }
+.missing .card__icon { width: 28px; height: 28px; color: var(--kind); background: color-mix(in srgb, var(--kind) 16%, transparent); }
+.missing__text { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.missing__text b { font-size: 13px; font-weight: 500; }
+.missing__text small { font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .app:has(.bench--side) .dock__label { display: none; }
 /* beside a side panel the dock keeps to the room that is left, without the view controls */
 .app:has(.bench--side) .top { right: 456px; }
