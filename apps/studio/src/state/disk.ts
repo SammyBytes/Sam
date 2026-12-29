@@ -4,6 +4,8 @@ export type FolderInfo = { files: number; unsaved: number };
 
 export type Attached = { folder: string | null; files: string[]; copied: string[] };
 
+export type Saved = { path: string; folder: string };
+
 export type Disk = {
   load: (folder: string, name: string) => Promise<string | null>;
   /** `keepOld` sets the drawing that is there aside first: it could not be read. */
@@ -14,6 +16,9 @@ export type Disk = {
   pickFiles: (folder: string) => Promise<string[]>;
   folderInfo: (folder: string) => Promise<FolderInfo>;
   attach: (folder: string, paths: string[]) => Promise<Attached>;
+  /** Asks where, and writes there. `null` if the person closed the dialog. */
+  saveAs: (name: string, content: string) => Promise<Saved | null>;
+  show: (folder: string) => Promise<void>;
 };
 
 /** The flow's file name inside the project; empty for its first one. */

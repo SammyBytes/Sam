@@ -12,6 +12,12 @@
 - **Past runs:** the last 50 of each flow, in the project's `.sam-studio/runs/`, which git ignores by itself.
 - **Git is not needed.** Where the project has a git history, agents that change files get their own branch;
   elsewhere `sam` copies the folder (`provider: directory`). Both are reviewed, applied or discarded the same way.
+- **Keeping answers:** every answer of a run, its result and the whole run can be copied, read large, or saved as
+  an HTML page (its own style, no icons or scripts) or Markdown. The system's dialog chooses where, and Studio then
+  says the full path and opens the folder. Ctrl+S saves the run.
+- **What you write is not lost:** the text of the next run is kept per flow, and earlier ones are one click away.
+- **No phantom files:** an agent that may not change files is told so (edition 2027), and Studio warns before
+  running when the instructions or the text ask one of them for a file.
 - **A step is a card.** Steps are added from a menu and joined by lines; lines never make a circle. Going round is
   what "Repeat" is for, and it has a maximum.
 - **Passing data:** an agent's panel lists what every earlier step answers, to switch on or off. Each switch writes
