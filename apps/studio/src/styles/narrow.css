@@ -2,10 +2,10 @@
 @media (max-width: 640px) {
   /* on a phone the panels come from the bottom, so the dock goes to the top */
   .top, .app:has(.bench--side) .top { top: 8px; bottom: auto; left: 8px; right: 8px; }
-  .dock__view { display: none; }
+  .dock__view, .flowname { display: none; }
   .dock .top__button, .dock .top__run, .top__todo { font-size: 13px; }
   .top__more ul { bottom: auto; top: calc(100% + 6px); }
-  .offstage { top: 112px; }
+  .offstage, body:has(.flowname) .offstage { top: 112px; }
   .hints { display: none; }
 
   .starters { justify-items: stretch; align-content: start; overflow: auto; padding: 64px 16px 24px; gap: 12px; pointer-events: auto; }

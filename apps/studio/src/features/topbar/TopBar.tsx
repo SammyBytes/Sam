@@ -5,6 +5,7 @@ import { emptyFlow } from "../../core/presets";
 import { problems, usedProviders } from "../../core/rules";
 import { showConnections } from "../providers/Connections";
 import { requestMove } from "../providers/move";
+import { disk } from "../../state/disk";
 import { fit, focusOn, view, zoomBy } from "../../state/camera";
 import { missingFor } from "../../state/env";
 import { setConfirming, showHistory } from "../../state/execution";
@@ -37,6 +38,8 @@ export function TopBar() {
   const offLeft = () => (place("start").x + W) * view().z + view().x < 40;
   return (
     <header class="top">
+      {/* the menu names the flow on its tab; alone, as on the website, the editor has to */}
+      <Show when={!disk()}><input class="flowname" aria-label={tr("flow-name")} value={flow().name} onInput={(e) => { const name = e.currentTarget.value; change((f) => ({ ...f, name }), "name"); }} /></Show>
       <Show when={!empty() && offLeft()}><button type="button" class="offstage" onClick={() => focusOn("start")}>{tr("back-input")}</button></Show>
       <div class="dock">
       <Show when={!run().on && !empty()}>
