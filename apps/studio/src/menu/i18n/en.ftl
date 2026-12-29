@@ -152,3 +152,15 @@ lesson-6 = Loops
 lesson-6-text = For each and Repeat
 lesson-7 = Result and running
 lesson-7-text = Check, Result, dry run and run
+
+update-ready = Sam Studio { $version } is available.
+update-now = Update
+update-restart = Restart to update
+update-installing = Updating…
+update-later = Later
+update-running = Stop or finish the running flow to update.
+update-failed = The update failed. You can download it from sammybytes.github.io/Sam.
+updates = New versions
+updates-on = Look for them when it opens
+updates-off = Do not look
+updates-note = It asks sammybytes.github.io, which sees your IP address as with any web page. Nothing about you or your projects is sent.

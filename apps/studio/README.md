@@ -21,3 +21,8 @@ root, with `bun run dev` running and `chromium` installed) takes screenshots and
 
 Provider logos come from [Lobe Icons](https://github.com/lobehub/lobe-icons) (MIT, see `src/core/logos.ts`); each
 one is the trademark of its owner.
+
+## Updates and releasing
+
+The app updates itself. How a version is published, and what to do with the signing key, is in
+[`docs/studio-updates.md`](../../docs/studio-updates.md).

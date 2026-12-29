@@ -27,6 +27,12 @@ export type Backend = {
   removeKey: (name: string) => Promise<void>;
   /** Which of these are in the keychain. Values are never given back. */
   savedKeys: (names: string[]) => Promise<string[]>;
+  /** The newer version there is to install, if any. */
+  checkUpdate: () => Promise<string | null>;
+  /** Downloads it and checks its signature. */
+  downloadUpdate: () => Promise<void>;
+  /** Installs what was downloaded and opens the app again. */
+  installUpdate: () => Promise<void>;
   demo: boolean;
   home: () => Promise<string>;
   defaultFolder: () => Promise<string>;
@@ -53,6 +59,9 @@ export type Backend = {
 
 const native: Backend = {
   demo: false,
+  checkUpdate: () => invoke<string | null>("check_update"),
+  downloadUpdate: () => invoke<void>("download_update"),
+  installUpdate: () => invoke<void>("install_update"),
   hasHistory: (folder) => invoke<boolean>("project_has_history", { folder }),
   // git's copies and the folder ones `sam` keeps
   changes: async (folder) => [...(await invoke<Change[]>("agent_changes", { folder })), ...(JSON.parse(await invoke<string>("folder_changes", { folder })) as Change[])],
@@ -104,6 +113,12 @@ export function demoBackend(): Backend {
   const made: Change[] = [{ path: "/tmp/sam-worktree-demo", branch: `sam/run-${Date.now() + 3_600_000}-demo`, base: "a1b2c3d", commits: ["sam: Corrector"], steps: [{ agent: "Corrector", files: ["src/reports/export.ts", "src/reports/page.tsx"] }], pending: [], files: [{ path: "src/reports/export.ts", status: "A", added: 42, removed: 0 }, { path: "src/reports/page.tsx", status: "M", added: 6, removed: 2 }] }];
   return {
     demo: true,
+    // `?update=1.2.3` shows the notice in a browser
+    checkUpdate: async () => (typeof location === "undefined" ? null : new URLSearchParams(location.search).get("update")),
+    downloadUpdate: async () => {},
+    installUpdate: async () => {
+      throw new Error("A browser has nothing to update.");
+    },
     hasHistory: async () => false,
     changes: async () => pending,
     diff: async () => "@@ -1,2 +1,3 @@\n import { rows } from \"./data\";\n-export const page = () => table(rows);\n+import { toCsv } from \"./export\";\n+export const page = () => [table(rows), button(\"Exportar\", () => toCsv(rows))];",

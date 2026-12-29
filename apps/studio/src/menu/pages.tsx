@@ -4,6 +4,7 @@ import { editorId, front } from "./flows";
 import { editors, ran } from "./running";
 import { shortcut } from "./shortcuts";
 import { LANGUAGES, language, setLanguage, t } from "./i18n";
+import { checks, setChecks } from "./update";
 import { For, Show, createEffect, createMemo, createSignal, untrack } from "solid-js";
 import { AgentMark, brandOf } from "./AgentMark";
 import { backend } from "./backend";
@@ -312,6 +313,14 @@ export function Settings() {
         <div class="choice" role="group" aria-label={t("layout")}>
           <For each={LAYOUTS}>{(id, i) => <button type="button" class="button" aria-pressed={variant() === id ? "true" : "false"} aria-keyshortcuts={`Control+Shift+${i() + 1}`} onClick={() => setLayout(id)}>{t(`layout-${id}`)}<kbd>Ctrl Shift {i() + 1}</kbd></button>}</For>
         </div>
+      </section>
+      <section class="provider">
+        <h2>{t("updates")}</h2>
+        <div class="choice" role="group" aria-label={t("updates")}>
+          <button type="button" class="button" aria-pressed={checks() ? "true" : "false"} onClick={() => setChecks(true)}>{t("updates-on")}</button>
+          <button type="button" class="button" aria-pressed={checks() ? "false" : "true"} onClick={() => setChecks(false)}>{t("updates-off")}</button>
+        </div>
+        <p class="lead">{t("updates-note")}</p>
       </section>
       <Show when={backend.demo}>
       <section class="provider">

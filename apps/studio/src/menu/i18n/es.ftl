@@ -161,3 +161,15 @@ lesson-6 = Bucles
 lesson-6-text = Para cada y Repetir
 lesson-7 = Resultado y ejecución
 lesson-7-text = Comprobar, Resultado, ensayar y ejecutar
+
+update-ready = Ya está Sam Studio { $version }.
+update-now = Actualizar
+update-restart = Reiniciar y actualizar
+update-installing = Actualizando…
+update-later = Después
+update-running = Para actualizar, detén o termina el flujo en marcha.
+update-failed = No se pudo actualizar. Puedes descargarla en sammybytes.github.io/Sam.
+updates = Versiones nuevas
+updates-on = Buscarlas al abrir
+updates-off = No buscar
+updates-note = Pregunta a sammybytes.github.io, que ve tu dirección IP como cualquier página web. No se envía nada sobre ti ni tus proyectos.

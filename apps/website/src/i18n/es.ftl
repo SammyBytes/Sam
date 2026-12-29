@@ -303,3 +303,5 @@ road-studio-keep-title = Studio guarda tus respuestas
 road-studio-keep-text = Guarda cualquier respuesta o una ejecución completa en HTML o Markdown, mira dónde quedó y no pierdas lo que estabas escribiendo.
 road-studio-dock-title = Studio deja sitio a tu flujo
 road-studio-dock-text = Una sola cabecera con el proyecto y sus flujos como pestañas, y todas las acciones en un dock pequeño bajo el tablero.
+road-studio-update-title = Studio se actualiza solo
+road-studio-update-text = Sam Studio avisa cuando hay una versión nueva y la instala con un botón, solo si lleva la firma del proyecto.
