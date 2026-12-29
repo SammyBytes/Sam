@@ -1,4 +1,4 @@
-import { For, Show, createEffect, createSignal } from "solid-js";
+import { For, Show, createEffect } from "solid-js";
 import { next } from "../../core/graph";
 import { KIND } from "../../core/presets";
 import { defaultFor } from "../../core/samples";
@@ -11,6 +11,8 @@ import { tr } from "../../i18n";
 import { Layer } from "../../ui/layers";
 import { Close } from "../../ui/Close";
 import { Markdown } from "../../ui/Markdown";
+import { resultReport } from "../../state/reports";
+import { Keep, SavedAt } from "./Keep";
 
 /** The decision that ended the path with nothing behind it, if any. */
 function deadEnd(flow: Flow, entries: ReturnType<typeof run>["entries"]): { id: string; out: string; word: string } | null {
@@ -68,7 +70,6 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
     const loop = Object.values(flow().steps).find((s) => s.kind === "repeat" && s.memory);
     return loop && mine?.turn && earlier ? earlier.answer.find((a) => a.value.startsWith("• "))!.value : "";
   };
-  const [copied, setCopied] = createSignal(false);
   let line: HTMLDivElement | undefined;
   createEffect(() => [run().entries.length, run().done] as const, () => queueMicrotask(() => line?.scrollTo({ top: line.scrollHeight, behavior: "smooth" })));
   return (
@@ -121,13 +122,12 @@ export function RunPanel(props: { onAdd: (id: string, out: string) => void; onCh
           <div class="log__final">
             <small>{end() ? tr("by-way-ends", { way: end()!.word }) : tr("flow-gives")}</small>
             <Show when={run().result !== run().input} fallback={<p>{tr("nothing-new")}</p>}><Markdown text={run().result} /></Show>
-            <div>
-              <button type="button" onClick={() => void navigator.clipboard.writeText(run().result).then(() => setCopied(true))}>{copied() ? tr("copied") : tr("copy")}</button>
-              <Show when={end()}><button type="button" onClick={() => props.onAdd(end()!.id, end()!.out)}>{tr("add-on-way", { way: end()!.word })}</button></Show>
-            </div>
+            <Keep report={() => resultReport(run().result)} />
+            <Show when={end()}><div><button type="button" onClick={() => props.onAdd(end()!.id, end()!.out)}>{tr("add-on-way", { way: end()!.word })}</button></div></Show>
           </div>
         </Show>
       </div>
+      <SavedAt />
       <footer class="bench__foot">
         <button type="button" class="top__button" onClick={props.onChange}>{tr("change-data")}</button>
       </footer>

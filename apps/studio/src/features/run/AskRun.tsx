@@ -3,6 +3,7 @@ import { defaultFor } from "../../core/samples";
 import { isYesNo } from "../../core/schema";
 import { run, startRun, stopRun } from "../../state/rehearsal";
 import { flow, now } from "../../state/store";
+import { draft, keepDraft } from "../../state/draft";
 import { tr } from "../../i18n";
 import { Layer } from "../../ui/layers";
 
@@ -25,7 +26,7 @@ export function AskRun() {
       <Layer close={stopRun} modal />
       <div class="sheet ask" role="dialog" aria-label={tr("rehearse-flow")} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) go(); }}>
         <h2>{tr("rehearse-with")}</h2>
-        <textarea rows="3" ref={(el) => { box = el; queueMicrotask(() => { el.focus(); el.select(); }); }} value={untrack(() => run().input)} />
+        <textarea rows="3" ref={(el) => { box = el; queueMicrotask(() => { el.focus(); el.select(); }); }} value={untrack(draft)} onInput={(e) => keepDraft(e.currentTarget.value)} />
         <For each={questions()}>
           {(q) => (
             <div class="ask__choice">

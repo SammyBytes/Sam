@@ -40,6 +40,7 @@ export type Backend = {
   folderNames: (parent: string) => Promise<string[]>;
   pickFiles: (folder: string) => Promise<string[]>;
   folderInfo: (folder: string) => Promise<{ files: number; unsaved: number }>;
+  saveAs: (name: string, content: string) => Promise<{ path: string; folder: string } | null>;
   attach: (folder: string, paths: string[]) => Promise<{ folder: string | null; files: string[]; copied: string[] }>;
   /** Returns the path of the new project's folder, which may carry a number if the name was taken. */
   createProject: (parent: string, name: string) => Promise<string>;
@@ -88,6 +89,7 @@ const native: Backend = {
   pickFolder: () => invoke<string | null>("pick_folder"),
   folderNames: (parent) => invoke<string[]>("folder_names", { parent }),
   pickFiles: (folder) => invoke<string[]>("pick_files", { folder }),
+  saveAs: (name, content) => invoke<{ path: string; folder: string } | null>("save_text", { name, content }),
   folderInfo: (folder) => invoke<{ files: number; unsaved: number }>("folder_info", { folder }),
   attach: (folder, paths) => invoke<{ folder: string | null; files: string[]; copied: string[] }>("attach", { folder, paths }),
   createProject: (parent, name) => invoke<string>("new_project", { parent, name }),
@@ -159,6 +161,7 @@ export function demoBackend(): Backend {
     home: async () => "/home/demo",
     defaultFolder: async () => "/home/demo/Projects",
     pickFolder: async () => "/home/demo/Documents/imported-flow",
+    saveAs: async (name) => ({ path: `/home/demo/Documents/${name}`, folder: "/home/demo/Documents" }),
     folderNames: async (parent) => namesIn(parent),
     // a browser reads no folder: made up, with an empty one for a project of its own
     pickFiles: async (folder) => [`${folder}/src/reports/page.tsx`],

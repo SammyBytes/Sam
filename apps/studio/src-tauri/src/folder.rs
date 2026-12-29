@@ -63,6 +63,24 @@ pub async fn pick_files(app: AppHandle, folder: String) -> Result<Vec<String>, S
     files.into_iter().map(|f| Ok(f.into_path().map_err(|e| e.to_string())?.to_string_lossy().into_owned())).collect()
 }
 
+/// Where a file the person asked to keep ended up.
+#[derive(Serialize, Debug)]
+pub struct Saved {
+    path: String,
+    folder: String,
+}
+
+/// The window says what and suggests a name; only the person, in the system's dialog, says where.
+#[tauri::command]
+pub async fn save_text(app: AppHandle, name: String, content: String) -> Result<Option<Saved>, String> {
+    let name = Path::new(&name).file_name().and_then(|n| n.to_str()).unwrap_or("sam.txt").to_owned();
+    let Some(chosen) = app.dialog().file().set_file_name(name).blocking_save_file() else { return Ok(None) };
+    let path = chosen.into_path().map_err(|e| e.to_string())?;
+    std::fs::write(&path, content).map_err(|e| format!("{}: {e}", path.display()))?;
+    let folder = path.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    Ok(Some(Saved { path: path.to_string_lossy().into_owned(), folder }))
+}
+
 /// What a person attached: the folder to work in, if they dropped one, and the files as seen from it.
 #[derive(Serialize, Debug, Default, PartialEq)]
 pub struct Attached {

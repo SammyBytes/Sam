@@ -18,6 +18,8 @@ import { Home, Keys, NewProject, Editors, Settings, Help, Learn } from "./pages"
 import { refresh, creating, page, rowMenu, setToast, toast, variant } from "./state";
 
 window.addEventListener("keydown", shortcut);
+// the window's "save page" would keep a screen without its style: the editor saves runs itself
+window.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") e.preventDefault(); });
 function App() {
   return (
     <main class="shell" data-variant={variant()}>

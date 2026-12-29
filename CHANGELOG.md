@@ -8,6 +8,11 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Sam Studio: copy, read large or save any answer, the result or the whole run (Ctrl+S) as an HTML page or
+  Markdown. The system's dialog chooses where, and the full path is shown with a button to open the folder.
+- Sam Studio: the text of the next run is kept, earlier ones can be picked again, and the box grows with it.
+- Sam Studio: a warning when an agent that may not change files is asked for one; such an agent is also told not
+  to say it saved anything.
 - Sam Studio: says when there is a newer version and installs it with one button, after checking its signature.
   It asks `sammybytes.github.io` when it opens. Versions up to 0.1.0-alpha.5 need one last install by hand.
 - Sam Studio: write to the agents like in a chat: attach files with a button or drag files, photos and folders onto the window, also from the run sheet.
