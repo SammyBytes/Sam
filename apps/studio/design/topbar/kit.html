@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:">
+<style>
+@font-face { font-family: Geist; src: url(data:font/woff2;base64,{{FONT}}) format("woff2"); font-weight: 100 900; }
+:root { --bg: #131519; --surface: #191c21; --raised: #1f2228; --hover: #262a31; --line: #2a2e36; --line-strong: #383d47;
+  --text: #dcdee3; --muted: #a2a7b2; --faint: #777d89; --accent: #8f83e8; --accent-ink: #15131f; --accent-soft: rgba(143,131,232,.14);
+  --warn: #d9a866; --warn-soft: rgba(217,168,102,.12); --ok: #7fbf9d; --radius: 8px; --shadow: 0 1px 2px rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.22); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1280px; height: 800px; overflow: hidden; }
+body { background: var(--bg); color: var(--text); font: 13px/1.4 Geist, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; }
+/* kit: components the director composes */
+.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.btn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px; border-radius: var(--radius); color: var(--muted); font-weight: 500; white-space: nowrap; }
+.btn.outline { border: 1px solid var(--line-strong); color: var(--text); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.disabled { color: var(--faint); border: 1px solid var(--line); }
+.btn.icon { width: 32px; padding: 0; justify-content: center; }
+.btn.on { background: var(--hover); color: var(--text); }
+.group { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 4px; }
+.divider { width: 1px; height: 18px; background: var(--line); margin: 0 6px; flex: none; }
+.spacer { flex: 1; }
+.crumb { color: var(--faint); }
+.title { font-weight: 600; color: var(--text); }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
+.hint { color: var(--faint); font-size: 12px; white-space: nowrap; }
+/* fixed scene: rail and canvas */
+.rail { position: fixed; left: 0; top: 0; bottom: 0; width: 52px; background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0; z-index: 1; }
+.rail .logo { width: 28px; height: 28px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; margin-bottom: 8px; }
+.rail .end { margin-top: auto; }
+.canvas { position: fixed; inset: 0 0 0 52px; background: radial-gradient(circle, #2b2f37 1px, transparent 1.2px) 0 0 / 22px 22px; }
+.node { position: absolute; top: 352px; width: 88px; height: 88px; border-radius: 16px; background: var(--raised); border: 1px solid var(--line-strong); display: grid; place-items: center; }
+.node .i { width: 30px; height: 30px; stroke-width: 1.4; color: var(--muted); }
+.node b { position: absolute; top: 96px; width: 150px; text-align: center; font-weight: 500; }
+.node small { position: absolute; top: 116px; width: 170px; text-align: center; color: var(--faint); font-size: 11.5px; }
+.node.todo { border-color: rgba(217,168,102,.55); }
+.node.todo::after { content: ""; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--warn); border: 2px solid var(--bg); }
+.wire { position: absolute; top: 395px; height: 1.5px; width: 152px; background: var(--line-strong); }
+.wire::after { content: ""; position: absolute; right: -1px; top: -2.5px; border: 3.5px solid transparent; border-left-color: var(--line-strong); }
+</style>
+<style>{{CSS}}</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 00-6 6"/></symbol>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8 8 8 0 00-6.5 3.3M5 4v4h4M12 8v4l3 2"/></symbol>
+<symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/></symbol>
+<symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M7.5 15h9"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v5M12 16h.01"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 114 1.8c-1 .7-1.7 1.2-1.7 2.4M12 17h.01"/></symbol>
+<symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></symbol>
+<symbol id="i-input" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M4 12h10M10 8l4 4-4 4"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0114 0"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6"/></symbol>
+</svg>
+<div class="canvas">
+  <div class="node" style="left:150px"><svg class="i"><use href="#i-input"/></svg><b>Entrada</b><small>Carpeta de la tienda</small></div>
+  <div class="wire" style="left:238px"></div>
+  <div class="node todo" style="left:390px"><svg class="i"><use href="#i-bot"/></svg><b>Revisor</b><small>Claude · falta la clave</small></div>
+  <div class="wire" style="left:478px"></div>
+  <div class="node" style="left:630px"><svg class="i"><use href="#i-user"/></svg><b>¿Aprobar?</b><small>Decides tú</small></div>
+  <div class="wire" style="left:718px"></div>
+  <div class="node todo" style="left:870px"><svg class="i"><use href="#i-file"/></svg><b>Publicar informe</b><small>Falta el destino</small></div>
+</div>
+<nav class="rail"><span class="logo">S</span><span class="btn icon on"><svg class="i"><use href="#i-folder"/></svg></span><span class="btn icon"><svg class="i"><use href="#i-home"/></svg></span><span class="btn icon"><svg class="i"><use href="#i-search"/></svg></span><span class="btn icon end"><svg class="i"><use href="#i-help"/></svg></span></nav>
+{{CHROME}}
+</body></html>

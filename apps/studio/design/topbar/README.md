@@ -1,15 +1,15 @@
 # Top bar: five directions
 
-Mock-ups made by five Haiku agents (`topbar.sb`) from `brief.md`. They are explorations, not the product:
-some invent shortcuts or controls that do not exist.
+Mock-ups made by five Haiku agents (`topbar.sb`). `kit.html` owns the look (type, colours, icons, canvas);
+each agent only composes the navigation from `brief.md`. They are explorations, not the product.
 
-| Key | Capture | Style |
+| Key | Capture | Layout |
 | --- | --- | --- |
-| 1 Zen | `shots/1-zen.png` | One low bar, almost everything behind a menu |
-| 2 Comando | `shots/2-comando.png` | Keyboard first, breadcrumbs, command bar |
-| 3 Islas | `shots/3-islas.png` | Full-screen canvas, floating groups |
-| 4 Cabina | `shots/4-cabina.png` | Professional tool, panels and status bar |
-| 5 Guia | `shots/5-guia.png` | Numbered steps for a first-time user |
+| 1 Calma | `shots/1-calma.png` | One slim header, history and zoom bottom left |
+| 2 Pestañas | `shots/2-pestanas.png` | Flows as tabs inside the only header |
+| 3 Flotante | `shots/3-flotante.png` | No header, three small floating panels |
+| 4 Centro | `shots/4-centro.png` | Editor / Historial switch, run buttons bottom centre |
+| 5 Dock | `shots/5-dock.png` | Every action in one bottom dock |
 
-Run again (from this folder, costs about 0.60 USD): `bun shots.ts` in one terminal and
+Run again (from this folder, costs about 0.50 USD): `bun shots.ts` in one terminal and
 `DIRECTOR_MODEL=haiku sam run topbar.sb --no-stdin --report --token-limit 600000` in another.
