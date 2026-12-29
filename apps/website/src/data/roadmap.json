@@ -37,6 +37,6 @@
     {"id":"studio-keep","state":"ready","at":[null,null,null,null,null,null,null,"0.16.0","0.16.0","0.16.0","0.16.0"],"pr":318},
     {"id":"studio-update","state":"ready","at":[null,null,null,null,null,null,null,null,"0.16.0","0.16.0","0.16.0"],"pr":319},
     {"id":"studio-news","state":"ready","at":[null,null,null,null,null,null,null,null,null,"0.16.0","0.16.0"],"pr":321},
-    {"id":"studio-install","state":"ready","at":[null,null,null,null,null,null,null,null,null,null,"0.16.0"],"pr":0}
+    {"id":"studio-install","state":"ready","at":[null,null,null,null,null,null,null,null,null,null,"0.16.0"],"pr":322}
   ]
 }
