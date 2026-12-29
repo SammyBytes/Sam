@@ -154,6 +154,7 @@ lesson-7-text = Check, Result, dry run and run
 
 update-ready = Sam Studio { $version } is available.
 update-now = Update
+update-restart = Restart to update
 update-installing = Updating…
 update-later = Later
 update-running = Stop or finish the running flow to update.

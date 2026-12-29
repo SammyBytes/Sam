@@ -66,6 +66,7 @@ fn answer_run(running: State<'_, Running>, run_id: String, id: u64, approved: bo
 fn main() {
     tauri::Builder::default()
         .manage(Running::default())
+        .manage(update::Downloaded::default())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -73,7 +74,7 @@ fn main() {
             detect::agy_quota,
             detect::agy_models, keys::save_key, keys::remove_key, keys::saved_keys, run::run_project, folder::folder_info, folder::pick_files, folder::attach, copies::project_has_history, copies::agent_changes,
             copies::folder_changes, copies::change_diff, copies::apply_changes, copies::discard_changes,
-            update::check_update, update::install_update])
+            update::check_update, update::download_update, update::install_update])
         .run(tauri::generate_context!())
         .expect("failed to run Sam Studio");
 }

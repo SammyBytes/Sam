@@ -29,7 +29,9 @@ export type Backend = {
   savedKeys: (names: string[]) => Promise<string[]>;
   /** The newer version there is to install, if any. */
   checkUpdate: () => Promise<string | null>;
-  /** Installs it and opens the app again. */
+  /** Downloads it and checks its signature. */
+  downloadUpdate: () => Promise<void>;
+  /** Installs what was downloaded and opens the app again. */
   installUpdate: () => Promise<void>;
   demo: boolean;
   home: () => Promise<string>;
@@ -57,6 +59,7 @@ export type Backend = {
 const native: Backend = {
   demo: false,
   checkUpdate: () => invoke<string | null>("check_update"),
+  downloadUpdate: () => invoke<void>("download_update"),
   installUpdate: () => invoke<void>("install_update"),
   hasHistory: (folder) => invoke<boolean>("project_has_history", { folder }),
   // git's copies and the folder ones `sam` keeps
@@ -110,6 +113,7 @@ export function demoBackend(): Backend {
     demo: true,
     // `?update=1.2.3` shows the notice in a browser
     checkUpdate: async () => (typeof location === "undefined" ? null : new URLSearchParams(location.search).get("update")),
+    downloadUpdate: async () => {},
     installUpdate: async () => {
       throw new Error("A browser has nothing to update.");
     },

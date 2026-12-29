@@ -163,6 +163,7 @@ lesson-7-text = Comprobar, Resultado, ensayar y ejecutar
 
 update-ready = Ya está Sam Studio { $version }.
 update-now = Actualizar
+update-restart = Reiniciar y actualizar
 update-installing = Actualizando…
 update-later = Después
 update-running = Para actualizar, detén o termina el flujo en marcha.
