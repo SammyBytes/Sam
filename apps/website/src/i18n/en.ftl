@@ -305,3 +305,5 @@ road-studio-dock-title = Studio gets out of the way
 road-studio-dock-text = One header with the project and its flows as tabs, and every action in a small dock under the board.
 road-studio-update-title = Studio updates itself
 road-studio-update-text = Sam Studio tells you when there is a newer version and installs it with one button, only if it carries the project's signature.
+road-studio-news-title = Studio shows what's new
+road-studio-news-text = After an update, Sam Studio shows what is new and builds an example to try it.

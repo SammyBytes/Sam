@@ -1,3 +1,4 @@
+import { EXAMPLES } from "./api/examples";
 import { migrate } from "./migrate";
 import { dataFor } from "./data";
 import { add } from "./edit";
@@ -48,7 +49,17 @@ export function starter(key: string): Flow {
     return made.id;
   };
   const start = { id: "start", out: "next" };
-  if (key === "fix") {
+  // the next ones are only offered by "What's new", to try what a version brought: no welcome tour covers them
+  if (key === "attach") {
+    put("summary", start);
+    return { ...flow, name: tr("starter-attach") };
+  }
+  if (key === "api") {
+    const call = put("api", start, { api: EXAMPLES[0]!.api, fields: EXAMPLES[0]!.fields() });
+    put("summary", { id: call, out: "next" }, { prompt: tr("prompt-summary", { ref: `${flow.steps[call]!.name}.full_name` }) });
+    return { ...flow, name: tr("starter-api") };
+  }
+  if (key === "fix" || key === "keep") {
     const review = put("review", start);
     const decide = put("if", { id: review, out: "next" });
     put("end", { id: decide, out: "yes" }, { result: inputRef() });
@@ -58,7 +69,7 @@ export function starter(key: string): Flow {
     const each = put("each", { id: plan, out: "next" });
     put("summary", { id: each, out: "next" }, { prompt: tr("prompt-digest", { ref: `${flow.steps[each]!.name}.${tr("field-results")}` }) });
   } else put("repeat", start);
-  return { ...flow, name: STARTERS.find((s) => s.key === key)!.title };
+  return { ...flow, name: STARTERS.find((s) => s.key === (key === "keep" ? "fix" : key))!.title };
 }
 
 /** A ready-made example, done by the agent this computer has. */

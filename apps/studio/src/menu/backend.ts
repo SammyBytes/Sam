@@ -1,4 +1,5 @@
 // What the menu needs from the computer. In the app it is the native commands; in a browser, a made-up disk for trying it out.
+import { getVersion } from "@tauri-apps/api/app";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { SAMPLE, freeName } from "./projects";
 
@@ -34,6 +35,8 @@ export type Backend = {
   /** Installs what was downloaded and opens the app again. */
   installUpdate: () => Promise<void>;
   demo: boolean;
+  /** The app's own version; unknown in a browser unless the address says one. */
+  version: () => Promise<string | null>;
   home: () => Promise<string>;
   defaultFolder: () => Promise<string>;
   pickFolder: () => Promise<string | null>;
@@ -59,6 +62,7 @@ export type Backend = {
 
 const native: Backend = {
   demo: false,
+  version: getVersion,
   checkUpdate: () => invoke<string | null>("check_update"),
   downloadUpdate: () => invoke<void>("download_update"),
   installUpdate: () => invoke<void>("install_update"),
@@ -113,6 +117,7 @@ export function demoBackend(): Backend {
   const made: Change[] = [{ path: "/tmp/sam-worktree-demo", branch: `sam/run-${Date.now() + 3_600_000}-demo`, base: "a1b2c3d", commits: ["sam: Corrector"], steps: [{ agent: "Corrector", files: ["src/reports/export.ts", "src/reports/page.tsx"] }], pending: [], files: [{ path: "src/reports/export.ts", status: "A", added: 42, removed: 0 }, { path: "src/reports/page.tsx", status: "M", added: 6, removed: 2 }] }];
   return {
     demo: true,
+    version: async () => (typeof location === "undefined" ? null : new URLSearchParams(location.search).get("version")),
     // `?update=1.2.3` shows the notice in a browser
     checkUpdate: async () => (typeof location === "undefined" ? null : new URLSearchParams(location.search).get("update")),
     downloadUpdate: async () => {},

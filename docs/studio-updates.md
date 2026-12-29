@@ -61,7 +61,8 @@ Whoever has the old key can only reach an app that has not updated yet, and only
 
 ## Publishing a version
 
-1. Raise `version` in `tauri.conf.json`, merge, and push the tag `studio-v<version>`.
+1. Raise `version` in `tauri.conf.json`, say what it brings in `apps/studio/src/menu/news.ts` (a change with a `try`
+   is what the dialog after updating shows), merge, and push the tag `studio-v<version>`.
 2. Download what the "Studio installers" run kept, signatures included: `gh run download <run-id> -D artifacts`.
 3. From `apps/studio`: `bun scripts/release-files.ts <version> artifacts`.
 4. `gh release create studio-v<version> --prerelease dist-release/*`.
