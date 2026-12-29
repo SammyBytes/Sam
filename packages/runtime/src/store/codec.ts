@@ -41,7 +41,9 @@ export function protect(
   kept: ProtectionMeta | undefined,
   empty: boolean,
 ): { codec: Codec; meta: ProtectionMeta } {
-  const before = empty ? undefined : kept;
+  // an empty file keeps its salt while it can: another process may be about to write with it
+  if (!empty && !kept) throw new ProtectionError("how its records were protected is missing.");
+  const before = empty && !(kept && kept.protection === wanted && opens(store.name, secret, kept)) ? undefined : kept;
   if (before && before.protection !== wanted) {
     throw new ProtectionError(`its records were written with '${before.protection}' protection and '${wanted}' is asked now.`);
   }
@@ -50,45 +52,51 @@ export function protect(
   if (!secret) throw new ProtectionError("it is encrypted and no key is set.");
   const salt = before?.salt ?? newSalt();
   const seal = createSeal(secret, salt, store.name);
-  if (before?.check !== undefined && opened(seal, before.check) !== CHECK) throw new ProtectionError("the key does not open it.");
+  if (before?.check !== undefined && opened(seal, before.check, CHECK) !== CHECK) throw new ProtectionError("the key does not open it.");
 
   const codec = wanted === "all" ? wholeCodec(seal) : fieldCodec(seal, store.schema);
-  return { codec, meta: { protection: wanted, salt, check: before?.check ?? seal.seal(CHECK) } };
+  return { codec, meta: { protection: wanted, salt, check: before?.check ?? seal.seal(CHECK, CHECK) } };
+}
+
+/** Whether the key kept in a file is the one given. */
+function opens(store: string, secret: string | undefined, { protection, salt, check }: ProtectionMeta): boolean {
+  if (protection === "clear") return true;
+  return secret !== undefined && salt !== undefined && check !== undefined && opened(createSeal(secret, salt, store), check, CHECK) === CHECK;
 }
 
 function wholeCodec(seal: Seal): Codec {
   return {
-    encode: (record) => SEALED + seal.seal(JSON.stringify(record)),
+    encode: (record) => SEALED + seal.seal(JSON.stringify(record), ""),
     decode(data) {
       // anything in clear was not written here
       if (!data.startsWith(SEALED)) throw new ProtectionError("a record is not encrypted; it was not written by this store.");
-      return JSON.parse(required(seal, data.slice(SEALED.length)));
+      return JSON.parse(required(seal, data.slice(SEALED.length), ""));
     },
   };
 }
 
 function fieldCodec(seal: Seal, schema: z.ZodTypeAny): Codec {
   return {
-    encode: (record) => JSON.stringify(mapSensitive(schema, record, (text) => SEALED + seal.seal(String(text)))),
+    encode: (record) => JSON.stringify(mapSensitive(schema, record, (text, at) => SEALED + seal.seal(String(text), at))),
     decode(data) {
-      return mapSensitive(schema, JSON.parse(data), (text) => {
+      return mapSensitive(schema, JSON.parse(data), (text, at) => {
         if (typeof text !== "string" || !text.startsWith(SEALED)) throw new ProtectionError("a private value is not encrypted; it was not written by this store.");
-        return required(seal, text.slice(SEALED.length));
+        return required(seal, text.slice(SEALED.length), at);
       });
     },
   };
 }
 
-function opened(seal: Seal, sealed: string): string | undefined {
+function opened(seal: Seal, sealed: string, at: string): string | undefined {
   try {
-    return seal.open(sealed);
+    return seal.open(sealed, at);
   } catch {
     return undefined;
   }
 }
 
-function required(seal: Seal, sealed: string): string {
-  const text = opened(seal, sealed);
-  if (text === undefined) throw new ProtectionError("a record was altered or belongs to another store.");
+function required(seal: Seal, sealed: string, at: string): string {
+  const text = opened(seal, sealed, at);
+  if (text === undefined) throw new ProtectionError("a record was altered, or belongs to another field or store.");
   return text;
 }

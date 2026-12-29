@@ -46,7 +46,7 @@ store History {
 | `keep` | with `sqlite` | Most records kept; the oldest are dropped. |
 | `keep_for` | no | Longest age, such as `30d` (needs a new duration unit). |
 | `unique` | no | A field no two kept records may share. |
-| `path` | no | Inside the project. Default `.sam/store/<name>.db`. |
+| `path` | no | A `.db` file inside the project. Default `.sam/store/<name>.db`. |
 | `encryption_key` | if the schema has `sensitive` fields | `env()` only. |
 
 `store` is a contextual word, like `api`, so edition `2026` is enough.
@@ -129,6 +129,11 @@ let draft = use Writer<Reply>(member.value.note) reads [Members.email]
   keeps no index of them. Today only `string` fields can be sensitive, so
   aggregates never touch them.
 
+**Without `encrypt = "all"`, only the private values are protected.** Whoever can
+write the file can change the other fields, or join the private values of one
+record with the fields of another, and a granted step would receive them. Use
+`"all"` when something untrusted can write there.
+
 **Limits:** an agent that can run commands or read files may reach a key kept in a
 file. Records without `sensitive` marks are stored in clear.
 
@@ -139,7 +144,7 @@ Whoever deploys can demand more than the flow asks, in `sam.toml`:
 ```toml
 [store]
 encrypt = "all"                      # "sensitive" (default) or "all"
-key_env = "SAM_STORE_KEY"            # for stores that name no key
+key_env = "SAM_STORE_KEY"            # wins over the key a program names
 directory = "/var/lib/sam/claims"    # outside the project
 allow_grants = false                 # no step ever receives a private value
 ```
@@ -149,7 +154,8 @@ allow_grants = false                 # no step ever receives a private value
   values. Sam does this itself: the SQLite in Bun has no file encryption. The
   number of records, their sizes and the store name remain visible.
 - Each encrypted record is authenticated and bound to its store: a changed,
-  forged record, or one from another store, fails the read. A deleted, repeated
+  forged record, one from another store, or a private value moved to another field,
+  fails the read. A deleted, repeated
   or reordered record, or an old copy of the file, is **not** detected.
 - A store with records keeps the level it was written with. Asking for more or
   less fails with `STORE_PROTECTION_ERROR`, so editing `sam.toml` cannot
