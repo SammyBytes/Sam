@@ -11,27 +11,28 @@ const IV_BYTES = 12;
 const TAG_BYTES = 16;
 
 export interface Seal {
-  seal(text: string): string;
-  /** Throws when the text was changed, or sealed for another store or with another key. */
-  open(sealed: string): string;
+  /** `at` is the field the text sits in: it opens only there. */
+  seal(text: string, at: string): string;
+  /** Throws when the text was changed, moved to another field or store, or sealed with another key. */
+  open(sealed: string, at: string): string;
 }
 
 export const newSalt = (): string => randomBytes(16).toString("base64");
 
 export function createSeal(secret: string, salt: string, store: string): Seal {
   const key = new Uint8Array(scryptSync(secret, salt, 32));
-  const bound = new TextEncoder().encode(`sam-store:${store}`);
+  const bound = (at: string) => new TextEncoder().encode(JSON.stringify(["sam-store", store, at]));
 
   return {
-    seal(text) {
+    seal(text, at) {
       const iv = new Uint8Array(randomBytes(IV_BYTES));
-      const cipher = createCipheriv("aes-256-gcm", key, iv).setAAD(bound);
+      const cipher = createCipheriv("aes-256-gcm", key, iv).setAAD(bound(at));
       const body = new Uint8Array([...cipher.update(text, "utf8"), ...cipher.final()]);
       return Buffer.from([...iv, ...cipher.getAuthTag(), ...body]).toString("base64");
     },
-    open(sealed) {
+    open(sealed, at) {
       const bytes = new Uint8Array(Buffer.from(sealed, "base64"));
-      const decipher = createDecipheriv("aes-256-gcm", key, bytes.subarray(0, IV_BYTES), { authTagLength: TAG_BYTES }).setAAD(bound);
+      const decipher = createDecipheriv("aes-256-gcm", key, bytes.subarray(0, IV_BYTES), { authTagLength: TAG_BYTES }).setAAD(bound(at));
       decipher.setAuthTag(bytes.subarray(IV_BYTES, IV_BYTES + TAG_BYTES));
       return decipher.update(bytes.subarray(IV_BYTES + TAG_BYTES), undefined, "utf8") + decipher.final("utf8");
     },
@@ -39,17 +40,17 @@ export function createSeal(secret: string, salt: string, store: string): Seal {
 }
 
 /** `value` with `change` applied to every string its schema marks as `sensitive`. */
-export function mapSensitive(schema: z.ZodTypeAny, value: unknown, change: (text: unknown) => unknown, inside = false): unknown {
+export function mapSensitive(schema: z.ZodTypeAny, value: unknown, change: (text: unknown, at: string) => unknown, inside = false, at = ""): unknown {
   const hidden = inside || isSensitive(schema);
   const { element, shape } = schema as { element?: z.ZodTypeAny; shape?: Record<string, z.ZodTypeAny> };
 
-  if (element && Array.isArray(value)) return value.map((item) => mapSensitive(element, item, change, hidden));
+  if (element && Array.isArray(value)) return value.map((item) => mapSensitive(element, item, change, hidden, at));
   if (shape && value !== null && typeof value === "object") {
     return Object.fromEntries(
-      Object.entries(value).map(([name, item]) => [name, shape[name] ? mapSensitive(shape[name], item, change, hidden) : item]),
+      Object.entries(value).map(([name, item]) => [name, shape[name] ? mapSensitive(shape[name], item, change, hidden, at === "" ? name : `${at}.${name}`) : item]),
     );
   }
-  return hidden ? change(value) : value;
+  return hidden ? change(value, at) : value;
 }
 
 export function hasSensitive(schema: z.ZodTypeAny): boolean {

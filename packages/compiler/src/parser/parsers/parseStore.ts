@@ -70,6 +70,8 @@ export function parseStore(context: IParserContext): StoreNode {
   if (path && provider !== "sqlite") fail("'path' only applies to sqlite.");
   if (path && !isInsideProject(path.value)) fail("'path' must be a relative path inside the project.");
 
+  if (path && !path.value.endsWith(".db")) fail("'path' must end in '.db'.");
+
   const key = values.get("encryption_key");
   if (key && key.type !== "ENV") fail("'encryption_key' must be env(), so the key is never written in the program.");
   if (key && !/^[A-Z_][A-Z0-9_]*$/i.test(key.value)) fail("'encryption_key' names an invalid variable.");

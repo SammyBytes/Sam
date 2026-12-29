@@ -36,3 +36,19 @@ describe("a granted call", () => {
     expect(granted.error?.code).toBe("DATA_PROTECTION_FAILED");
   });
 });
+
+test("values given to an operation that fails are hidden all the same", async () => {
+  const entries: AuditEntry[] = [];
+  const audit = { content: true, path: "", head: () => "", record: async (entry: AuditEntry) => void entries.push(entry) } as unknown as AuditLog;
+  const runtime = createRuntime([{ name: "Writer", runner: "mock", workspace: "." } as never], [], { audit });
+  const once = { ...members, unique: "id" };
+  await runtime.store(once, "append", { record: { id: "a", email: "first@example.com" } });
+  expect((await runtime.store(once, "append", { record: { id: "a", email: "refused@example.com" } })).ok).toBe(false);
+  expect((await runtime.store(once, "latest", { where: { email: "unmatched@example.com" } })).ok).toBe(false);
+  await runtime.useUnsafe("Writer", "refused@example.com unmatched@example.com");
+  runtime.dispose();
+
+  const sent = JSON.stringify(entries.filter((entry) => entry.kind === "agent"));
+  expect(sent).toContain("<email_");
+  expect(sent).not.toContain("@example.com");
+});
