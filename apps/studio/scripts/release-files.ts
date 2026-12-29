@@ -9,8 +9,16 @@ import { basename, join } from "node:path";
 const WANTED = [
   { ends: ".AppImage", name: (v: string) => `Sam-Studio_${v}_linux_x86_64.AppImage`, platforms: ["linux-x86_64-appimage"] },
   { ends: ".deb", name: (v: string) => `Sam-Studio_${v}_linux_amd64.deb`, platforms: ["linux-x86_64-deb"] },
+  { ends: ".rpm", name: (v: string) => `Sam-Studio_${v}_linux_x86_64.rpm`, platforms: ["linux-x86_64-rpm"] },
   { ends: "-setup.exe", name: (v: string) => `Sam-Studio_${v}_windows_x64-setup_EXPERIMENTAL.exe`, platforms: ["windows-x86_64-nsis"] },
 ];
+
+/** The script that installs on Linux names the AppImage it downloads and what it must hash to. */
+export function installScript(script: string, version: string, sums: string): string {
+  const hash = sums.split("\n").find((line) => line.endsWith(".AppImage"))?.split(" ")[0];
+  if (!hash) throw new Error("no AppImage among the checksums");
+  return script.replace(/^VERSION=.*$/m, `VERSION=${version}`).replace(/^SHA256=.*$/m, `SHA256=${hash}`);
+}
 
 export function releaseFiles(version: string, from: string, out: string, manifest: string): string[] {
   const found = [...new Bun.Glob("**/*").scanSync({ cwd: from, absolute: true })];
@@ -24,7 +32,7 @@ export function releaseFiles(version: string, from: string, out: string, manifes
   const sums = WANTED.map((wanted) => {
     const file = only(wanted.ends);
     // a build for another version must not be offered as this one
-    if (!basename(file).includes(`_${version}_`)) throw new Error(`${basename(file)} is not version ${version}`);
+    if (![`_${version}_`, `-${version}-`].some((part) => basename(file).includes(part))) throw new Error(`${basename(file)} is not version ${version}`);
     const signature = readFileSync(only(`${wanted.ends}.sig`), "utf8").trim();
     const name = wanted.name(version);
     copyFileSync(file, join(out, name));
@@ -42,5 +50,7 @@ if (import.meta.main) {
   if (!version || !from) throw new Error("usage: bun scripts/release-files.ts <version> <artifacts folder> [output folder]");
   const manifest = join(import.meta.dir, "../../website/public/studio/latest.json");
   releaseFiles(version, from, out, manifest);
+  const script = join(import.meta.dir, "../../website/public/install.sh");
+  writeFileSync(script, installScript(readFileSync(script, "utf8"), version, readFileSync(join(out, "SHA256SUMS"), "utf8")));
   console.log(`Release files in ${out}. Publish them as studio-v${version} first, then merge ${manifest}.`);
 }

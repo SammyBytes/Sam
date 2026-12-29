@@ -1,3 +1,4 @@
+import { studio } from "../data/releases";
 import { describe, expect, test } from "bun:test";
 import { Glob } from "bun";
 import { problem } from "../scripts/check";
@@ -19,4 +20,10 @@ describe("website", () => {
   test("a broken program is reported", () => {
     expect(problem("flow x( {")).not.toBeNull();
   });
+});
+
+test("the install script installs the version the download page offers", async () => {
+  const script = await Bun.file(new URL("../../public/install.sh", import.meta.url)).text();
+  expect(script).toContain(`\nVERSION=${studio.version}\n`);
+  expect(script).toMatch(/\nSHA256=[0-9a-f]{64}\n/);
 });
