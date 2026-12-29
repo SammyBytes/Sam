@@ -17,12 +17,28 @@ function openDatabase(file: string): SqliteDatabase {
 const FORMAT = 1;
 
 /** The file of a store, which must stay inside the workspace, links included. */
+/** Writes a new file only: never over what is there, nor through a link. */
+function createIfMissing(path: string, content: string): void {
+  try {
+    writeFileSync(path, content, { flag: "wx", mode: 0o600 });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+  }
+}
+
+/** SQLite opens its journals by name, so a link planted under one would be written through. */
+function refuseLinks(file: string): void {
+  for (const suffix of ["", "-wal", "-shm", "-journal"]) {
+    if (lstatSync(file + suffix, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error("its file is a link");
+  }
+}
+
 function storeFile(definition: StoreDefinition, workspace: string, directory: string | undefined): string {
   // the operator's folder: theirs to choose, outside the project too
   if (directory !== undefined) {
     mkdirSync(directory, { recursive: true, mode: 0o700 });
     const file = join(directory, `${definition.name}.db`);
-    if (lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error("its file is a link");
+    refuseLinks(file);
     return file;
   }
 
@@ -39,10 +55,12 @@ function storeFile(definition: StoreDefinition, workspace: string, directory: st
   while (!existsSync(existing)) existing = dirname(existing);
   if (!inside(realpathSync(existing))) throw new Error("its folder leads outside the project");
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-  if (lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error("its file is a link");
+  // a program must not turn another file of the project into its database
+  if (!file.endsWith(".db")) throw new Error("its path must end in '.db'");
+  refuseLinks(file);
 
   // records can hold private data: keep them out of the project's history
-  if (definition.path === undefined) writeFileSync(join(dirname(file), ".gitignore"), "*\n");
+  if (definition.path === undefined) createIfMissing(join(dirname(file), ".gitignore"), "*\n");
   return file;
 }
 
@@ -58,6 +76,8 @@ export function sqliteBackend(definition: StoreDefinition, workspace: string, di
   db.exec("PRAGMA auto_vacuum = INCREMENTAL");
   db.exec("PRAGMA journal_mode = WAL");
   db.exec("PRAGMA secure_delete = ON");
+  // a file someone else made may carry triggers or views: they get no more than plain SQL
+  db.exec("PRAGMA trusted_schema = OFF");
 
   const { user_version: format } = db.query("PRAGMA user_version").get() as { user_version: number };
   if (format > FORMAT) throw new Error("a newer Sam wrote it");

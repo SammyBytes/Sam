@@ -156,4 +156,56 @@ describe("encrypted store", () => {
     save({ policy: { directory } });
     expect(statSync(join(directory, "People.db")).isFile()).toBe(true);
   });
+
+  test("stays readable when two processes open it while empty", () => {
+    const first = createStores({ workspace, env });
+    const second = createStores({ workspace, env });
+    first.run(definition, "count");
+    second.run(definition, "count");
+    expect(first.run(definition, "append", { record: person }).ok).toBe(true);
+    expect(second.run(definition, "append", { record: { ...person, id: "b" } }).ok).toBe(true);
+    expect(on((stores) => stores.run(definition, "count")).value).toBe(2);
+    first.close();
+    second.close();
+  });
+
+  test("keeps the operator's key over the one a program names", () => {
+    const host = { env: { ...env, HOME_LIKE: "/home/somebody/project" }, policy: { keyEnv: "STORE_KEY" } };
+    save(host, { ...definition, keyEnv: "HOME_LIKE" });
+    expect(on((stores) => stores.run(definition, "latest")).value).toEqual(person);
+  });
+
+  test("does not open a value moved to another private field", () => {
+    const pair = z.object({ a: sensitive(z.string()), b: sensitive(z.string()) });
+    const two: StoreDefinition = { ...definition, schema: pair };
+    on((stores) => stores.run(two, "append", { record: { a: "first", b: "second" } }));
+    edit("UPDATE records SET data = json_set(data, '$.a', json_extract(data, '$.b'))");
+    expect(on((stores) => stores.run(two, "latest")).error?.code).toBe("STORE_PROTECTION_ERROR");
+  });
+
+  test("does not start over when the protection is missing", () => {
+    save();
+    edit("DELETE FROM meta");
+    expect(save({ env: { STORE_KEY: "a-completely-different-key" } }).error?.code).toBe("STORE_PROTECTION_ERROR");
+  });
+});
+
+describe.skipIf(process.platform === "win32")("planted files", () => {
+  const count = (extra: Partial<StoreDefinition> = {}) => {
+    const stores = createStores({ workspace });
+    const result = stores.run(define(extra), "count");
+    stores.close();
+    return result;
+  };
+
+  test("are not written through or taken over", async () => {
+    await Bun.write(join(workspace, "victim"), "precious");
+    await Bun.write(join(workspace, ".sam/store/keep"), "");
+    symlinkSync(join(workspace, "victim"), join(workspace, ".sam/store/.gitignore"));
+    expect(count().ok).toBe(true);
+    symlinkSync(join(workspace, "victim"), join(workspace, ".sam/store/Other.db-wal"));
+    expect(count({ name: "Other" }).ok).toBe(false);
+    expect(count({ path: "victim" }).ok).toBe(false);
+    expect(await Bun.file(join(workspace, "victim")).text()).toBe("precious");
+  });
 });

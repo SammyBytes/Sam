@@ -36,6 +36,8 @@ type Record_ = Record<string, unknown>;
 interface Opened {
   records: Backend;
   codec: Codec;
+  /** The protection the codec was made for, as the file had it. */
+  meta: string | undefined;
 }
 
 export function createStores(host: StoreHost): Stores {
@@ -45,7 +47,8 @@ export function createStores(host: StoreHost): Stores {
   if (host.policy?.keyEnv) protectSecrets([env[host.policy.keyEnv]]);
 
   const protection = (definition: StoreDefinition, records: Backend): Codec => {
-    const keyEnv = definition.keyEnv ?? host.policy?.keyEnv;
+    // the operator's key wins: a program must not choose a weak one in its place
+    const keyEnv = host.policy?.keyEnv ?? definition.keyEnv;
     const secret = keyEnv === undefined ? undefined : env[keyEnv];
     const wanted = host.policy?.encrypt === "all" ? "all" : hasSensitive(definition.schema) ? "sensitive" : "clear";
     // memory never reaches a disk
@@ -70,7 +73,8 @@ export function createStores(host: StoreHost): Stores {
     else if (!host.workspace) throw new Failure("STORE_CONFIG_ERROR", "sqlite needs a workspace.");
     else records = sqliteBackend(definition, host.workspace, host.policy?.directory);
     try {
-      const result = { records, codec: protection(definition, records) };
+      const codec = protection(definition, records);
+      const result = { records, codec, meta: JSON.stringify(records.protection?.read()) };
       open.set(definition.name, result);
       return result;
     } catch (error) {
@@ -100,6 +104,8 @@ export function createStores(host: StoreHost): Stores {
 }
 
 function append(definition: StoreDefinition, store: Opened, value: unknown): Result<null, never> {
+  // another process may have set up the file anew while it was empty
+  if (JSON.stringify(store.records.protection?.read()) !== store.meta) throw new ProtectionError("its protection changed while it was open; run again.");
   const record = definition.schema.safeParse(value);
   if (!record.success) throw new Failure("STORE_RECORD_INVALID", "the record does not match its schema; nothing was saved.");
   if (Buffer.byteLength(JSON.stringify(record.data)) > STORE_LIMITS.recordBytes) throw new Failure("STORE_TOO_LARGE", "the record is over 64 KiB; nothing was saved.");

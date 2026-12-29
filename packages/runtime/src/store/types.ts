@@ -21,7 +21,7 @@ export interface StoreDefinition {
 /** `[store]` of `sam.toml`: what the operator demands, whatever a program says. */
 export interface StorePolicy {
   encrypt?: "sensitive" | "all";
-  /** Variable with the key, for stores that name none. */
+  /** Variable with the key. It wins over the one a program names. */
   keyEnv?: string;
   /** Absolute folder for the files, instead of the project. */
   directory?: string;
