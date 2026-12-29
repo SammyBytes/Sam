@@ -1,0 +1,17 @@
+schema store {
+  append: string
+}
+
+agent reads {
+  runner: mock,
+  workspace: "."
+}
+
+flow count(last: store) {
+  return last.append
+}
+
+flow main(store: string) {
+  let latest = use unsafe reads(store)
+  return store
+}
