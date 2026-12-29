@@ -1,13 +1,24 @@
 import { For, Show, createEffect, createSignal } from "solid-js";
 import { Layer } from "../ui/layers";
-import { addFlow, dropFlow, editorId, front, lookForFlows, show, tabs } from "./flows";
+import { addFlow, dropFlow, editorId, front, lookForFlows, retitle, show, tabs } from "./flows";
 import { t } from "./i18n";
 import { busy, forgetEditor } from "./running";
-import { say } from "./state";
+import { Icon } from "./parts";
+import { projects, say } from "./state";
 
 /** The flows of the project on screen, above its editor. */
 export function FlowTabs(props: { folder: string }) {
   const [asking, setAsking] = createSignal<string | null>(null);
+  const [renaming, setRenaming] = createSignal<string | null>(null);
+  const project = () => projects().find((p) => p.id === props.folder)?.name ?? props.folder.split(/[\\/]/).pop();
+  const rename = (name: string, title: string) => {
+    if (renaming() !== name) return;
+    setRenaming(null);
+    const frame = document.querySelector<HTMLIFrameElement>(".editor-frame:not([hidden])")?.contentWindow;
+    if (!title.trim() || !frame?.studioRename) return;
+    frame.studioRename(title.trim());
+    retitle(props.folder, name, title.trim());
+  };
   const fail = (error: unknown) => say(String(error));
   createEffect(() => props.folder, (folder) => void lookForFlows(folder).catch(fail));
   const list = () => tabs()[props.folder] ?? [];
@@ -19,10 +30,14 @@ export function FlowTabs(props: { folder: string }) {
   };
   return (
     <nav class="tabs" aria-label={t("flows")}>
+      <Show when={project() !== titleOf("")}><span class="tabs__project" title={props.folder}>{project()}</span></Show>
       <For each={list().map((x) => x.name)}>
         {(name) => (
           <span class="tab" data-on={front(props.folder) === name ? "" : undefined}>
-            <button type="button" aria-current={front(props.folder) === name ? "page" : undefined} onClick={() => show(props.folder, name)}>{titleOf(name)}</button>
+            <Show when={renaming() === name} fallback={<button type="button" aria-current={front(props.folder) === name ? "page" : undefined} onClick={() => show(props.folder, name)} onDblClick={() => setRenaming(name)}>{titleOf(name)}</button>}>
+              <input class="tab__name" aria-label={t("flow-rename", { name: titleOf(name) })} value={titleOf(name)} ref={(el) => queueMicrotask(() => el.select())} onBlur={(e) => rename(name, e.currentTarget.value)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") rename(name, e.currentTarget.value); if (e.key === "Escape") setRenaming(null); }} />
+            </Show>
+            <Show when={front(props.folder) === name && renaming() !== name}><button type="button" class="tab__drop" aria-label={t("flow-rename", { name: titleOf(name) })} title={t("flow-rename", { name: titleOf(name) })} onClick={() => setRenaming(name)}><Icon name="pencil" /></button></Show>
             <Show when={name && front(props.folder) === name}><button type="button" class="tab__drop" aria-label={t("flow-remove", { name: titleOf(name) })} title={t("flow-remove", { name: titleOf(name) })} onClick={() => ask(name)}>✕</button></Show>
           </span>
         )}

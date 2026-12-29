@@ -301,3 +301,5 @@ road-studio-015-title = Studio se pone al día
 road-studio-015-text = Sam Studio 0.1.0-alpha.5: tarjetas de API, datos privados y permisos, eliges la carpeta en la que trabajan los agentes y adjuntas archivos como en un chat.
 road-studio-keep-title = Studio guarda tus respuestas
 road-studio-keep-text = Guarda cualquier respuesta o una ejecución completa en HTML o Markdown, mira dónde quedó y no pierdas lo que estabas escribiendo.
+road-studio-dock-title = Studio deja sitio a tu flujo
+road-studio-dock-text = Una sola cabecera con el proyecto y sus flujos como pestañas, y todas las acciones en un dock pequeño bajo el tablero.

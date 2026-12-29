@@ -38,6 +38,14 @@ export function glide(to: Camera): void {
   requestAnimationFrame(step);
 }
 
+/** Closer or further, around the middle of the window. */
+export function zoomBy(factor: number): void {
+  const c = camera;
+  const z = Math.min(1.6, Math.max(0.35, c.z * factor));
+  const x = window.innerWidth / 2, y = window.innerHeight / 2;
+  glide({ z, x: x - ((x - c.x) / c.z) * z, y: y - ((y - c.y) / c.z) * z });
+}
+
 /** The room left of the side slot, when it is open. On a phone the slot comes from the bottom instead (narrow.css). */
 const room = (side: boolean) =>
   window.innerWidth <= 640
@@ -61,9 +69,9 @@ export function frameAll(side = open(), focus?: string, zoomOut = false): void {
     if (focus && current.steps[focus]) return settle(focus, side, 0.9);
     x = Math.max(w - 32 - b.right * z, 32 - b.left * z);
     const small = Math.max(0.9, Math.min(1, (w - 32) / (b.right - b.left)));
-    return glide({ z: small, x: (w - (b.right - b.left) * small) / 2 - b.left * small, y: (h - (b.bottom - b.top) * small) / 2 - b.top * small + 16 });
+    return glide({ z: small, x: (w - (b.right - b.left) * small) / 2 - b.left * small, y: (h - (b.bottom - b.top) * small) / 2 - b.top * small - 16 });
   }
-  glide({ z, x, y: (h - (b.bottom - b.top) * z) / 2 - b.top * z + 16 });
+  glide({ z, x, y: (h - (b.bottom - b.top) * z) / 2 - b.top * z - 16 });
 }
 
 export const fit = () => frameAll(open() || document.querySelector(".bench--side") !== null, undefined, true);
@@ -73,7 +81,7 @@ export function arrive(): void {
   if (window.innerWidth > 640) return fit();
   const z = 0.8;
   const b = reach(Object.keys(current.steps));
-  glide({ z, x: 16 - b.left * z, y: (window.innerHeight - (b.bottom - b.top) * z) / 2 - b.top * z + 16 });
+  glide({ z, x: 16 - b.left * z, y: (window.innerHeight - (b.bottom - b.top) * z) / 2 - b.top * z - 16 });
 }
 
 /** Pans, at a readable size, so a step and its neighbours sit in the free room. */
@@ -88,7 +96,7 @@ function settle(id: string, side: boolean, z = working()): void {
   if (!fits(all)) x = Math.min(32 - all.left * z, Math.max(w - 32 - all.right * z, x));
   const r = rect(current, id);
   x = Math.max(16 - r.x * z, Math.min(x, w - 16 - (r.x + r.w + tail(id)) * z));
-  let y = (h - (all.bottom - all.top) * z) / 2 - all.top * z + 16;
+  let y = (h - (all.bottom - all.top) * z) / 2 - all.top * z - 16;
   if ((all.bottom - all.top) * z > h - 120) y = h / 2 - (r.y + r.h / 2) * z;
   glide({ z, x, y });
 }
@@ -131,6 +139,6 @@ export function focusOn(id: string, side = open()): void {
   const { w, h } = room(side);
   const r = rect(current, id);
   const x = r.x * camera.z + camera.x, y = r.y * camera.z + camera.y;
-  if (x >= 16 && y >= 56 && x + r.w * camera.z <= w - 16 && y + r.h * camera.z <= h - 16) return;
+  if (x >= 16 && y >= 16 && x + r.w * camera.z <= w - 16 && y + r.h * camera.z <= h - 72) return;
   frameAll(side, id);
 }

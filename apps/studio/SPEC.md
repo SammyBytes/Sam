@@ -43,7 +43,7 @@
 
 One stack (`ui/layers.ts`): Escape closes the last thing opened; a floating menu also closes on a press outside; while
 a dialog is open the board's keys are off; a run that is going is stopped only with its own button. From the bottom
-up: board, side panel, top bar and its menu, step picker, dialog, note (`--layer-*` in `styles/theme.css`).
+up: board, side panel, dock and its menu, step picker, dialog, note (`--layer-*` in `styles/theme.css`).
 
 ## Layout
 
@@ -54,7 +54,7 @@ up: board, side panel, top bar and its menu, step picker, dialog, note (`--layer
 | `ui/` | small pieces any feature uses |
 | `state/` | the flow with undo, camera, motion, rehearsal, runs, branches, keys |
 | `actions/` | what the person does on the canvas |
-| `features/` | canvas, inspector, palette, schema builder, providers, run, guide, top bar |
+| `features/` | canvas, inspector, palette, schema builder, providers, run, guide, dock |
 | `menu/` | the window around the editor: projects, keys, settings, help, and the only bridges to Tauri |
 | `styles/`, `tokens/` | how it looks; colours are named only in the tokens and the theme |
 
