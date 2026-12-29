@@ -29,7 +29,9 @@ function createIfMissing(path: string, content: string): void {
 /** SQLite opens its journals by name, so a link planted under one would be written through. */
 function refuseLinks(file: string): void {
   for (const suffix of ["", "-wal", "-shm", "-journal"]) {
-    if (lstatSync(file + suffix, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error("its file is a link");
+    const found = lstatSync(file + suffix, { throwIfNoEntry: false });
+    // a second name for the same file is a link too, though it does not look like one
+    if (found && (found.isSymbolicLink() || found.nlink > 1)) throw new Error("its file is a link");
   }
 }
 

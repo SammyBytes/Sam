@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, statSync, symlinkSync } from "node:fs";
+import { linkSync, mkdtempSync, rmSync, statSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
@@ -206,6 +206,10 @@ describe.skipIf(process.platform === "win32")("planted files", () => {
     symlinkSync(join(workspace, "victim"), join(workspace, ".sam/store/Other.db-wal"));
     expect(count({ name: "Other" }).ok).toBe(false);
     expect(count({ path: "victim" }).ok).toBe(false);
+    await Bun.write(join(workspace, "empty"), "");
+    linkSync(join(workspace, "empty"), join(workspace, ".sam/store/Hard.db"));
+    expect(count({ name: "Hard" }).ok).toBe(false);
+    expect(Bun.file(join(workspace, "empty")).size).toBe(0);
     expect(await Bun.file(join(workspace, "victim")).text()).toBe("precious");
   });
 });
