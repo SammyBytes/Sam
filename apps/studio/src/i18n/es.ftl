@@ -429,6 +429,10 @@ things-missing = { $n ->
     [one] Falta 1 cosa
    *[other] Faltan { $n } cosas
  }
+add-step-key = Añadir un paso (A)
+missing-var = Falta { $name }
+add-key = Añadir clave
+fix-it = Resolver
 redo = Rehacer
 connections-lacking = { $n ->
     [one] Conexiones · falta 1

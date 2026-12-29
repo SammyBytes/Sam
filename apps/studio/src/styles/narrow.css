@@ -2,7 +2,8 @@
 @media (max-width: 640px) {
   /* on a phone the panels come from the bottom, so the dock goes to the top */
   .top, .app:has(.bench--side) .top { top: 8px; bottom: auto; left: 8px; right: 8px; }
-  .dock__view, .flowname { display: none; }
+  .dock__view, .flowname, .dock__label { display: none; }
+  .missing { position: fixed; bottom: auto; top: 112px; left: 8px; right: 8px; width: auto; transform: none; }
   .dock .top__button, .dock .top__run, .top__todo { font-size: 13px; }
   .top__more ul { bottom: auto; top: calc(100% + 6px); }
   .offstage, body:has(.flowname) .offstage { top: 112px; }

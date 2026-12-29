@@ -1,6 +1,7 @@
-import { Show } from "solid-js";
-import { select } from "../../actions/navigate";
+import { For, Show, createSignal } from "solid-js";
+import { addAfter, select } from "../../actions/navigate";
 import { W, tidy } from "../../core/geometry";
+import { bodyOf, next, outputs } from "../../core/graph";
 import { emptyFlow } from "../../core/presets";
 import { problems, usedProviders } from "../../core/rules";
 import { showConnections } from "../providers/Connections";
@@ -12,7 +13,7 @@ import { setConfirming, showHistory } from "../../state/execution";
 import { runner } from "../../state/runner";
 import { place } from "../../state/motion";
 import { run, startRun, stopRun } from "../../state/rehearsal";
-import { change, flow, issues, list, now, redo, setOpen, setSelected, undo, project } from "../../state/store";
+import { change, flow, issues, list, now, redo, setOpen, setSelected, undo, project, selected } from "../../state/store";
 import { menu, say, setMenu, setSheet } from "../../state/ui";
 import { Icon } from "../../ui/Icon";
 import { startTour } from "../guide/tour";
@@ -30,10 +31,20 @@ export function play(): void {
   void startRun(now(), run().input, run().choices);
 }
 
+/** After the selected step or, with none, after the one furthest along that still has a way out free. */
+function addStep(): void {
+  const steps = Object.values(now().steps);
+  const inLoop = new Set(steps.flatMap((s) => bodyOf(now(), s.id)));
+  const open = steps.filter((s) => !inLoop.has(s.id) && outputs(s.kind).some((o) => o.id !== "body" && !next(now(), s.id, o.id)));
+  addAfter(selected() ?? open.sort((a, b) => b.x - a.x)[0]?.id ?? "start");
+}
+
 export function TopBar() {
   const empty = () => list().length < 2;
   let more: HTMLDivElement | undefined;
-  const lacking = () => usedProviders(flow()).flatMap(missingFor).length;
+  const lacking = () => [...new Set(usedProviders(flow()).flatMap(missingFor))];
+  const [listing, setListing] = createSignal(false);
+  let missingBox: HTMLDivElement | undefined;
   /** The beginning of the flow is out of sight to the left. */
   const offLeft = () => (place("start").x + W) * view().z + view().x < 40;
   return (
@@ -43,6 +54,9 @@ export function TopBar() {
       <Show when={!empty() && offLeft()}><button type="button" class="offstage" onClick={() => focusOn("start")}>{tr("back-input")}</button></Show>
       <div class="dock">
       <Show when={!run().on && !empty()}>
+        <span class="dock__group">
+          <button type="button" class="top__button top__add" title={tr("add-step-key")} aria-label={tr("add-a-step")} onClick={addStep}><Icon d="M12 5v14M5 12h14" /><span class="dock__label">{tr("add-a-step")}</span></button>
+        </span>
         <span class="dock__group">
           <button type="button" class="top__button" title={tr("undo-key")} aria-label={tr("undo")} onClick={() => { if (!undo()) say(tr("nothing-to-undo")); }}><Icon d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6" /></button>
           <button type="button" class="top__button" title={tr("redo-key")} aria-label={tr("redo")} onClick={() => { redo(); }}><Icon d="M15 7l5 5-5 5M20 12H10a6 6 0 00-6 6" /></button>
@@ -57,7 +71,7 @@ export function TopBar() {
         </span>
       </Show>
       <Show when={runner() && project && !run().on}><button type="button" class="top__button" title={tr("history")} aria-label={tr("history")} onClick={() => { setOpen(false); setSelected(null); void showHistory(project!); }}><Icon d="M4 12a8 8 0 108-8 8 8 0 00-6.5 3.3M5 4v4h4M12 8v4l3 2" /></button></Show>
-      <button type="button" class="top__button" data-connections="" data-missing={lacking() > 0 ? "" : undefined} title={lacking() > 0 ? tr("connections-lacking", { n: lacking() }) : tr("connections")} aria-label={lacking() > 0 ? tr("connections-lacking", { n: lacking() }) : tr("connections")} onClick={() => showConnections()}><Icon d="M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4" /></button>
+      <button type="button" class="top__button" data-connections="" data-missing={lacking().length > 0 ? "" : undefined} title={lacking().length > 0 ? tr("connections-lacking", { n: lacking().length }) : tr("connections")} aria-label={lacking().length > 0 ? tr("connections-lacking", { n: lacking().length }) : tr("connections")} onClick={() => showConnections()}><Icon d="M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4" /></button>
       <div class="top__more" ref={(el) => (more = el)}>
         <button type="button" class="top__button" aria-label={tr("more")} aria-expanded={menu() ? "true" : "false"} onClick={() => setMenu(!menu())}>⋯</button>
         <Show when={menu()}>
@@ -72,10 +86,19 @@ export function TopBar() {
           </ul>
         </Show>
       </div>
-      <Show when={!run().on && !empty() && issues().length > 0}>
-        <button type="button" class="top__todo" onClick={() => { const p = issues()[0]!; select(p.id, true); say(p.text); }}>{tr("things-missing", { n: issues().length })}</button>
+      <Show when={!run().on && !empty() && issues().length + lacking().length > 0}>
+        <div class="top__missing" ref={(el) => (missingBox = el)}>
+          <button type="button" class="top__todo" aria-expanded={listing() ? "true" : "false"} onClick={() => setListing(!listing())}>{tr("things-missing", { n: issues().length + lacking().length })}</button>
+          <Show when={listing()}>
+            <Layer close={() => setListing(false)} inside={() => missingBox} />
+            <ul class="missing">
+              <For each={lacking()}>{(name) => <li><span>{tr("missing-var", { name })}</span><button type="button" class="top__button" onClick={() => { setListing(false); showConnections(); }}>{tr("add-key")}</button></li>}</For>
+              <For each={issues()}>{(p) => <li><span>{p.text}</span><button type="button" class="top__button" onClick={() => { setListing(false); select(p.id, true); }}>{tr("fix-it")}</button></li>}</For>
+            </ul>
+          </Show>
+        </div>
       </Show>
-      <Show when={!testing()} fallback={<button type="button" class="top__run" onClick={stopRun}>{tr("keep-editing")}</button>}><button type="button" class="top__run" data-quiet={issues().length > 0 || lacking() > 0 ? "" : undefined} disabled={empty()} onClick={play}><Icon d="M8 5.5v13l10.5-6.5z" />{tr("rehearse")}</button></Show>
+      <Show when={!testing()} fallback={<button type="button" class="top__run" onClick={stopRun}>{tr("keep-editing")}</button>}><button type="button" class="top__run" data-quiet={issues().length > 0 || lacking().length > 0 ? "" : undefined} disabled={empty()} onClick={play}><Icon d="M8 5.5v13l10.5-6.5z" />{tr("rehearse")}</button></Show>
       <Show when={runner() && project && (!testing() || run().real)}><button type="button" class="top__button top__execute" title={issues().length ? tr("something-missing") : tr("run-real-title")} disabled={empty() || issues().length > 0} onClick={() => setConfirming(true)}>{tr("run")}</button></Show>
       </div>
     </header>

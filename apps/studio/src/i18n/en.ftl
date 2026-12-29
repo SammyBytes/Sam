@@ -429,6 +429,10 @@ things-missing = { $n ->
     [one] 1 thing missing
    *[other] { $n } things missing
  }
+add-step-key = Add a step (A)
+missing-var = Missing { $name }
+add-key = Add key
+fix-it = Fix
 redo = Redo
 connections-lacking = { $n ->
     [one] Connections · 1 missing

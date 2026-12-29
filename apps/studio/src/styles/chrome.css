@@ -14,6 +14,14 @@ body:has(.flowname) .offstage { top: 56px; }
 .dock .top__run:not(:disabled):hover { transform: none; box-shadow: none; filter: brightness(1.08); }
 .dock .top__run[data-quiet], .dock .top__run:disabled { background: var(--surface-overlay); }
 .top__todo { height: 28px; padding: 0 11px; margin: 0 2px; border-radius: 999px; font-size: 12.5px; white-space: nowrap; background: var(--status-warn-bg); color: var(--status-warn); }
+.dock .top__add { gap: 6px; color: var(--text-primary); }
+.top__missing { position: relative; }
+.missing { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%); width: 340px; max-height: 50vh; overflow: auto; margin: 0; padding: 6px; list-style: none; background: var(--surface-overlay); border: 1px solid var(--surface-active); border-radius: 12px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4); animation: fade var(--duration-fast) var(--ease-enter); }
+.missing li { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 10px; font-size: 13px; }
+.missing li span { flex: 1; overflow-wrap: anywhere; }
+.missing li .top__button { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border-default); background: transparent; }
+.missing li .top__button:hover { background: var(--surface-hover); }
+.app:has(.bench--side) .dock__label { display: none; }
 /* beside a side panel the dock keeps to the room that is left, without the view controls */
 .app:has(.bench--side) .top { right: 456px; }
 .app:has(.bench--side) .dock__view { display: none; }
