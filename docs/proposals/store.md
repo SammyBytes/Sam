@@ -122,12 +122,43 @@ let draft = use Writer<Reply>(member.value.note) reads [Members.email]
   record names the step and the field, never the value. A value also marked by
   another source stays hidden.
 - The key variable is never passed to agent or check processes.
-- `sensitive` fields cannot be used in a filter or `unique`: each encryption
-  differs. Today only `string` fields can be sensitive, so aggregates never
-  touch them.
+- Filters and `unique` work on encrypted fields: Sam decrypts while it scans, and
+  keeps no index of them. Today only `string` fields can be sensitive, so
+  aggregates never touch them.
 
 **Limits:** an agent that can run commands or read files may reach a key kept in a
 file. Records without `sensitive` marks are stored in clear.
+
+### Hardening, set by the operator
+
+Whoever deploys can demand more than the flow asks, in `sam.toml`:
+
+```toml
+[store]
+encrypt = "all"                      # "sensitive" (default) or "all"
+key_env = "SAM_STORE_KEY"            # for stores that name no key
+directory = "/var/lib/sam/claims"    # outside the project
+allow_grants = false                 # no step ever receives a private value
+```
+
+- These are floors: a `.sb` file cannot weaken them.
+- `encrypt = "all"` encrypts each record whole, so the file holds no field
+  values. Sam does this itself: the SQLite in Bun has no file encryption. The
+  number of records, their sizes and the store name remain visible.
+- Each encrypted record is authenticated and bound to its store: a changed,
+  forged or moved record fails the read. A deleted record or an old copy of the
+  file is **not** detected.
+- A store remembers how it was protected and refuses to open with less, so
+  editing `sam.toml` does not expose or downgrade it.
+- Files are created `0600`, in a directory `0700`.
+
+**What a file cannot do:** stop other programs of the same user. Permissions and
+encryption protect a copied, committed or cached file, and other users of the
+machine. An agent that runs commands as the same user can delete the file, and
+on Linux can read the key from the environment of the Sam process that started
+it, although Sam did not pass it on. Against that, use an agent without
+commands, or run agents as another user or in a sandbox
+([PR #138](https://github.com/SammyBytes/Sam/pull/138)).
 
 ## 7. Command line
 
@@ -141,7 +172,24 @@ sam store export <file> <name>
 `show` and `export` mask `sensitive` fields unless `--reveal` is given. `delete`
 asks first; `--yes` skips the question.
 
-## 8. Behaviour
+## 8. Built for AI flows
+
+The program sees four operations. Underneath, without settings:
+
+- **No query language**, so a model or a stored text cannot inject one.
+- Transactions, prepared statements, WAL and a busy timeout.
+- Deleted data is overwritten (`secure_delete`), and freed space is returned.
+- A versioned internal format that Sam upgrades itself.
+- Bounded answers: a record is at most 64 KiB, and one read returns at most
+  1 MiB, so memory cannot silently fill a prompt.
+- What is read reaches a model as untrusted data, with private fields hidden.
+- Indexes are added only if measurements show the need: `keep` bounds the scan,
+  and an index over encrypted values would reveal which records are equal.
+
+Search by meaning (embeddings) is not included. It costs model calls and does
+not fit a microcontroller; it would be a separate proposal.
+
+## 9. Behaviour
 
 - **Stored text is untrusted input.** An agent answer saved today reaches a model
   tomorrow, so an injection can persist. The rule-of-two analysis treats store
@@ -156,7 +204,7 @@ asks first; `--yes` skips the question.
 - `sam plan` lists each store, its file, the operations and every grant.
 - Under `serve`, `append` counts as writing and needs `allow_writes`.
 
-## 9. By environment
+## 10. By environment
 
 - **CI:** runners are thrown away. Cache or upload the file; jobs that run at the
   same time each get a copy and the last one saved wins. Sharing needs `libsql`.
@@ -168,16 +216,16 @@ asks first; `--yes` skips the question.
   [`c-backend.md`](../design/c-backend.md)), may have no clock, so no
   `keep_for`, and refuses `sensitive` fields until the host can encrypt.
 
-## 10. Phases
+## 11. Phases
 
-1. `memory` and `sqlite`; `append`, `latest`, `last`, `count`; `keep`, `unique`;
+1. `memory` and `sqlite`, with the `[store]` hardening; `append`, `latest`, `last`, `count`; `keep`, `unique`;
    encryption and grants; `sam store`.
 2. Aggregates, `keep_for`, time filters.
 3. `libsql`, for sharing between machines.
 4. `flash`.
 5. Read-only MCP server that never returns `sensitive` values.
 
-## 11. Decisions
+## 12. Decisions
 
 Taken on 2026-12-29:
 
@@ -185,6 +233,7 @@ Taken on 2026-12-29:
    keychain is used only by Studio.
 2. `keep` is required with `sqlite`, so no store grows without limit.
 3. `append` under `serve` needs `allow_writes`.
-4. The default file sits in the project, where CI can cache it. **Accepted
-   risk:** an agent that can write there can alter records.
+4. The default file sits in the project, where CI can cache it. An agent that can
+   write there can delete it, and alter records unless `encrypt = "all"`;
+   `directory` moves it out.
 5. Record time is not readable from a flow in phase 1.
