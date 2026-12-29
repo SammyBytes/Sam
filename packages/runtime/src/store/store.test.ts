@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { Database } from "bun:sqlite";
 import { sensitive } from "../privacy/sensitive";
+import { createSeal, newSalt } from "./seal";
 import { createStores } from "./store";
 import type { StoreDefinition } from "./types";
 
@@ -175,12 +176,23 @@ describe("encrypted store", () => {
     expect(on((stores) => stores.run(definition, "latest")).value).toEqual(person);
   });
 
-  test("does not open a value moved to another private field", () => {
-    const pair = z.object({ a: sensitive(z.string()), b: sensitive(z.string()) });
-    const two: StoreDefinition = { ...definition, schema: pair };
-    on((stores) => stores.run(two, "append", { record: { a: "first", b: "second" } }));
-    edit("UPDATE records SET data = json_set(data, '$.a', json_extract(data, '$.b'))");
-    expect(on((stores) => stores.run(two, "latest")).error?.code).toBe("STORE_PROTECTION_ERROR");
+  test("seals a value to its field and store", () => {
+    const salt = newSalt();
+    const seal = createSeal(env.STORE_KEY, salt, "People");
+    const sealed = seal.seal("ada@example.com", "email");
+    expect(seal.open(sealed, "email")).toBe("ada@example.com");
+    expect(() => seal.open(sealed, "phone")).toThrow();
+    expect(() => createSeal(env.STORE_KEY, salt, "Others").open(sealed, "email")).toThrow();
+  });
+
+  test.each([
+    ["a field in clear", "UPDATE records SET data = replace(data, '\"id\":\"a\"', '\"id\":\"z\"')"],
+    ["the private values of another record", "UPDATE records SET data = substr(data, 1, instr(data, '{') - 1) || (SELECT substr(data, instr(data, '{')) FROM records ORDER BY seq DESC LIMIT 1)"],
+  ])("does not open a record with %s changed", (_, sql) => {
+    save();
+    on((stores) => stores.run(definition, "append", { record: { ...person, id: "b", email: "bob@example.com" } }));
+    edit(sql);
+    expect(on((stores) => stores.run(definition, "count")).error?.code).toBe("STORE_PROTECTION_ERROR");
   });
 
   test("does not start over when the protection is missing", () => {
