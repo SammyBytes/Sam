@@ -37,3 +37,11 @@ function textOf(agent: AgentNode, name: string): string {
   const value = agent.properties.find((property) => property.name === name)?.value;
   return value?.type === "StringLiteral" || value?.type === "Identifier" ? value.value : "";
 }
+
+/** May start a shell: granted it, or a runner of an edition that leaves it to the machine's settings. */
+export function mayRunCommands(agent: AgentNode, denyByDefault: boolean): boolean {
+  if (agent.properties.some(({ value }) => value.type === "PermissionsBlock" && value.value.allowCommands === true)) return true;
+  if (/\bBash\b/.test(textOf(agent, "allowed_tools"))) return true;
+  const runner = textOf(agent, "runner");
+  return !denyByDefault && runner !== "" && runner !== "mock" && textOf(agent, "permission_mode") !== "plan";
+}

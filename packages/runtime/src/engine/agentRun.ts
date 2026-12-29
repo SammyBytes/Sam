@@ -19,6 +19,7 @@ export interface AgentHost {
   capabilities: Map<string, CapabilityConfig>;
   budget: ReturnType<typeof createTokenBudget>;
   guard: DataGuard;
+  watchPolicy?: () => () => string | undefined;
   /** `[store] allow_grants = false`. */
   grantsRefused?: boolean;
   recorder: Recorder;
@@ -53,11 +54,17 @@ export function createAgentRun(host: AgentHost) {
       retries.push(host.recorder.retry({ agent: agent.name }, info.attempt, info.reason));
       options?.onRetry?.(info);
     };
+    const changedSince = host.watchPolicy?.();
     const execution = { ...host.execution, signal: options?.signal, onRetry, protect };
     const result = await executeAgent(agent, host.providers, prompt, schema, execution, host.capabilities);
     host.budget.after(agent);
     await Promise.all(retries);
     await host.recorder.agent({ agent, input: prompt, reads, schema, result, durationMs: Date.now() - started });
+    // the run keeps the policy it loaded, but the next one would take what the agent wrote
+    const changed = changedSince?.();
+    if (changed) {
+      return err<AgentError>({ code: "POLICY_CHANGED", agentName, message: `${changed} was written while this agent ran. Review it before running again.` });
+    }
     return result;
   };
 }

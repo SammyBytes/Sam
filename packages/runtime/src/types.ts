@@ -36,6 +36,8 @@ export type Runtime = {
   file: (path: string) => Promise<string>;
   /** `call Api(...)`: an HTTP request made by Sam from a declared `api`. */
   call: ApiCall;
+  /** `value` as a model would receive it, with private data replaced. For whatever shows a run. */
+  redact?: (value: unknown) => Promise<unknown>;
   /** `Name.append(...)` and the other operations of a `store`. */
   store: (definition: StoreDefinition, operation: StoreOperation, request?: StoreRequest) => Promise<Result<unknown, StoreError>>;
   /** `server.tool(...)`: a call Sam makes to a declared `mcp` server. */

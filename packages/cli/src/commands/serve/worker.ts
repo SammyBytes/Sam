@@ -1,4 +1,5 @@
-import type { TriggerConfig } from "@sam-lang/analysis";
+import { watchPolicy, type TriggerConfig } from "@sam-lang/analysis";
+import { dirname, resolve } from "node:path";
 import type { ApprovalRequestLine } from "../run/approvalChannel";
 import type { Approvals } from "./approvals";
 import type { Worker } from "./dispatcher";
@@ -23,9 +24,19 @@ export interface WorkerOptions {
  * @param directory - Project folder, where the runs start.
  */
 export function processWorker(triggers: Map<string, TriggerConfig>, secretNames: readonly string[], directory: string, { command = samCommand(), approvals }: WorkerOptions = {}): Worker {
+  // as they were when the server started: a restart is what accepts a new policy
+  const policies = new Map([...triggers.values()].map((trigger) => [trigger.file, watchPolicy(dirname(resolve(directory, trigger.file))).during()]));
+
   return async (record, signal) => {
     const trigger = triggers.get(record.trigger);
     if (!trigger) throw new Error(`no trigger '${record.trigger}' in the configuration any more`);
+
+    const changed = policies.get(trigger.file)?.();
+    if (changed) {
+      const message = `${changed} changed since the server started. Review it and restart sam serve.`;
+      console.error(`sam serve: ${message}`);
+      return { exitCode: 1, result: { ok: false, error: { code: "POLICY_CHANGED", message } } };
+    }
 
     const limit = trigger.tokenLimit === undefined ? [] : ["--token-limit", String(trigger.tokenLimit)];
     const asking = approvals ? ["--approve-stdin"] : [];

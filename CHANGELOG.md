@@ -6,6 +6,13 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- On Linux, agents and checks can no longer read Sam's environment or memory, where its keys are.
+- A run fails with `POLICY_CHANGED` when a `sam.toml` is written while an agent or a `check` runs; `sam serve` refuses runs after one
+  until it is restarted.
+- `--events-verbose` shows private values as a model sees them; `--reveal` keeps them.
+
 ### Added
 
 - `store`: a flow can keep records between runs with `append`, `latest`, `last` and `count`, in `memory` or `sqlite`,

@@ -1,3 +1,4 @@
+import { hardenProcess } from "../engine/harden";
 import { protectSecrets } from "../engine/secrets";
 import type { StoreDefinition } from "./types";
 
@@ -9,6 +10,9 @@ export { createStores, type StoreHost, type Stores } from "./store";
 /** Called by generated code for each `store` declaration. */
 export function defineStore(definition: StoreDefinition): StoreDefinition {
   // at once: an agent may start before the store is first used
-  if (definition.keyEnv) protectSecrets([process.env[definition.keyEnv]]);
+  if (definition.keyEnv) {
+    protectSecrets([process.env[definition.keyEnv]]);
+    hardenProcess();
+  }
   return definition;
 }

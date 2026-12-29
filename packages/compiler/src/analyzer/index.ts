@@ -3,6 +3,7 @@ import type { ProgramNode } from "../parser/ast";
 import { analyzeAgent } from "./agent";
 import { analyzeApi } from "./api";
 import { analyzePrivateGrants } from "./privateGrant";
+import { analyzeStoreKeyReach } from "./storeKey";
 import { analyzeMcp } from "./mcp";
 import { analyzeModelTargets } from "./modelTarget";
 import { analyzeRuleOfTwo } from "./ruleOfTwo";
@@ -44,6 +45,7 @@ export function analyze(program: ProgramNode): Diagnostic[] {
   diagnostics.push(...analyzeModelTargets(program));
   diagnostics.push(...analyzeRuleOfTwo(program));
   diagnostics.push(...analyzePrivateGrants(program));
+  diagnostics.push(...analyzeStoreKeyReach(program));
 
   return sortDiagnostics(diagnostics);
 }

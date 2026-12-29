@@ -1,5 +1,9 @@
 #!/usr/bin/env bun
+import { hardenProcess } from "@sam-lang/runtime";
 import { defineCommand, runMain } from "citty";
+
+// before any command reads a key: no agent or check of the same user may read it from here
+hardenProcess();
 
 const main = defineCommand({
   meta: {

@@ -22,5 +22,6 @@ Keeps the records of a flow between runs. Design:
 ## Limits
 
 Deleted, repeated or reordered records are not detected. A process of the same
-user can delete the file, and on Linux can read the key from Sam's environment.
+user can delete the file, and read a key from the shell that exported it or a
+`.env` file; on Linux it cannot read it from Sam (`engine/harden.ts`).
 A granted value goes to the model of that step, its fallback and its relay.

@@ -89,6 +89,7 @@ export function createRuntime(
     capabilities: capabilityMap,
     budget,
     guard,
+    watchPolicy: runtimeOptions.watchPolicy,
     grantsRefused: runtimeOptions.storePolicy?.allowGrants === false,
     recorder,
     execution: {
@@ -117,6 +118,19 @@ export function createRuntime(
 
   return {
     approve,
+
+    async redact(value) {
+      const text = typeof value === "string" ? value : JSON.stringify(value);
+      if (text === undefined) return value;
+      const safe = await guard.outbound(text);
+      if (!safe.ok) return "[withheld: the data protector failed]";
+      if (typeof value === "string") return safe.value;
+      try {
+        return JSON.parse(safe.value);
+      } catch {
+        return safe.value;
+      }
+    },
 
     async call(api, args, options) {
       const result = await send(api, args, options);
