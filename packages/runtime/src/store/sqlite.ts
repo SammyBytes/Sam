@@ -1,7 +1,16 @@
-import { Database } from "bun:sqlite";
+import type { Database as SqliteDatabase } from "bun:sqlite";
 import { chmodSync, existsSync, lstatSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { Backend, StoreDefinition } from "./types";
+
+const load = createRequire(import.meta.url);
+
+/** Loaded when first needed: the published package must still import in Node, which has no `bun:`. */
+function openDatabase(file: string): SqliteDatabase {
+  const { Database } = load("bun:sqlite") as typeof import("bun:sqlite");
+  return new Database(file);
+}
 
 /** Layout of the file. Raise it, and convert, when the tables change. */
 const FORMAT = 1;
@@ -34,7 +43,7 @@ export function sqliteBackend(definition: StoreDefinition, workspace: string): B
   if (!existsSync(file)) writeFileSync(file, "", { mode: 0o600, flag: "a" });
   chmodSync(file, 0o600);
 
-  const db = new Database(file);
+  const db = openDatabase(file);
   // the order matters: waiting first, and vacuum is set before the first table
   db.exec("PRAGMA busy_timeout = 5000");
   db.exec("PRAGMA auto_vacuum = INCREMENTAL");
