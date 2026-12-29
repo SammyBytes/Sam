@@ -299,3 +299,5 @@ r015-path-sam-note = comprueba, anota y guarda el token
 r015-path-server-note = recibe la llamada, nunca habla con el agente
 road-studio-015-title = Studio se pone al día
 road-studio-015-text = Sam Studio 0.1.0-alpha.5: tarjetas de API, datos privados y permisos, eliges la carpeta en la que trabajan los agentes y adjuntas archivos como en un chat.
+road-studio-keep-title = Studio guarda tus respuestas
+road-studio-keep-text = Guarda cualquier respuesta o una ejecución completa en HTML o Markdown, mira dónde quedó y no pierdas lo que estabas escribiendo.

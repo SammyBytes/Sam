@@ -5,9 +5,10 @@ import { everyAgent } from "../../core/limits";
 import { providerOf, runnable, useInstalled, type Installed } from "../../core/providers";
 import { keysNeeded, type Needed } from "../../core/sb";
 import { execute, setConfirming } from "../../state/execution";
-import { run, setInput as setText } from "../../state/rehearsal";
+import { draft, keepDraft } from "../../state/draft";
+import { readPast } from "../../core/past";
 import { lookForGit, runner } from "../../state/runner";
-import { disk, type FolderInfo } from "../../state/disk";
+import { disk, flowName, type FolderInfo } from "../../state/disk";
 import { change, flow as live, now, project, workFolder } from "../../state/store";
 import { Mark } from "../../ui/Mark";
 import { tr } from "../../i18n";
@@ -15,7 +16,7 @@ import { Layer } from "../../ui/layers";
 import { WorkFolder } from "../inspector/WorkFolder";
 import { Composer } from "./Composer";
 import { giveInput, inputReaches } from "../../core/input";
-import { advice } from "../../core/advice";
+import { advice, textAsksForFile } from "../../core/advice";
 import { Advices } from "../inspector/Advices";
 import { coaching } from "../guide/lessons";
 
@@ -28,7 +29,11 @@ export function ExecuteAsk() {
   const agents = everyAgent(flow);
   const cap = spendingCap(flow);
   const paid = [...new Set(agents.map((a) => a.provider))].filter((p) => p !== "claude" && p !== "antigravity" && p !== "ollama");
-  const [input, setInput] = createSignal(untrack(run).input);
+  const [input, show] = createSignal(untrack(draft));
+  const setInput = (text: string) => { show(text); keepDraft(text); };
+  // what was asked the other times, to say it again without writing it
+  const [before, setBefore] = createSignal<string[]>([]);
+  void disk()?.runs(project!, flowName).then((records) => setBefore([...new Set(records.flatMap((r) => readPast(r)?.input || []))].slice(0, 3)));
   const [lacking, setLacking] = createSignal<Needed[]>([]);
   void runner()!.lacking(keysNeeded(flow)).then(setLacking);
   // a model the tool does not have would fail after starting: say so here
@@ -62,7 +67,7 @@ export function ExecuteAsk() {
   const [warn, setWarn] = createSignal(localStorage.getItem(AT_LIMIT) === "warn");
   // the sheet is read once: after a fix it is made again
   const again = () => {
-    setText(input());
+    keepDraft(input());
     setConfirming(false);
     queueMicrotask(() => setConfirming(true));
   };
@@ -87,6 +92,15 @@ export function ExecuteAsk() {
         <Advices list={advice(flow)} onFixed={again} />
         <p class="ask__label">{tr("input-text")}</p>
         <Composer label={tr("input-text")} value={input()} onInput={setInput} />
+        <Show when={before().filter((text) => text !== input()).length}>
+          <div class="ask__before" role="group" aria-label={tr("used-before")}>
+            <small>{tr("used-before")}</small>
+            <For each={before().filter((text) => text !== input())}>{(text) => <button type="button" title={text} onClick={() => setInput(text)}>{text}</button>}</For>
+          </div>
+        </Show>
+        <Show when={textAsksForFile(live(), input())}>
+          <p class="ask__lacks" role="note">{tr("input-no-file")}</p>
+        </Show>
         <Show when={!inputReaches(live())}>
           <p class="ask__lacks">{tr("input-unused")} <Show when={agents.length}><button type="button" class="ask__swap" onClick={() => { change(giveInput); again(); }}>{tr("input-give", { who: agents[0]!.name })}</button></Show></p>
         </Show>

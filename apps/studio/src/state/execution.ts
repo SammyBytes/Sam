@@ -12,6 +12,7 @@ import { disk, flowName } from "./disk";
 import { readPast, type Past } from "../core/past";
 import { now_ as current, onStop, put, stopRun, type Entry } from "./rehearsal";
 import { lookForGit, runner } from "./runner";
+import { setSaved } from "./save";
 import { tr } from "../i18n";
 
 const answerOf = (output: unknown): { label: string; value: string }[] => {
@@ -84,6 +85,7 @@ export async function execute(folder: string, flow: Flow, input: string, tokenLi
   const real = runner();
   if (!real) return;
   stopRun();
+  setSaved(null);
   put({ on: true, asking: false, real: true, input, done: false, entries: [], wires: [], cost: 0, tokens: 0, result: "", notes: [], error: undefined });
   const apply = follow(flow);
   // only a flow that changes files has branches to follow

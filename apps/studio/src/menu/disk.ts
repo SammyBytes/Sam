@@ -23,6 +23,8 @@ export function agentsIn(text: string | null): number | undefined {
 
 window.studioDisk = {
   pickFolder: () => backend.pickFolder(),
+  saveAs: (name, content) => backend.saveAs(name, content),
+  show: (folder) => backend.show(folder),
   pickFiles: (folder) => backend.pickFiles(folder),
   folderInfo: (folder) => backend.folderInfo(folder),
   attach: (folder, paths) => after(folder, () => backend.attach(folder, paths)),  load: (folder, name) => after(folder, () => backend.readFlow(folder, name)),

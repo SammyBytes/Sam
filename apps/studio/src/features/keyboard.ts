@@ -4,6 +4,8 @@ import { tidy } from "../core/geometry";
 import { play } from "./topbar/TopBar";
 import { fit } from "../state/camera";
 import { run } from "../state/rehearsal";
+import { save } from "../state/save";
+import { runReport } from "../state/reports";
 import { change, list, now, redo, selected, setSelected, undo } from "../state/store";
 import { say, setSheet } from "../state/ui";
 import { closeTop, modalOpen } from "../ui/layers";
@@ -26,6 +28,12 @@ window.addEventListener("keydown", (e) => {
   // anything you can write in owns its keys
   const typing = (e.target as HTMLElement).closest("input, textarea, select, [contenteditable]");
   if (e.defaultPrevented) return;
+  // the window's own "save page" keeps a screen without its style: what is saved is the run
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    if (run().entries.length) void save(runReport(run()), "html");
+    return;
+  }
   if (e.key === "Escape") {
     // the guide closes itself
     if (document.body.classList.contains("driver-active")) return;

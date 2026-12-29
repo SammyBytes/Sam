@@ -155,3 +155,23 @@
 .ask__label { margin: 12px 0 6px; font-size: 14px; }
 .dropzone { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; pointer-events: none; background: color-mix(in srgb, var(--color-violet-500) 16%, transparent); border: 2px dashed var(--color-violet-500); }
 .dropzone p { margin: 0; padding: 14px 22px; border-radius: 14px; background: var(--surface-raised); font-size: 15px; font-weight: 600; }
+
+/* what can be done with an answer: there, and quiet until it is wanted */
+.keep { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.keep button, .saved button:not(.close), .ask__before button { padding: 4px 10px; border: 1px solid var(--surface-active); border-radius: 999px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; transition: color .15s, border-color .15s, background-color .15s, transform .1s; }
+.keep button:hover, .keep button:focus-visible, .saved button:not(.close):hover, .ask__before button:hover { color: inherit; border-color: currentColor; }
+.keep button:active { transform: scale(.96); }
+.keep button[data-done] { color: var(--status-ok); border-color: var(--status-ok); }
+.saved { display: flex; align-items: center; gap: 8px; margin: 8px 14px; padding: 8px 10px; border: 1px solid var(--status-ok); border-radius: 10px; font-size: 12.5px; animation: saved-in .18s ease-out; }
+.saved span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.saved .close { position: static; flex: none; }
+@keyframes saved-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .saved { animation: none; } .keep button { transition: none; } }
+.sheet.reader { display: flex; flex-direction: column; width: min(820px, 92vw); max-height: 86vh; }
+.reader header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.reader header .close { position: static; }
+.reader__text { overflow: auto; font-size: 15.5px; user-select: text; }
+.composer textarea { max-height: 40vh; }
+.ask__before { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+.ask__before small { color: var(--text-secondary); }
+.ask__before button { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -118,7 +118,9 @@ export function toSb(flow: Flow, options: { mock?: boolean; git?: boolean } = {}
     const mode = writes ? "acceptEdits" : p.canWrite || web ? "plan" : "";
     const may = [...(works ? copy : []), ...(mode ? [`  permission_mode: "${mode}",`] : []), ...permissionLines(writes, commands, web)];
     // said up front: an agent that tries to run something is refused, and may then never approve
-    const limits = p.canWrite && !commands ? [`  system_prompt: ${JSON.stringify(tr("no-commands"))},`] : [];
+    // one that may not write, told nothing, answers that it saved a file that exists nowhere
+    const told = [p.canWrite && !commands ? tr("no-commands") : "", writes || !flow.edition ? "" : tr("no-files")].filter(Boolean).join(" ");
+    const limits = told ? [`  system_prompt: ${JSON.stringify(told)},`] : [];
     lines.push(`agent ${block} {`, ...who, ...limits, ...may, ...(a.provider === "claude" ? [`  max_budget_usd: ${of.budget},`] : []), ...extra, `  timeout: 300`, "}", "");
   };
   const limitOf = (a: Step) => (a.tokenLimit ? [`  token_limit: ${a.tokenLimit},`, ...(a.atLimit === "warn" ? [`  on_token_limit: "warn",`] : [])] : []);
