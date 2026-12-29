@@ -24,6 +24,7 @@ export class ProtectionError extends Error {}
 
 const CHECK = "sam-store";
 const SEALED = "s1:";
+const SIGNED = "m1:";
 
 export const clearCodec: Codec = { encode: (record) => JSON.stringify(record), decode: (data) => JSON.parse(data) };
 
@@ -75,17 +76,34 @@ function wholeCodec(seal: Seal): Codec {
   };
 }
 
+/**
+ * Private values sealed, and the record signed whole: the other fields stay
+ * readable in the file, and cannot be changed or joined with another record's.
+ */
 function fieldCodec(seal: Seal, schema: z.ZodTypeAny): Codec {
+  const altered = (): never => {
+    throw new ProtectionError("a record was altered; it is not as this store wrote it.");
+  };
   return {
-    encode: (record) => JSON.stringify(mapSensitive(schema, record, (text, at) => SEALED + seal.seal(String(text), at))),
+    encode(record) {
+      const body = JSON.stringify(mapSensitive(schema, record, (text, at) => SEALED + seal.seal(String(text), at)));
+      // nothing to encrypt: the tag over the body is the signature
+      return `${SIGNED}${seal.seal("", signature(body))}:${body}`;
+    },
     decode(data) {
-      return mapSensitive(schema, JSON.parse(data), (text, at) => {
-        if (typeof text !== "string" || !text.startsWith(SEALED)) throw new ProtectionError("a private value is not encrypted; it was not written by this store.");
-        return required(seal, text.slice(SEALED.length), at);
-      });
+      const end = data.indexOf(":", SIGNED.length);
+      if (!data.startsWith(SIGNED) || end < 0) altered();
+      const body = data.slice(end + 1);
+      if (opened(seal, data.slice(SIGNED.length, end), signature(body)) !== "") altered();
+      return mapSensitive(schema, JSON.parse(body), (text, at) =>
+        typeof text === "string" && text.startsWith(SEALED) ? required(seal, text.slice(SEALED.length), at) : altered(),
+      );
     },
   };
 }
+
+/** Where a record's signature is bound. No field can have this name. */
+const signature = (body: string): string => `record:${body}`;
 
 function opened(seal: Seal, sealed: string, at: string): string | undefined {
   try {
