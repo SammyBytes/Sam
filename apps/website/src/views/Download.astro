@@ -41,8 +41,15 @@ const products = [
           </li>
         ))}
       </ul>
-      {product.id === "studio" && <p class="aside">{t("dl-script")}</p>}
-      {product.id === "studio" && <pre>curl -fsSL https://sammybytes.github.io/Sam/install.sh | sh</pre>}
+      {product.id === "studio" && (
+        <div class="aside">
+          <p>{t("dl-script")}</p>
+          <div class="cmd">
+            <code>curl -fsSL https://sammybytes.github.io/Sam/install.sh | sh</code>
+            <button type="button" class="btn" data-copied={t("dl-copied")}>{t("dl-copy")}</button>
+          </div>
+        </div>
+      )}
       {product.id === "studio" && <p class="aside">{t("dl-no-mac")}</p>}
     </section>
   ))}
@@ -51,6 +58,18 @@ const products = [
       <div class="actions left">{products.map((p) => <a class="btn" href={p.sums}>{t("dl-sums", { product: p.title })}</a>)}</div></div>
   </section>
   <script>
+    document.querySelectorAll<HTMLButtonElement>(".cmd button").forEach((button) => {
+      const label = button.textContent;
+      button.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(button.parentElement!.querySelector("code")!.textContent!);
+        } catch {
+          return; // the command stays there to be selected by hand
+        }
+        button.textContent = button.dataset.copied!;
+        setTimeout(() => (button.textContent = label), 2000);
+      });
+    });
     // mark what fits this computer; nothing is hidden, so a wrong guess costs nothing
     const agent = navigator.userAgent;
     const system = /Windows/.test(agent) ? "windows" : /Mac OS/.test(agent) ? "mac" : /Linux/.test(agent) && !/Android/.test(agent) ? "linux" : "";
