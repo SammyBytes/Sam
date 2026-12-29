@@ -303,3 +303,5 @@ road-studio-keep-title = Studio guarda tus respuestas
 road-studio-keep-text = Guarda cualquier respuesta o una ejecución completa en HTML o Markdown, mira dónde quedó y no pierdas lo que estabas escribiendo.
 road-studio-update-title = Studio se actualiza solo
 road-studio-update-text = Sam Studio avisa cuando hay una versión nueva y la instala con un botón, solo si lleva la firma del proyecto.
+road-studio-news-title = Studio enseña las novedades
+road-studio-news-text = Tras actualizar, Sam Studio muestra lo nuevo y crea un ejemplo para probarlo.
