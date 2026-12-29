@@ -8,7 +8,7 @@ import { agentsIn } from "./disk";
 import { SAMPLE, matchKeys, readProfiles, writeProfiles, readStored, short, toProject, toStored, type Project, type Provider } from "./projects";
 
 export type Variant = "sidebar" | "rail" | "switcher";
-export type Page = "home" | "project" | "keys" | "settings" | "help" | "learn";
+export type Page = "home" | "project" | "keys" | "settings" | "help" | "learn" | "news";
 
 /** `/menu?empty` shows the app as someone sees it the first time. */
 const FIRST_RUN = new URLSearchParams(location.search).has("empty");
@@ -150,7 +150,7 @@ export const bestAgent = (): string => ["claude", "antigravity", "opencode", "ol
 /** The example just asked for: its editor builds it into the new, empty project. */
 export const [example, setExample] = createSignal<{ path: string; key: string; agent: string } | null>(null);
 
-export async function openExample(key: "fix" | "plan" | "loop"): Promise<void> {
+export async function openExample(key: "fix" | "plan" | "loop" | "keep" | "attach" | "api"): Promise<void> {
   try {
     const path = await backend.createProject(await backend.defaultFolder(), t(`example-folder-${key}`));
     const agent = bestAgent();

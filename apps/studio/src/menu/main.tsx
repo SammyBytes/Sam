@@ -13,9 +13,12 @@ import { Rail, Sidebar, Switcher } from "./menus";
 import { RowMenu } from "./RowMenu";
 import { UpdateNotice } from "./UpdateNotice";
 import { look } from "./update";
+import { NewsDialog, NewsPage, TryHint } from "./WhatsNew";
+import { greet } from "./news";
+import { backend } from "./backend";
 import { shortcut } from "./shortcuts";
 import { Home, Keys, NewProject, Editors, Settings, Help, Learn } from "./pages";
-import { refresh, creating, page, rowMenu, setToast, toast, variant } from "./state";
+import { refresh, creating, page, projects, rowMenu, setToast, toast, variant } from "./state";
 
 window.addEventListener("keydown", shortcut);
 // the window's "save page" would keep a screen without its style: the editor saves runs itself
@@ -33,10 +36,13 @@ function App() {
         <Show when={page() === "settings"}><Settings /></Show>
         <Show when={page() === "help"}><Help /></Show>
         <Show when={page() === "learn"}><Learn /></Show>
+        <Show when={page() === "news"}><NewsPage /></Show>
       </div>
       <Show when={rowMenu()} keyed>{(at) => <RowMenu {...at} />}</Show>
       <Show when={creating()}><NewProject /></Show>
       <UpdateNotice />
+      <NewsDialog />
+      <TryHint />
       <Show when={toast()} keyed>{(note) => <div class="toast" role="status">{note.text}<Show when={note.undo}><button type="button" class="link" onClick={() => { note.undo!(); setToast(null); }}>{t("undo")}</button></Show></div>}</Show>
     </main>
   );
@@ -45,4 +51,5 @@ function App() {
 document.documentElement.lang = language();
 void refresh();
 void look();
+void backend.version().then((current) => current && greet(current, projects().length > 0));
 render(() => <App />, document.getElementById("root")!);

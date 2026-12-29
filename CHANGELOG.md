@@ -8,6 +8,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Sam Studio: a "What's new" page, and after an update a dialog with pictures of what is new and a button that
+  builds an example to try it.
 - Sam Studio: copy, read large or save any answer, the result or the whole run (Ctrl+S) as an HTML page or
   Markdown. The system's dialog chooses where, and the full path is shown with a button to open the folder.
 - Sam Studio: the text of the next run is kept, earlier ones can be picked again, and the box grows with it.
