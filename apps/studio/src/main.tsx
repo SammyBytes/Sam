@@ -24,6 +24,7 @@ import { fit } from "./state/camera";
 import { loadEnv } from "./state/env";
 import { change, list, load, project } from "./state/store";
 import { look } from "./state/branches";
+import { readLastSpend } from "./state/execution";
 import { startTour, tourSeen } from "./features/guide/tour";
 import { startCoach } from "./features/guide/lessons";
 import { useInstalled } from "./core/providers";
@@ -48,6 +49,7 @@ void Promise.all([load(), soon]).catch((error: unknown) => console.error(error))
   render(() => <App />, root);
   // branches left waiting from before show on the board at once
   if (project) void look(project);
+  if (project) void readLastSpend(project);
   void loadEnv();
   // the menu's tutorial starts in an empty project; the first example a person opens comes with the tour
   const opened = new URLSearchParams(location.search);

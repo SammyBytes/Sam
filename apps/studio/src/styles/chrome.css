@@ -42,9 +42,13 @@ body:has(.flowname) .offstage { top: 56px; }
 .toast, .result { position: fixed; z-index: var(--layer-note); left: 50%; bottom: 72px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 14px; background: var(--surface-overlay); border: 1px solid var(--surface-active); border-radius: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); max-width: 70vw; animation: up var(--duration-base) var(--ease-spring); }
 .toast button, .result button { font-weight: 600; color: var(--accent-from); white-space: nowrap; }
 .top__more { position: relative; }
-.top__more ul { position: absolute; right: 0; bottom: calc(100% + 10px); margin: 0; padding: 6px; width: 220px; list-style: none; background: var(--surface-overlay); border: 1px solid var(--surface-active); border-radius: 12px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5); animation: pop var(--duration-fast) var(--ease-enter); }
-.top__more li button { width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; }
-.top__more li button:hover { background: var(--surface-active); }
+.top__more ul { position: absolute; right: 0; bottom: calc(100% + 12px); margin: 0; padding: 6px; width: 290px; list-style: none; background: var(--surface-overlay); border: 1px solid var(--border-subtle); border-radius: 14px; box-shadow: var(--shadow-overlay); animation: fade var(--duration-fast) var(--ease-enter); }
+.top__more li button { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 10px; font-size: 13px; }
+.top__more li button:hover { background: var(--surface-hover); }
+.top__more li .icon { flex: none; color: var(--text-tertiary); }
+.top__more li button:hover .icon { color: var(--text-primary); }
+.top__more .top__last { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--border-subtle); }
+.dock .top__button .dock__cost { margin-left: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .top__run { padding: 8px 16px; border-radius: 10px; background: var(--accent-signal); color: white; font-weight: 600; transition: transform var(--duration-fast) var(--ease-spring), box-shadow var(--duration-base) var(--ease-standard); display: flex; align-items: center; gap: 7px; justify-content: center; }
 .top__run .icon { fill: currentColor; width: 13px; height: 13px; }
 .top__run:disabled { background: var(--surface-overlay); color: var(--text-tertiary); opacity: 1; }

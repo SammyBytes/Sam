@@ -434,6 +434,7 @@ things-missing = { $n ->
 add-step-key = Add a step (A)
 add-key = Add its key
 before-running = To finish before running
+history-last = History · last run { $cost }
 redo = Redo
 connections-lacking = { $n ->
     [one] Connections · 1 missing

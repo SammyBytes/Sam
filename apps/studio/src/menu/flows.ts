@@ -48,6 +48,20 @@ export async function addFlow(folder: string): Promise<void> {
   show(folder, name);
 }
 
+/** A copy of a flow next to it, under the title `titled` gives it. `false` when there is nothing written to copy. */
+export async function copyFlow(folder: string, name: string, titled: (title: string) => string): Promise<boolean> {
+  const text = await backend.readFlow(folder, name);
+  const title = titleOf(text);
+  if (title === undefined) return false;
+  const taken = (await backend.listFlows(folder)).map((f) => f.name);
+  const copy = freeName("flow", ["flow", ...taken, ...(tabs()[folder] ?? []).map((t) => t.name)]);
+  const named = titled(title || tabs()[folder]?.find((t) => t.name === name)?.title || copy);
+  await backend.saveFlow(folder, copy, JSON.stringify({ ...(JSON.parse(text!) as object), name: named }, null, 2), null, false);
+  setTabs((all) => ({ ...all, [folder]: [...(all[folder] ?? []), { name: copy, title: named }] }));
+  show(folder, copy);
+  return true;
+}
+
 export async function dropFlow(folder: string, name: string): Promise<void> {
   await backend.removeFlow(folder, name);
   show(folder, "");

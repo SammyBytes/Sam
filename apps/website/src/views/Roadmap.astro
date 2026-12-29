@@ -1,7 +1,7 @@
 ---
 import Grow from "./Grow.astro";
 import Base from "../layouts/Base.astro";
-import { branches, change, features, revisions, stage } from "../data/roadmap";
+import { branches, change, features, isReleased, revisions, stage } from "../data/roadmap";
 import { day, posts } from "../data/posts";
 import { href, translator, type Lang } from "../i18n";
 
@@ -27,7 +27,8 @@ const plan = features.map((f) => ({
   at: f.at,
   marks: f.at.map((_, n) => {
     const c = change(f, n);
-    return !c ? "" : c.kind === "new" ? t("road-new") : t("road-from", { version: label(c.from) });
+    // a move is told by the list below; on a leaf only what is new is marked
+    return c?.kind === "new" ? t("road-new") : "";
   }),
 }));
 ---
@@ -54,8 +55,9 @@ const plan = features.map((f) => ({
                   <h3>{t(`road-${f.id}-title`)}</h3>
                   <p>{t(`road-${f.id}-text`)}</p>
                   <footer>
-                    <span class="state">{t(`road-state-${f.state}`)}</span>
-                    <span class="mark" hidden={!c}>{!c ? "" : c.kind === "new" ? t("road-new") : t("road-from", { version: label(c.from) })}</span>
+                    {/* out in a Studio alpha, ahead of the Sam version it hangs from */}
+                    <span class="state">{t(f.state === "shipped" && !isReleased(branch) ? "road-state-alpha" : `road-state-${f.state}`)}</span>
+                    <span class="mark" hidden={c?.kind !== "new"}>{t("road-new")}</span>
                     {f.pr && <a href={`https://github.com/SammyBytes/Sam/pull/${f.pr}`}>#{f.pr}</a>}
                   </footer>
                 </div>

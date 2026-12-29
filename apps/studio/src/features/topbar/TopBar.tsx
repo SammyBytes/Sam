@@ -10,7 +10,7 @@ import { requestMove } from "../providers/move";
 import { disk } from "../../state/disk";
 import { fit, focusOn, view, zoomBy } from "../../state/camera";
 import { missingFor } from "../../state/env";
-import { setConfirming, showHistory } from "../../state/execution";
+import { lastSpend, setConfirming, showHistory } from "../../state/execution";
 import { runner } from "../../state/runner";
 import { place } from "../../state/motion";
 import { run, startRun, stopRun } from "../../state/rehearsal";
@@ -73,19 +73,21 @@ export function TopBar() {
           <button type="button" class="top__button" title={tr("see-all-key")} aria-label={tr("see-all")} onClick={fit}><Icon d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></button>
         </span>
       </Show>
-      <Show when={runner() && project && !run().on}><button type="button" class="top__button" title={tr("history")} aria-label={tr("history")} onClick={() => { setOpen(false); setSelected(null); void showHistory(project!); }}><Icon d="M4 12a8 8 0 108-8 8 8 0 00-6.5 3.3M5 4v4h4M12 8v4l3 2" /></button></Show>
+      <Show when={runner() && project && !run().on}>
+        <button type="button" class="top__button" title={lastSpend() ? tr("history-last", { cost: lastSpend() }) : tr("history")} aria-label={lastSpend() ? tr("history-last", { cost: lastSpend() }) : tr("history")} onClick={() => { setOpen(false); setSelected(null); void showHistory(project!); }}><Icon d="M4 12a8 8 0 108-8 8 8 0 00-6.5 3.3M5 4v4h4M12 8v4l3 2" /><Show when={lastSpend()}><span class="dock__cost">{lastSpend()}</span></Show></button>
+      </Show>
       <button type="button" class="top__button" data-connections="" data-missing={lacking().length > 0 ? "" : undefined} title={lacking().length > 0 ? tr("connections-lacking", { n: lacking().length }) : tr("connections")} aria-label={lacking().length > 0 ? tr("connections-lacking", { n: lacking().length }) : tr("connections")} onClick={() => showConnections()}><Icon d="M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4" /></button>
       <div class="top__more" ref={(el) => (more = el)}>
         <button type="button" class="top__button" aria-label={tr("more")} aria-expanded={menu() ? "true" : "false"} onClick={() => setMenu(!menu())}>⋯</button>
         <Show when={menu()}>
           <Layer close={() => setMenu(false)} inside={() => more} />
-          <ul onClick={() => setMenu(false)}>
-            <li><button type="button" onClick={() => setSheet("help")}>{tr("shortcuts")}</button></li>
-            <li><button type="button" onClick={() => requestMove(list().filter((id) => flow().steps[id]?.kind === "agent"), null)}>{tr("move-all")}</button></li>
-            <li><button type="button" onClick={() => { change(tidy); setTimeout(fit, 30); }}>{tr("tidy")}</button></li>
-            <li><button type="button" role="menuitem" onClick={() => { setMenu(false); void startTour(); }}>{tr("show-guide")}</button>
-            <button type="button" onClick={() => setSheet("code")}>{tr("see-flow-code")}</button></li>
-            <li><button type="button" onClick={() => { stopRun(); change(() => emptyFlow()); setSelected(null); setOpen(false); setTimeout(fit, 30); say(tr("new-flow"), true); }}>{tr("start-over")}</button></li>
+          <ul role="menu" onClick={() => setMenu(false)}>
+            <li><button type="button" role="menuitem" onClick={() => setSheet("help")}><Icon d="M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8" />{tr("shortcuts")}</button></li>
+            <li><button type="button" role="menuitem" onClick={() => requestMove(list().filter((id) => flow().steps[id]?.kind === "agent"), null)}><Icon d="M4 8h14l-3-3M20 16H6l3 3" />{tr("move-all")}</button></li>
+            <li><button type="button" role="menuitem" onClick={() => { change(tidy); setTimeout(fit, 30); }}><Icon d="M4 5h6v5H4zM14 14h6v5h-6zM7 10v6.5h7" />{tr("tidy")}</button></li>
+            <li><button type="button" role="menuitem" onClick={() => { setMenu(false); void startTour(); }}><Icon d="M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 113.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" />{tr("show-guide")}</button></li>
+            <li><button type="button" role="menuitem" onClick={() => setSheet("code")}><Icon d="M9 7l-5 5 5 5M15 7l5 5-5 5" />{tr("see-flow-code")}</button></li>
+            <li class="top__last"><button type="button" role="menuitem" onClick={() => { stopRun(); change(() => emptyFlow()); setSelected(null); setOpen(false); setTimeout(fit, 30); say(tr("new-flow"), true); }}><Icon d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />{tr("start-over")}</button></li>
           </ul>
         </Show>
       </div>
