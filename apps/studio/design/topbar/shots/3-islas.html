@@ -1,0 +1,72 @@
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Sam Studio</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1280px;height:800px;overflow:hidden}
+body{position:relative;font:13px system-ui,sans-serif;color:#e6e8ee;background:#08090c radial-gradient(#2b313d 1.2px,transparent 1.3px) 0 0/22px 22px}
+.isla{position:absolute;display:flex;align-items:center;gap:4px;padding:7px;background:#12151c;border:1px solid #2b313d;border-radius:16px;box-shadow:0 12px 32px #000a}
+button{font:inherit;color:#e6e8ee;background:none;border:0;border-radius:10px;height:38px;min-width:38px;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.sel{background:#181c25;box-shadow:inset 0 0 0 1px #2b313d}
+.sep{width:1px;height:24px;background:#2b313d;margin:0 3px}
+small{display:block;font-size:11px;color:#8a93a3}
+.dos{text-align:left;line-height:1.25}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.aviso{color:#f5b45a}
+.pill{font-size:11px;color:#f5b45a;border:1px solid #f5b45a66;border-radius:20px;padding:2px 8px}
+.nodo{position:absolute;top:290px;width:210px;height:112px;padding:14px;background:#0d0f14;border:1px solid #2b313d;border-radius:16px;box-shadow:0 8px 24px #0008}
+.nodo b{display:block;font-size:14px;margin:8px 0 4px}
+.nodo span{font-size:11px;letter-spacing:.06em;color:#3ddcf0}
+.nodo p{color:#b0b8c6;font-size:12px}
+.falta{border-color:#f5b45a}
+.falta p{color:#f5b45a}
+.lineas{position:absolute;left:0;top:0}
+</style></head><body>
+
+<svg class="lineas" width="1280" height="800" fill="none" stroke="#8a93a3" stroke-width="2">
+<path d="M325 346H385M378 340l7 6-7 6M595 346H655M648 340l7 6-7 6M865 346H955M948 340l7 6-7 6"/>
+<text x="901" y="334" fill="#5fd3a0" stroke="none" font-size="12" font-family="system-ui">Sí</text>
+</svg>
+
+<div class="nodo" style="left:115px"><span>▶ INICIO</span><b>Entrada</b><p>Carpeta de la tienda</p></div>
+<div class="nodo falta" style="left:385px"><span>✦ AGENTE</span><b>Revisor (Claude)</b><p>⚠ Falta la clave de Claude</p></div>
+<div class="nodo" style="left:655px"><span>◇ DECISIÓN</span><b>¿Aprobar?</b><p>Tú decides antes de seguir</p></div>
+<div class="nodo falta" style="left:955px"><span>▤ SALIDA</span><b>Publicar informe</b><p>⚠ Falta el nombre del archivo</p></div>
+
+<nav class="isla" style="left:16px;top:16px">
+<button title="Inicio"><svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></button>
+<button class="dos" title="Cambiar de proyecto"><span>Tienda online<small>~/Proyectos/tienda</small></span>▾</button>
+<button title="Buscar (Ctrl K)"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+<i class="sep"></i>
+<button class="sel" title="Renombrar flujo">Revisar la tienda <span style="color:#b06cff">✎</span></button>
+<button style="color:#b0b8c6">Responder clientes</button>
+<button title="Nuevo flujo" style="font-size:20px">+</button>
+</nav>
+
+<nav class="isla" style="right:16px;top:16px;height:54px">
+<button><svg class="ic" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4"/></svg>Conexiones <span class="pill">Falta 1 clave</span></button>
+<button><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historial</button>
+<i class="sep"></i>
+<button title="Atajos, mover agentes, ordenar, guía, ver código, empezar de cero">⋯</button>
+</nav>
+
+<div class="isla" style="left:16px;bottom:16px">
+<button title="Deshacer" style="font-size:19px">↶</button>
+<button title="Rehacer" style="font-size:19px;color:#8a93a3">↷</button>
+<i class="sep"></i>
+<button title="Alejar">−</button><span style="color:#b0b8c6">100%</span><button title="Acercar">+</button>
+<button>⛶ Ver todo</button>
+</div>
+
+<section class="isla" style="left:420px;bottom:110px;width:440px;display:block;padding:12px 14px">
+<b class="aviso">⚠ 2 cosas por completar</b>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px"><span>Añadir la clave de Claude</span><button class="sel">Conectar →</button></div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px"><span>Poner nombre al informe</span><button class="sel">Completar →</button></div>
+</section>
+
+<div class="isla" style="left:420px;bottom:16px;width:440px;gap:8px;padding:9px;border-radius:22px">
+<button class="dos" style="flex:1;height:58px;border-radius:15px;background:linear-gradient(135deg,#7c5cff,#b06cff);color:#fff;justify-content:flex-start;padding:0 18px">
+<span style="font-size:18px">▷</span><span><b style="font-size:15px">Ensayar</b><small style="color:#fff">Gratis · no gasta dinero</small></span></button>
+<button class="dos" disabled style="flex:1;height:58px;border-radius:15px;border:1px dashed #8a93a3;justify-content:flex-start;padding:0 18px">
+<span style="font-size:18px;color:#8a93a3">▶</span><span><b style="font-size:15px;color:#b0b8c6">Ejecutar</b><small style="color:#f5b45a">Gasta dinero · faltan 2</small></span></button>
+</div>
+</body></html>

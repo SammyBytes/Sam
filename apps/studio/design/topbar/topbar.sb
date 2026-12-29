@@ -1,0 +1,114 @@
+edition "2027"
+
+// Five UI/UX directors (Haiku) propose a new top navigation for Sam Studio. Each mock-up is sent to shots.ts,
+// which saves it and takes its screenshot, so no agent needs to write files or run commands.
+// Run from this folder: `bun shots.ts` in one terminal, `DIRECTOR_MODEL=haiku sam run topbar.sb --no-stdin` in another.
+schema Design {
+  direction: string,
+  changes: string[],
+  tradeoff: string,
+  html: string
+}
+
+schema Shot {
+  id: string
+}
+
+api Screenshot(name: string, design: Design) {
+  method: "POST",
+  base_url: "http://localhost:4777",
+  path: "/shots/{name}",
+  body: design,
+  returns: Shot
+}
+
+agent Zen {
+  runner: claude,
+  model: env("DIRECTOR_MODEL"),
+  workspace: ".",
+  permission_mode: "plan",
+  disallowed_tools: "Bash, Edit, Write, Read, Glob, Grep, WebFetch, WebSearch, Task, Agent",
+  max_turns: 4,
+  max_budget_usd: 0.5,
+  timeout: 420s,
+  system_prompt: "Eres director de UI/UX. Tu estilo es el minimalismo radical (iA Writer, Arc): una sola franja muy baja, el lienzo manda, casi todo aparece solo cuando hace falta. Defiende tu estilo sin suavizarlo: tu propuesta debe verse claramente distinta de la de cualquier otro director. Responde directamente, sin usar herramientas."
+}
+
+agent Comando {
+  runner: claude,
+  model: env("DIRECTOR_MODEL"),
+  workspace: ".",
+  permission_mode: "plan",
+  disallowed_tools: "Bash, Edit, Write, Read, Glob, Grep, WebFetch, WebSearch, Task, Agent",
+  max_turns: 4,
+  max_budget_usd: 0.5,
+  timeout: 420s,
+  system_prompt: "Eres director de UI/UX. Tu estilo es teclado primero (Linear, Raycast): una barra central de comandos y navegación con migas proyecto / flujo, atajos visibles, densidad precisa. Defiende tu estilo sin suavizarlo: tu propuesta debe verse claramente distinta de la de cualquier otro director. Responde directamente, sin usar herramientas."
+}
+
+agent Islas {
+  runner: claude,
+  model: env("DIRECTOR_MODEL"),
+  workspace: ".",
+  permission_mode: "plan",
+  disallowed_tools: "Bash, Edit, Write, Read, Glob, Grep, WebFetch, WebSearch, Task, Agent",
+  max_turns: 4,
+  max_budget_usd: 0.5,
+  timeout: 420s,
+  system_prompt: "Eres director de UI/UX. Tu estilo son islas flotantes sobre un lienzo a pantalla completa (Figma, tldraw, Apple): grupos separados por función, el control de ejecutar flota abajo al centro. Defiende tu estilo sin suavizarlo: tu propuesta debe verse claramente distinta de la de cualquier otro director. Responde directamente, sin usar herramientas."
+}
+
+agent Cabina {
+  runner: claude,
+  model: env("DIRECTOR_MODEL"),
+  workspace: ".",
+  permission_mode: "plan",
+  disallowed_tools: "Bash, Edit, Write, Read, Glob, Grep, WebFetch, WebSearch, Task, Agent",
+  max_turns: 4,
+  max_budget_usd: 0.5,
+  timeout: 420s,
+  system_prompt: "Eres director de UI/UX. Tu estilo es la herramienta profesional (VS Code, Xcode): todo a la vista y ordenado, barra de título unificada, barra de estado abajo, mucha información útil sin ruido. Defiende tu estilo sin suavizarlo: tu propuesta debe verse claramente distinta de la de cualquier otro director. Responde directamente, sin usar herramientas."
+}
+
+agent Guia {
+  runner: claude,
+  model: env("DIRECTOR_MODEL"),
+  workspace: ".",
+  permission_mode: "plan",
+  disallowed_tools: "Bash, Edit, Write, Read, Glob, Grep, WebFetch, WebSearch, Task, Agent",
+  max_turns: 4,
+  max_budget_usd: 0.5,
+  timeout: 420s,
+  system_prompt: "Eres director de UI/UX. Tu estilo es para quien usa esto por primera vez (Notion, Duolingo): botones con texto claro, pasos numerados Completar, Ensayar, Ejecutar, y se entiende qué es gratis y qué cuesta dinero. Defiende tu estilo sin suavizarlo: tu propuesta debe verse claramente distinta de la de cualquier otro director. Responde directamente, sin usar herramientas."
+}
+
+flow main() {
+  let brief = file("brief.md")
+
+  let zen = use Zen<Design>(brief)
+  if (zen.ok) {
+    let zen_shot = call Screenshot("zen", zen.value)
+  }
+
+  let comando = use Comando<Design>(brief)
+  if (comando.ok) {
+    let comando_shot = call Screenshot("comando", comando.value)
+  }
+
+  let islas = use Islas<Design>(brief)
+  if (islas.ok) {
+    let islas_shot = call Screenshot("islas", islas.value)
+  }
+
+  let cabina = use Cabina<Design>(brief)
+  if (cabina.ok) {
+    let cabina_shot = call Screenshot("cabina", cabina.value)
+  }
+
+  let guia = use Guia<Design>(brief)
+  if (guia.ok) {
+    let guia_shot = call Screenshot("guia", guia.value)
+  }
+
+  return `zen=${zen.ok} comando=${comando.ok} islas=${islas.ok} cabina=${cabina.ok} guia=${guia.ok}`
+}
