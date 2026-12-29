@@ -9,6 +9,7 @@ const t = translator(lang);
 const command = (d: Download) =>
   d.note === "appimage" ? `chmod +x ${d.name}\n./${d.name}`
   : d.note === "deb" ? `sudo apt install ./${d.name}`
+  : d.note === "rpm" ? `sudo dnf install ./${d.name}`
   : d.note === "unix" || d.note === "mac" ? `chmod +x ${d.name}\nsudo mv ${d.name} /usr/local/bin/sam\nsam --version`
   : "";
 const products = [

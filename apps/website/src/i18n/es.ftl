@@ -129,6 +129,7 @@ dl-yours = Para tu computadora
 dl-windows-note = Windows puede avisar que el editor es desconocido, porque el instalador aún no está firmado. Elige «Más información» y luego «Ejecutar de todas formas».
 dl-appimage-note = Dale permiso de ejecución y ábrelo:
 dl-deb-note = En Debian o Ubuntu:
+dl-rpm-note = En Fedora y parecidas:
 dl-unix-note = Dale permiso de ejecución y muévelo a tu ruta:
 dl-mac-note = macOS puede bloquearlo la primera vez. Permítelo en Ajustes del Sistema → Privacidad y seguridad.
 dl-win-cli-note = Cámbiale el nombre a sam.exe y ponlo en una carpeta de tu PATH.

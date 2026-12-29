@@ -1,0 +1,21 @@
+{
+  "version": "0.1.0-alpha.6",
+  "platforms": {
+    "linux-x86_64-appimage": {
+      "url": "https://github.com/SammyBytes/Sam/releases/download/studio-v0.1.0-alpha.6/Sam-Studio_0.1.0-alpha.6_linux_x86_64.AppImage",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYjE3V0pJZWRpYnJHVGNmVmd1QzNzSGdKWmJTamFVR1djK09MamlrN3VFUmllbWo3V296MGZ1WERsNFVaOFRXYTcybm1tY1d0T0FkakpiQVo5blNmYjlqYjBQWHozTHc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTI1NTI5CWZpbGU6U2FtIFN0dWRpb18wLjEuMC1hbHBoYS42X2FtZDY0LkFwcEltYWdlCXZlcnNpb246MC4xLjAtYWxwaGEuNgoyUjhxY09yVm9rNW9HWE5QQVU5eG1HSExyOW9QaUdtcEo2c3dsNnRUWTloQkdJczRaeDJlTXUxSUYyWjVCZmpJOEpBdFM3OGVTR1ZIRHVBUDI0eVBCUT09Cg=="
+    },
+    "linux-x86_64-deb": {
+      "url": "https://github.com/SammyBytes/Sam/releases/download/studio-v0.1.0-alpha.6/Sam-Studio_0.1.0-alpha.6_linux_amd64.deb",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYjE3V0pJZWRpYnJoOVBSQ1JES2l0OE5zKzlVSENEeDJuVThNaVV4Zlk3VmZ0SGEzU2tTWTB6QkhjeldBRTkrN0dlSkdHejhjbFB2ZGJjNGdWbkFKUURtbWw3d0JEeUFVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTI1NTI5CWZpbGU6U2FtIFN0dWRpb18wLjEuMC1hbHBoYS42X2FtZDY0LmRlYgl2ZXJzaW9uOjAuMS4wLWFscGhhLjYKNFlNc1JZcjhzbk1ndEN6cWE0RWo0OUJ6MkY0TGhSTVZyQ25ZakdsN1V6UjR2VG1LWUVscWxRNHZkN2lnVzJ4bUhxaGZiVVRrOXhMdEYwVUZNT28vRGc9PQo="
+    },
+    "linux-x86_64-rpm": {
+      "url": "https://github.com/SammyBytes/Sam/releases/download/studio-v0.1.0-alpha.6/Sam-Studio_0.1.0-alpha.6_linux_x86_64.rpm",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYjE3V0pJZWRpYnZoMFpYSE9qLzFqcUowbDczeXJuTHA3QW5RQWxSRlpLa2RiaEpWU01TWFc3RlRwbmFHS042eWk3TXJLcWp4b3lhR2xuNnZtSEZKaTRDNVJPejJ6Wmd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTI1NTMwCWZpbGU6U2FtIFN0dWRpby0wLjEuMC1hbHBoYS42LTEueDg2XzY0LnJwbQl2ZXJzaW9uOjAuMS4wLWFscGhhLjYKZkZjaUM0VU9CKytIenhScWgrMkxKdGc1T3JwNnFrTHNHaFFvVGpwUmI2Z2laRWpBNlUyQUUya0FRdlZSYjNDRWpFVG1NWFlva1B5OUdNMnRDZlR1RHc9PQo="
+    },
+    "windows-x86_64-nsis": {
+      "url": "https://github.com/SammyBytes/Sam/releases/download/studio-v0.1.0-alpha.6/Sam-Studio_0.1.0-alpha.6_windows_x64-setup_EXPERIMENTAL.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYjE3V0pJZWRpYm9Vb2lmeDAvSDY5ZE1HMlJ0MEVjSUcwajRjL2RDRHRCWHNaWU9sbTdKYUdrc3RMQ3JmbmdKaTUzZjBYdm9XdWhMandKMmhrM29RWCs2T2l3SC9aamdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTI1NTMwCWZpbGU6U2FtIFN0dWRpb18wLjEuMC1hbHBoYS42X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEuMC1hbHBoYS42CnhFb2daMnJ0WGFqVFZxby9tSlRqRnJCdktFQitCVDZNWXdwbCt4T2FUMlpMSVZ2WUo5VFR3cm5jQ3JSZEdGaXF0WEJKZGxHaWVCVkZlNURNTVdTNkRBPT0K"
+    }
+  }
+}
