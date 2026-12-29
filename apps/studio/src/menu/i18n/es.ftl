@@ -202,3 +202,7 @@ news-learn-text = Siete lecciones cortas, una por cada parte de un flujo.
 example-folder-keep = guardar-respuestas
 example-folder-attach = adjuntar-archivos
 example-folder-api = llamar-una-api
+news-area-run = Ejecutar
+news-area-editor = Editor
+news-area-app = App
+news-area-learn = Aprender

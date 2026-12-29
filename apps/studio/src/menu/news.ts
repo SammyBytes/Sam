@@ -1,17 +1,19 @@
 // What each version brought, kept inside the app: nothing is fetched. A change with a `try` is one the person can
 // open as an example, and is what the dialog after an update shows. Add a version here when raising it.
 import { createSignal } from "solid-js";
+import type { Icon } from "./parts";
 
 export type Try = "keep" | "attach" | "api";
-export type News = { id: string; try?: Try };
+/** `area` is the label over the card; `icon` covers one with no picture. */
+export type News = { id: string; area: "run" | "editor" | "app" | "learn"; icon?: Parameters<typeof Icon>[0]["name"]; try?: Try };
 export type Release = { version: string; items: News[] };
 
 /** Newest first. The words are `news-<id>` and `news-<id>-text`; one that can be tried has `news-<id>-try` too. */
 export const RELEASES: Release[] = [
-  { version: "0.1.0-alpha.6", items: [{ id: "keep", try: "keep" }, { id: "history" }, { id: "updates" }] },
-  { version: "0.1.0-alpha.5", items: [{ id: "attach", try: "attach" }] },
-  { version: "0.1.0-alpha.4", items: [{ id: "api", try: "api" }, { id: "folder" }, { id: "private" }] },
-  { version: "0.1.0-alpha.3", items: [{ id: "learn" }] },
+  { version: "0.1.0-alpha.6", items: [{ id: "keep", area: "run", try: "keep" }, { id: "history", area: "run", icon: "search" }, { id: "updates", area: "app", icon: "spark" }] },
+  { version: "0.1.0-alpha.5", items: [{ id: "attach", area: "run", try: "attach" }] },
+  { version: "0.1.0-alpha.4", items: [{ id: "api", area: "editor", try: "api" }, { id: "folder", area: "editor", icon: "folder" }, { id: "private", area: "editor", icon: "key" }] },
+  { version: "0.1.0-alpha.3", items: [{ id: "learn", area: "learn", icon: "learn" }] },
 ];
 
 /** The changes to show someone who opens `current` having last seen `seen`. A first install has nothing to catch
