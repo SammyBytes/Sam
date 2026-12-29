@@ -142,9 +142,13 @@ input::placeholder { color: var(--text-secondary); }
 .tab[data-on] { background: var(--surface-hover); color: var(--text-primary); font-weight: 500; }
 .tab button, .tab__add { height: 30px; padding: 0 11px; border-radius: 8px; }
 .tab button:hover, .tab__add:hover { background: var(--surface-hover); }
-.tab .tab__drop { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; margin-right: 3px; font-size: 11px; color: var(--text-tertiary); }
-.tab .tab__drop:hover { background: var(--surface-active); color: var(--text-primary); }
-.tab__drop svg { width: 13px; height: 13px; }
+.tab .tab__more { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; margin-right: 3px; font-size: 11px; color: var(--text-tertiary); }
+.tab .tab__more:hover { background: var(--surface-active); color: var(--text-primary); }
+.tab__more svg { width: 15px; height: 15px; stroke-width: 2.6; }
+.popcatch { position: fixed; inset: 0; z-index: calc(var(--layer-menu) - 1); }
+.popup--tab button { display: flex; align-items: center; gap: 11px; font-size: 13px; }
+.popup--tab svg { width: 15px; height: 15px; color: var(--text-tertiary); }
+.popup--tab .popup__last { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--border-subtle); }
 .tab__name { width: 180px; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--accent-from); background: var(--surface-base); color: var(--text-primary); font: inherit; }
 .choice { display: flex; gap: 8px; }
 .provider .lead { font-size: 13px; }

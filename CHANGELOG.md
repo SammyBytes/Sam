@@ -8,6 +8,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Sam Studio: duplicate a flow from its tab, the cost of the last run next to the history, and menus with icons.
 - Sam Studio on Linux installs with one command, without root, and is also built as an `.rpm`.
 - Sam Studio: a "What's new" page, and after an update a dialog with pictures of what is new and a button that
   builds an example to try it.

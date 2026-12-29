@@ -434,6 +434,7 @@ things-missing = { $n ->
 add-step-key = Añadir un paso (A)
 add-key = Añadir su clave
 before-running = Para completar antes de ejecutar
+history-last = Historial · última ejecución { $cost }
 redo = Rehacer
 connections-lacking = { $n ->
     [one] Conexiones · falta 1

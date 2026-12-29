@@ -27,7 +27,8 @@ const plan = features.map((f) => ({
   at: f.at,
   marks: f.at.map((_, n) => {
     const c = change(f, n);
-    return !c ? "" : c.kind === "new" ? t("road-new") : t("road-from", { version: label(c.from) });
+    // a move is told by the list below; on a leaf only what is new is marked
+    return c?.kind === "new" ? t("road-new") : "";
   }),
 }));
 ---
@@ -55,7 +56,7 @@ const plan = features.map((f) => ({
                   <p>{t(`road-${f.id}-text`)}</p>
                   <footer>
                     <span class="state">{t(`road-state-${f.state}`)}</span>
-                    <span class="mark" hidden={!c}>{!c ? "" : c.kind === "new" ? t("road-new") : t("road-from", { version: label(c.from) })}</span>
+                    <span class="mark" hidden={c?.kind !== "new"}>{t("road-new")}</span>
                     {f.pr && <a href={`https://github.com/SammyBytes/Sam/pull/${f.pr}`}>#{f.pr}</a>}
                   </footer>
                 </div>

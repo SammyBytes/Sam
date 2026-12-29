@@ -76,6 +76,16 @@ export function halt(): void {
 /** The past runs of this flow, newest first; `null` while the list is closed. */
 export const [history, setHistory] = createSignal<Past[] | null>(null);
 
+/** What the latest run of this flow spent: dollars, or tokens where the runner gives no price; empty with no run. */
+export const [lastSpend, setLastSpend] = createSignal("");
+
+const spend = (past: Past | null): string => (past?.cost ? (past.cost < 0.01 ? "<$0.01" : `$${past.cost.toFixed(2)}`) : past?.tokens ? tr("tokens-used", { n: shortTokens(past.tokens) }) : "");
+
+export async function readLastSpend(folder: string): Promise<void> {
+  const [latest] = (await disk()?.runs(folder, flowName)) ?? [];
+  setLastSpend(spend(latest ? readPast(latest) : null));
+}
+
 export async function showHistory(folder: string): Promise<void> {
   const records = (await disk()?.runs(folder, flowName)) ?? [];
   setHistory(records.map(readPast).filter((p): p is Past => !!p));
@@ -121,5 +131,6 @@ export async function execute(folder: string, flow: Flow, input: string, tokenLi
     rest?.();
     const past: Past = { at: Date.now(), input, result: log.result, error: log.error, cost: log.cost, tokens: log.tokens, notes: log.notes, entries: log.entries };
     disk()?.keepRun(folder, flowName, past.at, JSON.stringify(past));
+    setLastSpend(spend(past));
   }
 }
