@@ -11,6 +11,10 @@ export function memoryBackend(): Backend {
       records.push(data);
       if (keep !== undefined) records.splice(0, Math.max(0, records.length - keep));
     },
+    remove(matches) {
+      const kept = records.filter((data) => !matches(data));
+      return records.splice(0, records.length, ...kept).length - kept.length;
+    },
     // one process, and nothing here waits
     exclusive: (work) => work(),
     close: () => records.splice(0).length,

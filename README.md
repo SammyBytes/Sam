@@ -312,6 +312,10 @@ sam <command> [options]
 | `sam deny <id> [dir]` | Deny a waiting question. |
 | `sam audit <file>` | Check that a run's audit record was not edited. |
 | `sam mcp sync <file>` | Write the lock file with the types of a program's MCP tools. |
+| `sam store list <file>` | Show a program's stores and how many records each keeps. |
+| `sam store show <file> <name>` | Print the newest records, private values hidden. |
+| `sam store export <file> <name>` | Print every record as JSON lines. |
+| `sam store delete <file> <name>` | Delete records. |
 | `sam copies` | Review, apply or discard the copies of a folder left by agents. |
 | `sam --version` | Print the CLI version. |
 | `sam --help` | Show global or command-specific help. |
@@ -546,6 +550,12 @@ sam stats --last 20       # only the 20 newest runs of each flow
 With `--last`, the `runs` of `--json` counts only the runs selected.
 
 A cost shown as `?` was not reported by the runner; `+` marks a total that leaves some calls out.
+
+### `sam store <list|show|export|delete> <file> [name]`
+
+Shows and deletes what the [stores](#stores) of a program keep. `show` and `export` print private values as `***`
+unless `--reveal` is given. `delete` takes `--where field=value`; without it, it removes everything, even records
+that can no longer be read.
 
 ### `sam serve [dir]`
 
