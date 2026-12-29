@@ -15,7 +15,7 @@ export function validateAgentProperties(
   const present = new Set<string>();
 
   for (const prop of properties) {
-    const validator = AGENT_PROPERTY_VALIDATORS[prop.name];
+    const validator = Object.hasOwn(AGENT_PROPERTY_VALIDATORS, prop.name) ? AGENT_PROPERTY_VALIDATORS[prop.name] : undefined;
 
     if (!validator) {
       if (prop.name === "isolate") {

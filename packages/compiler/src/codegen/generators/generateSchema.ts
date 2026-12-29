@@ -15,7 +15,7 @@ function emitZodType(type: TypeAnnotation): string {
     return `z.enum(${JSON.stringify(type.values)})`;
   }
 
-  return TYPE_MAPPING[type.name] ?? `${type.name}Schema`;
+  return Object.hasOwn(TYPE_MAPPING, type.name) ? TYPE_MAPPING[type.name]! : `${type.name}Schema`;
 }
 
 export function generateSchema(schemaNode: SchemaNode): string {

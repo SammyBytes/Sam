@@ -290,7 +290,10 @@ function scanIdentifier(scanner: Scanner, line: number, column: number): Token {
   }
 
   const value = scanner.sliceFrom(start);
-  const type: TokenType = KEYWORDS[value] ?? "IDENTIFIER";
+  // in the generated code this name sets an object's prototype: a field called so would be lost
+  if (value === "__proto__") syntaxError(`SyntaxError: '__proto__' cannot be used as a name, at line ${line}, column ${column}.`);
+  // own keys only: `constructor` or `toString` are names like any other
+  const type: TokenType = (Object.hasOwn(KEYWORDS, value) ? KEYWORDS[value] : undefined) ?? "IDENTIFIER";
 
   return {
     type,
