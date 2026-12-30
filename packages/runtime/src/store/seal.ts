@@ -1,5 +1,6 @@
 /** Encryption of what a store writes: AES-256-GCM, with a key derived from the operator's secret. */
 
+import { unwrap } from "../privacy/unwrap";
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
 import type z from "zod";
 import { isSensitive } from "../privacy/sensitive";
@@ -42,7 +43,9 @@ export function createSeal(secret: string, salt: string, store: string): Seal {
 /** `value` with `change` applied to every string its schema marks as `sensitive`. */
 export function mapSensitive(schema: z.ZodTypeAny, value: unknown, change: (text: unknown, at: string) => unknown, inside = false, at = ""): unknown {
   const hidden = inside || isSensitive(schema);
-  const { element, shape } = schema as { element?: z.ZodTypeAny; shape?: Record<string, z.ZodTypeAny> };
+  // an absent value has nothing to seal
+  if (value === null || value === undefined) return value;
+  const { element, shape } = unwrap(schema) as { element?: z.ZodTypeAny; shape?: Record<string, z.ZodTypeAny> };
 
   if (element && Array.isArray(value)) return value.map((item) => mapSensitive(element, item, change, hidden, at));
   if (shape && value !== null && typeof value === "object") {
@@ -54,7 +57,7 @@ export function mapSensitive(schema: z.ZodTypeAny, value: unknown, change: (text
 }
 
 export function hasSensitive(schema: z.ZodTypeAny): boolean {
-  const { element, shape } = schema as { element?: z.ZodTypeAny; shape?: Record<string, z.ZodTypeAny> };
+  const { element, shape } = unwrap(schema) as { element?: z.ZodTypeAny; shape?: Record<string, z.ZodTypeAny> };
   if (isSensitive(schema)) return true;
   if (element) return hasSensitive(element);
   return Object.values(shape ?? {}).some(hasSensitive);

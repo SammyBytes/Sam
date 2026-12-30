@@ -653,6 +653,27 @@ rejected before the flow runs.
 A string, number, boolean or enum field can be marked `unique` (`id: string unique`). A `store` refuses a record
 that repeats it, and a list of that schema (`items: Item[]`) with a repeated value does not validate.
 
+A field marked `optional` may be absent. Reading it takes a default, so a missing value never reaches a prompt:
+
+```sam
+schema Member {
+  id: string,
+  note: string optional
+}
+
+agent Writer {
+  runner: mock,
+  workspace: "."
+}
+
+flow main(member: Member) {
+  return use unsafe Writer(`Notes: ${member.note ?? "none"}`)
+}
+```
+
+`??` gives the right side when the left is absent or `null`, also when a record on the way is (`a.b.c ?? "x"`).
+Where the type of a value cannot be told, a name that is optional in some schema needs the default too.
+
 ### Provider
 
 Providers describe an OpenAI-compatible HTTP endpoint. Declare the connection once and reference it from one or more agents.

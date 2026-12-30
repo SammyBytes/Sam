@@ -15,6 +15,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Schema fields marked `optional` may be absent, and `??` gives the default that reading one takes.
 - `store`: a flow can keep records between runs with `append`, `latest`, `last` and `count`, in `memory` or `sqlite`,
   with `keep`; a schema field marked `unique` cannot repeat. Fields marked `sensitive` are encrypted, and `[store]` in `sam.toml` can demand full
   encryption and a folder of its own. `use ... reads [Store.field]` gives one step the real value.

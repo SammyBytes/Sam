@@ -14,7 +14,7 @@ export function formatExpression(context: FormatContext): void {
 }
 
 function formatComparison(context: FormatContext): void {
-  formatUnary(context);
+  formatDefault(context);
 
   const token = peek(context);
   if (
@@ -25,6 +25,16 @@ function formatComparison(context: FormatContext): void {
   ) {
     context.writer.space();
     consume(context, token.value);
+    context.writer.space();
+    formatDefault(context);
+  }
+}
+
+function formatDefault(context: FormatContext): void {
+  formatUnary(context);
+  while (peek(context).type === "COALESCE") {
+    context.writer.space();
+    consume(context, "??");
     context.writer.space();
     formatUnary(context);
   }

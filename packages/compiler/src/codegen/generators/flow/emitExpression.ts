@@ -5,7 +5,7 @@ import { apiVariableName } from "../generateApi";
 import { storeVariableName } from "../generateStore";
 import { checkVariableName } from "../generateCheck";
 
-const OPERATORS = { "==": "===", "!=": "!==", "<": "<", ">": ">" } as const;
+const OPERATORS = { "??": "??", "==": "===", "!=": "!==", "<": "<", ">": ">" } as const;
 
 export function emitExpression(expression: Expr): string {
   switch (expression.op) {
@@ -21,6 +21,7 @@ export function emitExpression(expression: Expr): string {
       return object.startsWith("await ") ? `(${object}).${expression.property}` : `${object}.${expression.property}`;
     }
     case "binary":
+      if (expression.operator === "??") return `(${emitChain(expression.left)} ?? ${emitExpression(expression.right)})`;
       return `${emitExpression(expression.left)} ${OPERATORS[expression.operator]} ${emitExpression(expression.right)}`;
     case "unary":
       return `${expression.operator}${emitExpression(expression.argument)}`;
@@ -51,6 +52,14 @@ export function emitExpression(expression: Expr): string {
     case "call":
       return `${emitExpression(expression.callee)}(${list(expression.args)})`;
   }
+}
+
+/** The left of `??`: an absent record on the way ends the chain instead of throwing. */
+function emitChain(expression: Expr): string {
+  if (expression.op === "binary" && expression.operator === "??") return `(${emitChain(expression.left)} ?? ${emitChain(expression.right)})`;
+  if (expression.op !== "member") return emitExpression(expression);
+  const object = emitChain(expression.object);
+  return `${object.startsWith("await ") ? `(${object})` : object}?.${expression.property}`;
 }
 
 function emitStore({ store, operation, record, fields, limit, cancel }: Extract<Expr, { op: "store" }>): string {

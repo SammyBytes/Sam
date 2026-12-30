@@ -1,6 +1,7 @@
 import { semanticError } from "@sam-lang/diagnostics";
 import type { ProgramNode } from "../ast";
 import { validateApi } from "./api";
+import { validateOptionalReads } from "./optional";
 import { validateStore } from "./store";
 import { validateFallbacks } from "./fallbacks";
 import { collectDeclarations, type Declarations } from "./declarations";
@@ -18,6 +19,7 @@ export function validateProgram(program: ProgramNode): void {
   validateDeclaredTypes(declarations);
   validateFlows(declarations, publishableCopies(program));
   requireProvidersUsed(declarations.providers, usedProviders);
+  validateOptionalReads(program);
 }
 
 /** Every `provider:` must name a declared one. Returns those in use. */
@@ -76,6 +78,10 @@ function validateFlows({ flows, apis, servers, stores, schemas, declaredSymbols,
     stores.map((store) => [store.name, new Set(schemas.find((schema) => schema.name === store.schema)!.fields.filter((field) => field.sensitive).map((field) => field.name))]),
   );
 
+  const storeOptional = new Map(
+    stores.map((store) => [store.name, new Set(schemas.find((schema) => schema.name === store.schema)!.fields.filter((field) => field.optional).map((field) => field.name))]),
+  );
+
   for (const flow of flows) {
     const flowSymbols = new Map(declaredSymbols);
     for (const param of flow.params) {
@@ -93,6 +99,7 @@ function validateFlows({ flows, apis, servers, stores, schemas, declaredSymbols,
       mcpTools,
       storeFields,
       storePrivate,
+      storeOptional,
       publishable,
       loopStack: [],
     });

@@ -154,7 +154,7 @@ function formatField(context: FormatContext): void {
   context.writer.write(": ");
   formatTypeAnnotation(context);
   // a name is followed by ':', the mark is not
-  while (["sensitive", "unique"].includes(peek(context).value) && lookahead(context, 1)?.type !== "COLON") {
+  while (["sensitive", "unique", "optional"].includes(peek(context).value) && lookahead(context, 1)?.type !== "COLON") {
     context.writer.write(" ");
     consume(context);
   }

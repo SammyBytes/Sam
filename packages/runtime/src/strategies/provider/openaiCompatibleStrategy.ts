@@ -146,6 +146,14 @@ function toStrictJsonSchema(node: unknown): unknown {
   const record = { ...(node as Record<string, unknown>) };
   delete record.$schema;
 
+  // strict mode has no `nullable`: an optional field is one that may be null
+  if (record.nullable === true) {
+    delete record.nullable;
+    return { anyOf: [toStrictJsonSchema(record), { type: "null" }] };
+  }
+  if (Array.isArray(record.anyOf)) record.anyOf = record.anyOf.map(toStrictJsonSchema);
+  if (record.items) record.items = toStrictJsonSchema(record.items);
+
   if (
     record.type === "object" &&
     record.properties &&

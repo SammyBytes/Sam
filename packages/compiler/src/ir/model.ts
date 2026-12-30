@@ -19,7 +19,7 @@ export type Expr =
   /** `chunks[i]` comes before `values[i]`. */
   | { op: "template"; chunks: string[]; values: Expr[] }
   | { op: "member"; object: Expr; property: string }
-  | { op: "binary"; operator: "==" | "!=" | "<" | ">"; left: Expr; right: Expr }
+  | { op: "binary"; operator: "==" | "!=" | "<" | ">" | "??"; left: Expr; right: Expr }
   | { op: "unary"; operator: "!"; argument: Expr }
   | { op: "list"; items: Expr[] }
   /** Without a `schema` the answer is the raw text (`use unsafe`). */

@@ -1,3 +1,4 @@
+import { unwrap } from "./unwrap";
 import { z } from "zod";
 
 const marked = new WeakSet<object>();
@@ -18,12 +19,13 @@ export interface SensitiveValue {
 /** The values of `value` that its schema marks, however deeply nested. */
 export function sensitiveValues(schema: z.ZodTypeAny, value: unknown, field = "value", inside = false): SensitiveValue[] {
   const hidden = inside || marked.has(schema);
+  const base = unwrap(schema);
 
-  if (schema instanceof z.ZodArray && Array.isArray(value)) {
-    return value.flatMap((item) => sensitiveValues(schema.element as z.ZodTypeAny, item, field, hidden));
+  if (base instanceof z.ZodArray && Array.isArray(value)) {
+    return value.flatMap((item) => sensitiveValues(base.element as z.ZodTypeAny, item, field, hidden));
   }
-  if (schema instanceof z.ZodObject && value !== null && typeof value === "object") {
-    return Object.entries(schema.shape).flatMap(([name, child]) =>
+  if (base instanceof z.ZodObject && value !== null && typeof value === "object") {
+    return Object.entries(base.shape).flatMap(([name, child]) =>
       sensitiveValues(child as z.ZodTypeAny, (value as Record<string, unknown>)[name], name, hidden),
     );
   }
