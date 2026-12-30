@@ -1697,7 +1697,7 @@ export async function main(id: string, email: string, note: string) {
     return __try_2;
   }
   const member = __try_2.value;
-  const __try_3 = await sam.useUnsafe("Writer", \`Write a short reminder to \${typeof (member.email) === "object" && (member.email) !== null ? JSON.stringify(member.email) : (member.email)}. About them: \${typeof (member.note) === "object" && (member.note) !== null ? JSON.stringify(member.note) : (member.note)}\`, { reads: ["Members.note"], node: "main:31:15" });
+  const __try_3 = await sam.useUnsafe("Writer", \`Write a short reminder to \${typeof (member.email) === "object" && (member.email) !== null ? JSON.stringify(member.email) : (member.email)}. About them: \${typeof (member.note) === "object" && (member.note) !== null ? JSON.stringify(member.note) : (member.note)}\`, { reads: ["Members.note"], node: "main:33:15" });
   if (!__try_3.ok) {
     return __try_3;
   }
@@ -1713,18 +1713,18 @@ export async function main(id: string, email: string, note: string) {
       "span": {
         "end": {
           "column": 126,
-          "line": 31,
+          "line": 33,
         },
         "start": {
           "column": 15,
-          "line": 31,
+          "line": 33,
         },
       },
     },
   ],
-  "model": "74003de166335667a5e62b8fbfadf8f8c872844d9498be3df8f9a3c38bcb4420",
+  "model": "90c3a600467e00e58beda90b9cbe576245f0dbe96ba36c127765b2ca71eb53f4",
   "plain": "a276d8e83030645fc8522ddf3e83783aae987cd1b07fb391c2ea0eb9087e60f2",
-  "tree": "6621dfaa2bb6d5be10e27923cd71d34a7924a7efd8abb8c376b55ae916b1906a",
+  "tree": "ea47d64cdc150001a1041a2e9c7c3305f75e63d97553e33b1c6f112949b1e7c8",
 }
 `;
 
