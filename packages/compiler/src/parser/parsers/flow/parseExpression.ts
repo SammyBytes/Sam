@@ -4,6 +4,7 @@ import type { ExpressionNode } from "../../ast";
 import type { IParserContext } from "../../types";
 import { spanFrom } from "../../span";
 import { isApiCall, parseApiCall } from "./parseApiCall";
+import { isStoreCall, parseStoreCall } from "./parseStoreCall";
 import { isMcpCall, parseMcpCall } from "./parseMcpCall";
 import { isApprove, parseApprove } from "./parseApprove";
 import { isPublish, parsePublish } from "./parsePublish";
@@ -83,6 +84,10 @@ function parseMember(context: IParserContext): ExpressionNode {
       );
       if (isMcpCall(context, expr)) {
         expr = parseMcpCall(context, expr as { name: string }, propToken, () => parseExpression(context));
+        continue;
+      }
+      if (isStoreCall(context, expr)) {
+        expr = parseStoreCall(context, expr as { name: string }, propToken, () => parseExpression(context));
         continue;
       }
       expr = {

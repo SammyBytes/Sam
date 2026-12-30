@@ -16,6 +16,11 @@ export function formatPlan(report: PlanReport): string {
     lines.push(`  api ${api.name}: ${api.method} ${api.destination}${credential}`);
   }
 
+  for (const store of report.stores ?? []) {
+    const file = store.path === undefined ? "" : ` in ${store.path}, keeps ${store.keep}`;
+    lines.push(`  store ${store.name}: ${store.provider}${file}`);
+  }
+
   for (const server of report.mcp ?? []) lines.push(...renderMcp(server));
 
   if (report.steps.length === 0) {
@@ -50,6 +55,7 @@ function renderStep(step: PlanStep, depth: number): string[] {
     case "api":
       return [`${indent}call ${step.name}`];
     case "mcp":
+    case "store":
       return [`${indent}${step.name}`];
     case "publish":
       return [`${indent}publish ${step.name}`];

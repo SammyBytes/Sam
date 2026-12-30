@@ -1,6 +1,7 @@
 /** What produces a value. */
 
 import type { SourceSpan } from "@sam-lang/diagnostics";
+import type { StoreOperation } from "@sam-lang/spec";
 import type { StatementNode, ForStatementNode } from "./statements";
 
 /**
@@ -42,6 +43,7 @@ export type ExpressionNode =
   | UseExpressionNode
   | CheckExpressionNode
   | ApiCallExpressionNode
+  | StoreCallExpressionNode
   | McpCallExpressionNode
   | ApproveExpressionNode
   | PublishExpressionNode
@@ -141,6 +143,22 @@ export interface McpCallExpressionNode {
   schema?: string;
   span?: SourceSpan;
   toolSpan?: SourceSpan;
+}
+
+/** `Name.append(...)` and the other operations of a `store`. */
+export interface StoreCallExpressionNode {
+  type: "StoreCallExpression";
+  store: string;
+  operation: StoreOperation;
+  /** `append(value)`: the whole record. */
+  record?: ExpressionNode;
+  /** Named arguments: the record of `append`, the filters of the others. */
+  fields: { name: string; value: ExpressionNode }[];
+  /** `n` of `last(n)`. */
+  limit?: number;
+  span?: SourceSpan;
+  storeSpan?: SourceSpan;
+  operationSpan?: SourceSpan;
 }
 
 /** `call Name(args)`. */

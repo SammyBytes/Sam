@@ -14,6 +14,7 @@ import { parseCheck } from "./parsers/parseCheck";
 import { parseMcp } from "./parsers/mcp/parseMcp";
 import { parseFlow } from "./parsers/parseFlow";
 import { parseProvider } from "./parsers/parseProvider";
+import { parseStore } from "./parsers/parseStore";
 import { parseSchema } from "./parsers/parseSchema";
 import type { IParserContext } from "./types";
 import { validateProgram } from "./validators/validator";
@@ -23,11 +24,11 @@ export * from "./catalog";
 export { validateProgram } from "./validators/validator";
 
 /** Read ahead: a flow may come before the declaration it uses. */
-function serverNames(tokens: Token[]): Set<string> {
+function declaredNames(tokens: Token[], word: "mcp" | "store"): Set<string> {
   const names = new Set<string>();
   tokens.forEach((token, index) => {
     const next = tokens[index + 1];
-    if (token.value === "mcp" && next?.type === "IDENTIFIER" && tokens[index + 2]?.type === "LBRACE") names.add(next.value);
+    if (token.value === word && next?.type === "IDENTIFIER" && tokens[index + 2]?.type === "LBRACE") names.add(next.value);
   });
   return names;
 }
@@ -37,12 +38,14 @@ export class Parser implements IParserContext {
   private current: number;
   public edition: SamEdition;
   readonly mcpServers: ReadonlySet<string>;
+  readonly stores: ReadonlySet<string>;
 
   constructor(tokens: Token[], edition: SamEdition = DEFAULT_EDITION) {
     this.tokens = tokens;
     this.edition = edition;
     this.current = 0;
-    this.mcpServers = serverNames(tokens);
+    this.mcpServers = declaredNames(tokens, "mcp");
+    this.stores = declaredNames(tokens, "store");
   }
 
   public peekNext(): Token | undefined {
@@ -160,6 +163,10 @@ export class Parser implements IParserContext {
           // before capabilities, which share the shape
           if (this.peek().value === "mcp" && this.isCapabilityDeclaration()) {
             body.push(parseMcp(this));
+            break;
+          }
+          if (this.peek().value === "store" && this.isCapabilityDeclaration()) {
+            body.push(parseStore(this));
             break;
           }
           if (this.isCapabilityDeclaration()) {

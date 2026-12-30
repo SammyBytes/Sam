@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import {
+  createStores,
   err,
   mockValueFromSchema,
   ok,
@@ -68,6 +69,8 @@ export function createDryRunRuntime(
     return outcome;
   };
 
+  const stores = createStores({ inMemory: true });
+
   return {
     ...base,
 
@@ -105,6 +108,9 @@ export function createDryRunRuntime(
       if (outcome === "fail") return failed("MCP_TOOL_ERROR", `'${name}' was forced to fail by --dry-run-api.`);
       return ok(options?.schema ? mockValueFromSchema(options.schema) : "");
     },
+
+    // nothing is read from or written to disk: each store starts empty
+    store: async (definition, operation, request) => stores.run(definition, operation, request),
 
     // nothing is sent: the answer is shaped by `returns`
     call: async (api) => {

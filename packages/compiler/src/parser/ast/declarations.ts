@@ -1,6 +1,6 @@
 /** `schema`, `flow`, `check` and `api`. */
 
-import type { ApiMethod } from "@sam-lang/spec";
+import type { ApiMethod, StoreProvider } from "@sam-lang/spec";
 import type { SourceSpan } from "@sam-lang/diagnostics";
 import type { CommonTypes, TypeAnnotation } from "./common";
 import type { StatementNode } from "./statements";
@@ -131,6 +131,21 @@ export interface ApiNode {
   retries: number;
   idempotencyHeader?: string;
   maxCalls: number;
+  span?: SourceSpan;
+  nameSpan?: SourceSpan;
+}
+
+/** `store Name { ... }`: records a flow keeps between runs. */
+export interface StoreNode {
+  type: "StoreDeclaration";
+  name: string;
+  provider: StoreProvider;
+  schema: string;
+  keep?: number;
+  /** A field no two kept records may share. */
+  unique?: string;
+  /** Where `sqlite` writes, inside the project. */
+  path?: string;
   span?: SourceSpan;
   nameSpan?: SourceSpan;
 }

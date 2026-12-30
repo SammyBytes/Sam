@@ -188,6 +188,10 @@ function walkExpression(expression: ExpressionNode, context: WalkContext): void 
     case "McpCallExpression":
       for (const argument of expression.arguments) walkExpression(argument.value, context);
       break;
+    case "StoreCallExpression":
+      if (expression.record) walkExpression(expression.record, context);
+      for (const field of expression.fields) walkExpression(field.value, context);
+      break;
     case "ApproveExpression":
       walkExpression(expression.value, context);
       break;

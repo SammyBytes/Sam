@@ -2,6 +2,7 @@ import type { ProgramNode } from "../parser/ast";
 import { deniesByDefault } from "../parser/ast";
 import { generateFlow } from "./generators/flow/generateFlow";
 import { generateAgent } from "./generators/generateAgent";
+import { generateStore } from "./generators/generateStore";
 import { generateMcp } from "./generators/generateMcp";
 import { generateApi } from "./generators/generateApi";
 import { generateCapability } from "./generators/generateCapability";
@@ -20,6 +21,7 @@ export interface Parts {
   checks: string[];
   apis: string[];
   servers: string[];
+  stores: string[];
   flows: string[];
 }
 
@@ -44,6 +46,7 @@ const EMITTERS: {
   CapabilityDeclaration: ["capabilities", (node) => generateCapability(node)],
   CheckDeclaration: ["checks", (node) => generateCheck(node)],
   ApiDeclaration: ["apis", (node) => generateApi(node)],
+  StoreDeclaration: ["stores", (node) => generateStore(node)],
   McpDeclaration: ["servers", (node, { options }) => generateMcp(node, options?.mcpLock)],
   FlowDeclaration: ["flows", (node, { options, flowNames }) => generateFlow(node, flowNames, { instrument: options?.instrument })],
 };
@@ -57,7 +60,7 @@ const UNIQUE: Partial<Record<Declaration["type"], string>> = {
 
 export function emitDeclarations(program: ProgramNode, options?: CodegenOptions): Parts {
   checkMcpCalls(program, options?.mcpLock);
-  const parts: Parts = { schemas: [], agents: [], providers: [], capabilities: [], checks: [], apis: [], servers: [], flows: [] };
+  const parts: Parts = { schemas: [], agents: [], providers: [], capabilities: [], checks: [], apis: [], servers: [], stores: [], flows: [] };
   const context: Context = { options, flowNames: uniqueNames(program), denyByDefault: deniesByDefault(program.edition) };
 
   for (const node of program.body) {

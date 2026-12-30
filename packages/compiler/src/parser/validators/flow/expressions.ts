@@ -2,6 +2,7 @@ import { semanticError } from "@sam-lang/diagnostics";
 import type { ExpressionNode } from "../../ast";
 import type { ValidationContext } from "../context";
 import { validateForLoop, validateLoopExpression } from "./loops";
+import { validateStoreCall } from "./storeCall";
 import { validateBuiltinArguments } from "./builtins";
 
 export function validateExpression(
@@ -66,6 +67,12 @@ export function validateExpression(
       for (const arg of expr.arguments) validateExpression(arg.value, ctx);
       break;
     }
+
+    case "StoreCallExpression":
+      validateStoreCall(expr, ctx);
+      if (expr.record) validateExpression(expr.record, ctx);
+      for (const field of expr.fields) validateExpression(field.value, ctx);
+      break;
 
     case "ApproveExpression":
       validateExpression(expr.value, ctx);

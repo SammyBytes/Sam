@@ -119,6 +119,15 @@ export function declarationHoverMarkdown(node: ASTNode): string {
     );
   }
 
+  if (node.type === "StoreDeclaration") {
+    return joinHover(header, "Records", "", [
+      `\`${node.provider}\``,
+      `\`schema: ${node.schema}\``,
+      ...(node.keep === undefined ? [] : [`\`keep: ${node.keep}\``]),
+      ...(node.unique === undefined ? [] : [`\`unique: ${node.unique}\``]),
+    ]);
+  }
+
   if (node.type === "CheckDeclaration") {
     return joinHover(header, "Properties", "No properties.", [
       `\`run: ${JSON.stringify(node.command)}\``,

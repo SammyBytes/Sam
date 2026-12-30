@@ -1,6 +1,6 @@
-import type { ApiNode, FlowNode, ProgramNode } from "@sam-lang/compiler";
+import type { ApiNode, FlowNode, ProgramNode, StoreNode } from "@sam-lang/compiler";
 import { describeMcp } from "./mcp";
-import type { PlanApi, PlanStep, PlanReport } from "./steps";
+import type { PlanStore, PlanApi, PlanStep, PlanReport } from "./steps";
 import { type PlanContext, walkStatements } from "./walk";
 
 export type * from "./steps";
@@ -41,8 +41,10 @@ export function planFlow(
   const steps = walkStatements(flow.body, context);
   const apis = program.body.filter((node) => node.type === "ApiDeclaration").map(describeApi);
   const mcp = program.body.filter((node) => node.type === "McpDeclaration").map(describeMcp);
+  const stores = program.body.filter((node) => node.type === "StoreDeclaration").map(describeStore);
   return {
     flow: flow.name,
+    ...(stores.length > 0 ? { stores } : {}),
     ...(apis.length > 0 ? { apis } : {}),
     ...(mcp.length > 0 ? { mcp } : {}),
     agents: countKind(steps, "agent"),
@@ -59,6 +61,10 @@ function describeApi(api: ApiNode): PlanApi {
     destination: `${base}${api.path}`,
     ...(api.token?.type === "EnvLiteral" ? { credential: api.token.value } : {}),
   };
+}
+
+function describeStore({ name, provider, path, keep }: StoreNode): PlanStore {
+  return { name, provider, ...(provider === "sqlite" ? { path: path ?? `.sam/store/${name}.db`, keep } : {}) };
 }
 
 function countKind(steps: readonly PlanStep[], kind: "agent" | "check"): number {

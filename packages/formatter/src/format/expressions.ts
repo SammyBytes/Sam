@@ -1,6 +1,7 @@
 import {
   consume,
   expect,
+  lookahead,
   match,
   peek,
   type FormatContext,
@@ -120,6 +121,12 @@ function formatArguments(
 
   if (peek(context).type !== "RPAREN" && peek(context).type !== "RBRACKET") {
     while (true) {
+      // `field: value`, as tools and stores name their arguments
+      if (lookahead(context, 1)?.type === "COLON") {
+        consume(context);
+        expect(context, "COLON");
+        context.writer.write(": ");
+      }
       formatExpression(context);
       if (!match(context, "COMMA")) break;
       context.writer.write(", ");
