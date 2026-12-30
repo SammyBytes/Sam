@@ -12,7 +12,7 @@ export function validateBuiltinArguments(expr: Extract<ExpressionNode, { type: "
     }
     const pathArg = expr.arguments[0];
     if (pathArg?.type === "Literal") {
-      if (typeof pathArg.value === "string" && /(^|[\\/])(\.env(rc)?(\.(?!example$|sample$|template$)[^\\/]*)?|(?!(example|sample|template)\.env$)[^\\/]+\.env)$/i.test(pathArg.value)) {
+      if (typeof pathArg.value === "string" && /(^|[\\/])(?![^\\/]*\.(example|sample|template)$)(\.env(rc)?(\.[^\\/]*)?|(?!(example|sample|template)\.env$)[^\\/]+\.env)$/i.test(pathArg.value)) {
         semanticError(`SemanticError: Flow '${ctx.flowName}': 'file' cannot read '${pathArg.value}': it holds environment variables.`);
       }
       if (typeof pathArg.value !== "string" || pathArg.value.trim() === "") {

@@ -5,7 +5,7 @@ import { basename, isAbsolute, relative, resolve, sep } from "node:path";
 export const MAX_FILE_BYTES = 1024 * 1024;
 
 /** `.env`, `.envrc`, `*.env` and their variants, but not the examples committed for people to copy. */
-const ENV_FILE = /^(\.env(rc)?(\.(?!example$|sample$|template$).*)?|(?!(example|sample|template)\.env$).+\.env)$/i;
+const ENV_FILE = /^(?!.*\.(example|sample|template)$)(\.env(rc)?(\..*)?|(?!(example|sample|template)\.env$).+\.env)$/i;
 
 /** Raised when `file()` cannot read a path inside the workspace. */
 export class FileReadError extends Error {
@@ -92,8 +92,8 @@ export function readWorkspaceFile(
   }
 
   assertInsideBase(baseDir, realPath);
-  // checked on the real name, so that a link to it is refused too
-  if (ENV_FILE.test(basename(realPath))) {
+  // both names: a link to such a file is refused, and so is such a file that is a link
+  if (ENV_FILE.test(basename(filePath)) || ENV_FILE.test(basename(realPath))) {
     throw new FileReadError(`'${filePath}' holds environment variables, which a flow cannot read.`);
   }
 

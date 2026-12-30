@@ -9,18 +9,25 @@ import { semanticError } from "@sam-lang/diagnostics";
 import type { ExpressionNode, FlowNode, ProgramNode, StatementNode } from "../ast";
 
 const BUILTINS: ReadonlySet<string> = new Set(["file", "chunk"]);
-/** Names the generated code declares for itself. */
-const INTERNAL: ReadonlySet<string> = new Set(["sam", "z", "runCheck", "createRuntime", "providers", "capabilities", "globalThis",
+/** Names the generated code declares or uses: no flow or variable may take one. */
+const INTERNAL: ReadonlySet<string> = new Set(["sam", "runCheck", "globalThis",
+  // the JavaScript the generated code leans on: a flow or variable so named would stand in its place
+  "Array", "Bun", "Error", "JSON", "Number", "Object", "String",
   // words of the generated language: `this` would read the module, the others would not load
   ..."arguments await break case catch class const continue debugger default delete do else enum eval export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof undefined var void while with yield".split(" "),
 ]);
+
+/** Also what the module declares, which a variable may shadow but a flow cannot be named after. */
+const MODULE: ReadonlySet<string> = new Set([...INTERNAL, "z", "createRuntime", "providers", "capabilities"]);
 
 export function validateNames(program: ProgramNode): void {
   const flows = new Set(program.body.flatMap((node) => (node.type === "FlowDeclaration" ? [node.name] : [])));
   // a variable so named would replace the schema a `use` validates against
   const schemas = new Set(program.body.flatMap((node) => (node.type === "SchemaDeclaration" ? [`${node.name}Schema`] : [])));
   for (const node of program.body) {
-    if (node.type === "FlowDeclaration") new Scope(node, flows, schemas).check();
+    if (node.type !== "FlowDeclaration") continue;
+    if (MODULE.has(node.name) || schemas.has(node.name)) throw semanticError(`SemanticError: '${node.name}' is used by Sam itself; name the flow otherwise.`);
+    new Scope(node, flows, schemas).check();
   }
 }
 
