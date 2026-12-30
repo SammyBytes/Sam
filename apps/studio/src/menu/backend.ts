@@ -49,6 +49,11 @@ export type Backend = {
   createProject: (parent: string, name: string) => Promise<string>;
   exist: (paths: string[]) => Promise<boolean[]>;
   show: (path: string) => Promise<void>;
+  /** A `.sb` to look at; `null` if the person closed the dialog. */
+  pickSb: () => Promise<string | null>;
+  readSb: (path: string) => Promise<string>;
+  /** Its structure, as `sam ast` prints it. Nothing in the file is run. */
+  parseSb: (path: string) => Promise<string>;
   /** `name` is the flow's file name; empty for the project's first one. */
   readFlow: (folder: string, name: string) => Promise<string | null>;
   /** Returns the names of the copies it had to make before writing. */
@@ -97,6 +102,9 @@ const native: Backend = {
   folderInfo: (folder) => invoke<{ files: number; unsaved: number }>("folder_info", { folder }),
   attach: (folder, paths) => invoke<{ folder: string | null; files: string[]; copied: string[] }>("attach", { folder, paths }),
   createProject: (parent, name) => invoke<string>("new_project", { parent, name }),
+  pickSb: () => invoke<string | null>("pick_sb"),
+  readSb: (path) => invoke<string>("read_sb", { path }),
+  parseSb: (path) => invoke<string>("parse_sb", { path }),
   exist: (paths) => invoke<boolean[]>("folders_exist", { paths }),
   show: (path) => invoke<void>("show_folder", { path }),
   readFlow: (folder, name) => invoke<string | null>("read_project_flow", { folder, name }),
@@ -106,6 +114,12 @@ const native: Backend = {
   saveRun: (folder, name, at, record) => invoke<void>("save_run", { folder, name, at, record }),
   runs: (folder, name) => invoke<string[]>("list_runs", { folder, name }),
 };
+
+const use = (name: string, to: string) => ({ type: "LetStatement", name: to, value: { type: "UseExpression", agentName: name, inputPrompt: { type: "Identifier", name: "text" } } });
+const DEMO_TREE = { type: "Program", edition: "2027", body: [
+  { type: "AgentDeclaration", name: "Writer", properties: [{ name: "runner", value: { type: "Identifier", value: "claude" } }] },
+  { type: "FlowDeclaration", name: "main", params: [{ name: "text" }], body: [use("Writer", "draft"), use("Reviewer", "review"), { type: "ReturnStatement", value: { type: "Identifier", name: "review" } }] },
+] };
 
 export function demoBackend(): Backend {
   const disk = new Set(SAMPLE.map((p) => p.id));
@@ -166,6 +180,10 @@ export function demoBackend(): Backend {
     home: async () => "/home/demo",
     defaultFolder: async () => "/home/demo/Projects",
     pickFolder: async () => "/home/demo/Documents/imported-flow",
+    // a browser has no `sam`: a made-up file, or the one put in storage to try a real tree
+    pickSb: async () => "/home/demo/Documents/review.sb",
+    readSb: async () => localStorage.getItem("sam-demo-sb") ?? "demo",
+    parseSb: async () => localStorage.getItem("sam-demo-sb-ast") ?? JSON.stringify(DEMO_TREE),
     saveAs: async (name) => ({ path: `/home/demo/Documents/${name}`, folder: "/home/demo/Documents" }),
     folderNames: async (parent) => namesIn(parent),
     // a browser reads no folder: made up, with an empty one for a project of its own

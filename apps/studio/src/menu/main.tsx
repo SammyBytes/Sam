@@ -18,7 +18,8 @@ import { greet } from "./news";
 import { backend } from "./backend";
 import { shortcut } from "./shortcuts";
 import { Home, Keys, NewProject, Editors, Settings, Help, Learn } from "./pages";
-import { refresh, creating, page, projects, rowMenu, setToast, toast, variant } from "./state";
+import { SbView } from "./sbview/SbView";
+import { refresh, creating, sbFile, page, projects, rowMenu, setToast, toast, variant } from "./state";
 
 window.addEventListener("keydown", shortcut);
 // the window's "save page" would keep a screen without its style: the editor saves runs itself
@@ -37,6 +38,7 @@ function App() {
         <Show when={page() === "help"}><Help /></Show>
         <Show when={page() === "learn"}><Learn /></Show>
         <Show when={page() === "news"}><NewsPage /></Show>
+        <Show when={page() === "sb" && sbFile()} keyed>{(file) => <SbView file={file} />}</Show>
       </div>
       <Show when={rowMenu()} keyed>{(at) => <RowMenu {...at} />}</Show>
       <Show when={creating()}><NewProject /></Show>

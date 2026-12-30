@@ -321,3 +321,5 @@ road-studio-install-title = Easier to install on Linux
 road-studio-install-text = One command installs Sam Studio for your user, and there is an rpm package.
 road-studio-menus-title = Studio: copy a flow, see what it cost
 road-studio-menus-text = Duplicate a flow from its tab, see what the last run cost next to the history, and clearer menus.
+road-studio-sb-title = Studio draws a .sb you wrote
+road-studio-sb-text = Open a flow written by hand and see all of it on one screen: optional steps numbered, a lane for each branch, and what each step is told. Read only.

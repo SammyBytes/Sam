@@ -6,6 +6,11 @@
   header carrying a saved key (`STUDIO_API_<NAME>`, written only as `env("…")`) and answer fields for later cards.
   Written as `api` and `call`; a failed call ends the flow. A card with a problem is left out of the `.sb`, and the
   no-cost version makes no call. A flow from someone else can send a saved `STUDIO_API_*` key to their address.
+- **Open a `.sb` to look at it** (read only, `menu/sbview/`): `sam ast` gives its structure and nothing in it runs.
+  Rows read one way and back; optional steps in a row share a numbered frame; a branch has a lane per side; no wire
+  crosses a step. Wires join step to step: out of a group from its last step. A person may rename a group and pick the
+  sides of an arrow (`core/sbview/route.ts` goes round every step); that is kept on the computer by file path.
+  The file is read again when it changes, and is never written.
 - **Projects are folders** and hold one flow or several. The first is `flow.json` and `main.sb`; the others are
   `flows/<name>.json` and `.sb`, shown as tabs. A `.sb` is written only when its flow is complete. Removing a flow
   renames its files to `.bak`.
@@ -63,4 +68,4 @@ set of commands and no shell.
 
 ## Not yet
 
-Importing hand-written `.sb` files, settings for publishing branches.
+Editing hand-written `.sb` files (they can only be looked at), settings for publishing branches.

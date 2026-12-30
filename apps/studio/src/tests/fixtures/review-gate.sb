@@ -1,0 +1,258 @@
+// A made-up review flow with the shapes a large hand-written file has: a parallel loop, many optional steps,
+// an API call, a branch and a repetition.
+schema Layer {
+  findings: string
+}
+
+schema Checked {
+  confirmed: string,
+  clean: boolean
+}
+
+schema Task {
+  name: string
+}
+
+api GetTask(taskId: string) {
+  method: "GET",
+  base_url: env("TASKS_URL"),
+  path: "/task/{taskId}",
+  token: env("TASKS_TOKEN"),
+  returns: Task
+}
+
+agent FileReviewer {
+  runner: claude,
+  model: env("REVIEW_MODEL"),
+  workspace: ".",
+  max_turns: 8,
+  timeout: 300
+}
+
+agent Architect {
+  runner: claude,
+  model: env("REVIEW_MODEL"),
+  workspace: ".",
+  max_turns: 8,
+  timeout: 300
+}
+
+agent Dependencies {
+  runner: claude,
+  model: env("REVIEW_MODEL"),
+  workspace: ".",
+  max_turns: 8,
+  timeout: 300
+}
+
+agent Security {
+  runner: claude,
+  model: env("REVIEW_MODEL"),
+  workspace: ".",
+  max_turns: 8,
+  timeout: 300
+}
+
+agent Design {
+  runner: claude,
+  model: env("REVIEW_MODEL"),
+  workspace: ".",
+  max_turns: 8,
+  timeout: 300
+}
+
+agent Database {
+  runner: claude,
+  model: env("REVIEW_MODEL"),
+  workspace: ".",
+  max_turns: 8,
+  timeout: 300
+}
+
+agent Readability {
+  runner: claude,
+  model: env("REVIEW_MODEL"),
+  workspace: ".",
+  max_turns: 8,
+  timeout: 300
+}
+
+agent Concurrency {
+  runner: claude,
+  model: env("REVIEW_MODEL"),
+  workspace: ".",
+  max_turns: 8,
+  timeout: 300
+}
+
+agent Logging {
+  runner: claude,
+  model: env("REVIEW_MODEL"),
+  workspace: ".",
+  max_turns: 8,
+  timeout: 300
+}
+
+agent Docs {
+  runner: claude,
+  model: env("REVIEW_MODEL"),
+  workspace: ".",
+  max_turns: 8,
+  timeout: 300
+}
+
+agent Tester {
+  runner: claude,
+  model: env("REVIEW_MODEL"),
+  workspace: ".",
+  max_turns: 8,
+  timeout: 300
+}
+
+agent Verifier {
+  runner: claude,
+  model: env("REVIEW_MODEL"),
+  workspace: ".",
+  max_turns: 8,
+  timeout: 300
+}
+
+agent Fixer {
+  runner: claude,
+  model: env("REVIEW_MODEL"),
+  workspace: ".",
+  max_turns: 8,
+  timeout: 300
+}
+
+agent Notes {
+  runner: claude,
+  model: env("REVIEW_MODEL"),
+  workspace: ".",
+  max_turns: 8,
+  timeout: 300
+}
+
+flow main(diffFile: string, parts: string[], taskId: string, hasTask: boolean, dependencies: boolean, security: boolean, design: boolean, database: boolean, readability: boolean, concurrency: boolean, logging: boolean, docs: boolean, tester: boolean) {
+  let input = `Diff: ${diffFile}`
+
+  let files = for part in parts with { parallel: 3, ordered: true } {
+    let r = use FileReviewer<Layer>(part)
+    if (!r.ok) {
+      return r
+    }
+    yield r.value.findings
+  }
+  let arch = use Architect<Layer>(input)
+  if (!arch.ok) {
+    return arch
+  }
+
+  let dependenciesLayer = for once in chunk(diffFile, 4000) {
+    if (dependencies) {
+      let r = use Dependencies<Layer>(input)
+      if (r.ok) {
+        yield r.value.findings
+      }
+    }
+  }
+
+  let securityLayer = for once in chunk(diffFile, 4000) {
+    if (security) {
+      let r = use Security<Layer>(input)
+      if (r.ok) {
+        yield r.value.findings
+      }
+    }
+  }
+
+  let designLayer = for once in chunk(diffFile, 4000) {
+    if (design) {
+      let r = use Design<Layer>(input)
+      if (r.ok) {
+        yield r.value.findings
+      }
+    }
+  }
+
+  let databaseLayer = for once in chunk(diffFile, 4000) {
+    if (database) {
+      let r = use Database<Layer>(input)
+      if (r.ok) {
+        yield r.value.findings
+      }
+    }
+  }
+
+  let readabilityLayer = for once in chunk(diffFile, 4000) {
+    if (readability) {
+      let r = use Readability<Layer>(input)
+      if (r.ok) {
+        yield r.value.findings
+      }
+    }
+  }
+
+  let concurrencyLayer = for once in chunk(diffFile, 4000) {
+    if (concurrency) {
+      let r = use Concurrency<Layer>(input)
+      if (r.ok) {
+        yield r.value.findings
+      }
+    }
+  }
+
+  let loggingLayer = for once in chunk(diffFile, 4000) {
+    if (logging) {
+      let r = use Logging<Layer>(input)
+      if (r.ok) {
+        yield r.value.findings
+      }
+    }
+  }
+
+  let docsLayer = for once in chunk(diffFile, 4000) {
+    if (docs) {
+      let r = use Docs<Layer>(input)
+      if (r.ok) {
+        yield r.value.findings
+      }
+    }
+  }
+
+  let testerLayer = for once in chunk(diffFile, 4000) {
+    if (tester) {
+      let r = use Tester<Layer>(input)
+      if (r.ok) {
+        yield r.value.findings
+      }
+    }
+  }
+
+  let checked = use Verifier<Checked>(`${files} ${arch.value.findings}`)
+  if (!checked.ok) {
+    return checked
+  }
+
+  if (checked.value.clean) {
+    let notes = use unsafe Notes(input)
+  } else {
+    let repair = loop with { max_rounds: 3 } {
+      let fix = use unsafe Fixer(checked.value.confirmed)
+      let again = use Verifier<Checked>(fix.value)
+      if (again.value.clean) {
+        stop "clean", again
+      }
+    }
+  }
+
+  let task = for once in chunk(diffFile, 4000) {
+    if (hasTask) {
+      let t = call GetTask(taskId)
+      if (t.ok) {
+        yield t.value.name
+      }
+    }
+  }
+  return checked.value
+}

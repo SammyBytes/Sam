@@ -7,7 +7,7 @@ import { bindSearch, focusSearch } from "./search";
 import { Group, Icon, Results, Tile, type PATHS } from "./parts";
 import { AgentMark } from "./AgentMark";
 import { AGENT_NAMES, agentState, matching, missing, pinned, recent } from "./projects";
-import { agents, toggleMenu, collapsed, current, go, openFolder, openProject, page, projects, providers, searching, setCollapsed, setCreating, setSearching, type Page } from "./state";
+import { agents, toggleMenu, collapsed, current, go, openFolder, openSb, openProject, page, projects, providers, searching, setCollapsed, setCreating, setSearching, type Page } from "./state";
 
 const missingKeys = () => missing(providers());
 
@@ -58,6 +58,7 @@ function AddMenu() {
           <Layer close={() => setShown(false)} inside={() => add} />
           <li role="none"><button type="button" role="menuitem" onClick={() => run(() => setCreating(true))}>{t("new-project")}<kbd>Ctrl N</kbd></button></li>
           <li role="none"><button type="button" role="menuitem" onClick={() => run(openFolder)}>{t("open-folder")}</button></li>
+          <li role="none"><button type="button" role="menuitem" onClick={() => run(openSb)}>{t("open-sb")}</button></li>
         </ul>
       </Show>
     </div>
