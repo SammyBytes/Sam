@@ -161,7 +161,8 @@ function append(definition: StoreDefinition, store: Opened, value: unknown): nul
   // the newest record shows whether the schema still fits what is kept; a unique field looks at all
   for (const kept of parsed(definition, store)) {
     if (keys.length === 0) break;
-    const repeated = keys.find((field) => kept[field] === (record.data as Record_)[field]);
+    // absent values repeat nothing
+    const repeated = keys.find((field) => kept[field] != null && kept[field] === (record.data as Record_)[field]);
     if (repeated) throw new Failure("STORE_DUPLICATE", `a record with this '${repeated}' is already kept.`);
   }
   store.records.append(store.codec.encode(record.data), definition.keep);

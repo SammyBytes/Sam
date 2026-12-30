@@ -1,5 +1,7 @@
 schema store {
-  append: string
+  append: string,
+  unique: string,
+  optional: string
 }
 
 agent reads {

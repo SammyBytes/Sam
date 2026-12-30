@@ -14,6 +14,6 @@ export function validateStoreCall(call: StoreCallExpressionNode, ctx: Validation
   }
 
   if (call.operation !== "append" || call.record) return;
-  const missing = [...fields.keys()].filter((name) => !call.fields.some((field) => field.name === name));
+  const missing = [...fields.keys()].filter((name) => !ctx.storeOptional.get(call.store)!.has(name) && !call.fields.some((field) => field.name === name));
   if (missing.length > 0) fail(`must give every field; missing ${missing.map((name) => `'${name}'`).join(", ")}.`);
 }

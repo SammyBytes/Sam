@@ -21,6 +21,8 @@ export function distinct<T extends z.ZodArray>(list: T): T {
       const seen = new Set<unknown>();
       items.forEach((item, index) => {
         const value = (item as Record<string, unknown>)[field];
+        // absent values repeat nothing
+        if (value === null || value === undefined) return;
         if (seen.has(value)) context.addIssue({ code: "custom", message: `'${field}' is unique and repeats`, path: [index, field] });
         seen.add(value);
       });

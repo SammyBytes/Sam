@@ -55,6 +55,7 @@ export function inferType(expression: ExpressionNode, context: WalkContext): Typ
       };
     }
     case "BinaryExpression":
+      return expression.operator === "??" ? inferType(expression.right, context) : primitive("boolean");
     case "UnaryExpression":
       return primitive("boolean");
     case "CallExpression":

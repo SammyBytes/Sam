@@ -27,6 +27,7 @@ export function parseSchema(context: IParserContext): SchemaNode {
       fieldType,
       ...(marks.has("sensitive") ? { sensitive: true } : {}),
       ...(marks.has("unique") ? { unique: true } : {}),
+      ...(marks.has("optional") ? { optional: true } : {}),
       span: spanFrom(fieldNameToken, context.previous()),
     });
 
@@ -49,7 +50,7 @@ export function parseSchema(context: IParserContext): SchemaNode {
   };
 }
 
-const MARKS = new Set(["sensitive", "unique"]);
+const MARKS = new Set(["sensitive", "unique", "optional"]);
 
 /** The words after a type. A field may still be called one: a name is followed by `:`. */
 function parseMarks(context: IParserContext, type: TypeAnnotation): Set<string> {
@@ -66,7 +67,7 @@ function parseMarks(context: IParserContext, type: TypeAnnotation): Set<string> 
     if (mark.value === "sensitive") {
       const base = type.kind === "ArrayType" ? type.elementType : type;
       if (base.kind !== "BaseType" || base.name !== "string") fail("Only 'string' and 'string[]' fields can be sensitive.");
-    } else if (!isComparable(type)) {
+    } else if (mark.value === "unique" && !isComparable(type)) {
       fail("Only string, number, boolean and enum fields can be unique.");
     }
   }

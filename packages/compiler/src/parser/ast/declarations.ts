@@ -16,6 +16,8 @@ export interface FieldNode {
   sensitive?: boolean;
   /** No two records of a store, or items of a list, may share its value. */
   unique?: boolean;
+  /** May be absent; reading it takes a default with `??`. */
+  optional?: boolean;
   /** Source range from the field name through its type annotation. */
   span?: SourceSpan;
 }

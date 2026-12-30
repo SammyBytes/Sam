@@ -8,6 +8,7 @@ Rules that need the whole program. The first one broken stops compilation.
 | `declarations.ts` | One name per declaration |
 | `capabilities.ts`, `fallbacks.ts`, `api.ts` | Those declarations |
 | `types.ts` | Type names and enums |
+| `optional.ts` | Every read of an `optional` field has a `??` default |
 | `flow/` | Statements, expressions, loops and builtins inside flows |
 
 A new expression needs a case in `flow/expressions.ts`.

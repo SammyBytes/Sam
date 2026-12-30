@@ -24,7 +24,7 @@ export function parseExpression(context: IParserContext): ExpressionNode {
  * @returns An ExpressionNode representing the comparison expression.
  */
 function parseComparison(context: IParserContext): ExpressionNode {
-  const left = parseUnary(context);
+  const left = parseDefault(context);
 
   const token = context.peek();
   if (
@@ -34,7 +34,7 @@ function parseComparison(context: IParserContext): ExpressionNode {
     token.type === "GREATER_THAN"
   ) {
     context.advance();
-    const right = parseUnary(context);
+    const right = parseDefault(context);
     return {
       type: "BinaryExpression",
       operator: token.value as "==" | "!=" | "<" | ">",
@@ -43,6 +43,16 @@ function parseComparison(context: IParserContext): ExpressionNode {
     };
   }
 
+  return left;
+}
+
+/** `a ?? b`: `b` when `a` is absent. Binds tighter than a comparison. */
+function parseDefault(context: IParserContext): ExpressionNode {
+  let left = parseUnary(context);
+  while (context.peek().type === "COALESCE") {
+    context.advance();
+    left = { type: "BinaryExpression", operator: "??", left, right: parseUnary(context) };
+  }
   return left;
 }
 

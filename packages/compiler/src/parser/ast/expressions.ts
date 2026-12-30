@@ -14,7 +14,7 @@ export type ExpressionNode =
   | { type: "Literal"; value: string | number | boolean } // e.g., 42, "hello", true
   | {
       type: "BinaryExpression";
-      operator: "==" | "!=" | "<" | ">";
+      operator: "==" | "!=" | "<" | ">" | "??";
       left: ExpressionNode;
       right: ExpressionNode;
     } // e.g., x == 5

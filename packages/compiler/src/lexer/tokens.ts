@@ -38,6 +38,7 @@ export type TokenType =
   | "GREATER_THAN"
   | "LESS_THAN"
   | "EQUALS_EQUALS"
+  | "COALESCE"
   | "PIPE"
   | "QUESTION"
   | "TEMPLATE_HEAD" // `Hi ${
@@ -89,6 +90,7 @@ export const KEYWORDS: Record<string, TokenType> = {
 // For example, if the lexer encounters the string "==", it will recognize it as an "EQUALS_EQUALS" token type
 export const TWO_CHAR_TOKENS: Record<string, TokenType> = {
   "==": "EQUALS_EQUALS",
+  "??": "COALESCE",
   "!=": "NOT_EQUALS",
 };
 

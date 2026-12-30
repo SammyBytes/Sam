@@ -24,6 +24,7 @@ type JsonSchema = {
   type?: string;
   enum?: unknown[];
   properties?: Record<string, JsonSchema>;
+  anyOf?: JsonSchema[];
 };
 
 function mockObject(
@@ -38,6 +39,9 @@ function mockObject(
 }
 
 function mockProperty(key: string, prop: JsonSchema): unknown {
+  // an optional field is mocked as present
+  const present = prop.anyOf?.find((option) => option.type !== "null");
+  if (present) return mockProperty(key, present);
   if (prop.enum?.[0] !== undefined) return prop.enum[0];
 
   switch (prop.type) {

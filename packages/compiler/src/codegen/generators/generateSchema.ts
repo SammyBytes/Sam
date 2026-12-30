@@ -24,6 +24,8 @@ export function generateSchema(schemaNode: SchemaNode, keyed: ReadonlySet<string
   const fieldsCode = schemaNode.fields
     .map((field) => {
       let zodType = emitZodType(field.fieldType, keyed);
+      // innermost, so the marks below sit on the field itself
+      if (field.optional) zodType = `${zodType}.nullish()`;
       if (field.unique) zodType = `sam$unique(${zodType})`;
       if (field.sensitive) zodType = `sensitive(${zodType})`;
       return `  ${field.name}: ${zodType},`;

@@ -1,6 +1,6 @@
 /** `sam store`: what a program keeps, for the person who has to see or delete it. */
 import { loadStoreConfig } from "@sam-lang/analysis";
-import { Parser, tokenize, type ProgramNode, type SchemaNode, type StoreNode, type TypeAnnotation } from "@sam-lang/compiler";
+import { Parser, tokenize, type ProgramNode, type FieldNode, type SchemaNode, type StoreNode, type TypeAnnotation } from "@sam-lang/compiler";
 import { createStores, mapSensitive, sensitive, storeLocation, type StoreDefinition, type Stores } from "@sam-lang/runtime";
 import { defineCommand } from "citty";
 import { existsSync } from "node:fs";
@@ -127,8 +127,12 @@ const schemasOf = (program: ProgramNode): Map<string, SchemaNode> =>
 /** The store as the generated program would declare it. */
 function definitionOf(node: StoreNode, program: ProgramNode): StoreDefinition {
   const schemas = schemasOf(program);
+  const marked = (field: FieldNode): z.ZodTypeAny => {
+    const inner = field.optional ? value(field.fieldType).nullish() : value(field.fieldType);
+    return field.sensitive ? sensitive(inner) : inner;
+  };
   const object = (schema: SchemaNode): z.ZodTypeAny =>
-    z.object(Object.fromEntries(schema.fields.map((field) => [field.name, field.sensitive ? sensitive(value(field.fieldType)) : value(field.fieldType)])));
+    z.object(Object.fromEntries(schema.fields.map((field) => [field.name, marked(field)])));
   const value = (type: TypeAnnotation): z.ZodTypeAny => {
     if (type.kind === "ArrayType") return z.array(value(type.elementType));
     if (type.kind === "EnumType") return z.enum(type.values as [string, ...string[]]);
