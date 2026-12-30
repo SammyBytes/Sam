@@ -14,7 +14,10 @@
 .sb__frame { position: absolute; border-radius: 20px; border: 1px solid var(--border-subtle); background: color-mix(in srgb, var(--surface-raised) 55%, transparent); }
 .sb__frame[data-kind="each"], .sb__frame[data-kind="parallel"] { border-color: color-mix(in srgb, var(--hue-each) 35%, transparent); }
 .sb__frame[data-kind="repeat"] { border-color: color-mix(in srgb, var(--hue-repeat) 45%, transparent); }
-.sb__frame[data-kind="branch"] { border-color: color-mix(in srgb, var(--hue-decide) 35%, transparent); }
+/* a question: its own node, in the colour of deciding */
+.sb__frame[data-kind="branch"] { z-index: 1; border-radius: 99px; border-color: color-mix(in srgb, var(--hue-decide) 55%, transparent); background: color-mix(in srgb, var(--hue-decide) 9%, var(--surface-base)); }
+.sb__frame[data-kind="branch"] .sb__group { top: 0; bottom: 0; justify-content: center; gap: 2px; }
+.sb__frame[data-kind="branch"] .sb__title { color: var(--text-primary); font-size: 13px; min-width: 0; }
 .sb__frame[data-optional] { border-style: dashed; }
 .sb__group { position: absolute; left: 8px; right: 8px; top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sb__title, .sb__rename { min-width: 0; height: 26px; padding: 0 8px; border-radius: 8px; font: inherit; font-size: 12px; }
@@ -57,11 +60,6 @@
 .sb__fold { opacity: 0; }
 .sb__frame:hover .sb__fold, .sb__fold:focus-visible { opacity: 1; }
 /* a circle has no box: its name and how many times are said in the middle of it */
-.sb__frame[data-round] { border: 0; background: none; pointer-events: none; }
-.sb__frame[data-round] .sb__group { left: 50%; right: auto; top: 50%; transform: translate(-50%, -50%); flex-direction: column; max-width: 220px; pointer-events: auto; }
-.sb__frame[data-round] .sb__title { max-width: 100%; height: auto; padding: 4px 8px; font-size: 14px; color: var(--text-primary); }
-.sb__frame[data-round] .sb__title span { white-space: normal; text-align: center; overflow-wrap: anywhere; }
-.sb__frame[data-round] .sb__fold { opacity: .6; }
 .sb__wire[data-loop] { stroke: color-mix(in srgb, var(--hue-repeat) 75%, transparent); }
 .sb__wires marker.loop path { fill: color-mix(in srgb, var(--hue-repeat) 75%, transparent); }
 .sb__node { touch-action: none; }
@@ -183,3 +181,14 @@
 .sb-diff pre span { display: block; padding: 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sb-diff pre span[data-mark="+"] { background: color-mix(in srgb, var(--color-mint-400) 18%, transparent); }
 .sb-diff pre span[data-mark="-"] { background: color-mix(in srgb, var(--status-error) 18%, transparent); }
+
+/* reading down, the wire comes in under the title, so the title stands on it */
+.sb__world[data-way="down"] .sb__frame:not([data-kind="branch"]) .sb__group { z-index: 1; justify-content: center; }
+.sb__world[data-way="down"] .sb__frame:not([data-kind="branch"]) .sb__title { max-width: calc(100% - 40px); background: var(--surface-raised); border-radius: 99px; padding: 2px 10px; }
+/* the question's words take the whole node; its two buttons come out over its ends when asked for */
+.sb__frame[data-kind="branch"] .sb__group { left: 0; right: 0; padding: 0 16px; }
+.sb__frame[data-kind="branch"] .sb__title { max-width: 100%; justify-content: center; }
+.sb__frame[data-kind="branch"] .sb__title svg, .sb__frame[data-kind="branch"] .sb__fold { position: absolute; top: 50%; translate: 0 -50%; }
+.sb__frame[data-kind="branch"] .sb__title svg { left: 8px; opacity: 0; }
+.sb__frame[data-kind="branch"] .sb__title:hover svg, .sb__frame[data-kind="branch"] .sb__title:focus-visible svg { opacity: .6; }
+.sb__frame[data-kind="branch"] .sb__fold { right: 6px; }

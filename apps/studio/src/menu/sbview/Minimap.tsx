@@ -20,7 +20,7 @@ export function Minimap(props: { drawing: Drawing; camera: Camera; board: { w: n
   // the list at the top of the header and the arrow keys do the same without a pointer
   return (
     <svg class="sb-map" aria-hidden="true" viewBox={`${props.drawing.x} ${props.drawing.y} ${props.drawing.width} ${props.drawing.height}`} onPointerDown={press}>
-      <For each={props.drawing.frames}>{(f) => <rect class="sb-map__frame" x={f.x} y={f.y} width={f.w} height={f.h} rx="24" />}</For>
+      <For each={props.drawing.frames}>{(f) => <rect class="sb-map__frame" x={(f.ask ?? f).x} y={(f.ask ?? f).y} width={(f.ask ?? f).w} height={(f.ask ?? f).h} rx="24" />}</For>
       <For each={props.drawing.nodes}>{(n) => <rect class="sb-map__step" x={n.x + props.drawing.shape.inset} y={n.y} width={props.drawing.shape.w - props.drawing.shape.inset * 2} height={props.drawing.shape.box} rx="16" />}</For>
       <rect class="sb-map__view" x={-props.camera.x / props.camera.z} y={-props.camera.y / props.camera.z} width={props.board.w / props.camera.z} height={props.board.h / props.camera.z} rx="12" />
     </svg>

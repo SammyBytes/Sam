@@ -5,9 +5,9 @@ import { t } from "../i18n";
 
 const POINT: Record<Side, string> = { left: "M15 5l-7 7 7 7", top: "M5 15l7-7 7 7", right: "M9 5l7 7-7 7", bottom: "M5 9l7 7 7-7" };
 
-export function Sides(props: { from: string; to: string; sides: [Side, Side] | undefined; turn: (sides: [Side, Side] | null) => void }) {
-  // what an arrow uses on its own: out of the right, into the left
-  const now = (): [Side, Side] => props.sides ?? ["right", "left"];
+export function Sides(props: { from: string; to: string; sides: [Side, Side] | undefined; down: boolean; turn: (sides: [Side, Side] | null) => void }) {
+  // what an arrow uses on its own: along the way the flow reads
+  const now = (): [Side, Side] => props.sides ?? (props.down ? ["bottom", "top"] : ["right", "left"]);
   const row = (at: 0 | 1) => (
     <div class="sb-sides__row">
       <span>{t(at ? "sb-arrives" : "sb-leaves", { step: at ? props.to : props.from })}</span>

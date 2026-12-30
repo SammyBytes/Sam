@@ -1,7 +1,7 @@
 // A hand-written `.sb`, drawn to be read, run and edited: it is followed as it changes on disk, and written only when
 // a person saves a change. Group names, folds, places and arrow sides are about the drawing and stay on this computer.
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
-import { SHAPES, layout, type Cards, type Point, type Wire } from "../../core/sbview/layout";
+import { SHAPES, layout, type Cards, type Point, type Way, type Wire } from "../../core/sbview/layout";
 import { worst, type State } from "../../core/sbview/live";
 import { fits, shift } from "../../core/sbview/move";
 import { besides, next, path } from "../../core/sbview/path";
@@ -16,7 +16,7 @@ import { openSb } from "../state";
 import { AddStep } from "./AddStep";
 import { Changes } from "./Changes";
 import { editing as editingOf } from "./editing";
-import { cardsChoice, choicesFor } from "./choices";
+import { cardsChoice, choicesFor, wayChoice } from "./choices";
 import { Finder } from "./Finder";
 import { GroupFrame, titled } from "./frames";
 import { GroupIndex } from "./Index";
@@ -56,6 +56,7 @@ export function SbView(props: { file: string }) {
   const [arrow, setArrow] = createSignal<string | null>(null);
   const kept = choicesFor(props.file);
   const { cards, draw } = cardsChoice();
+  const { way, turnTo } = wayChoice();
   const [camera, setCamera] = createSignal({ x: 24, y: 24, z: 1 });
   let board: HTMLDivElement | undefined;
   let seen: string | null = null;
@@ -68,20 +69,20 @@ export function SbView(props: { file: string }) {
   const [seeing, setSeeing] = createSignal(false);
   const edits = editingOf(props.file, () => look(props.file));
   const flow = createMemo(() => view()?.flows.find((f) => f.name === name()) ?? view()?.flows.find((f) => f.name === "main") ?? view()?.flows[0]);
-  // rows as wide as the window can show at a readable size
-  const laid = createMemo(() => (flow() ? layout(flow()!.items, Math.max(900, (board?.clientWidth ?? 1400) - 160), SHAPES[cards()], new Set(kept.choices().folded)) : null));
-  const drawing = createMemo(() => (laid() ? shift(laid()!, kept.choices().moved[cards()] ?? {}) : null));
-  const anyMoved = () => Object.keys(kept.choices().moved[cards()] ?? {}).length > 0;
+  const laid = createMemo(() => (flow() ? layout(flow()!.items, way(), SHAPES[cards()], new Set(kept.choices().folded)) : null));
+  /** Steps taken by hand are kept apart for each way of drawing. */
+  const as = () => `${cards()}-${way()}` as const;
+  const drawing = createMemo(() => (laid() ? shift(laid()!, kept.choices().moved[as()] ?? {}) : null));
+  const anyMoved = () => Object.keys(kept.choices().moved[as()] ?? {}).length > 0;
 
   const steps = createMemo(() => new Map((drawing()?.nodes ?? []).map((n) => [n.step.key, n])));
   const wireKey = (w: Wire) => (w.from && w.to ? `${w.from}>${w.to}` : "");
   /** The arrows, with the ones the person turned taken round by their sides. */
   const wires = createMemo(() => (drawing()?.wires ?? []).map((w) => {
-    // the arcs of a circle stay as they are
-    const key = w.curve ? "" : wireKey(w);
+    const key = wireKey(w);
     const sides = key ? kept.choices().sides[key] : undefined;
     const points = sides && route(drawing()!.shape, drawing()!.nodes, { node: steps().get(w.from!)!, side: sides[0] }, { node: steps().get(w.to!)!, side: sides[1] });
-    return { key, from: w.from, to: w.to, curve: w.curve && !points, points: points || w.points };
+    return { key, from: w.from, to: w.to, points: points || w.points };
   }));
   const step = (key: string | undefined) => (key ? steps().get(key)?.step : undefined);
   const chosen = createMemo(() => step(picked() ?? undefined));
@@ -89,7 +90,7 @@ export function SbView(props: { file: string }) {
   const lit = createMemo(() => (picked() && laid() && steps().has(picked()!) ? path(laid()!.wires, picked()!) : null));
   const dim = (key: string) => (lit() ? !lit()!.steps.has(key) : false);
   /** The flow as if nothing were folded: every step and group it has. */
-  const whole = createMemo(() => (flow() ? layout(flow()!.items, 1400, SHAPES[cards()]) : null));
+  const whole = createMemo(() => (flow() ? layout(flow()!.items, way(), SHAPES[cards()]) : null));
   /** The run shown is the one of the flow on screen. */
   const run = createMemo(() => (running.run()?.flow === flow()?.name ? running.run() : null));
   const stateOf = (key: string): State | undefined => {
@@ -179,7 +180,7 @@ export function SbView(props: { file: string }) {
       el.style.translate = "";
       el.removeAttribute("data-blocked");
       // let go on another step, it stays where it was
-      if (dragged && (by[0] || by[1]) && fits(drawing()!, s.key, by)) kept.take(cards(), s.key, by);
+      if (dragged && (by[0] || by[1]) && fits(drawing()!, s.key, by)) kept.take(as(), s.key, by);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -192,7 +193,7 @@ export function SbView(props: { file: string }) {
     if (!e.altKey || !key || !by) return;
     e.preventDefault();
     if (!fits(drawing()!, key, by)) return;
-    kept.take(cards(), key, by);
+    kept.take(as(), key, by);
     requestAnimationFrame(() => board?.querySelector<HTMLElement>(`[data-step="${CSS.escape(key)}"]`)?.focus());
   };
 
@@ -225,8 +226,10 @@ export function SbView(props: { file: string }) {
     const key = (e.target as HTMLElement).dataset.step;
     if (!key || e.altKey || e.ctrlKey || e.metaKey || !e.key.startsWith("Arrow") || !laid()) return false;
     const all = laid()!.wires;
-    const across = e.key === "ArrowUp" || e.key === "ArrowDown" ? besides(all, key) : null;
-    const to = across ? across[(across.indexOf(key) + (e.key === "ArrowDown" ? 1 : across.length - 1)) % across.length] : next(all, key, e.key === "ArrowLeft")[0];
+    const down = way() === "down";
+    const sideways = down ? e.key === "ArrowLeft" || e.key === "ArrowRight" : e.key === "ArrowUp" || e.key === "ArrowDown";
+    const across = sideways ? besides(all, key) : null;
+    const to = across ? across[(across.indexOf(key) + (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : across.length - 1)) % across.length] : next(all, key, e.key === (down ? "ArrowUp" : "ArrowLeft"))[0];
     e.preventDefault();
     const s = step(to);
     if (s && to !== key) go(s);
@@ -242,10 +245,30 @@ export function SbView(props: { file: string }) {
     setCamera({ z, x: (board.clientWidth - d.width * z) / 2 - d.x * z, y: Math.max(24, (room - d.height * z) / 2) - d.y * z });
   };
 
+  /** A flow just opened or turned: from its start, at a size that can be read. "See all" shows the rest. */
+  const start = () => {
+    const d = drawing();
+    if (!d || !board) return;
+    const down = d.way === "down";
+    const room = down ? (board.clientWidth - 48) / d.width : (board.clientHeight - 104) / d.height;
+    const z = Math.max(0.6, Math.min(1, room));
+    const first = d.nodes[0]!;
+    // the way the flow starts is in the middle if it does not all fit
+    const x = down ? (d.width * z <= board.clientWidth ? (board.clientWidth - d.width * z) / 2 : board.clientWidth / 2 - (first.x + d.shape.w / 2) * z) : 24;
+    const y = down ? 24 : d.height * z <= board.clientHeight - 56 ? (board.clientHeight - 56 - d.height * z) / 2 : (board.clientHeight - 56) / 2 - (first.y + d.shape.port) * z;
+    setCamera({ z, x: x - d.x * z, y: y - d.y * z });
+  };
+  const face = (next: Way) => {
+    if (next === way()) return;
+    pick(null);
+    turnTo(next);
+    requestAnimationFrame(start);
+  };
+
   const show = (next: Cards) => {
     if (next === cards()) return;
     draw(next);
-    requestAnimationFrame(fit);
+    requestAnimationFrame(start);
   };
   // `C` changes the cards, from anywhere that is not somewhere to type
   createEffect(() => null, () => {
@@ -281,7 +304,7 @@ export function SbView(props: { file: string }) {
       edits.read(text, program);
       setView(toView(program));
       setProblem("");
-      if (first) requestAnimationFrame(fit);
+      if (first) requestAnimationFrame(start);
     } catch (error) {
       setProblem(String(error instanceof Error ? error.message : error));
     }
@@ -322,16 +345,19 @@ export function SbView(props: { file: string }) {
         <b title={props.file}>{props.file.split(/[\\/]/).pop()}</b>
         <span>{t("sb-edit-note")}</span>
         <Show when={(view()?.flows.length ?? 0) > 1}>
-          <label>{t("sb-flow")} <select onChange={(e) => { setName(e.currentTarget.value); pick(null); requestAnimationFrame(fit); }}><For each={view()!.flows}>{(f) => <option value={f.name} selected={f.name === flow()?.name}>{f.name}</option>}</For></select></label>
+          <label>{t("sb-flow")} <select onChange={(e) => { setName(e.currentTarget.value); pick(null); requestAnimationFrame(start); }}><For each={view()!.flows}>{(f) => <option value={f.name} selected={f.name === flow()?.name}>{f.name}</option>}</For></select></label>
         </Show>
         <span class="sb__space" />
+        <div class="sb-toggle" role="group" aria-label={t("sb-way")}>
+          <For each={["down", "right"] as Way[]}>{(w) => <button type="button" aria-pressed={way() === w ? "true" : "false"} onClick={() => face(w)}>{t(`sb-way-${w}`)}</button>}</For>
+        </div>
         <div class="sb-toggle" role="group" aria-label={t("sb-cards")}>
           <For each={["compact", "detailed"] as Cards[]}>{(c) => <button type="button" aria-pressed={cards() === c ? "true" : "false"} title={`${t(`sb-cards-${c}`)} (C)`} onClick={() => show(c)}>{t(`sb-cards-${c}`)}</button>}</For>
         </div>
         <button type="button" class="button" title="Ctrl K" onClick={() => setFinding(!finding())}>{t("sb-find-short")}</button>
         <button type="button" class="button" aria-pressed={indexing() ? "true" : "false"} onClick={() => setIndexing(!indexing())}>{t("sb-index")}</button>
         <Show when={kept.undoable()}><button type="button" class="button" title="Ctrl+Z" onClick={kept.undo}>{t("sb-undo")}</button></Show>
-        <Show when={anyMoved()}><button type="button" class="button" title={t("sb-tidy-title")} onClick={() => kept.tidy(cards())}>{t("sb-tidy")}</button></Show>
+        <Show when={anyMoved()}><button type="button" class="button" title={t("sb-tidy-title")} onClick={() => kept.tidy(as())}>{t("sb-tidy")}</button></Show>
         <button type="button" class="button" onClick={() => zoom(0.8)} aria-label={t("sb-further")}>−</button>
         <button type="button" class="button" onClick={() => zoom(1.25)} aria-label={t("sb-closer")}>+</button>
         <button type="button" class="button" onClick={fit}>{t("sb-fit")}</button>
@@ -356,26 +382,25 @@ export function SbView(props: { file: string }) {
       <div class="sb__body">
         <div class="sb__board" onKeyDown={nudge} ref={(el) => { board = el; el.addEventListener("wheel", wheel, { passive: false }); new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight })).observe(el); }} onPointerDown={drag}>
           <Show when={drawing()} fallback={<Show when={!problem()}><p class="sb__wait">{t("sb-loading")}</p></Show>}>
-            <div class="sb__world" style={{ width: `${drawing()!.width}px`, height: `${drawing()!.height}px`, transform: `translate(${camera().x}px, ${camera().y}px) scale(${camera().z})` }}>
+            <div class="sb__world" data-way={way()} style={{ width: `${drawing()!.width}px`, height: `${drawing()!.height}px`, transform: `translate(${camera().x}px, ${camera().y}px) scale(${camera().z})` }}>
               <For each={drawing()!.frames}>{(f) => <GroupFrame frame={f} name={kept.choices().titles[f.id]} rename={(title) => kept.name(f.id, title)} fold={() => fold(f.id)} />}</For>
               <svg class="sb__wires" width={drawing()!.width} height={drawing()!.height} aria-hidden="true">
                 <defs>
                   <marker id="sb-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" /></marker>
-                  <marker id="sb-arrow-loop" class="loop" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" /></marker>
                   <marker id="sb-arrow-on" class="on" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" /></marker>
                 </defs>
                 <For each={wires()}>{(w, i) => {
                   const on = () => (lit()?.wires.has(i()) ?? false) || (w.key !== "" && w.key === arrow());
                   return (
                     <>
-                      <path class="sb__wire" data-on={on() ? "" : undefined} data-dim={lit() && !on() ? "" : undefined} data-loop={w.curve ? "" : undefined} d={rounded(w.points, w.curve ? 0 : 12)} marker-end={!w.to ? undefined : on() ? "url(#sb-arrow-on)" : w.curve ? "url(#sb-arrow-loop)" : "url(#sb-arrow)"} />
+                      <path class="sb__wire" data-on={on() ? "" : undefined} data-dim={lit() && !on() ? "" : undefined} d={rounded(w.points)} marker-end={!w.to ? undefined : on() ? "url(#sb-arrow-on)" : "url(#sb-arrow)"} />
                       {/* wide and unseen, so a thin line can be pressed; the panel offers the same from the keyboard */}
                       <Show when={w.key}><path class="sb__hit" d={rounded(w.points)} onClick={() => { setPicked(null); setArrow(w.key); }}><title>{t("sb-turn")}</title></path></Show>
                     </>
                   );
                 }}</For>
               </svg>
-              <For each={drawing()!.labels}>{(l) => <span class="sb__label" style={{ left: `${l.x}px`, top: `${l.y}px` }}>{t(l.yes ? "sb-yes" : "sb-no")}</span>}</For>
+              <For each={drawing()!.labels}>{(l) => <span class="sb__label" style={{ left: `${l.x}px`, top: `${l.y}px` }}>{l.say === "value" ? l.text : t(`sb-${l.say}`)}</span>}</For>
               <For each={drawing()!.nodes}>{(n) => (
                 <Show when={n.folded} fallback={<StepNode node={n} cards={cards()} shape={drawing()!.shape} picked={picked() === n.step.key} dim={dim(n.step.key)} state={stateOf(n.step.key)} press={press} pick={(s) => { if (!dragged) pick(s); }} />}>
                   <GroupNode node={n} shape={drawing()!.shape} name={called(n.step)} dim={dim(n.step.key)} state={stateOf(n.step.key)} press={press} open={() => { if (!dragged) fold(n.step.key); }} />
@@ -403,7 +428,7 @@ export function SbView(props: { file: string }) {
         <Show when={turning()} keyed>{(w) => (
           <div class="sb-turn" role="dialog" aria-label={t("sb-turn")}>
             <header><b>{t("sb-turn")}</b><button type="button" class="sb-icon" aria-label={t("sb-close")} onClick={() => setArrow(null)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
-            <Sides from={called(step(w.from)!)} to={called(step(w.to)!)} sides={kept.choices().sides[w.key]} turn={(sides) => kept.turn(w.key, sides)} />
+            <Sides from={called(step(w.from)!)} to={called(step(w.to)!)} sides={kept.choices().sides[w.key]} down={way() === "down"} turn={(sides) => kept.turn(w.key, sides)} />
           </div>
         )}</Show>
         <Show when={chosen() && edits.program()}>

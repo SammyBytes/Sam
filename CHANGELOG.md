@@ -20,7 +20,8 @@ All notable changes to Sam are documented in this file. The format follows
   panel cannot change is read only.
 - Sam Studio opens a hand-written `.sb` to look at it: the whole flow drawn without changing the file, followed as it changes.
   Steps are compact squares or detailed cards, and the arrows' sides and the groups' names can be chosen.
-  Groups fold into one step, a repetition is drawn as a circle, and steps can be moved by hand.
+  It reads one way, down or across, and never turns back: a question has a lane for each answer (an `else if`
+  chain on one value is one question), groups fold into one step, and steps can be moved by hand.
   A picked step lights the whole way through it; arrows follow the flow, `Ctrl+K` finds a step, and there is a minimap.
   The file can be rehearsed or run from there, with its inputs, its approvals and each step marked as it goes.
 - `store`: a flow can keep records between runs with `append`, `latest`, `last` and `count`, in `memory` or `sqlite`,

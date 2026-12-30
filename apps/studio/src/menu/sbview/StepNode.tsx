@@ -32,7 +32,7 @@ export function StepNode(props: Props) {
   const answers = () => step().details.find((d) => d.label === "answers")?.value.split(", ") ?? [];
   const label = () => [named(step()), step().when ? t("sb-only-if", { when: step().when! }) : "", props.state ? t(`sb-state-${props.state}`) : ""].filter(Boolean).join(" · ");
   return (
-    <button type="button" class="sb__node" data-step={step().key} data-dim={props.dim ? "" : undefined} data-run={props.state} data-cards={props.cards} data-kind={step().kind} data-optional={step().when ? "" : undefined} aria-pressed={props.picked ? "true" : "false"}
+    <button type="button" class="sb__node" data-step={step().key} data-dim={props.dim ? "" : undefined} data-run={props.state} data-cards={props.cards} data-kind={step().kind} data-optional={step().when && !props.node.asked ? "" : undefined} aria-pressed={props.picked ? "true" : "false"}
       title={label()} aria-label={label()} style={{ left: `${props.node.x}px`, top: `${props.node.y}px`, width: `${props.shape.w}px`, height: `${props.shape.h}px` }} onPointerDown={(e) => props.press(e, step())} onClick={() => props.pick(step())}>
       <Show when={props.cards === "detailed"} fallback={<><span class="sb__square"><Mark step={step()} /></span><span class="sb__name">{named(step())}</span></>}>
         <span class="sb__card">
@@ -45,7 +45,7 @@ export function StepNode(props: Props) {
         </span>
       </Show>
       <Show when={props.node.order}><i class="sb__order">{props.node.order}</i></Show>
-      <Show when={step().when}><i class="sb__dot" /></Show>
+      <Show when={step().when && !props.node.asked}><i class="sb__dot" /></Show>
     </button>
   );
 }
