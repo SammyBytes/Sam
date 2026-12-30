@@ -2,7 +2,6 @@ edition "2026"
 
 // Never handle the same ticket twice, even if the event arrives again.
 //   sam run examples/store/once.sb T-1 "The export button does nothing"
-
 schema Ticket {
   id: string unique,
   text: string
