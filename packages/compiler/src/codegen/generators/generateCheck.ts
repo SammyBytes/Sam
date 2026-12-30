@@ -2,7 +2,7 @@ import type { CheckNode } from "../../parser/ast";
 
 /** Variable that holds a check declaration in the generated module. */
 export function checkVariableName(name: string): string {
-  return `check${name}`;
+  return `check$${name}`;
 }
 
 /**

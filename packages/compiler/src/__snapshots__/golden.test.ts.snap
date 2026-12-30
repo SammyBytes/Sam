@@ -38,11 +38,11 @@ export const ReviewSchema = z.object({
 
 export type Review = z.infer<typeof ReviewSchema>;
 
-const checkGate = {"name":"Gate","command":"bun run typecheck && bun run check:specs && CI=true bun test","cwd":".","timeoutMs":600000};
-const checkRed = {"name":"Red","command":"CI=true bun test","cwd":".","timeoutMs":600000};
-const checkTestsUntouched = {"name":"TestsUntouched","command":"! git log --author=sam@localhost --format= --name-only --grep='^sam: Builder$' --grep='^sam: Simplifier$' HEAD --not --remotes --branches=main | grep -E '[.]test[.]tsx?$'","cwd":".","timeoutMs":30000};
-const checkDropSimplification = {"name":"DropSimplification","command":"test \\"$(git log -1 --format=%s)\\" != 'sam: Simplifier' || git -c user.name=Sam -c user.email=sam@localhost revert --no-edit HEAD","cwd":".","timeoutMs":30000};
-const checkSaveDiff = {"name":"SaveDiff","command":"mkdir -p .sam/factory && git diff HEAD~$(git log --format=%ae | awk '$0!=\\"sam@localhost\\"{exit} {n++} END{print n+0}') HEAD > .sam/factory/diff.patch","cwd":".","timeoutMs":60000};
+const check$Gate = {"name":"Gate","command":"bun run typecheck && bun run check:specs && CI=true bun test","cwd":".","timeoutMs":600000};
+const check$Red = {"name":"Red","command":"CI=true bun test","cwd":".","timeoutMs":600000};
+const check$TestsUntouched = {"name":"TestsUntouched","command":"! git log --author=sam@localhost --format= --name-only --grep='^sam: Builder$' --grep='^sam: Simplifier$' HEAD --not --remotes --branches=main | grep -E '[.]test[.]tsx?$'","cwd":".","timeoutMs":30000};
+const check$DropSimplification = {"name":"DropSimplification","command":"test \\"$(git log -1 --format=%s)\\" != 'sam: Simplifier' || git -c user.name=Sam -c user.email=sam@localhost revert --no-edit HEAD","cwd":".","timeoutMs":30000};
+const check$SaveDiff = {"name":"SaveDiff","command":"mkdir -p .sam/factory && git diff HEAD~$(git log --format=%ae | awk '$0!=\\"sam@localhost\\"{exit} {n++} END{print n+0}') HEAD > .sam/factory/diff.patch","cwd":".","timeoutMs":60000};
 
 const capabilities = [
   { name: "Copy", kind: "vcs", provider: "git", mode: "worktree", publish: "pr", share: "run", draft: true, verify: ["bun run typecheck", "bun run check:specs", "CI=true bun test"], labels: ["generado-por-sam"] },
@@ -87,7 +87,7 @@ Tests to write: \${typeof (design.value.tests) === "object" && (design.value.tes
   } else {
     sam.mark("Main:208:3", "else");
   }
-  if ((await runCheck(checkRed, { node: "Main:211:7" })).ok) {
+  if ((await runCheck(check$Red, { node: "Main:211:7" })).ok) {
     sam.mark("Main:211:3", "then");
     return "stopped: the new tests pass before anything was built, so they prove nothing";
   } else {
@@ -104,7 +104,7 @@ Lessons from earlier runs: \${typeof (lessons) === "object" && (lessons) !== nul
   } else {
     sam.mark("Main:220:3", "else");
   }
-  const gate = await runCheck(checkGate, { node: "Main:224:14" });
+  const gate = await runCheck(check$Gate, { node: "Main:224:14" });
   if (!gate.ok) {
     sam.mark("Main:225:3", "then");
     const again = await sam.use("Builder", \`The gate fails. Fix the cause, without touching tests.
@@ -116,7 +116,7 @@ The task: \${typeof (task) === "object" && (task) !== null ? JSON.stringify(task
     } else {
       sam.mark("Main:229:5", "else");
     }
-    const second = await runCheck(checkGate, { node: "Main:232:18" });
+    const second = await runCheck(check$Gate, { node: "Main:232:18" });
     if (!second.ok) {
       sam.mark("Main:233:5", "then");
       return \`stopped: the gate still fails after two tries: \${typeof (second.output_tail) === "object" && (second.output_tail) !== null ? JSON.stringify(second.output_tail) : (second.output_tail)}\`;
@@ -134,7 +134,7 @@ Files changed: \${typeof (built.value.files) === "object" && (built.value.files)
   } else {
     sam.mark("Main:240:3", "else");
   }
-  const survived = await runCheck(checkGate, { node: "Main:243:18" });
+  const survived = await runCheck(check$Gate, { node: "Main:243:18" });
   if (!survived.ok) {
     sam.mark("Main:244:3", "then");
     const repaired = await sam.use("Builder", \`A new test breaks the change. Fix the cause, without touching tests.
@@ -146,7 +146,7 @@ The task: \${typeof (task) === "object" && (task) !== null ? JSON.stringify(task
     } else {
       sam.mark("Main:248:5", "else");
     }
-    const held = await runCheck(checkGate, { node: "Main:251:16" });
+    const held = await runCheck(check$Gate, { node: "Main:251:16" });
     if (!held.ok) {
       sam.mark("Main:252:5", "then");
       return \`stopped: the change does not survive the attack: \${typeof (held.output_tail) === "object" && (held.output_tail) !== null ? JSON.stringify(held.output_tail) : (held.output_tail)}\`;
@@ -156,7 +156,7 @@ The task: \${typeof (task) === "object" && (task) !== null ? JSON.stringify(task
   } else {
     sam.mark("Main:244:3", "else");
   }
-  const diff = await runCheck(checkSaveDiff, { node: "Main:257:14" });
+  const diff = await runCheck(check$SaveDiff, { node: "Main:257:14" });
   if (!diff.ok) {
     sam.mark("Main:258:3", "then");
     return \`stopped: could not save the diff: \${typeof (diff.output_tail) === "object" && (diff.output_tail) !== null ? JSON.stringify(diff.output_tail) : (diff.output_tail)}\`;
@@ -170,10 +170,10 @@ The task: \${typeof (task) === "object" && (task) !== null ? JSON.stringify(task
   } else {
     sam.mark("Main:263:3", "else");
   }
-  const still = await runCheck(checkGate, { node: "Main:266:15" });
+  const still = await runCheck(check$Gate, { node: "Main:266:15" });
   if (!still.ok) {
     sam.mark("Main:267:3", "then");
-    const dropped = await runCheck(checkDropSimplification, { node: "Main:268:19" });
+    const dropped = await runCheck(check$DropSimplification, { node: "Main:268:19" });
     if (!dropped.ok) {
       sam.mark("Main:269:5", "then");
       return \`stopped: the simplification broke the gate and could not be undone: \${typeof (dropped.output_tail) === "object" && (dropped.output_tail) !== null ? JSON.stringify(dropped.output_tail) : (dropped.output_tail)}\`;
@@ -183,13 +183,13 @@ The task: \${typeof (task) === "object" && (task) !== null ? JSON.stringify(task
   } else {
     sam.mark("Main:267:3", "else");
   }
-  if (!(await runCheck(checkTestsUntouched, { node: "Main:274:8" })).ok) {
+  if (!(await runCheck(check$TestsUntouched, { node: "Main:274:8" })).ok) {
     sam.mark("Main:274:3", "then");
     return "stopped: an agent that may not change tests changed one";
   } else {
     sam.mark("Main:274:3", "else");
   }
-  const saved = await runCheck(checkSaveDiff, { node: "Main:278:15" });
+  const saved = await runCheck(check$SaveDiff, { node: "Main:278:15" });
   if (!saved.ok) {
     sam.mark("Main:279:3", "then");
     return \`stopped: could not save the diff: \${typeof (saved.output_tail) === "object" && (saved.output_tail) !== null ? JSON.stringify(saved.output_tail) : (saved.output_tail)}\`;
@@ -214,14 +214,14 @@ The task: \${typeof (task) === "object" && (task) !== null ? JSON.stringify(task
     } else {
       sam.mark("Main:290:5", "else");
     }
-    const after = await runCheck(checkGate, { node: "Main:293:17" });
+    const after = await runCheck(check$Gate, { node: "Main:293:17" });
     if (!after.ok) {
       sam.mark("Main:294:5", "then");
       return \`stopped: the gate fails after the review fixes: \${typeof (after.output_tail) === "object" && (after.output_tail) !== null ? JSON.stringify(after.output_tail) : (after.output_tail)}\`;
     } else {
       sam.mark("Main:294:5", "else");
     }
-    if (!(await runCheck(checkTestsUntouched, { node: "Main:297:10" })).ok) {
+    if (!(await runCheck(check$TestsUntouched, { node: "Main:297:10" })).ok) {
       sam.mark("Main:297:5", "then");
       return "stopped: an agent that may not change tests changed one";
     } else {
@@ -376,7 +376,7 @@ Written by agents with ci/sam/build-feature.sb. A person decides whether it is m
     },
   ],
   "model": "4afd9fcf40e25b51557da7968f43c5506841e61181df0602183a068a16859bdb",
-  "plain": "355d0b2ff7010d6a1750c0d76deebc0a3d19b00a4fa24c3cbf0a15b956cfa918",
+  "plain": "2f2e83a0edc0f1d2ee3dcdd36280efb676a62683dd285032860384aa76efe744",
   "tree": "d9dc464ef2dc079ee76bc93f09d64f049eb11907742e174b720c480476360832",
 }
 `;
@@ -641,11 +641,11 @@ export const ReviewSchema = z.object({
 
 export type Review = z.infer<typeof ReviewSchema>;
 
-const checkGate = {"name":"Gate","command":"bun run typecheck && bun run check:specs && CI=true bun test","cwd":".","timeoutMs":600000};
-const checkRed = {"name":"Red","command":"CI=true bun test","cwd":".","timeoutMs":600000};
-const checkTestsUntouched = {"name":"TestsUntouched","command":"! git log --author=sam@localhost --format= --name-only --grep='^sam: Builder$' --grep='^sam: Simplifier$' HEAD --not --remotes --branches=main | grep -E '[.]test[.]tsx?$'","cwd":".","timeoutMs":30000};
-const checkDropSimplification = {"name":"DropSimplification","command":"test \\"$(git log -1 --format=%s)\\" != 'sam: Simplifier' || git -c user.name=Sam -c user.email=sam@localhost revert --no-edit HEAD","cwd":".","timeoutMs":30000};
-const checkSaveDiff = {"name":"SaveDiff","command":"mkdir -p .sam/factory && git diff HEAD~$(git log --format=%ae | awk '$0!=\\"sam@localhost\\"{exit} {n++} END{print n+0}') HEAD > .sam/factory/diff.patch","cwd":".","timeoutMs":60000};
+const check$Gate = {"name":"Gate","command":"bun run typecheck && bun run check:specs && CI=true bun test","cwd":".","timeoutMs":600000};
+const check$Red = {"name":"Red","command":"CI=true bun test","cwd":".","timeoutMs":600000};
+const check$TestsUntouched = {"name":"TestsUntouched","command":"! git log --author=sam@localhost --format= --name-only --grep='^sam: Builder$' --grep='^sam: Simplifier$' HEAD --not --remotes --branches=main | grep -E '[.]test[.]tsx?$'","cwd":".","timeoutMs":30000};
+const check$DropSimplification = {"name":"DropSimplification","command":"test \\"$(git log -1 --format=%s)\\" != 'sam: Simplifier' || git -c user.name=Sam -c user.email=sam@localhost revert --no-edit HEAD","cwd":".","timeoutMs":30000};
+const check$SaveDiff = {"name":"SaveDiff","command":"mkdir -p .sam/factory && git diff HEAD~$(git log --format=%ae | awk '$0!=\\"sam@localhost\\"{exit} {n++} END{print n+0}') HEAD > .sam/factory/diff.patch","cwd":".","timeoutMs":60000};
 
 const capabilities = [
   { name: "Copy", kind: "vcs", provider: "git", mode: "worktree", publish: "pr", share: "run", draft: true, verify: ["bun run typecheck", "bun run check:specs", "CI=true bun test"], labels: ["generado-por-sam"] },
@@ -672,7 +672,7 @@ Lessons from earlier runs: \${typeof (lessons) === "object" && (lessons) !== nul
   } else {
     sam.mark("Main:198:3", "else");
   }
-  if ((await runCheck(checkRed, { node: "Main:201:7" })).ok) {
+  if ((await runCheck(check$Red, { node: "Main:201:7" })).ok) {
     sam.mark("Main:201:3", "then");
     return \`stopped: the problem did not reproduce: \${typeof (repro.value.how) === "object" && (repro.value.how) !== null ? JSON.stringify(repro.value.how) : (repro.value.how)}\`;
   } else {
@@ -705,7 +705,7 @@ Lessons from earlier runs: \${typeof (lessons) === "object" && (lessons) !== nul
   } else {
     sam.mark("Main:222:3", "else");
   }
-  const gate = await runCheck(checkGate, { node: "Main:226:14" });
+  const gate = await runCheck(check$Gate, { node: "Main:226:14" });
   if (!gate.ok) {
     sam.mark("Main:227:3", "then");
     const again = await sam.use("Builder", \`The gate fails. Fix the cause, without touching tests.
@@ -717,7 +717,7 @@ The task: \${typeof (task) === "object" && (task) !== null ? JSON.stringify(task
     } else {
       sam.mark("Main:231:5", "else");
     }
-    const second = await runCheck(checkGate, { node: "Main:234:18" });
+    const second = await runCheck(check$Gate, { node: "Main:234:18" });
     if (!second.ok) {
       sam.mark("Main:235:5", "then");
       return \`stopped: the gate still fails after two tries: \${typeof (second.output_tail) === "object" && (second.output_tail) !== null ? JSON.stringify(second.output_tail) : (second.output_tail)}\`;
@@ -734,7 +734,7 @@ The task: \${typeof (task) === "object" && (task) !== null ? JSON.stringify(task
   } else {
     sam.mark("Main:241:3", "else");
   }
-  const survived = await runCheck(checkGate, { node: "Main:244:18" });
+  const survived = await runCheck(check$Gate, { node: "Main:244:18" });
   if (!survived.ok) {
     sam.mark("Main:245:3", "then");
     const repaired = await sam.use("Builder", \`A new test breaks the change. Fix the cause, without touching tests.
@@ -746,7 +746,7 @@ The task: \${typeof (task) === "object" && (task) !== null ? JSON.stringify(task
     } else {
       sam.mark("Main:249:5", "else");
     }
-    const held = await runCheck(checkGate, { node: "Main:252:16" });
+    const held = await runCheck(check$Gate, { node: "Main:252:16" });
     if (!held.ok) {
       sam.mark("Main:253:5", "then");
       return \`stopped: the change does not survive the attack: \${typeof (held.output_tail) === "object" && (held.output_tail) !== null ? JSON.stringify(held.output_tail) : (held.output_tail)}\`;
@@ -756,7 +756,7 @@ The task: \${typeof (task) === "object" && (task) !== null ? JSON.stringify(task
   } else {
     sam.mark("Main:245:3", "else");
   }
-  const diff = await runCheck(checkSaveDiff, { node: "Main:258:14" });
+  const diff = await runCheck(check$SaveDiff, { node: "Main:258:14" });
   if (!diff.ok) {
     sam.mark("Main:259:3", "then");
     return \`stopped: could not save the diff: \${typeof (diff.output_tail) === "object" && (diff.output_tail) !== null ? JSON.stringify(diff.output_tail) : (diff.output_tail)}\`;
@@ -770,10 +770,10 @@ The task: \${typeof (task) === "object" && (task) !== null ? JSON.stringify(task
   } else {
     sam.mark("Main:264:3", "else");
   }
-  const still = await runCheck(checkGate, { node: "Main:267:15" });
+  const still = await runCheck(check$Gate, { node: "Main:267:15" });
   if (!still.ok) {
     sam.mark("Main:268:3", "then");
-    const dropped = await runCheck(checkDropSimplification, { node: "Main:269:19" });
+    const dropped = await runCheck(check$DropSimplification, { node: "Main:269:19" });
     if (!dropped.ok) {
       sam.mark("Main:270:5", "then");
       return \`stopped: the simplification broke the gate and could not be undone: \${typeof (dropped.output_tail) === "object" && (dropped.output_tail) !== null ? JSON.stringify(dropped.output_tail) : (dropped.output_tail)}\`;
@@ -783,13 +783,13 @@ The task: \${typeof (task) === "object" && (task) !== null ? JSON.stringify(task
   } else {
     sam.mark("Main:268:3", "else");
   }
-  if (!(await runCheck(checkTestsUntouched, { node: "Main:275:8" })).ok) {
+  if (!(await runCheck(check$TestsUntouched, { node: "Main:275:8" })).ok) {
     sam.mark("Main:275:3", "then");
     return "stopped: an agent that may not change tests changed one";
   } else {
     sam.mark("Main:275:3", "else");
   }
-  const saved = await runCheck(checkSaveDiff, { node: "Main:279:15" });
+  const saved = await runCheck(check$SaveDiff, { node: "Main:279:15" });
   if (!saved.ok) {
     sam.mark("Main:280:3", "then");
     return \`stopped: could not save the diff: \${typeof (saved.output_tail) === "object" && (saved.output_tail) !== null ? JSON.stringify(saved.output_tail) : (saved.output_tail)}\`;
@@ -814,14 +814,14 @@ The task: \${typeof (task) === "object" && (task) !== null ? JSON.stringify(task
     } else {
       sam.mark("Main:291:5", "else");
     }
-    const after = await runCheck(checkGate, { node: "Main:294:17" });
+    const after = await runCheck(check$Gate, { node: "Main:294:17" });
     if (!after.ok) {
       sam.mark("Main:295:5", "then");
       return \`stopped: the gate fails after the review fixes: \${typeof (after.output_tail) === "object" && (after.output_tail) !== null ? JSON.stringify(after.output_tail) : (after.output_tail)}\`;
     } else {
       sam.mark("Main:295:5", "else");
     }
-    if (!(await runCheck(checkTestsUntouched, { node: "Main:298:10" })).ok) {
+    if (!(await runCheck(check$TestsUntouched, { node: "Main:298:10" })).ok) {
       sam.mark("Main:298:5", "then");
       return "stopped: an agent that may not change tests changed one";
     } else {
@@ -979,7 +979,7 @@ Written by agents with ci/sam/fix.sb. A person decides whether it is merged.\`);
     },
   ],
   "model": "604b71e39579ec50ad51c9ebde6cec7495bd089198a07d7201e07330c11a09de",
-  "plain": "4cb0a423bdb9a96062929c59aa40b9d29b2c849d524b951328ac5c8ddc4de18c",
+  "plain": "fb4405f7abbe3c7ed49154af4f7295e4a1d9fcb86a33b4fce8ffc947a2489a96",
   "tree": "e02e0898b3d34f7a9aafa28c69909afe423ebb62cbf8aaeac72ff4ce3c9e2a73",
 }
 `;
@@ -1635,14 +1635,14 @@ export const ResultSchema = z.object({
 
 export type Result = z.infer<typeof ResultSchema>;
 
-const checkTests = {"name":"Tests","command":"test ! -f broken","cwd":".","timeoutMs":300000};
+const check$Tests = {"name":"Tests","command":"test ! -f broken","cwd":".","timeoutMs":300000};
 
 const store$History = defineStore({ name: "History", provider: "sqlite", schema: ResultSchema, keep: 500 });
 
 const sam = createRuntime([], [], { workspace: "<dir>" });
 
 export async function main(branch: string) {
-  const tests = await runCheck(checkTests, { node: "main:23:15" });
+  const tests = await runCheck(check$Tests, { node: "main:23:15" });
   const __try = await sam.store(store$History, "append", { record: { "branch": branch, "passed": tests.ok } });
   if (!__try.ok) {
     return __try;
@@ -1662,7 +1662,7 @@ export async function main(branch: string) {
 ,
   "diagnostics": [],
   "model": "450087c016f58e15a08b6f71ef627163c013d10e9ca7cd7218c7678645fc0d66",
-  "plain": "27429153acac33db5fb04348b7dacde84b1b5d3e9bfb0fa325a66e8bea72d968",
+  "plain": "81e2e6857fc2d003955e9e901f5b471293ab00e7f904abf76f7d5acb0142af53",
   "tree": "64733dd8053d72377eabad336e2b393cfcb7716b4dbad7df7e6ee7262d1f3c9f",
 }
 `;
@@ -1844,7 +1844,7 @@ export const RewriteSchema = z.object({
 
 export type Rewrite = z.infer<typeof RewriteSchema>;
 
-const checkEcho = {"name":"Echo","command":"echo critique done","cwd":".","timeoutMs":30000};
+const check$Echo = {"name":"Echo","command":"echo critique done","cwd":".","timeoutMs":30000};
 
 const providers = [
   { name: "Groq", protocol: "openai-compatible", baseUrl: Bun.env.GROQ_BASE_URL ?? "", apiKey: Bun.env.GROQ_API_KEY ?? "", strictSchema: true }
@@ -1871,7 +1871,7 @@ export async function Live(topic: string) {
   } else {
     sam.mark("Live:68:3", "else");
   }
-  const echoed = await runCheck(checkEcho, { node: "Live:71:16" });
+  const echoed = await runCheck(check$Echo, { node: "Live:71:16" });
   const better = await sam.use("Rewriter", summary.value.summary, RewriteSchema, { node: "Live:72:16" });
   return better;
 }"
@@ -1927,7 +1927,7 @@ export async function Live(topic: string) {
     },
   ],
   "model": "a8877730115779fed76136433e614a3fcb40f67ee7201e98caa31047fe829d71",
-  "plain": "1bc920d78a8b7329649bf8290ce6b6f471a7defc4a8c7e578139c1a59565dd4b",
+  "plain": "975945530756815cd50f426bca593b0c6e52424a218f2dc5427a52a09ba2ae7e",
   "tree": "ee0aafc64aaeed74abb9fa03deaebc5d787f7739384696b64bc0854ba8fbc78a",
 }
 `;
@@ -1965,8 +1965,8 @@ export const DecisionSchema = z.object({
 
 export type Decision = z.infer<typeof DecisionSchema>;
 
-const checkLint = {"name":"Lint","command":"echo lint ok","cwd":".","timeoutMs":30000};
-const checkTests = {"name":"Tests","command":"echo tests ok","cwd":".","timeoutMs":30000};
+const check$Lint = {"name":"Lint","command":"echo lint ok","cwd":".","timeoutMs":30000};
+const check$Tests = {"name":"Tests","command":"echo tests ok","cwd":".","timeoutMs":30000};
 
 const providers = [
   { name: "OpenAI", protocol: "openai-compatible", baseUrl: Bun.env.OPENAI_BASE_URL ?? "", apiKey: Bun.env.OPENAI_API_KEY ?? "", strictSchema: true },
@@ -1998,7 +1998,7 @@ export async function Tour(change: string) {
   if (triage.value.needs_review) {
     sam.mark("Tour:118:3", "then");
     const review = await sam.use("Reviewer", change, FindingSchema, { node: "Tour:119:18" });
-    const lint = await runCheck(checkLint, { node: "Tour:120:16" });
+    const lint = await runCheck(check$Lint, { node: "Tour:120:16" });
     if (!review.ok) {
       sam.mark("Tour:121:5", "then");
       return review;
@@ -2034,7 +2034,7 @@ export async function Tour(change: string) {
     for (let _i_repair = 0; _i_repair < _max_repair; _i_repair++) {
       _rounds_repair = _i_repair + 1;
       sam.mark("Tour:137:16", "iteration");
-      const run = await runCheck(checkTests, { node: "Tour:138:15" });
+      const run = await runCheck(check$Tests, { node: "Tour:138:15" });
       if (run.ok) {
         sam.mark("Tour:140:5", "then");
         return { __samStop: true as const, reason: "passed", value: run, rounds: _rounds_repair };
@@ -2170,7 +2170,7 @@ export async function Tour(change: string) {
     },
   ],
   "model": "15fe547e0cc9b78244d0f271bb7f1dd86f5469a671aba4a2c23c0169c9091a2e",
-  "plain": "cce02958021b39734834abebdea50c300b9f44dcc45184cbe804cc5e725956a3",
+  "plain": "2f7d0fb146c9158c003d539cac985f9d66ccd4001feccc1335155b6200ccb6ec",
   "tree": "3e374228e4b373286f8f20c55569c92af7e18f4d3b2335939201c9fbf37b1e9d",
 }
 `;
@@ -2570,7 +2570,7 @@ export const PatchResultSchema = z.object({
 
 export type PatchResult = z.infer<typeof PatchResultSchema>;
 
-const checkTests = {"name":"Tests","command":"echo mock tests passed","cwd":".","timeoutMs":30000};
+const check$Tests = {"name":"Tests","command":"echo mock tests passed","cwd":".","timeoutMs":30000};
 
 const sam = createRuntime([
   { name: "Fixer", runner: "mock", workspace: "." }
@@ -2588,7 +2588,7 @@ export async function Repair(task: string) {
     for (let _i_repair = 0; _i_repair < _max_repair; _i_repair++) {
       _rounds_repair = _i_repair + 1;
       sam.mark("Repair:19:16", "iteration");
-      const run = await runCheck(checkTests, { node: "Repair:20:15" });
+      const run = await runCheck(check$Tests, { node: "Repair:20:15" });
       if (run.ok) {
         sam.mark("Repair:22:5", "then");
         return { __samStop: true as const, reason: "passed", value: run, rounds: _rounds_repair };
@@ -2616,7 +2616,7 @@ export async function Repair(task: string) {
 ,
   "diagnostics": [],
   "model": "d26438e50fdfaf2d939dc6e66fcc75ba62592871385aeacd464270b2190709b3",
-  "plain": "cab96da557443b69a1f01ddf515f30a4bdc5263731e24b3d18cd6d1a5b4ab06c",
+  "plain": "ee0f75ffa403a45651d227d0c6306b0a3479b353b29bb2185bf0b3001c1e0b28",
   "tree": "d18e4aef834da09462f3490e282c5cf23db3cdb5536007a547ed7c307225ee89",
 }
 `;
@@ -2766,7 +2766,7 @@ export const PatchResultSchema = z.object({
 
 export type PatchResult = z.infer<typeof PatchResultSchema>;
 
-const checkTests = {"name":"Tests","command":"echo mock tests passed","cwd":".","timeoutMs":30000};
+const check$Tests = {"name":"Tests","command":"echo mock tests passed","cwd":".","timeoutMs":30000};
 
 const sam = createRuntime([
   { name: "PatchWriter", runner: "mock", workspace: "." }
@@ -2780,7 +2780,7 @@ export async function VerifyPatch(task: string) {
   } else {
     sam.mark("VerifyPatch:22:3", "else");
   }
-  const run = await runCheck(checkTests, { node: "VerifyPatch:26:13" });
+  const run = await runCheck(check$Tests, { node: "VerifyPatch:26:13" });
   if (!run.ok) {
     sam.mark("VerifyPatch:28:3", "then");
     return run.output_tail;
@@ -2792,7 +2792,7 @@ export async function VerifyPatch(task: string) {
 ,
   "diagnostics": [],
   "model": "2a8f1c4b14c6e614c48ba9a3e0d280415cc38db3caec5fdcffc58f8e8b24886b",
-  "plain": "231bf566a2e7cc2c0864a81e9411477ee683a54c488f1a2e80402b9609258c9e",
+  "plain": "7e71d6ac80a9decdbd1695edf12e5056a28a856b2413691c69ad830b7489b3ec",
   "tree": "25306de98d0c606643b98aa1d83804c3e1a6b5bbb6483bd3cda333f6a4ba15b0",
 }
 `;
@@ -2883,7 +2883,7 @@ export const VerdictSchema = z.object({
 
 export type Verdict = z.infer<typeof VerdictSchema>;
 
-const checkTests = {"name":"Tests","command":"bun test","cwd":".","timeoutMs":60000};
+const check$Tests = {"name":"Tests","command":"bun test","cwd":".","timeoutMs":60000};
 
 const api$Crm = defineApi({ name: "Crm", method: "GET", baseUrl: "https://crm.example.com", path: "/customers/{id}", params: ["id"], returns: VerdictSchema, timeoutMs: 30000, retries: 0, maxCalls: 100 });
 
@@ -2972,7 +2972,7 @@ export async function Forms(items: string[], limit: number) {
   const _res_fanned = await sam.mapParallel(items, { parallel: limit, ordered: true, node: "Forms:61:16" }, async (item, signal_2) => {
     const answer = await sam.use("Writer", item, VerdictSchema, { signal: signal_2, node: "Forms:62:18" });
     const _res_nested = await sam.mapParallel(items, { parallel: 2, ordered: true, signal: signal_2, node: "Forms:63:18" }, async (other, signal_3) => {
-      return { kind: "yield", value: await runCheck(checkTests, { signal: signal_3, node: "Forms:64:13" }) };
+      return { kind: "yield", value: await runCheck(check$Tests, { signal: signal_3, node: "Forms:64:13" }) };
       return { kind: "continue" };
     });
     if (_res_nested.kind === "return") return { kind: "return", value: _res_nested.value };
@@ -2993,7 +2993,7 @@ export async function Forms(items: string[], limit: number) {
     for (let _i_repaired = 0; _i_repaired < _max_repaired; _i_repaired++) {
       _rounds_repaired = _i_repaired + 1;
       sam.mark("Forms:69:18", "iteration");
-      const run = await runCheck(checkTests, { node: "Forms:70:15" });
+      const run = await runCheck(check$Tests, { node: "Forms:70:15" });
       const record = await sam.call(api$Crm, ["1"]);
       const agreed = await sam.approve("Keep it?", run);
       if (run.ok) {
@@ -3063,7 +3063,7 @@ export async function Forms(items: string[], limit: number) {
 ,
   "diagnostics": [],
   "model": "62c611ee0ae464ba9aa6c9c55a96c933e4b7c4b21fc62c312de27c09bf3b38ff",
-  "plain": "328795903e7127c981e424fb0875fd29f31c6597f7dac5837edad31049f5ec74",
+  "plain": "c242f205ae7a71b1af029ec633d72e6c93a3c64f98f265abb0cd5d8f3ad6af87",
   "tree": "75eccacff34bcd2817e603b6586634e64675e4b91d42d5691de780d41a36e63d",
 }
 `;
