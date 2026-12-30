@@ -1,6 +1,7 @@
 import { semanticError } from "@sam-lang/diagnostics";
 import type { ProgramNode } from "../ast";
 import { validateApi } from "./api";
+import { validateNames } from "./names";
 import { validateFallbacks } from "./fallbacks";
 import { collectDeclarations, type Declarations } from "./declarations";
 import { publishableCopies, validateCapabilities } from "./capabilities";
@@ -17,6 +18,7 @@ export function validateProgram(program: ProgramNode): void {
   validateDeclaredTypes(declarations);
   validateFlows(declarations, publishableCopies(program));
   requireProvidersUsed(declarations.providers, usedProviders);
+  validateNames(program);
 }
 
 /** Every `provider:` must name a declared one. Returns those in use. */

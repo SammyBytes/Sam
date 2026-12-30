@@ -12,6 +12,9 @@ export function validateBuiltinArguments(expr: Extract<ExpressionNode, { type: "
     }
     const pathArg = expr.arguments[0];
     if (pathArg?.type === "Literal") {
+      if (typeof pathArg.value === "string" && /(^|[\\/])\.env(\.(?!example$|sample$|template$)[^\\/]*)?$/i.test(pathArg.value)) {
+        semanticError(`SemanticError: Flow '${ctx.flowName}': 'file' cannot read '${pathArg.value}': it holds environment variables.`);
+      }
       if (typeof pathArg.value !== "string" || pathArg.value.trim() === "") {
         semanticError(
           `SemanticError: Builtin 'file' in flow '${ctx.flowName}' expects a non-empty relative path.`,
