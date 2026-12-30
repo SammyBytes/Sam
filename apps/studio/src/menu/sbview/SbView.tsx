@@ -69,7 +69,7 @@ export function SbView(props: { file: string }) {
   const [seeing, setSeeing] = createSignal(false);
   const edits = editingOf(props.file, () => look(props.file));
   const flow = createMemo(() => view()?.flows.find((f) => f.name === name()) ?? view()?.flows.find((f) => f.name === "main") ?? view()?.flows[0]);
-  const laid = createMemo(() => (flow() ? layout(flow()!.items, way(), SHAPES[cards()], new Set(kept.choices().folded)) : null));
+  const laid = createMemo(() => (flow() ? layout(flow()!.items, way(), SHAPES[cards()], new Set(kept.choices().folded), Math.max(900, (board?.clientWidth ?? 1400) - 160)) : null));
   /** Steps taken by hand are kept apart for each way of drawing. */
   const as = () => `${cards()}-${way()}` as const;
   const drawing = createMemo(() => (laid() ? shift(laid()!, kept.choices().moved[as()] ?? {}) : null));
@@ -79,10 +79,11 @@ export function SbView(props: { file: string }) {
   const wireKey = (w: Wire) => (w.from && w.to ? `${w.from}>${w.to}` : "");
   /** The arrows, with the ones the person turned taken round by their sides. */
   const wires = createMemo(() => (drawing()?.wires ?? []).map((w) => {
-    const key = wireKey(w);
+    // the arcs of a circle stay as they are
+    const key = w.curve ? "" : wireKey(w);
     const sides = key ? kept.choices().sides[key] : undefined;
     const points = sides && route(drawing()!.shape, drawing()!.nodes, { node: steps().get(w.from!)!, side: sides[0] }, { node: steps().get(w.to!)!, side: sides[1] });
-    return { key, from: w.from, to: w.to, points: points || w.points };
+    return { key, from: w.from, to: w.to, curve: w.curve && !points, points: points || w.points };
   }));
   const step = (key: string | undefined) => (key ? steps().get(key)?.step : undefined);
   const chosen = createMemo(() => step(picked() ?? undefined));
@@ -250,12 +251,10 @@ export function SbView(props: { file: string }) {
     const d = drawing();
     if (!d || !board) return;
     const down = d.way === "down";
-    const room = down ? (board.clientWidth - 48) / d.width : (board.clientHeight - 104) / d.height;
-    const z = Math.max(0.6, Math.min(1, room));
-    const first = d.nodes[0]!;
-    // the way the flow starts is in the middle if it does not all fit
-    const x = down ? (d.width * z <= board.clientWidth ? (board.clientWidth - d.width * z) / 2 : board.clientWidth / 2 - (first.x + d.shape.w / 2) * z) : 24;
-    const y = down ? 24 : d.height * z <= board.clientHeight - 56 ? (board.clientHeight - 56 - d.height * z) / 2 : (board.clientHeight - 56) / 2 - (first.y + d.shape.port) * z;
+    const z = Math.max(0.6, Math.min(1, (board.clientWidth - 48) / d.width));
+    // the way the flow starts is in sight if it does not all fit
+    const x = d.width * z <= board.clientWidth ? (board.clientWidth - d.width * z) / 2 : down ? board.clientWidth / 2 - (d.nodes[0]!.x + d.shape.w / 2) * z : 24;
+    const y = down ? 24 : Math.max(24, (board.clientHeight - 56 - d.height * z) / 2);
     setCamera({ z, x: x - d.x * z, y: y - d.y * z });
   };
   const face = (next: Way) => {
@@ -349,7 +348,7 @@ export function SbView(props: { file: string }) {
         </Show>
         <span class="sb__space" />
         <div class="sb-toggle" role="group" aria-label={t("sb-way")}>
-          <For each={["down", "right"] as Way[]}>{(w) => <button type="button" aria-pressed={way() === w ? "true" : "false"} onClick={() => face(w)}>{t(`sb-way-${w}`)}</button>}</For>
+          <For each={["right", "down"] as Way[]}>{(w) => <button type="button" aria-pressed={way() === w ? "true" : "false"} onClick={() => face(w)}>{t(`sb-way-${w}`)}</button>}</For>
         </div>
         <div class="sb-toggle" role="group" aria-label={t("sb-cards")}>
           <For each={["compact", "detailed"] as Cards[]}>{(c) => <button type="button" aria-pressed={cards() === c ? "true" : "false"} title={`${t(`sb-cards-${c}`)} (C)`} onClick={() => show(c)}>{t(`sb-cards-${c}`)}</button>}</For>
@@ -387,13 +386,14 @@ export function SbView(props: { file: string }) {
               <svg class="sb__wires" width={drawing()!.width} height={drawing()!.height} aria-hidden="true">
                 <defs>
                   <marker id="sb-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" /></marker>
+                  <marker id="sb-arrow-loop" class="loop" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" /></marker>
                   <marker id="sb-arrow-on" class="on" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" /></marker>
                 </defs>
                 <For each={wires()}>{(w, i) => {
                   const on = () => (lit()?.wires.has(i()) ?? false) || (w.key !== "" && w.key === arrow());
                   return (
                     <>
-                      <path class="sb__wire" data-on={on() ? "" : undefined} data-dim={lit() && !on() ? "" : undefined} d={rounded(w.points)} marker-end={!w.to ? undefined : on() ? "url(#sb-arrow-on)" : "url(#sb-arrow)"} />
+                      <path class="sb__wire" data-on={on() ? "" : undefined} data-dim={lit() && !on() ? "" : undefined} data-loop={w.curve ? "" : undefined} d={rounded(w.points, w.curve ? 0 : 12)} marker-end={!w.to ? undefined : on() ? "url(#sb-arrow-on)" : w.curve ? "url(#sb-arrow-loop)" : "url(#sb-arrow)"} />
                       {/* wide and unseen, so a thin line can be pressed; the panel offers the same from the keyboard */}
                       <Show when={w.key}><path class="sb__hit" d={rounded(w.points)} onClick={() => { setPicked(null); setArrow(w.key); }}><title>{t("sb-turn")}</title></path></Show>
                     </>

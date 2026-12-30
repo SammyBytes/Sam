@@ -27,9 +27,9 @@ const crosses = ([ax, ay]: Point, [bx, by]: Point, [l, t, r, b]: Rect) => Math.m
 function legible(d: Drawing): void {
   for (const [i, a] of d.nodes.entries()) for (const b of d.nodes.slice(i + 1)) expect(Math.abs(a.x - b.x) >= d.shape.w || Math.abs(a.y - b.y) >= d.shape.h, `${a.step.name} over ${b.step.name}`).toBe(true);
   for (const f of d.frames) if (f.ask) for (const n of d.nodes) expect(f.ask.x >= n.x + d.shape.w || n.x >= f.ask.x + f.ask.w || f.ask.y >= n.y + d.shape.h || n.y >= f.ask.y + f.ask.h, `question ${f.over} over ${n.step.name}`).toBe(true);
-  for (const { points: wire } of d.wires) for (let i = 1; i < wire.length; i++) {
-    // every piece is level or upright
-    expect(wire[i - 1]![0] === wire[i]![0] || wire[i - 1]![1] === wire[i]![1], JSON.stringify(wire)).toBe(true);
+  for (const { points: wire, curve } of d.wires) for (let i = 1; i < wire.length; i++) {
+    // every piece is level or upright, but for those of a circle
+    if (!curve) expect(wire[i - 1]![0] === wire[i]![0] || wire[i - 1]![1] === wire[i]![1], JSON.stringify(wire)).toBe(true);
     for (const rect of solid(d)) expect(crosses(wire[i - 1]!, wire[i]!, rect), `wire ${JSON.stringify(wire)} over ${rect}`).toBe(false);
   }
 }
@@ -77,9 +77,9 @@ describe("what is easy to lose", () => {
 });
 
 describe("the drawing of a large flow", () => {
-  for (const cards of CARDS) for (const way of WAYS) {
-    test(`has nothing on top of anything, ${way}, ${cards}`, () => {
-      const drawing = layout(fixture.flows[0]!.items, way, SHAPES[cards]);
+  for (const cards of CARDS) for (const way of WAYS) for (const width of way === "down" ? [1400] : [800, 1400, 3000]) {
+    test(`has nothing on top of anything, ${way} at ${width}, ${cards}`, () => {
+      const drawing = layout(fixture.flows[0]!.items, way, SHAPES[cards], new Set(), width);
       expect(drawing.nodes.length).toBe(steps(fixture.flows[0]!.items).length);
       legible(drawing);
     });
@@ -137,15 +137,20 @@ describe("many ways through", () => {
       legible(drawing);
     });
 
-    test(`what repeats is framed, one step after another, ${way}, ${cards}`, () => {
-      const drawing = layout(cycle.items, way, SHAPES[cards]);
-      legible(drawing);
-      expect(drawing.frames.find((f) => f.kind === "repeat")!.keys.length).toBe(5);
+    test(`a repetition of steps is a circle that closes, ${way}, ${cards}`, () => {
+      for (const width of [800, 3000]) {
+        const drawing = layout(cycle.items, way, SHAPES[cards], new Set(), width);
+        legible(drawing);
+        const round = drawing.frames.find((f) => f.round)!;
+        expect(round.keys.length).toBe(5);
+        const arcs = drawing.wires.filter((w) => w.curve);
+        expect(arcs.length).toBe(5);
+        expect(arcs.at(-1)).toMatchObject({ from: round.keys[4], to: round.keys[0] });
+      }
     });
 
-    test(`nothing goes back, ${way}, ${cards}`, () => {
-      const drawing = layout(fixture.flows[0]!.items, way, SHAPES[cards]);
-      for (const { points } of drawing.wires) for (let i = 1; i < points.length; i++) expect(points[i]![way === "down" ? 1 : 0]).toBeGreaterThanOrEqual(points[i - 1]![way === "down" ? 1 : 0]);
+    test(`questions cross nothing in rows that come back, ${way}, ${cards}`, () => {
+      for (const items of [chained.items, guarded.items, nested.items]) for (const width of [300, 900]) legible(layout(items, way, SHAPES[cards], new Set(), width));
     });
 
     test(`a chain of else-if on one value is one question, ${way}, ${cards}`, () => {
@@ -220,6 +225,14 @@ describe("following a flow", () => {
     expect(next(drawing.wires, two)).toEqual([three, four]);
     expect(next(drawing.wires, end, true).sort()).toEqual([three, four, five, six].sort());
     expect(besides(drawing.wires, five)).toContain(two);
+  });
+
+  test("gets out of a circle by following the first way", () => {
+    const round = layout(cycle.items).wires;
+    let at = steps(cycle.items)[0]!.key;
+    const walked = [at];
+    for (let i = 0; i < 20 && next(round, at)[0]; i++) walked.push((at = next(round, at)[0]!));
+    expect(walked).toEqual(steps(cycle.items).map((s) => s.key));
   });
 
 });

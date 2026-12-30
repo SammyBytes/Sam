@@ -23,13 +23,16 @@ export function path(wires: Wire[], step: string): { steps: Set<string>; wires: 
   return { steps, wires: used };
 }
 
-/** The first steps reached from one, going on or going back. */
+/**
+ * The first steps reached from one, going on or going back. The way out of a circle comes before the way round it,
+ * so following the first one gets through.
+ */
 export function next(wires: Wire[], step: string, back = false): string[] {
   const near = back ? "to" : "from", far = back ? "from" : "to";
   const found: string[] = [];
   const seen = new Set<string>();
   const walk = (at: string) => {
-    const onward = wires.map((_, i) => i).filter((i) => ends(wires[i]!)[near] === at);
+    const onward = wires.map((_, i) => i).filter((i) => ends(wires[i]!)[near] === at).sort((a, b) => Number(wires[a]!.curve ?? false) - Number(wires[b]!.curve ?? false));
     for (const i of onward) {
       const w = wires[i]!, key = ends(w)[far];
       if (seen.has(key)) continue;
