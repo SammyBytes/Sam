@@ -70,7 +70,11 @@ function emitTemplate(chunks: string[], values: Expr[]): string {
     const value = values[index];
     if (value === undefined) return escapeTemplateChunk(chunk);
     const code = emitExpression(value);
-    return `${escapeTemplateChunk(chunk)}\${typeof (${code}) === "object" && (${code}) !== null ? JSON.stringify(${code}) : (${code})}`;
+    // a name or a property path can be read twice; anything else is run once and handed over
+    const text = /^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*$/.test(code)
+      ? `typeof (${code}) === "object" && (${code}) !== null ? JSON.stringify(${code}) : (${code})`
+      : `((value: unknown) => typeof value === "object" && value !== null ? JSON.stringify(value) : value)(${code})`;
+    return `${escapeTemplateChunk(chunk)}\${${text}}`;
   });
   return `\`${parts.join("")}\``;
 }
