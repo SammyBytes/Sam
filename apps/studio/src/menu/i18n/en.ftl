@@ -335,3 +335,7 @@ sb-locked = «{$name}»: the file says {$how}. It is changed there.
 sb-locked-kind = Studio cannot change this kind of step yet: it is shown as the file says it.
 sb-shared = {$count} steps use this: a change counts for all of them.
 sb-unknown-runner = Studio does not know the models of «{$runner}»: change it in the file.
+sb-way = Which way it reads
+sb-way-down = Columns
+sb-way-right = Rows
+sb-else = otherwise

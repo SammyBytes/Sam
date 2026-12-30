@@ -5,12 +5,19 @@ import { route, solid, type Side, type Stop } from "./route";
 export type Offsets = Record<string, [number, number]>;
 
 const PAD = 16, HEAD = 44;
+/** Left above and below a step, for a wire to get in and out. */
+const ROOM = 24;
 
 /** Whether a step can sit `by` from its place without covering another. */
 export function fits(d: Drawing, key: string, [dx, dy]: [number, number]): boolean {
   const node = d.nodes.find((n) => n.step.key === key);
   if (!node) return false;
-  return d.nodes.every((o) => o === node || Math.abs(o.x - node.x - dx) >= d.shape.w || Math.abs(o.y - node.y - dy) >= d.shape.h);
+  const [x, y] = [node.x + dx, node.y + dy];
+  // nor a question
+  return d.nodes.every((o) => o === node || Math.abs(o.x - x) >= d.shape.w || Math.abs(o.y - y) >= d.shape.h + ROOM)
+    // nor where the flow splits or meets, which a wire has to be able to reach
+    && d.wires.every((w) => [w.from ? null : w.points[0]!, w.to ? null : w.points.at(-1)!].every((p) => !p || p[0] < x - 8 || p[0] > x + d.shape.w + 8 || p[1] < y - 8 || p[1] > y + d.shape.h + 8))
+    && d.frames.every(({ ask }) => !ask || ask.x >= x + d.shape.w || x >= ask.x + ask.w || ask.y >= y + d.shape.h || y >= ask.y + ask.h);
 }
 
 /** The sides that face each other, the most direct first. */

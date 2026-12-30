@@ -17,6 +17,19 @@ type Props = { node: Placed; cards: Cards; shape: Shape; picked: boolean; dim: b
 /** A folded group, under the name it was given. */
 export function GroupNode(props: { node: Placed; shape: Shape; name: string; dim: boolean; state: State | undefined; open: () => void; press: (e: PointerEvent, step: Step) => void }) {
   const count = () => t("sb-steps", { count: props.node.folded!.count });
+  const answers = () => props.node.folded!.answers?.map((a) => (a.say === "value" ? a.text : t(`sb-${a.say}`))).join(" · ");
+  // a folded question keeps its shape, so the flow reads the same with it shut
+  if (props.node.folded?.answers) return (
+    <button type="button" class="sb__node sb__node--ask" data-step={props.node.step.key} data-dim={props.dim ? "" : undefined} data-run={props.state} aria-expanded="false" title={`${props.name} — ${t("sb-unfold")}`} aria-label={`${props.name}, ${answers()}, ${count()}. ${t("sb-unfold")}`}
+      style={{ left: `${props.node.x}px`, top: `${props.node.y}px`, width: `${props.shape.w}px`, height: `${props.shape.h}px` }} onPointerDown={(e) => props.press(e, props.node.step)} onClick={props.open}>
+      {/* as tall as a step's square, with its count where a step has its name: the wires meet it like any step */}
+      <span class="sb__ask" style={{ width: `${props.node.folded.width}px`, height: `${props.shape.box}px` }}>
+        <span>{props.name}</span><small>{answers()}</small><Show when={!props.shape.named}><small>{count()}</small></Show>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+      </span>
+      <Show when={props.shape.named}><span class="sb__name">{count()}</span></Show>
+    </button>
+  );
   return (
     <button type="button" class="sb__node sb__node--group" data-step={props.node.step.key} data-dim={props.dim ? "" : undefined} data-run={props.state} title={`${props.name} — ${t("sb-unfold")}`} aria-label={`${props.name}, ${count()}. ${t("sb-unfold")}`}
       style={{ left: `${props.node.x}px`, top: `${props.node.y}px`, width: `${props.shape.w}px`, height: `${props.shape.h}px` }} onPointerDown={(e) => props.press(e, props.node.step)} onClick={props.open}>
@@ -32,7 +45,7 @@ export function StepNode(props: Props) {
   const answers = () => step().details.find((d) => d.label === "answers")?.value.split(", ") ?? [];
   const label = () => [named(step()), step().when ? t("sb-only-if", { when: step().when! }) : "", props.state ? t(`sb-state-${props.state}`) : ""].filter(Boolean).join(" · ");
   return (
-    <button type="button" class="sb__node" data-step={step().key} data-dim={props.dim ? "" : undefined} data-run={props.state} data-cards={props.cards} data-kind={step().kind} data-optional={step().when ? "" : undefined} aria-pressed={props.picked ? "true" : "false"}
+    <button type="button" class="sb__node" data-step={step().key} data-dim={props.dim ? "" : undefined} data-run={props.state} data-cards={props.cards} data-kind={step().kind} data-optional={step().when && !props.node.asked ? "" : undefined} aria-pressed={props.picked ? "true" : "false"}
       title={label()} aria-label={label()} style={{ left: `${props.node.x}px`, top: `${props.node.y}px`, width: `${props.shape.w}px`, height: `${props.shape.h}px` }} onPointerDown={(e) => props.press(e, step())} onClick={() => props.pick(step())}>
       <Show when={props.cards === "detailed"} fallback={<><span class="sb__square"><Mark step={step()} /></span><span class="sb__name">{named(step())}</span></>}>
         <span class="sb__card">
@@ -45,7 +58,7 @@ export function StepNode(props: Props) {
         </span>
       </Show>
       <Show when={props.node.order}><i class="sb__order">{props.node.order}</i></Show>
-      <Show when={step().when}><i class="sb__dot" /></Show>
+      <Show when={step().when && !props.node.asked}><i class="sb__dot" /></Show>
     </button>
   );
 }
