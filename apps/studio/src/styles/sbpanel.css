@@ -1,0 +1,11 @@
+/* The step's panel on its own, filling the frame the drawing gives it: the project editor's panel, read downwards. */
+html, body, #root { height: 100%; margin: 0; background: transparent; overflow: hidden; }
+.bench.bench--side { position: fixed; inset: 0; width: auto; height: auto; max-height: none; min-height: 0; box-shadow: none; animation: none; }
+.bench .bench__body { display: block; overflow: auto; padding: 0 16px 16px; }
+.bench__body > section, .bench__body > section + section { padding: 14px 0; border-left: 0; }
+.bench__body > section + section { border-top: 1px solid var(--surface-overlay); }
+.sbp__name { font-size: 15px; }
+.sbp__note { margin: 12px 0 0; }
+.sbp__rest { display: grid; gap: 8px; margin: 0; font-size: 12px; }
+.sbp__rest dt { color: var(--text-secondary); }
+.sbp__rest dd { margin: 0; overflow-wrap: anywhere; }

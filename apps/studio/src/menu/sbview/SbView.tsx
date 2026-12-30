@@ -1,16 +1,20 @@
-// A hand-written `.sb`, drawn to be read and run: it is followed as it changes on disk and never written.
-// What a person changes here (group names, folds, places, arrow sides) is about the drawing and stays on this
-// computer.
+// A hand-written `.sb`, drawn to be read, run and edited: it is followed as it changes on disk, and written only when
+// a person saves a change. Group names, folds, places and arrow sides are about the drawing and stay on this computer.
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import { SHAPES, layout, type Cards, type Point, type Wire } from "../../core/sbview/layout";
 import { worst, type State } from "../../core/sbview/live";
 import { fits, shift } from "../../core/sbview/move";
 import { besides, next, path } from "../../core/sbview/path";
+import { insert, target, targetId, type Added } from "../../core/sbview/edit";
 import { route } from "../../core/sbview/route";
 import { toView, type Item, type SbView as View, type Step } from "../../core/sbview/translate";
 import { backend } from "../backend";
 import { t } from "../i18n";
 import { openSb } from "../state";
+import { AddStep } from "./AddStep";
+import { Changes } from "./Changes";
+import { EditFrame } from "./EditFrame";
+import { editing as editingOf } from "./editing";
 import { cardsChoice, choicesFor } from "./choices";
 import { Finder } from "./Finder";
 import { GroupFrame, titled } from "./frames";
@@ -60,6 +64,9 @@ export function SbView(props: { file: string }) {
   const [asking, setAsking] = createSignal(false);
   const running = runOf(props.file);
 
+  const [editing, setEditing] = createSignal(false);
+  const [seeing, setSeeing] = createSignal(false);
+  const edits = editingOf(props.file, () => look(props.file));
   const flow = createMemo(() => view()?.flows.find((f) => f.name === name()) ?? view()?.flows.find((f) => f.name === "main") ?? view()?.flows[0]);
   // rows as wide as the window can show at a readable size
   const laid = createMemo(() => (flow() ? layout(flow()!.items, Math.max(900, (board?.clientWidth ?? 1400) - 160), SHAPES[cards()], new Set(kept.choices().folded)) : null));
@@ -104,6 +111,21 @@ export function SbView(props: { file: string }) {
     const c = camera();
     const over = (n.x + drawing()!.shape.w) * c.z + c.x - (board.clientWidth - PANEL);
     if (over > 0) setCamera({ ...c, x: c.x - over });
+  };
+  /** What the picked step can change, when editing. `view` is read so it follows the file. */
+  const edited = createMemo(() => (editing() && view() && chosen() && edits.program() ? target(edits.program()!, chosen()!) : null));
+  const uses = () => allSteps(flow()?.items ?? []).filter((s) => targetId(s) === edited()?.id).length;
+  const declared = (type: string): string[] => (view() ? (edits.program()?.body ?? []).filter((d: { type: string }) => d.type === type).map((d: { name: string }) => d.name) : []);
+  const addStep = async (what: Added) => {
+    const spot = chosen()?.spot;
+    // what is pending goes in the same save, so no change is lost to the new line
+    const text = edits.draft();
+    if (!spot || text === null) return;
+    if (edits.count() > 0 && !(await edits.save())) return;
+    const after = insert(edits.source(), edits.program()!, spot, what);
+    if (after === null) return edits.say(t("sb-add-nowhere"));
+    pick(null);
+    await edits.write(after);
   };
   const turning = () => wires().find((w) => w.key && w.key === arrow());
   /** A step's name, or a folded group's. */
@@ -198,8 +220,10 @@ export function SbView(props: { file: string }) {
   const fit = () => {
     const d = drawing();
     if (!d || !board) return;
-    const z = Math.max(0.2, Math.min(1, (board.clientWidth - 48) / d.width, (board.clientHeight - 48) / d.height));
-    setCamera({ z, x: (board.clientWidth - d.width * z) / 2 - d.x * z, y: Math.max(24, (board.clientHeight - d.height * z) / 2) - d.y * z });
+    // the legend lies over the foot of the board
+    const room = board.clientHeight - 56;
+    const z = Math.max(0.2, Math.min(1, (board.clientWidth - 48) / d.width, (room - 48) / d.height));
+    setCamera({ z, x: (board.clientWidth - d.width * z) / 2 - d.x * z, y: Math.max(24, (room - d.height * z) / 2) - d.y * z });
   };
 
   const show = (next: Cards) => {
@@ -212,7 +236,7 @@ export function SbView(props: { file: string }) {
     const press = (e: KeyboardEvent) => {
       if ((e.target as Element).closest?.("input, textarea, select, [contenteditable]") || e.altKey) return;
       const key = e.key.toLowerCase();
-      if (key === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey) { e.preventDefault(); kept.undo(); return; }
+      if (key === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey) { e.preventDefault(); if (editing() && (edits.count() > 0 || edits.previous() !== null)) edits.undo(); else kept.undo(); return; }
       if (key !== "c" || e.ctrlKey || e.metaKey) return;
       show(cards() === "compact" ? "detailed" : "compact");
     };
@@ -237,7 +261,9 @@ export function SbView(props: { file: string }) {
       if (text === seen) return;
       seen = text;
       const first = !view();
-      setView(toView(JSON.parse(await backend.parseSb(path))));
+      const program = JSON.parse(await backend.parseSb(path));
+      edits.read(text, program);
+      setView(toView(program));
       setProblem("");
       if (first) requestAnimationFrame(fit);
     } catch (error) {
@@ -265,7 +291,7 @@ export function SbView(props: { file: string }) {
     else setCamera({ ...c, x: c.x - e.deltaX - (e.shiftKey ? e.deltaY : 0), y: c.y - (e.shiftKey ? 0 : e.deltaY) });
   };
   const drag = (e: PointerEvent) => {
-    if (e.button !== 0 || (e.target as Element).closest("button, input, .sb__hit, .sb-panel, .sb-turn, .sb-index, .sb-find, .sb-run, .sb-bar")) return;
+    if (e.button !== 0 || (e.target as Element).closest("button, input, .sb__hit, .sb-panel, .sb-turn, .sb-index, .sb-find, .sb-run, .sb-bar, .sb-add, .sb-diff")) return;
     pick(null);
     const from = { x: e.clientX, y: e.clientY }, c = camera();
     const move = (m: PointerEvent) => setCamera({ ...c, x: c.x + m.clientX - from.x, y: c.y + m.clientY - from.y });
@@ -278,11 +304,15 @@ export function SbView(props: { file: string }) {
     <section class="sb" aria-label={t("sb-drawing")} onKeyDown={(e) => { if (e.key === "Escape" && (picked() || arrow())) { e.preventDefault(); e.stopPropagation(); pick(null); } }}>
       <header class="sb__head">
         <b title={props.file}>{props.file.split(/[\\/]/).pop()}</b>
-        <span>{t("sb-read-only")}</span>
+        <span>{t(editing() ? "sb-edit-note" : "sb-read-only")}</span>
         <Show when={(view()?.flows.length ?? 0) > 1}>
           <label>{t("sb-flow")} <select onChange={(e) => { setName(e.currentTarget.value); pick(null); requestAnimationFrame(fit); }}><For each={view()!.flows}>{(f) => <option value={f.name} selected={f.name === flow()?.name}>{f.name}</option>}</For></select></label>
         </Show>
         <span class="sb__space" />
+        <div class="sb-toggle" role="group" aria-label={t("sb-mode")}>
+          <button type="button" aria-pressed={editing() ? "false" : "true"} onClick={() => setEditing(false)}>{t("sb-mode-see")}</button>
+          <button type="button" aria-pressed={editing() ? "true" : "false"} disabled={Boolean(problem()) || running.run()?.until === null} onClick={() => setEditing(true)}>{t("sb-mode-edit")}</button>
+        </div>
         <div class="sb-toggle" role="group" aria-label={t("sb-cards")}>
           <For each={["compact", "detailed"] as Cards[]}>{(c) => <button type="button" aria-pressed={cards() === c ? "true" : "false"} title={`${t(`sb-cards-${c}`)} (C)`} onClick={() => show(c)}>{t(`sb-cards-${c}`)}</button>}</For>
         </div>
@@ -294,8 +324,22 @@ export function SbView(props: { file: string }) {
         <button type="button" class="button" onClick={() => zoom(1.25)} aria-label={t("sb-closer")}>+</button>
         <button type="button" class="button" onClick={fit}>{t("sb-fit")}</button>
         <button type="button" class="button" onClick={openSb}>{t("sb-open-other")}</button>
-        <button type="button" class="button button--primary" disabled={!flow() || Boolean(problem()) || running.run()?.until === null} onClick={() => setAsking(true)}>{t("sb-run")}</button>
+        <button type="button" class="button button--primary" disabled={!flow() || Boolean(problem()) || edits.count() > 0 || running.run()?.until === null} onClick={() => setAsking(true)}>{t("sb-run")}</button>
       </header>
+      <Show when={editing() && (edits.count() > 0 || edits.saved() || edits.problem())}>
+        <div class="sb-save" role="status">
+          <Show when={edits.problem()} fallback={<span data-pending={edits.count() > 0 ? "" : undefined}>{edits.count() > 0 ? t("sb-edit-pending", { count: edits.count() }) : t("sb-edit-saved")}</span>}>
+            <span class="sb-save__problem">{edits.problem() === "sb-edit-moved" ? t("sb-edit-moved") : edits.problem()}</span>
+          </Show>
+          <span class="sb__space" />
+          <button type="button" class="button" onClick={() => setSeeing(true)}>{t("sb-edit-see")}</button>
+          <button type="button" class="button" title="Ctrl+Z" onClick={edits.undo}>{t("sb-undo")}</button>
+          <Show when={edits.count() > 0}>
+            <button type="button" class="button" onClick={edits.discard}>{t("sb-edit-discard")}</button>
+            <button type="button" class="button button--primary" onClick={() => void edits.save()}>{t("sb-edit-save")}</button>
+          </Show>
+        </div>
+      </Show>
       <Show when={problem()}><p class="sb__problem" role="alert"><b>{t(view() ? "sb-broken" : "sb-broken-first")}</b><span>{problem()}</span></p></Show>
       <div class="sb__body">
         <div class="sb__board" onKeyDown={nudge} ref={(el) => { board = el; el.addEventListener("wheel", wheel, { passive: false }); new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight })).observe(el); }} onPointerDown={drag}>
@@ -350,7 +394,16 @@ export function SbView(props: { file: string }) {
             <Sides from={called(step(w.from)!)} to={called(step(w.to)!)} sides={kept.choices().sides[w.key]} turn={(sides) => kept.turn(w.key, sides)} />
           </div>
         )}</Show>
-        <Show when={chosen()} keyed>{(s) => <StepPanel step={s} run={run() ? { said: run()!.live.steps[s.key], going: run()!.until === null } : undefined} before={near(true)} after={near(false)} pick={(s) => go(s, false)} close={() => pick(null)} />}</Show>
+        <Show when={!edited() && chosen()} keyed>{(s) => <StepPanel step={s} run={run() ? { said: run()!.live.steps[s.key], going: run()!.until === null } : undefined} before={near(true)} after={near(false)} pick={(s) => go(s, false)} close={() => pick(null)} />}</Show>
+        <Show when={edited()?.id}>
+          <EditFrame step={chosen()!} target={edited()!} uses={uses()} turn={edits.turn()} changes={edits.values()} change={(...c) => edits.change(edited()!.id, ...c)} close={() => pick(null)} />
+        </Show>
+        <Show when={editing() && chosen()?.spot}>
+          <AddStep after={called(chosen()!)} agents={declared("AgentDeclaration")} checks={declared("CheckDeclaration")} add={(what) => void addStep(what)} />
+        </Show>
+        <Show when={seeing()}>
+          <Changes before={edits.count() > 0 ? edits.source() : edits.previous() ?? edits.source()} after={edits.count() > 0 ? edits.draft()! : edits.source()} close={() => setSeeing(false)} />
+        </Show>
       </div>
     </section>
   );

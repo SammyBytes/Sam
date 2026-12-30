@@ -322,4 +322,6 @@ road-studio-install-text = One command installs Sam Studio for your user, and th
 road-studio-menus-title = Studio: copy a flow, see what it cost
 road-studio-menus-text = Duplicate a flow from its tab, see what the last run cost next to the history, and clearer menus.
 road-studio-sb-title = Studio draws a .sb you wrote
-road-studio-sb-text = Open a flow written by hand and see all of it on one screen: optional steps numbered, a lane for each branch, and what each step is told. Studio does not change the file, and can rehearse or run it while each step lights up. Steps can be small squares or full cards. A repetition is drawn as a circle, groups fold and steps can be moved. Find any step and follow the whole way through it.
+road-studio-sb-text = Open a flow written by hand and see all of it on one screen: optional steps numbered, a lane for each branch, and what each step is told. Edit an agent, a command or a question in the same panel as a project, and add a step: only what you change is rewritten. It can rehearse or run the file while each step lights up. Steps can be small squares or full cards. A repetition is drawn as a circle, groups fold and steps can be moved. Find any step and follow the whole way through it.
+road-studio-sb-edit-all-title = Edit everything in a .sb
+road-studio-sb-edit-all-text = What Studio cannot change yet and shows read only: values taken from the environment, answer shapes, API, MCP, publish and store steps, permissions, conditions and loops, new agents or commands, and removing a step or a limit.

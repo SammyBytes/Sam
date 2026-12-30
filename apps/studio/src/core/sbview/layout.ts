@@ -1,6 +1,6 @@
 // Where each step goes. Rows read one way, then back the other, so a long flow fits a screen; steps that are only
 // sometimes run, one after another, share a numbered frame; a branch has a lane for each side. Pure: no screen here.
-import { type Item, type Step } from "./translate";
+import { leaves, type Item, type Step } from "./translate";
 
 /** The room a step takes and the part of it that is drawn solid: from `inset` to `w - inset`, `box` tall. */
 export type Shape = { w: number; h: number; inset: number; box: number; /** Where wires meet its sides. */ port: number; /** Its name goes under the drawn part. */ named: boolean };
@@ -177,7 +177,8 @@ function branch(draw: Draw, item: Extract<Item, { type: "branch" }>): Box {
     const enter = moved(lane.in, LANE, y), leave = moved(lane.out, LANE, y);
     put(out, lane, LANE, y);
     out.wires.push(join(fork, enter, [at(fork), [PAD, port], [PAD, enter.y], at(enter)]));
-    out.wires.push(join(leave, meet, [at(leave), [out.w - PAD, leave.y], [out.w - PAD, port], at(meet)]));
+    // a side that returns stops there
+    if (!leaves(i === 0 ? item.yes : item.no)) out.wires.push(join(leave, meet, [at(leave), [out.w - PAD, leave.y], [out.w - PAD, port], at(meet)]));
     out.labels.push({ x: PAD + (LANE - PAD) / 2, y: enter.y, yes: i === 0 });
     y += lane.h + PAD;
   });

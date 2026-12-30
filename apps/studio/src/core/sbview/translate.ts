@@ -1,6 +1,13 @@
 // The tree `sam ast` prints for a hand-written `.sb`, read into the steps to draw. Nothing here writes the file.
 // What has no drawing of its own is kept as text: in a "code" step, or in the file's other lines.
 
+/** Nothing after these runs: they end in a result, or every side of their last branch does. */
+export function leaves(items: Item[]): boolean {
+  const last = items.at(-1);
+  if (!last || last.when) return false;
+  return last.type === "step" ? last.kind === "end" : last.type === "branch" && leaves(last.yes) && leaves(last.no);
+}
+
 /** A node of the compiler's tree. Only the fields read here are trusted to be there. */
 type Ast = { type: string; [key: string]: any };
 
@@ -203,7 +210,8 @@ function flowView(flow: Ast, declared: Map<string, Ast>, flows: Set<string>): Fl
         const asked = callsIn(s.condition).map(called);
         items.push(...asked);
         if (!hasSteps(yes) && !hasSteps(no)) other.push(line(s));
-        else if (!hasSteps(no)) items.push(...conditional(yes, written(s.condition)));
+        // a side that returns does not go on: said as a condition on its steps, it would look as if it did
+        else if (!hasSteps(no) && !leaves(yes)) items.push(...conditional(yes, written(s.condition)));
         else items.push({ type: "branch", id: id(), on: written(s.condition), yes, no });
         continue;
       }

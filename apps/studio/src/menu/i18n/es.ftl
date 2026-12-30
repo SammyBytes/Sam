@@ -323,3 +323,24 @@ sb-state-waiting = Todavía no
 sb-run-not-reached = La ejecución no llegó aquí
 sb-run-silent = sam no avisa de este tipo de paso mientras corre
 sb-times = {$count} veces
+
+# editing a .sb
+sb-edit-note = Solo se reescribe lo que cambies
+sb-mode = Modo
+sb-mode-see = Ver
+sb-mode-edit = Editar
+sb-edit-panel = Editar el paso
+sb-edit-pending = {$count ->
+    [one] 1 cambio sin guardar
+   *[other] {$count} cambios sin guardar
+}
+sb-edit-saved = Guardado en el archivo
+sb-edit-save = Guardar
+sb-edit-discard = Descartar
+sb-edit-see = Ver cambios
+sb-edit-moved = El archivo cambió en el disco, así que se soltó lo que no habías guardado.
+sb-add-after = Añadir después de «{$name}»
+sb-add-approve = Pedir aprobación
+sb-add-approve-note = espera a una persona; un no termina el flujo
+sb-add-question = ¿Seguir?
+sb-add-nowhere = No hay un sitio limpio para añadir un paso después de este.

@@ -1,4 +1,4 @@
-//! Looking at a `.sb` someone wrote: pick it, read it, and have `sam` say its structure. Nothing here writes or runs it.
+//! A `.sb` someone wrote: pick it, read it, have `sam` say its structure, and save what a person changed in it.
 
 use std::path::{Path, PathBuf};
 
@@ -46,6 +46,40 @@ pub async fn parse_sb(app: AppHandle, path: String) -> Result<String, String> {
     if printed.ok { Ok(printed.stdout) } else { Err(if printed.stderr.is_empty() { printed.stdout } else { printed.stderr }) }
 }
 
+/// Writes a change a person made. Refused when the file is no longer what they were looking at, or when `sam check`
+/// does not accept the result: it is tried beside the file first, where what it refers to can be found.
+#[tauri::command]
+pub async fn save_sb(app: AppHandle, path: String, before: String, after: String) -> Result<(), String> {
+    let file = flow_file(&path)?;
+    unchanged(&file, &before)?;
+    if after.len() as u64 > BIGGEST {
+        return Err("That is too big to be a flow.".to_owned());
+    }
+    let name = file.file_name().ok_or("That is not a file.")?.to_string_lossy();
+    let draft = file.with_file_name(format!(".studio-draft-{}-{name}", std::process::id()));
+    std::fs::write(&draft, &after).map_err(|e| format!("Could not write beside {}: {e}", file.display()))?;
+    let checked = crate::sam(&app, &["check", &draft.to_string_lossy()]).await;
+    let saved = match checked {
+        Ok(printed) if printed.ok => unchanged(&file, &before).and_then(|()| replace(&file, &draft)),
+        Ok(printed) => Err(format!("{}\n{}", printed.stdout, printed.stderr).trim().replace(&*draft.to_string_lossy(), &name)),
+        Err(e) => Err(e),
+    };
+    let _ = std::fs::remove_file(&draft);
+    saved
+}
+
+fn unchanged(file: &Path, before: &str) -> Result<(), String> {
+    if read(file)? == before { Ok(()) } else { Err("The file changed on disk. Look at it again before saving.".to_owned()) }
+}
+
+/// The draft takes the file's place in one move, with the file's permissions.
+fn replace(file: &Path, draft: &Path) -> Result<(), String> {
+    let kept = std::fs::metadata(file).map(|m| m.permissions());
+    kept.and_then(|p| std::fs::set_permissions(draft, p))
+        .and_then(|()| std::fs::rename(draft, file))
+        .map_err(|e| format!("Could not save {}: {e}", file.display()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -60,6 +94,21 @@ mod tests {
         assert_eq!(read_sb(base.join("a.sb").to_string_lossy().into_owned()).unwrap(), "flow main() {}");
         assert!(read_sb(base.join("a.txt").to_string_lossy().into_owned()).is_err());
         assert!(read_sb("a.sb".to_owned()).is_err());
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn a_change_is_only_written_over_what_was_looked_at() {
+        let base = std::env::temp_dir().join(format!("sam-studio-save-{}", std::process::id()));
+        std::fs::create_dir_all(&base).unwrap();
+        let (file, draft) = (base.join("a.sb"), base.join(".draft-a.sb"));
+        std::fs::write(&file, "old").unwrap();
+
+        assert!(unchanged(&file, "older").is_err());
+        std::fs::write(&draft, "new").unwrap();
+        replace(&file, &draft).unwrap();
+        assert_eq!(read(&file).unwrap(), "new");
+        assert!(!draft.exists());
         std::fs::remove_dir_all(base).unwrap();
     }
 }

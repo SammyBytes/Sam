@@ -56,6 +56,8 @@ export type Backend = {
   readSb: (path: string) => Promise<string>;
   /** Its structure, as `sam ast` prints it. Nothing in the file is run. */
   parseSb: (path: string) => Promise<string>;
+  /** Writes `after` over the file, only if it still says `before` and `sam check` accepts it. */
+  saveSb: (path: string, before: string, after: string) => Promise<void>;
   /** `name` is the flow's file name; empty for the project's first one. */
   readFlow: (folder: string, name: string) => Promise<string | null>;
   /** Returns the names of the copies it had to make before writing. */
@@ -117,6 +119,7 @@ const native: Backend = {
   pickSb: () => invoke<string | null>("pick_sb"),
   readSb: (path) => invoke<string>("read_sb", { path }),
   parseSb: (path) => invoke<string>("parse_sb", { path }),
+  saveSb: (path, before, after) => invoke<void>("save_sb", { path, before, after }),
   exist: (paths) => invoke<boolean[]>("folders_exist", { paths }),
   show: (path) => invoke<void>("show_folder", { path }),
   readFlow: (folder, name) => invoke<string | null>("read_project_flow", { folder, name }),
@@ -219,6 +222,7 @@ export function demoBackend(): Backend {
     pickSb: async () => "/home/demo/Documents/review.sb",
     readSb: async () => localStorage.getItem("sam-demo-sb") ?? "demo",
     parseSb: async () => localStorage.getItem("sam-demo-sb-ast") ?? JSON.stringify(DEMO_TREE),
+    saveSb: async () => { throw new Error("The browser demo does not write files."); },
     saveAs: async (name) => ({ path: `/home/demo/Documents/${name}`, folder: "/home/demo/Documents" }),
     folderNames: async (parent) => namesIn(parent),
     // a browser reads no folder: made up, with an empty one for a project of its own

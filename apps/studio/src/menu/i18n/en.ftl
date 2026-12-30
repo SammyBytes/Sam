@@ -314,3 +314,24 @@ sb-state-waiting = Not yet
 sb-run-not-reached = The run did not get here
 sb-run-silent = sam does not report this kind of step while it runs
 sb-times = {$count} times
+
+# editing a .sb
+sb-edit-note = Only what you change is rewritten
+sb-mode = Mode
+sb-mode-see = View
+sb-mode-edit = Edit
+sb-edit-panel = Edit the step
+sb-edit-pending = {$count ->
+    [one] 1 change not saved
+   *[other] {$count} changes not saved
+}
+sb-edit-saved = Saved in the file
+sb-edit-save = Save
+sb-edit-discard = Discard
+sb-edit-see = See changes
+sb-edit-moved = The file changed on disk, so what you had not saved was let go.
+sb-add-after = Add after «{$name}»
+sb-add-approve = Ask for approval
+sb-add-approve-note = waits for a person; a no ends the flow
+sb-add-question = Go on?
+sb-add-nowhere = There is no clean place to add a step after this one.
