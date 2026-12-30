@@ -31,3 +31,18 @@ export function sensitiveValues(schema: z.ZodTypeAny, value: unknown, field = "v
   }
   return hidden && typeof value === "string" && value !== "" ? [{ field, value }] : [];
 }
+
+/** The strings of `value` that its schema does not mark, with the field each sits in. */
+export function plainValues(schema: z.ZodTypeAny | undefined, value: unknown, field = "value"): SensitiveValue[] {
+  if (schema && marked.has(schema)) return [];
+  const base = schema && unwrap(schema);
+  if (Array.isArray(value)) {
+    const element = base instanceof z.ZodArray ? (base.element as z.ZodTypeAny) : undefined;
+    return value.flatMap((item) => plainValues(element, item, field));
+  }
+  if (value !== null && typeof value === "object") {
+    const shape = base instanceof z.ZodObject ? (base.shape as Record<string, z.ZodTypeAny>) : {};
+    return Object.entries(value).flatMap(([name, item]) => plainValues(shape[name], item, name));
+  }
+  return typeof value === "string" && value !== "" ? [{ field, value }] : [];
+}

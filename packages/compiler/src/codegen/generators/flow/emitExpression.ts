@@ -50,6 +50,8 @@ export function emitExpression(expression: Expr): string {
     case "callFlow":
       return `(await ${expression.flow}(${list(expression.args)}))`;
     case "call":
+      // the runtime knows which values are private
+      if (expression.callee.op === "name" && expression.callee.name === "chunk") return `sam.chunk(${list(expression.args)})`;
       return `${emitExpression(expression.callee)}(${list(expression.args)})`;
   }
 }

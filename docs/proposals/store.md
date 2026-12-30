@@ -134,6 +134,11 @@ let draft = use Writer<Reply>(member.value.note) reads [Members.email]
   keeps no index of them. Today only `string` fields can be sensitive, so
   aggregates never touch them.
 
+A private value cannot be saved in a field that is not marked: the append fails
+with `STORE_PRIVATE_VALUE`, since every later run would read it as plain text.
+`chunk()` never cuts one in two. A value a model rewrites (spelled out, translated)
+is no longer recognised.
+
 A file with records also keeps which fields are private and which store it belongs
 to. A program that drops or adds a `sensitive` mark, or points another store at the
 file, fails with `STORE_PROTECTION_ERROR`; to change the marks, move the records to

@@ -62,6 +62,8 @@ export type Runtime = {
   /** Kills pooled runner processes and releases the runtime's resources. */
   dispose: () => void;
 
+  /** `chunk(text, maxChars)`: a private value is never cut, so it stays recognisable. */
+  chunk: (text: string, maxChars: number) => string[];
   /** A value inside a template string: objects as JSON, everything else as it is. */
   text: (value: unknown) => unknown;
   mapParallel: <TInput, TOutput>(

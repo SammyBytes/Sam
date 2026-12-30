@@ -1,3 +1,6 @@
+import { err } from "../result";
+import { chunk } from "../builtins/chunk";
+import { plainValues } from "../privacy/sensitive";
 import type z from "zod";
 import { createStores } from "../store/store";
 import { createApiClient } from "../api/client";
@@ -139,9 +142,22 @@ export function createRuntime(
       return result;
     },
 
+    chunk: (text, maxChars) => chunk(text, maxChars, guard.spans(text)),
+
     async store(definition, operation, request) {
       // learned first: a refused or unmatched operation leaves the flow holding the values all the same
       for (const given of [request?.record, request?.where]) guard.learnStored(definition.name, definition.schema, given);
+      // what is written to an unmarked field is plain data for every later run
+      if (operation === "append" && definition.provider === "sqlite") {
+        const exposed = plainValues(definition.schema, request?.record).find((found) => guard.spans(found.value).length > 0);
+        if (exposed) {
+          return err({
+            code: "STORE_PRIVATE_VALUE",
+            storeName: definition.name,
+            message: `Store '${definition.name}': '${exposed.field}' holds a private value and is not marked 'sensitive'; nothing was saved.`,
+          });
+        }
+      }
       const result = stores.run(definition, operation, request);
       // private values read back are kept from models like any other
       if (result.ok) for (const record of [result.value].flat()) guard.learnStored(definition.name, definition.schema, record);

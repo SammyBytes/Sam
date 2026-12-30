@@ -15,6 +15,8 @@ export interface DataGuard {
   /** The text a model may receive. An error means nothing may be sent. `granted` are `Store.field` names. */
   outbound(text: string, granted?: readonly string[]): Promise<Result<string, string>>;
   restore<T>(value: T): T;
+  /** Where known private values sit in `text`. */
+  spans(text: string): [number, number][];
 }
 
 export function createDataGuard(protector?: Protector): DataGuard {
@@ -85,5 +87,6 @@ export function createDataGuard(protector?: Protector): DataGuard {
     },
 
     restore: (value) => vault.restore(value),
+    spans: (text) => vault.spans(text),
   };
 }
