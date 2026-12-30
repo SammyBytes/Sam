@@ -61,3 +61,11 @@ describe("names and files a flow cannot use", () => {
 test.each(["JSON", "sam", "createRuntime", "this", "OSchema"])("a flow cannot be named %s", (name) => {
   expect(() => parse(`schema O { id: string }\nflow ${name}() { return 1 }`)).toThrow(/used by Sam itself/);
 });
+
+test.each(["z", "providers", "capabilities"])("a variable can be named %s", (name) => {
+  expect(() => parse(`flow main() {\nlet ${name} = "a"\nreturn ${name}\n}`)).not.toThrow();
+});
+
+test.each([".env.local.example", ".env.production.template"])("reads the committed %s", (path) => {
+  expect(() => parse(`flow main() { return file("${path}") }`)).not.toThrow();
+});
