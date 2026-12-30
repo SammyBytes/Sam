@@ -1,16 +1,13 @@
 // A wire the person has said where to leave from and reach: level and upright pieces that go round every step.
-import { type Placed, type Point, type Shape } from "./layout";
+import { under, type Placed, type Point, type Shape } from "./layout";
 
 export const SIDES = ["left", "top", "right", "bottom"] as const;
 export type Side = (typeof SIDES)[number];
 
 /** How far a wire goes straight out of a step before it may turn, and keeps from one it passes. */
 const OUT = 16, CLEAR = 6, TURN = 48;
-/** A named shape is left from below its name, which hangs under the drawn part. */
-const under = (s: Shape) => (s.named ? s.h - 8 : s.box);
-
 type Rect = [number, number, number, number];
-const solid = (s: Shape, { x, y }: Placed): Rect[] => [
+export const solid = (s: Shape, { x, y }: Placed): Rect[] => [
   [x + s.inset - CLEAR, y - CLEAR, x + s.w - s.inset + CLEAR, y + s.box + CLEAR],
   ...(s.named ? [[x - 2, y + s.box + 2, x + s.w + 2, y + under(s) - 2] as Rect] : []),
 ];
@@ -22,17 +19,21 @@ function ends(s: Shape, { x, y }: Placed, side: Side): [Point, Point] {
   return [port, [port[0] + dx! * OUT, port[1] + dy! * OUT]];
 }
 
+/** A side of a step, or a bare point: where a branch forks or meets. */
+export type Stop = { node: Placed; side: Side } | { at: Point };
+
 /** The shortest way with few turns, over the lines that run beside the steps. `null` when there is none. */
-export function route(shape: Shape, nodes: Placed[], from: Placed, out: Side, to: Placed, into: Side): Point[] | null {
+export function route(shape: Shape, nodes: Placed[], from: Stop, to: Stop): Point[] | null {
   const walls = nodes.flatMap((n) => solid(shape, n));
-  const [start, first] = ends(shape, from, out);
-  const [finish, final] = ends(shape, to, into);
+  const stop = (s: Stop): [Point, Point] => ("node" in s ? ends(shape, s.node, s.side) : [s.at, s.at]);
+  const [start, first] = stop(from);
+  const [finish, final] = stop(to);
   const lines = (axis: 0 | 1) => [...new Set([first[axis], final[axis], ...walls.flatMap((r) => [r[axis] - OUT / 2, r[axis + 2]! + OUT / 2])])].sort((a, b) => a - b);
   const xs = lines(0), ys = lines(1);
   const blocked = (x: number, y: number) => walls.some(([l, t, r, b]) => x > l && x < r && y > t && y < b);
   // a heap of [cost, x, y, heading], heading 0 level and 1 upright
   type State = { cost: number; i: number; j: number; way: number; before?: State };
-  const queue: State[] = [{ cost: 0, i: xs.indexOf(first[0]), j: ys.indexOf(first[1]), way: out === "left" || out === "right" ? 0 : 1 }];
+  const queue: State[] = [{ cost: 0, i: xs.indexOf(first[0]), j: ys.indexOf(first[1]), way: "node" in from && (from.side === "top" || from.side === "bottom") ? 1 : 0 }];
   const push = (s: State) => {
     queue.push(s);
     for (let at = queue.length - 1; at > 0;) {

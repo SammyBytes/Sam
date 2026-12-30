@@ -11,7 +11,9 @@
   crosses a step. Wires join step to step: out of a group from its last step. A person may rename a group and pick the
   sides of an arrow (`core/sbview/route.ts` goes round every step); that is kept on the computer by file path.
   Steps are drawn as squares with their name or as cards with what they were told (button or `C`), remembered on the
-  computer. The file is read again when it changes, and is never written.
+  computer. A group folds into one step; a repetition of steps is drawn as a circle; steps can be dragged (or moved
+  with Alt and the arrows), with undo and "Tidy up", and no wire stays under a card (`core/sbview/move.ts`). The file
+  is read again when it changes, and is never written.
 - **Projects are folders** and hold one flow or several. The first is `flow.json` and `main.sb`; the others are
   `flows/<name>.json` and `.sb`, shown as tabs. A `.sb` is written only when its flow is complete. Removing a flow
   renames its files to `.bak`.

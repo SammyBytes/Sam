@@ -322,4 +322,4 @@ road-studio-install-text = Un comando instala Sam Studio para tu usuario, y hay 
 road-studio-menus-title = Studio: copia un flujo y mira lo que costó
 road-studio-menus-text = Duplica un flujo desde su pestaña, mira lo que costó la última ejecución junto al historial y usa menús más claros.
 road-studio-sb-title = Studio dibuja un .sb tuyo
-road-studio-sb-text = Abre un flujo escrito a mano y velo entero en una pantalla: pasos opcionales numerados, un carril por rama y lo que se le dice a cada paso. Solo lectura. Los pasos pueden ser cuadros pequeños o tarjetas completas.
+road-studio-sb-text = Abre un flujo escrito a mano y velo entero en una pantalla: pasos opcionales numerados, un carril por rama y lo que se le dice a cada paso. Solo lectura. Los pasos pueden ser cuadros pequeños o tarjetas completas. El «Repetir» se dibuja como círculo, los grupos se pliegan y los pasos se mueven.
