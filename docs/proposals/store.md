@@ -168,9 +168,10 @@ allow_grants = false                 # no step ever receives a private value
 **What a file cannot do:** stop other programs of the same user. Permissions and
 encryption protect a copied, committed or cached file, and other users of the
 machine. An agent that runs commands as the same user can delete the file, and
-on Linux can read the key from the environment of the Sam process that started
-it, although Sam did not pass it on. Against that, use an agent without
-commands, or run agents as another user or in a sandbox
+may find the key where Sam cannot hide it: the shell that exported it, or a
+`.env` file. On Linux Sam keeps its own environment and memory unreadable to
+them. For the rest, use an agent without commands (`lint/store-key-reach` warns),
+or run agents as another user or in a sandbox
 ([PR #138](https://github.com/SammyBytes/Sam/pull/138)).
 
 ## 7. Command line

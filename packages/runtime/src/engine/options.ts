@@ -41,6 +41,8 @@ export interface RuntimeOptions {
   mcpAllowedHosts?: readonly string[];
   /** The declared servers, for the agents that are given tools. */
   mcpServers?: McpDefinition[];
+  /** Called before an agent runs; what it returns gives a `sam.toml` written meanwhile. */
+  watchPolicy?: () => () => string | undefined;
   /** `[store]` of `sam.toml`. */
   storePolicy?: StorePolicy;
   /** Hosts `call` may reach (`[api] allowed_hosts`). Every host when omitted. */

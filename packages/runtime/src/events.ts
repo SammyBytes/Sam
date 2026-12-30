@@ -118,6 +118,8 @@ export interface EventTapOptions {
    * result. Off by default: those can hold secrets or private data.
    */
   verbose?: boolean;
+  /** Keep private values as they are in that content, instead of what a model would see. */
+  reveal?: boolean;
 }
 
 /** Sink-bound helpers that turn runtime activity into {@link RuntimeEvent}s. */
@@ -148,7 +150,8 @@ export interface EventTap {
  * Events describe what happened, not the data involved: names, node ids,
  * durations, error codes and token counts. Prompts, outputs and the flow's
  * return value are deliberately absent, so the stream is safe to show in a UI
- * or keep in a log, unless `verbose` is set. The decorators sit at the `Runtime` port, so real and
+ * or keep in a log, unless `verbose` is set; that content shows private values as a model sees them,
+ * unless `reveal` is set too. The decorators sit at the `Runtime` port, so real and
  * dry runs emit the same stream.
  *
  * @param write - Receives every event, already stamped with `seq` and `t`.
@@ -171,6 +174,10 @@ export function createEventTap(
     } as RuntimeEvent);
   };
 
+  /** Set once a runtime is wrapped: it knows which values are private. */
+  let redact: Runtime["redact"];
+  const shown = async (value: unknown): Promise<unknown> => (options.reveal || !redact ? value : redact(value));
+
   const worker = (): { worker?: number } => {
     const index = scopes.getStore()?.worker;
     return index === undefined ? {} : { worker: index };
@@ -189,21 +196,22 @@ export function createEventTap(
       ...(node ? { node } : {}),
       kind: "agent",
       name,
-      ...(verbose ? { prompt } : {}),
+      ...(verbose ? { prompt: (await shown(prompt)) as string } : {}),
       ...worker(),
     });
     let result: R | undefined;
-    const onRetry = (info: RetryInfo): void =>
+    const retried: Promise<void>[] = [];
+    const onRetry = (info: RetryInfo): void => void retried.push(shown(info.reason).then((reason) =>
       emit({
         type: "step:retry",
         ...(node ? { node } : {}),
         kind: "agent",
         name,
         attempt: info.attempt,
-        reason: info.reason,
+        reason: reason as string,
         delay_ms: info.delayMs,
         ...worker(),
-      });
+      })));
     try {
       result = await scopes.run(scope, () => run(onRetry));
       return result;
@@ -212,6 +220,9 @@ export function createEventTap(
         error?: { code?: unknown; message?: unknown };
       }).error : undefined;
       const value = result?.ok ? (result as unknown as { value?: unknown }).value : undefined;
+      await Promise.all(retried);
+      const output = verbose && value !== undefined ? await shown(value) : undefined;
+      const message = verbose && typeof failure?.message === "string" ? ((await shown(failure.message)) as string) : undefined;
       emit({
         type: "step:end",
         ...(node ? { node } : {}),
@@ -227,14 +238,12 @@ export function createEventTap(
                   ...(typeof failure.code === "string"
                     ? { code: failure.code }
                     : {}),
-                  ...(verbose && typeof failure.message === "string"
-                    ? { message: failure.message }
-                    : {}),
+                  ...(message === undefined ? {} : { message }),
                 },
               }
             : {}),
         ...(scope.usage?.value ? { usage: scope.usage.value } : {}),
-        ...(verbose && value !== undefined ? { output: value } : {}),
+        ...(output === undefined ? {} : { output }),
         ...worker(),
       });
     }
@@ -245,6 +254,7 @@ export function createEventTap(
     emit,
 
     wrapRuntime(base) {
+      redact = base.redact;
       return {
         ...base,
         use: (agentName, inputPrompt, schema, options) =>
@@ -297,7 +307,7 @@ export function createEventTap(
           ...(node ? { node } : {}),
           kind: "check",
           name,
-          ...(verbose ? { prompt: spec.command } : {}),
+          ...(verbose ? { prompt: (await shown(spec.command)) as string } : {}),
           ...worker(),
         });
         let result: CheckResult | undefined;
@@ -315,7 +325,7 @@ export function createEventTap(
             ...(result === undefined
               ? { error: { code: "EXCEPTION" } }
               : { exit_code: result.exit_code }),
-            ...(verbose && result ? { output: result.output_tail } : {}),
+            ...(verbose && result ? { output: (await shown(result.output_tail)) as string } : {}),
             ...worker(),
           });
         }

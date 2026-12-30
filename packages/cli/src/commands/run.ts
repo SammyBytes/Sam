@@ -14,7 +14,7 @@ import {
   validatePolicyNames,
   type DryRunOutcomePolicy,
 } from "./run/dryRunPolicy";
-import { loadAllowedHosts, loadApprovalRequired, loadAuditConfig, loadDataProtector, loadMetricsDirectory, loadStoreConfig } from "@sam-lang/analysis";
+import { loadAllowedHosts, loadApprovalRequired, loadAuditConfig, loadDataProtector, loadMetricsDirectory, loadStoreConfig, watchPolicy } from "@sam-lang/analysis";
 import { approvalChannel } from "./run/approvalChannel";
 import { terminalApprover } from "./run/approver";
 import { executeProgram } from "./run/execute";
@@ -123,6 +123,10 @@ export default defineCommand({
       type: "boolean",
       description:
         "Stream run events as NDJSON on stdout (the result goes in run:end)",
+    },
+    reveal: {
+      type: "boolean",
+      description: "With --events-verbose, keep private values instead of the placeholders a model sees",
     },
     eventsVerbose: {
       type: "boolean",
@@ -253,7 +257,7 @@ export default defineCommand({
             metrics?.observe(event);
             if (streamEvents) process.stdout.write(`${JSON.stringify(event)}\n`);
           },
-          { verbose: args.eventsVerbose === true },
+          { verbose: args.eventsVerbose === true, reveal: args.reveal === true },
         )
       : undefined;
     tap?.emit({
@@ -271,6 +275,7 @@ export default defineCommand({
         apiAllowedHosts,
         mcpAllowedHosts,
         storePolicy,
+        policy: watchPolicy(program.sourceDir),
         dataProtector,
         requireApproval,
         auditConfig,
@@ -305,7 +310,7 @@ export default defineCommand({
         ...(summary.error ? { error: summary.error } : {}),
         ...(summary.stopReason ? { stop_reason: summary.stopReason } : {}),
         usage: outcome.usage,
-        ...(tap.verbose ? { result: outcome.result } : {}),
+        ...(tap.verbose ? { result: args.reveal || !outcome.redact ? outcome.result : await outcome.redact(outcome.result) } : {}),
       });
       if (!summary.ok) process.exitCode = summary.exitCode;
       if (args.report) console.error(formatUsageReport(outcome.usage));

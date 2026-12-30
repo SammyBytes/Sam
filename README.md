@@ -352,7 +352,8 @@ written and the command exits `2`. Write failures exit `1`.
 | `--dry-run-api` | Synthetic `api` call outcome: `pass`, `fail`, or comma-separated `Name:outcome`. |
 | `--dry-run-approve` | Synthetic answer to `approve`: `pass` or `fail`. |
 | `--events` | Stream run events as NDJSON on stdout. Cannot be combined with `--json`. |
-| `--events-verbose` | Like `--events`, with prompts, outputs and the result in the events. |
+| `--events-verbose` | Like `--events`, with prompts, outputs and the result in the events, private values replaced. |
+| `--reveal` | With `--events-verbose`: keep private values as they are. |
 | `--no-stdin` | Never read the flow input from stdin. |
 | `--args-stdin` | Read the flow arguments from stdin as a JSON array of strings. |
 | `--approve-stdin` | For hosts: write `approve` questions to stdout and read the answers from stdin. |
@@ -445,6 +446,7 @@ Initial rules:
 | `lint/unenforced-schema` | warning | A schema-backed `use` whose provider lacks `strict_schema: true`. |
 | `lint/unpinned-package` | warning | An `mcp` server that runs a package without an exact version. |
 | `lint/rule-of-two` | warning | Untrusted text and sensitive data reach a step that can also write or send, with no `approve`. |
+| `lint/store-key-reach` | warning | An encrypted store in a program with an agent that may run commands. |
 | `lint/private-grant` | warning | A `use` with `reads`, which sends private values to that step's model. |
 | `lint/model-chosen-target` | warning | An `api` path parameter taken from agent output, so the model picks which record is used. |
 
@@ -1363,6 +1365,11 @@ A model receives a placeholder for each private value. One step can be given the
 
 Encryption protects a copied or cached file. It does not stop a process of the same user, such as an agent that runs
 commands, from deleting it ([limits](./docs/proposals/store.md)).
+
+On Linux, agents and checks cannot read Sam's environment or memory, where the
+keys are. A run fails with `POLICY_CHANGED` when a `sam.toml` is written while an
+agent or a `check` runs, and `sam serve` refuses runs after one changes until it
+is restarted.
 
 ### MCP servers
 

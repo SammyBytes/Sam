@@ -169,6 +169,11 @@ type AgentErrorVariant =
       message: string;
     }
   | {
+      code: "POLICY_CHANGED";
+      agentName: string;
+      message: string;
+    }
+  | {
       code: "DATA_PROTECTION_FAILED";
       agentName: string;
       message: string;
@@ -239,6 +244,7 @@ export function errorCategory(code: string): ErrorCategory {
     case "API_HOST_NOT_ALLOWED":
     case "APPROVAL_DENIED":
     case "DATA_PROTECTION_FAILED":
+    case "POLICY_CHANGED":
       return "permission";
     case "API_CALL_LIMIT":
       return "budget";
