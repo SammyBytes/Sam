@@ -54,6 +54,19 @@ const spot = (e: Ast) => `${e.span?.start.line}:${e.span?.start.column}`;
 
 const MESSAGE = /^(approve\s+)("(?:\\.|[^"\\\n])*")/;
 
+/** One value an agent has to answer with, as its schema declares it. */
+export type Answer = { name: string; type: "string" | "number" | "boolean" | "choice" | "object"; list: boolean; options: string[]; private: boolean };
+
+export function answers(program: Ast, schema: string | undefined): Answer[] {
+  const declared = schema ? declarations(program, "SchemaDeclaration", schema) : undefined;
+  return (declared?.fields ?? []).map((f: Ast): Answer => {
+    const list = f.fieldType?.kind === "ArrayType";
+    const type = list ? f.fieldType.elementType : f.fieldType;
+    const known = ["string", "number", "boolean"].includes(type?.name) ? type.name : "object";
+    return { name: f.name, type: type?.kind === "EnumType" ? "choice" : known, list, options: type?.values ?? [], private: Boolean(f.sensitive) };
+  });
+}
+
 /** What can be changed behind a step, or null when nothing of it can. */
 export function target(program: Ast, step: Step): Target | null {
   const id = targetId(step);

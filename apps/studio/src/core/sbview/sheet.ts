@@ -1,0 +1,69 @@
+// What the drawing hands the panel about a step: the values the file says and which of them can be changed.
+import { answers, type Answer, type Changes, type Name, type Target } from "./edit";
+import { type Detail, type Step } from "./translate";
+
+export type Sheet = {
+  name: string;
+  kind: Step["kind"];
+  runner?: string;
+  values: { prompt: string | null; model: string | null; budget: number | null; tokenLimit: number | null; command: string | null; writes: string; commands: boolean; web: boolean };
+  answers: Answer[];
+  /** The names, as the editor's sections know them, of what may be changed. */
+  can: ("prompt" | "model" | "budget" | "limit" | "command" | "question")[];
+  numbers: { name: Name; value: number | null }[];
+  /** Why something cannot be changed. */
+  notes: string[];
+  /** What the file says that no control shows. */
+  details: Detail[];
+};
+
+/** What a run says of the step, already in the person's words. */
+export type Ran = { title: string; line: string; state?: string; error?: string; output?: string };
+
+export type Panel = {
+  show: (sheet: Sheet, change: (name: Name, value: string | number | null) => void, close: () => void) => void;
+  ran: (said: Ran | null) => void;
+};
+
+/** Shown by a control, so not listed again. */
+const COVERED = ["system_prompt", "model", "runner", "provider", "max_turns", "max_budget_usd", "timeout", "token_limit", "run", "value", "on error", "answers"];
+
+export type Words = { locked: (name: string, how: string) => string; file: string; shared: (count: number) => string; unknown: (runner: string) => string; runners: readonly string[] };
+
+export function sheetFor(step: Step, name: string, target: Target | null, program: { type: string; [key: string]: any }, changes: Changes, uses: number, editable: boolean, words: Words): Sheet {
+  const field = (n: Name) => target?.fields.find((f) => f.name === n);
+  const value = (n: Name) => changes[`${target?.id}|${n}`] ?? field(n)?.value ?? null;
+  const text = (n: Name) => (value(n) === null ? null : String(value(n)));
+  const number = (n: Name) => (value(n) === null ? null : Number(value(n)));
+  const detail = (label: string) => step.details.find((d) => d.label === label)?.value ?? "";
+  const permissions = detail("permissions");
+  const writes = /allow_paths: ([^,]+(?:, [^,:]+)*)/.exec(permissions)?.[1] ?? (permissions.includes("allow_writes: true") ? "**" : "");
+  const runner = target?.runner;
+  const known = !runner || words.runners.includes(runner);
+  const open = (n: Name) => editable && Boolean(field(n)) && !field(n)!.locked;
+  const can: Sheet["can"] = [];
+  // instructions kept in a file of their own are changed there
+  const aside = detail("system_prompt_file") !== "";
+  if (open("system_prompt") && !aside) can.push("prompt");
+  if (open("model") && known) can.push("model");
+  if (open("max_budget_usd") && runner === "claude") can.push("budget");
+  if (open("token_limit")) can.push("limit");
+  if (open("run")) can.push("command");
+  if (open("message")) can.push("question");
+  const notes = (target?.fields ?? []).filter((f) => f.locked).map((f) => words.locked(f.name, f.locked!));
+  if (aside) notes.push(words.locked("system_prompt_file", detail("system_prompt_file")));
+  if (!known) notes.push(words.unknown(runner!));
+  if (uses > 1) notes.push(words.shared(uses));
+  if (!target) notes.push(words.file);
+  return {
+    name, kind: step.kind, runner, can, notes,
+    values: {
+      prompt: step.kind === "approve" ? text("message") ?? step.name : text("system_prompt"),
+      model: text("model"), budget: number("max_budget_usd"), tokenLimit: number("token_limit"), command: text("run") ?? (detail("run") || null),
+      writes, commands: permissions.includes("allow_commands: true"), web: permissions.includes("allow_web: true"),
+    },
+    answers: answers(program, step.schema),
+    numbers: (["max_turns", "timeout"] as Name[]).filter((n) => open(n)).map((n) => ({ name: n, value: number(n) })),
+    details: [...(step.when ? [{ label: "if", value: step.when }] : []), ...step.details.filter((d) => !COVERED.includes(d.label) && d.value !== "")],
+  };
+}

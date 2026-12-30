@@ -8,6 +8,12 @@ import type { Step } from "../../core/types";
 import { change, flow, setHint } from "../../state/store";
 import { tr } from "../../i18n";
 
+/**
+ * The parts of a panel that can be changed, when the step comes from a file that does not allow them all. Without it
+ * everything can, as in a project.
+ */
+export type Can = ReadonlySet<"prompt" | "model" | "budget" | "limit" | "command" | "question">;
+
 export function useStep(id: () => string) {
   const step = createMemo(() => flow().steps[id()]!);
   const data = createMemo(() => dataFor(flow(), id()));

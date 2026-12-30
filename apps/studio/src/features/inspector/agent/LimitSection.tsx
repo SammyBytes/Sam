@@ -7,12 +7,13 @@ import { shortTokens } from "../../../core/events";
 import { tr } from "../../../i18n";
 import { Mark } from "../../../ui/Mark";
 import { Models } from "../../providers/Models";
-import { useStep } from "../shared";
+import { useStep, type Can } from "../shared";
+import type { JSX } from "@solidjs/web";
 
 const thousands = (value: string): number | undefined => (Number(value) > 0 ? Math.round(Number(value) * 1000) : undefined);
 const shown = (tokens?: number): string => (tokens ? String(tokens / 1000) : "");
 
-export function LimitSection(props: { id: string }) {
+export function LimitSection(props: { id: string; can?: Can; more?: JSX.Element }) {
   const { step, set } = useStep(() => props.id);
   const next = () => step().standIn;
   const mode = () => (next() ? "handover" : step().atLimit === "warn" ? "warn" : "stop");
@@ -24,8 +25,8 @@ export function LimitSection(props: { id: string }) {
   return (
     <section class="limit">
       <h3>{tr("limit-title")}</h3>
-      <label>{tr("limit-label")}<input type="number" min="1" step="10" placeholder={tr("token-limit-none")} value={shown(step().tokenLimit)} onChange={(e) => { const tokenLimit = thousands(e.currentTarget.value); set(tokenLimit ? { tokenLimit } : { tokenLimit: undefined, atLimit: undefined, standIn: undefined }, "limit"); }} /></label>
-      <Show when={step().tokenLimit}>
+      <label>{tr("limit-label")}<input type="number" min="1" step="10" disabled={Boolean(props.can && !props.can.has("limit"))} placeholder={tr("token-limit-none")} value={shown(step().tokenLimit)} onChange={(e) => { const tokenLimit = thousands(e.currentTarget.value); set(tokenLimit ? { tokenLimit } : { tokenLimit: undefined, atLimit: undefined, standIn: undefined }, "limit"); }} /></label>
+      <Show when={step().tokenLimit && !props.can}>
         <div class="seg" role="group" aria-label={tr("at-limit")}>
           <button type="button" aria-pressed={mode() === "stop" ? "true" : "false"} onClick={() => set({ atLimit: undefined, standIn: undefined })}>{tr("at-stop")}</button>
           <button type="button" aria-pressed={mode() === "warn" ? "true" : "false"} onClick={() => set({ atLimit: "warn", standIn: undefined })}>{tr("at-warn")}</button>
@@ -49,6 +50,7 @@ export function LimitSection(props: { id: string }) {
           </div>
         </Show>
       </Show>
+      {props.more}
     </section>
   );
 }

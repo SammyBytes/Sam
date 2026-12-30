@@ -21,6 +21,8 @@ export type Step = {
   key: string;
   /** Where the call is written, `line:column`: what `sam` says a step by when it runs. */
   spot?: string;
+  /** The shape an agent's answer is checked against. */
+  schema?: string;
   /** The runner or provider of an agent, to draw its logo. */
   by?: string;
   /** It only runs when this is true. */
@@ -126,7 +128,8 @@ function flowView(flow: Ast, declared: Map<string, Ast>, flows: Set<string>): Fl
         const own = properties(declared.get(`AgentDeclaration:${e.agentName}`));
         const by = own.find((p) => p.label === "runner" || p.label === "provider")?.value;
         const answers = declared.get(`SchemaDeclaration:${e.schema}`)?.fields.map((f: Ast) => f.name).join(", ");
-        return step("agent", e.agentName, [{ label: "input", value: written(e.inputPrompt) }, ...(answers ? [{ label: "answers", value: answers }] : []), ...own], by);
+        const made = step("agent", e.agentName, [{ label: "input", value: written(e.inputPrompt) }, ...(answers ? [{ label: "answers", value: answers }] : []), ...own], by);
+        return e.schema ? { ...made, schema: e.schema } : made;
       }
       case "CheckExpression": {
         const check = declared.get(`CheckDeclaration:${e.checkName}`);

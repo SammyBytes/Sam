@@ -1000,6 +1000,3 @@ use-again = Usar este texto otra vez
 sbp-turns = Turnos
 sbp-seconds = Tiempo máximo (segundos)
 sbp-tokens = Tokens por ejecución
-sbp-locked = En el archivo dice {$how}: se cambia ahí.
-sbp-rest = También dice el archivo
-sbp-shared = {$count} pasos usan esto: el cambio vale para todos.

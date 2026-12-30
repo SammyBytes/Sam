@@ -214,7 +214,6 @@ news-area-app = App
 news-area-learn = Aprender
 
 open-sb = Abrir un archivo .sb…
-sb-read-only = Studio no cambia este archivo
 sb-open-other = Abrir otro
 sb-fit = Ver todo
 sb-closer = Acercar
@@ -326,9 +325,6 @@ sb-times = {$count} veces
 
 # editing a .sb
 sb-edit-note = Solo se reescribe lo que cambies
-sb-mode = Modo
-sb-mode-see = Ver
-sb-mode-edit = Editar
 sb-edit-panel = Editar el paso
 sb-edit-pending = {$count ->
     [one] 1 cambio sin guardar
@@ -344,3 +340,7 @@ sb-add-approve = Pedir aprobación
 sb-add-approve-note = espera a una persona; un no termina el flujo
 sb-add-question = ¿Seguir?
 sb-add-nowhere = No hay un sitio limpio para añadir un paso después de este.
+sb-locked = «{$name}»: el archivo dice {$how}. Se cambia ahí.
+sb-locked-kind = Studio aún no puede cambiar este tipo de paso: se muestra como lo dice el archivo.
+sb-shared = {$count} pasos usan esto: un cambio vale para todos.
+sb-unknown-runner = Studio no conoce los modelos de «{$runner}»: se cambia en el archivo.

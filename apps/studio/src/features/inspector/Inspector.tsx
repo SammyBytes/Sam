@@ -1,6 +1,7 @@
 // The side panel of the selected step: its name at the top and, below, the panel of its kind.
 
 import { createSignal, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { rename as renameStep } from "../../core/graph";
 import { KIND } from "../../core/presets";
 import { advices, change, flow, now } from "../../state/store";
@@ -16,11 +17,17 @@ import { DecisionPanel } from "./DecisionPanel";
 import { EachPanel } from "./EachPanel";
 import { EndPanel } from "./EndPanel";
 import { RepeatPanel } from "./RepeatPanel";
-import { useStep } from "./shared";
+import { useStep, type Can } from "./shared";
 import { StartPanel } from "./StartPanel";
 import { tr } from "../../i18n";
 
-export function Inspector(props: { id: string; onClose: () => void; onRemove: () => void }) {
+export function Inspector(props: { id: string; onClose: () => void; onRemove: () => void;
+  /** Set for a step of a hand-written `.sb`: what of it can be changed. Its name cannot, nor can it be removed. */
+  can?: Can;
+  /** A step of the file this editor has no panel for: only what is passed in is shown. */
+  plain?: boolean;
+  /** Shown first, then below the step's own panel; `limits` goes with an agent's limits. */
+  top?: JSX.Element; below?: JSX.Element; limits?: JSX.Element }) {
   const { step } = useStep(() => props.id);
   const [clash, setClash] = createSignal("");
   /** Renaming a step keeps everything that reads it pointing at it. */
@@ -39,28 +46,32 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
         <header class="bench__head">
           <Show when={step().kind === "agent"} fallback={<span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={step().icon || KIND[step().kind].icon} /></svg></span>}><Mark id={step().provider} /></Show>
           <label class="bench__title">
-            <input aria-label={tr("step-name")} title={tr("step-rename")} placeholder={tr("step-name-ask")} size={Math.max(6, step().name.length + 1)} value={step().name} readonly={step().kind === "start"} onChange={(e) => rename(e.currentTarget.value)} />
-            <Show when={step().kind !== "start"}><svg class="icon bench__pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg></Show>
+            <input aria-label={tr("step-name")} title={tr("step-rename")} placeholder={tr("step-name-ask")} size={Math.max(6, step().name.length + 1)} value={step().name} readonly={step().kind === "start" || Boolean(props.can)} onChange={(e) => rename(e.currentTarget.value)} />
+            <Show when={step().kind !== "start" && !props.can}><svg class="icon bench__pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg></Show>
           </label>
           <Show when={clash() && step().kind !== "agent"}><small>{tr("name-taken", { name: clash()! })}</small></Show>
           <span class="bench__space" />
-          <Show when={step().kind !== "start"}><button type="button" class="bench__remove" onClick={props.onRemove}>{tr("remove")}</button></Show>
+          <Show when={step().kind !== "start" && !props.can}><button type="button" class="bench__remove" onClick={props.onRemove}>{tr("remove")}</button></Show>
           <button type="button" class="bench__close" aria-label={tr("close")} onClick={props.onClose}>{tr("done")}</button>
         </header>
         <div class="bench__body">
-          <Advices list={advices().filter((a) => a.id === props.id)} />
-          <Show when={step().kind === "start"}><StartPanel /></Show>
-          <Show when={step().kind === "agent"}><AgentPanel id={props.id} rename={rename} /></Show>
-          <Show when={step().kind === "api"}><ApiPanel id={props.id} /></Show>
-          <Show when={step().kind === "check"}><CheckPanel id={props.id} /></Show>
-          <Show when={step().kind === "if"}><DecisionPanel id={props.id} /></Show>
-          <Show when={step().kind === "each"}><EachPanel id={props.id} /></Show>
-          <Show when={step().kind === "repeat"}><RepeatPanel id={props.id} /></Show>
-          <Show when={step().kind === "approve"}><ApprovePanel id={props.id} /></Show>
-          <Show when={step().kind === "end"}><EndPanel id={props.id} /></Show>
+          <Show when={!props.can}><Advices list={advices().filter((a) => a.id === props.id)} /></Show>
+          {props.top}
+          <Show when={!props.plain}>
+            <Show when={step().kind === "start"}><StartPanel /></Show>
+            <Show when={step().kind === "agent"}><AgentPanel id={props.id} rename={rename} can={props.can} limits={props.limits} /></Show>
+            <Show when={step().kind === "api"}><ApiPanel id={props.id} /></Show>
+            <Show when={step().kind === "check"}><CheckPanel id={props.id} can={props.can} /></Show>
+            <Show when={step().kind === "if"}><DecisionPanel id={props.id} /></Show>
+            <Show when={step().kind === "each"}><EachPanel id={props.id} /></Show>
+            <Show when={step().kind === "repeat"}><RepeatPanel id={props.id} /></Show>
+            <Show when={step().kind === "approve"}><ApprovePanel id={props.id} can={props.can} /></Show>
+            <Show when={step().kind === "end"}><EndPanel id={props.id} /></Show>
+          </Show>
+          {props.below}
         </div>
         {/* what it takes to use it for real comes after what it does */}
-        <Show when={step().kind === "agent"}><footer class="bench__key"><ProfilePick id={props.id} /><KeyPaste id={step().provider} /></footer></Show>
+        <Show when={step().kind === "agent" && !props.plain}><footer class="bench__key"><Show when={!props.can}><ProfilePick id={props.id} /></Show><KeyPaste id={step().provider} /></footer></Show>
       </aside>
     </Show>
   );

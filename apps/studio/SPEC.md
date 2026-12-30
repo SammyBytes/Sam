@@ -6,7 +6,7 @@
   header carrying a saved key (`STUDIO_API_<NAME>`, written only as `env("…")`) and answer fields for later cards.
   Written as `api` and `call`; a failed call ends the flow. A card with a problem is left out of the `.sb`, and the
   no-cost version makes no call. A flow from someone else can send a saved `STUDIO_API_*` key to their address.
-- **Open a `.sb` to look at it** (it can be rehearsed or run, `menu/sbview/`, and edited: `core/sbview/edit.ts` rewrites only the changed `key: value`, `save_sb` writes it if the file is unchanged and `sam check` accepts it, and `sbpanel.html` shows the project editor's controls): `sam ast` gives its structure and nothing in it runs.
+- **Open a `.sb` to look at it** (it can be rehearsed or run, `menu/sbview/`, and edited: `core/sbview/edit.ts` rewrites only the changed `key: value`, `save_sb` writes it if the file is unchanged and `sam check` accepts it, and `sbpanel.html` shows the project editor's own inspector, what the file does not allow dimmed): `sam ast` gives its structure and nothing in it runs.
   Rows read one way and back; optional steps in a row share a numbered frame; a branch has a lane per side; no wire
   crosses a step. Wires join step to step: out of a group from its last step. A person may rename a group and pick the
   sides of an arrow (`core/sbview/route.ts` goes round every step); that is kept on the computer by file path.
