@@ -62,3 +62,13 @@ export function hasSensitive(schema: z.ZodTypeAny): boolean {
   if (element) return hasSensitive(element);
   return Object.values(shape ?? {}).some(hasSensitive);
 }
+
+/** Where the `sensitive` values of a record sit, as sorted dotted names. */
+export function sensitivePaths(schema: z.ZodTypeAny, at = ""): string[] {
+  if (isSensitive(schema)) return [at];
+  const { element, shape } = unwrap(schema) as { element?: z.ZodTypeAny; shape?: Record<string, z.ZodTypeAny> };
+  if (element) return sensitivePaths(element, at);
+  return Object.entries(shape ?? {})
+    .flatMap(([name, child]) => sensitivePaths(child, at === "" ? name : `${at}.${name}`))
+    .sort();
+}

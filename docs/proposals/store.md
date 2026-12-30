@@ -134,6 +134,11 @@ let draft = use Writer<Reply>(member.value.note) reads [Members.email]
   keeps no index of them. Today only `string` fields can be sensitive, so
   aggregates never touch them.
 
+A file with records also keeps which fields are private and which store it belongs
+to. A program that drops or adds a `sensitive` mark, or points another store at the
+file, fails with `STORE_PROTECTION_ERROR`; to change the marks, move the records to
+a new store.
+
 Without `encrypt = "all"` the other fields are readable in the file, but every
 record is signed whole: changing one, or joining it with another's private
 values, fails the read.

@@ -14,7 +14,8 @@ Keeps the records of a flow between runs. Design:
 - The file stays inside the workspace, links included, and is created `0600`.
 - `sensitive` fields, or whole records under `[store] encrypt = "all"`, are
   sealed with AES-256-GCM (`seal.ts`, `codec.ts`); in the first case each record
-  is also signed whole. A file with records keeps its level of protection.
+  is also signed whole. A file with records keeps its level of protection, its
+  private fields and its owner: a program that changes them does not open it.
 - The key variable is registered as a secret, so agents and checks do not
   inherit it. Values written, filtered by or read are kept from models, even
   when the operation fails, except in a `use` with `reads` naming that field.
