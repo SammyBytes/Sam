@@ -23,7 +23,7 @@ api GetTask(taskId: string) {
 
 agent FileReviewer {
   runner: claude,
-  model: "sonnet",
+  model: env("REVIEW_MODEL"),
   workspace: ".",
   max_turns: 8,
   timeout: 300
@@ -31,7 +31,7 @@ agent FileReviewer {
 
 agent Architect {
   runner: claude,
-  model: "sonnet",
+  model: env("REVIEW_MODEL"),
   workspace: ".",
   max_turns: 8,
   timeout: 300
@@ -39,7 +39,7 @@ agent Architect {
 
 agent Dependencies {
   runner: claude,
-  model: "sonnet",
+  model: env("REVIEW_MODEL"),
   workspace: ".",
   max_turns: 8,
   timeout: 300
@@ -47,7 +47,7 @@ agent Dependencies {
 
 agent Security {
   runner: claude,
-  model: "sonnet",
+  model: env("REVIEW_MODEL"),
   workspace: ".",
   max_turns: 8,
   timeout: 300
@@ -55,7 +55,7 @@ agent Security {
 
 agent Design {
   runner: claude,
-  model: "sonnet",
+  model: env("REVIEW_MODEL"),
   workspace: ".",
   max_turns: 8,
   timeout: 300
@@ -63,7 +63,7 @@ agent Design {
 
 agent Database {
   runner: claude,
-  model: "sonnet",
+  model: env("REVIEW_MODEL"),
   workspace: ".",
   max_turns: 8,
   timeout: 300
@@ -71,7 +71,7 @@ agent Database {
 
 agent Readability {
   runner: claude,
-  model: "sonnet",
+  model: env("REVIEW_MODEL"),
   workspace: ".",
   max_turns: 8,
   timeout: 300
@@ -79,7 +79,7 @@ agent Readability {
 
 agent Concurrency {
   runner: claude,
-  model: "sonnet",
+  model: env("REVIEW_MODEL"),
   workspace: ".",
   max_turns: 8,
   timeout: 300
@@ -87,7 +87,7 @@ agent Concurrency {
 
 agent Logging {
   runner: claude,
-  model: "sonnet",
+  model: env("REVIEW_MODEL"),
   workspace: ".",
   max_turns: 8,
   timeout: 300
@@ -95,7 +95,7 @@ agent Logging {
 
 agent Docs {
   runner: claude,
-  model: "sonnet",
+  model: env("REVIEW_MODEL"),
   workspace: ".",
   max_turns: 8,
   timeout: 300
@@ -103,7 +103,7 @@ agent Docs {
 
 agent Tester {
   runner: claude,
-  model: "sonnet",
+  model: env("REVIEW_MODEL"),
   workspace: ".",
   max_turns: 8,
   timeout: 300
@@ -111,7 +111,7 @@ agent Tester {
 
 agent Verifier {
   runner: claude,
-  model: "sonnet",
+  model: env("REVIEW_MODEL"),
   workspace: ".",
   max_turns: 8,
   timeout: 300
@@ -119,7 +119,7 @@ agent Verifier {
 
 agent Fixer {
   runner: claude,
-  model: "sonnet",
+  model: env("REVIEW_MODEL"),
   workspace: ".",
   max_turns: 8,
   timeout: 300
@@ -127,7 +127,7 @@ agent Fixer {
 
 agent Notes {
   runner: claude,
-  model: "sonnet",
+  model: env("REVIEW_MODEL"),
   workspace: ".",
   max_turns: 8,
   timeout: 300

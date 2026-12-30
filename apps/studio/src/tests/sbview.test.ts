@@ -40,7 +40,7 @@ describe("a hand-written .sb, read to be drawn", () => {
 
   test("keeps what each step was told and what stops the flow", () => {
     const architect = steps(flow.items).find((s) => s.name === "Architect")!;
-    expect(Object.fromEntries(architect.details.map((d) => [d.label, d.value]))).toMatchObject({ input: "input", answers: "findings", model: "sonnet", max_turns: "8", "on error": "stops the flow" });
+    expect(Object.fromEntries(architect.details.map((d) => [d.label, d.value]))).toMatchObject({ input: "input", answers: "findings", model: 'env("REVIEW_MODEL")', max_turns: "8", "on error": "stops the flow" });
   });
 
   test("keeps the lines that call nothing", () => {
