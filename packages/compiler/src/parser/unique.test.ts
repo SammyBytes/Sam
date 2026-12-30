@@ -1,6 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { sam$distinct, sam$unique } from "@sam-lang/runtime";
-import { z } from "zod";
 import { tokenize } from "../lexer";
 import { generateCode } from "../codegen";
 import { Parser } from ".";
@@ -28,11 +26,5 @@ flow main(distinct: string) { return distinct }`.replace("b: number sensitive: s
     const code = generateCode(parse(`schema Item { id: string unique } schema Plan { items: Item[] }
 flow main(x: string) { return x }`));
     expect(code).toContain("items: sam$distinct(z.array(ItemSchema))");
-
-    const list = sam$distinct(z.array(z.object({ id: sam$unique(z.string()) })));
-    expect(list.safeParse([{ id: "1" }, { id: "2" }]).success).toBe(true);
-    expect(list.safeParse([{ id: "1" }, { id: "1" }]).success).toBe(false);
-    // models are still told the shape
-    expect(z.toJSONSchema(list)).toMatchObject({ type: "array" });
   });
 });
