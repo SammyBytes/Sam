@@ -10,7 +10,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 - `store`: a flow can keep records between runs with `append`, `latest`, `last` and `count`, in `memory` or `sqlite`,
   with `keep` and `unique`. Fields marked `sensitive` are encrypted, and `[store]` in `sam.toml` can demand full
-  encryption and a folder of its own.
+  encryption and a folder of its own. `use ... reads [Store.field]` gives one step the real value.
 - Sam Studio: duplicate a flow from its tab, the cost of the last run next to the history, and menus with icons.
 - Sam Studio on Linux installs with one command, without root, and is also built as an `.rpm`.
 - Sam Studio: a "What's new" page, and after an update a dialog with pictures of what is new and a button that

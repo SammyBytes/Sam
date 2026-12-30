@@ -72,6 +72,10 @@ function validateFlows({ flows, apis, servers, stores, schemas, declaredSymbols,
     }),
   );
 
+  const storePrivate = new Map(
+    stores.map((store) => [store.name, new Set(schemas.find((schema) => schema.name === store.schema)!.fields.filter((field) => field.sensitive).map((field) => field.name))]),
+  );
+
   for (const flow of flows) {
     const flowSymbols = new Map(declaredSymbols);
     for (const param of flow.params) {
@@ -88,6 +92,7 @@ function validateFlows({ flows, apis, servers, stores, schemas, declaredSymbols,
       apiArity,
       mcpTools,
       storeFields,
+      storePrivate,
       publishable,
       loopStack: [],
     });

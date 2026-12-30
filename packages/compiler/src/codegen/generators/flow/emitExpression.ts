@@ -28,8 +28,9 @@ export function emitExpression(expression: Expr): string {
       return `[${list(expression.items)}]`;
     case "agent": {
       const call = `${JSON.stringify(expression.agent)}, ${emitExpression(expression.input)}`;
-      if (expression.schema === undefined) return `await sam.useUnsafe(${call}${options(expression)})`;
-      return `await sam.use(${call}, ${expression.schema}Schema${options(expression)})`;
+      const trailing = options(expression, expression.reads);
+      if (expression.schema === undefined) return `await sam.useUnsafe(${call}${trailing})`;
+      return `await sam.use(${call}, ${expression.schema}Schema${trailing})`;
     }
     case "check":
       return `await runCheck(${checkVariableName(expression.check)}${options(expression)})`;
@@ -73,8 +74,8 @@ function emitMcp({ server, tool, args, approve, schema, cancel }: Extract<Expr, 
 const list = (items: Expr[]): string => items.map(emitExpression).join(", ");
 
 /** The trailing options argument of a runtime call, or nothing. */
-function options({ cancel, node }: Traced): string {
-  const parts = [...(cancel ? [`signal: ${cancel}`] : []), ...(node ? [`node: ${JSON.stringify(node)}`] : [])];
+function options({ cancel, node }: Traced, reads?: string[]): string {
+  const parts = [...(reads ? [`reads: ${JSON.stringify(reads)}`] : []), ...(cancel ? [`signal: ${cancel}`] : []), ...(node ? [`node: ${JSON.stringify(node)}`] : [])];
   return parts.length === 0 ? "" : `, { ${parts.join(", ")} }`;
 }
 

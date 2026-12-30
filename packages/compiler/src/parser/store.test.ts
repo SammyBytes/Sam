@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { tokenize } from "../lexer";
+import { analyze } from "../analyzer";
 import { generateCode } from "../codegen";
 import { Parser } from "./index";
 
@@ -63,5 +64,22 @@ describe("store", () => {
     ["History.remove()", /Unknown store operation/],
   ])("refuses the call %s", (call, message) => {
     expect(() => parse(program(call))).toThrow(message);
+  });
+
+  test("grants a private field to one step, with a warning", () => {
+    const source = (reads: string) => `
+schema Member { id: string, email: string sensitive }
+store Members { provider: memory, schema: Member }
+agent Writer { runner: mock, workspace: "." }
+flow main(id: string) {
+  let draft = use unsafe Writer(id)${reads}
+  return draft
+}`;
+    const granted = parse(source(" reads [Members.email]"));
+    expect(generateCode(granted)).toContain('reads: ["Members.email"]');
+    expect(analyze(granted).map((item) => item.code)).toContain("lint/private-grant");
+    expect(analyze(parse(source(""))).map((item) => item.code)).not.toContain("lint/private-grant");
+    expect(() => parse(source(" reads [Members.id]"))).toThrow(/is not one/);
+    expect(() => parse(source(" reads [Nobody.email]"))).toThrow(/is not one/);
   });
 });

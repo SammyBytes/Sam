@@ -35,6 +35,11 @@ export function validateExpression(
       break;
 
     case "UseExpression":
+      for (const { store, field } of expr.reads ?? []) {
+        if (!ctx.storePrivate.get(store)?.has(field)) {
+          semanticError(`SemanticError: Flow '${ctx.flowName}': 'reads' takes a 'sensitive' field of a store, and '${store}.${field}' is not one.`);
+        }
+      }
       validateExpression(expr.inputPrompt, ctx);
       break;
 

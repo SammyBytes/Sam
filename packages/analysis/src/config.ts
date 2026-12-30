@@ -325,6 +325,7 @@ export interface StoreConfig {
   keyEnv?: string;
   /** Absolute. */
   directory?: string;
+  allowGrants?: boolean;
 }
 
 /**
@@ -345,9 +346,10 @@ export async function loadStoreConfig(startDir: string): Promise<StoreConfig | u
   };
   if (!isTable(store)) return fail("'store' must be a table");
 
-  const unknown = Object.keys(store).find((key) => !["encrypt", "key_env", "directory"].includes(key));
+  const unknown = Object.keys(store).find((key) => !["encrypt", "key_env", "directory", "allow_grants"].includes(key));
   if (unknown) fail(`unknown key 'store.${unknown}'`);
-  const { encrypt, key_env: keyEnv, directory } = store;
+  const { encrypt, key_env: keyEnv, directory, allow_grants: allowGrants } = store;
+  if (allowGrants !== undefined && typeof allowGrants !== "boolean") fail("'store.allow_grants' must be true or false");
   if (encrypt !== undefined && encrypt !== "sensitive" && encrypt !== "all") fail(`'store.encrypt' must be "sensitive" or "all"`);
   if (keyEnv !== undefined && (typeof keyEnv !== "string" || !/^[A-Z_][A-Z0-9_]*$/i.test(keyEnv))) fail("'store.key_env' must name a variable");
   if (directory !== undefined && (typeof directory !== "string" || directory === "")) fail("'store.directory' must be a folder");
@@ -356,5 +358,6 @@ export async function loadStoreConfig(startDir: string): Promise<StoreConfig | u
     ...(encrypt === undefined ? {} : { encrypt: encrypt as "sensitive" | "all" }),
     ...(keyEnv === undefined ? {} : { keyEnv: keyEnv as string }),
     ...(directory === undefined ? {} : { directory: resolve(dirname(path), directory as string) }),
+    ...(allowGrants === undefined ? {} : { allowGrants: allowGrants as boolean }),
   };
 }

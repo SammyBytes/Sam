@@ -23,7 +23,7 @@ export type Expr =
   | { op: "unary"; operator: "!"; argument: Expr }
   | { op: "list"; items: Expr[] }
   /** Without a `schema` the answer is the raw text (`use unsafe`). */
-  | ({ op: "agent"; agent: string; input: Expr; schema?: string } & Traced)
+  | ({ op: "agent"; agent: string; input: Expr; schema?: string; reads?: string[] } & Traced)
   | ({ op: "check"; check: string } & Traced)
   | { op: "api"; api: string; args: Expr[]; cancel?: string }
   | { op: "mcp"; server: string; tool: string; args: { name: string; value: Expr }[]; approve?: true; schema?: string; cancel?: string }

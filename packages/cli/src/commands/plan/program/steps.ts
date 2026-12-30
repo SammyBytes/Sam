@@ -14,6 +14,8 @@ export interface PlanAgentStep {
   runner?: string;
   provider?: string;
   model?: string;
+  /** Private fields this call is granted, as `Store.field`. */
+  reads?: string[];
 }
 
 /** A planned check execution. */

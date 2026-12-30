@@ -25,6 +25,8 @@ export interface StorePolicy {
   keyEnv?: string;
   /** Absolute folder for the files, instead of the project. */
   directory?: string;
+  /** `false`: no step may be granted a private field. */
+  allowGrants?: boolean;
 }
 
 /** What one operation is given. */

@@ -99,6 +99,7 @@ function describeAgent(step: PlanAgentStep): string {
 
   if (step.variant === "unsafe") parts.push("unsafe");
   if (step.schema !== undefined) parts.push(`schema=${step.schema}`);
+  if (step.reads !== undefined) parts.push(`reads=${step.reads.join(",")}`);
 
   const prompt =
     step.prompt === null ? "<dynamic>" : preview(step.prompt);

@@ -23,7 +23,8 @@ export function lowerExpression(expression: ExpressionNode, context: LowerContex
       return { op: "list", items: expression.elements.map(lower) };
     case "UseExpression": {
       const schema = expression.variant === "safe" ? expression.schema : undefined;
-      return { op: "agent", agent: expression.agentName, input: lower(expression.inputPrompt), schema, cancel, node: nodeFor(context, expression) };
+      const reads = expression.reads?.map(({ store, field }) => `${store}.${field}`);
+      return { op: "agent", agent: expression.agentName, input: lower(expression.inputPrompt), schema, reads, cancel, node: nodeFor(context, expression) };
     }
     case "CheckExpression":
       return { op: "check", check: expression.checkName, cancel, node: nodeFor(context, expression) };

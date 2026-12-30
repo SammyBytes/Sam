@@ -14,6 +14,8 @@ export interface AgentCall {
   agent: AgentConfig;
   /** What the model received, already protected. */
   input: string;
+  /** Private fields this call was granted. */
+  reads?: readonly string[];
   schema?: z.ZodTypeAny;
   result: Result<string, AgentError>;
   durationMs: number;
@@ -35,16 +37,17 @@ export function createRecorder(audit: AuditLog | undefined, guard: DataGuard, ap
     if (!schema) return;
     try {
       const parsed = await schema.safeParseAsync(parseAnswer(answer));
-      if (parsed.success) guard.learn(schema, guard.restore(parsed.data));
+      if (parsed.success) guard.echo(schema, guard.restore(parsed.data));
     } catch {
       // not JSON: `use` reports it
     }
   };
 
   const content = async ({ input, schema, result }: AgentCall) => {
-    if (!result.ok) return { input };
+    // protected again: a granted value reached the model, and must not reach the record
+    if (!result.ok) return { input: await forRecord(input) };
     await learnAnswer(schema, result.value);
-    return { input, output: await forRecord(result.value) };
+    return { input: await forRecord(input), output: await forRecord(result.value) };
   };
 
   return {
@@ -148,7 +151,7 @@ export function createRecorder(audit: AuditLog | undefined, guard: DataGuard, ap
 export type Recorder = ReturnType<typeof createRecorder>;
 
 /** Who ran, with what reach, and the hashes of what went in and out. */
-function agentEntry({ agent, input, result, durationMs }: AgentCall): AuditEntry {
+function agentEntry({ agent, input, reads, result, durationMs }: AgentCall): AuditEntry {
   const local = "runner" in agent ? agent : undefined;
   return {
     kind: "agent",
@@ -158,6 +161,7 @@ function agentEntry({ agent, input, result, durationMs }: AgentCall): AuditEntry
     ok: result.ok,
     ...(result.ok ? { outputHash: fingerprint(result.value) } : { error: result.error.code }),
     inputHash: fingerprint(input),
+    ...(reads ? { reads } : {}),
     durationMs,
   };
 }

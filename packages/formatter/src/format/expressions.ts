@@ -174,6 +174,13 @@ function formatUse(context: FormatContext): void {
   formatExpression(context);
   expect(context, "RPAREN");
   context.writer.write(")");
+
+  if (peek(context).value === "reads" && lookahead(context, 1)?.type === "LBRACKET") {
+    context.writer.space();
+    consume(context);
+    context.writer.space();
+    formatArray(context);
+  }
 }
 
 /** Reads a type annotation: `string`, `string[]` or `"a" | "b"`. */

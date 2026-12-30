@@ -41,6 +41,7 @@ directive targets the next line.
 | `lint/unenforced-schema` | warning | A schema-backed `use` whose provider does not set `strict_schema: true`. |
 | `lint/rule-of-two` | warning | Untrusted text and sensitive data reach a step that can also write or send, with no `approve`. |
 | `lint/model-chosen-target` | warning | An `api` path placeholder filled from agent output. |
+| `lint/private-grant` | warning | A `use` with `reads`, which sends private values to its model. |
 
 Codes are stable and are never reused. `--strict` promotion belongs to the host,
 not to this module.
