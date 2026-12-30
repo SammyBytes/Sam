@@ -57,3 +57,7 @@ describe("names and files a flow cannot use", () => {
     expect(() => parse(`flow main() { return file("${path}") }`)).not.toThrow();
   });
 });
+
+test.each(["JSON", "sam", "createRuntime", "this", "OSchema"])("a flow cannot be named %s", (name) => {
+  expect(() => parse(`schema O { id: string }\nflow ${name}() { return 1 }`)).toThrow(/used by Sam itself/);
+});

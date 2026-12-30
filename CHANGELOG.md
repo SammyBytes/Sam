@@ -12,6 +12,7 @@ All notable changes to Sam are documented in this file. The format follows
   JavaScript, with its environment variables, and `file()` read `.env` files.
 - A call inside a template string runs once.
 - A field marked `sensitive` in the result of an MCP tool no longer reaches a model in clear.
+- A flow cannot be named after what the generated code uses, such as `JSON` or `sam`: it broke the program.
 - Two private values that overlap in a text are hidden whole.
 - `file()` also refuses `.envrc` and `*.env`, and a flow cannot name a variable `this` or another reserved word.
 
