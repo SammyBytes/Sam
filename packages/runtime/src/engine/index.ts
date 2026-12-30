@@ -123,6 +123,8 @@ export function createRuntime(
 
     async mcp(server, tool, args, options) {
       const result = await tools.call(server, tool, args, options);
+      // a tool answers from another system too: its marked values are kept from models
+      if (result.ok) guard.learn(options?.schema, result.value);
       await recorder.mcp(server.name, tool, args, result);
       return result;
     },
