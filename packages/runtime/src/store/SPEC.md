@@ -10,7 +10,8 @@ Keeps the records of a flow between runs. Design:
 - Filters are equality only; every read is one pass, newest first.
 - A record that does not match the schema is not saved. A kept record that no
   longer matches fails the operation and is left as it is.
-- With `unique`, the test and the write happen in one transaction.
+- With `unique`, the test and the write happen in one transaction, against an
+  index (`keys`) that holds an HMAC of the value when the store is encrypted.
 - The file stays inside the workspace, links included, and is created `0600`.
 - `sensitive` fields, or whole records under `[store] encrypt = "all"`, are
   sealed with AES-256-GCM (`seal.ts`, `codec.ts`); in the first case each record

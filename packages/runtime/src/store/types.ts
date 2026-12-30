@@ -58,8 +58,12 @@ export interface StoreError {
 export interface Backend {
   /** The records, newest first, read only as far as the caller goes. */
   newestFirst(): Iterable<string>;
-  /** Appends and drops what is over `keep`. */
-  append(data: string, keep: number | undefined): void;
+  /** Appends, indexes it under `keys` and drops what is over `keep`. */
+  append(data: string, keep: number | undefined, keys?: readonly string[]): void;
+  /** Whether a kept record is indexed under `key`. */
+  has(key: string): boolean;
+  /** Builds the index again from what is kept. */
+  reindex(keys: (data: string) => readonly string[]): void;
   /** Deletes the records that match, and leaves no copy of them behind. */
   remove(matches: (data: string) => boolean): number;
   /** What a file remembers about its protection. Absent in memory. */

@@ -139,6 +139,10 @@ with `STORE_PRIVATE_VALUE`, since every later run would read it as plain text.
 `chunk()` never cuts one in two. A value a model rewrites (spelled out, translated)
 is no longer recognised.
 
+Each value of a `unique` field is indexed (an HMAC of it when encrypted), so
+`append` does not read every record. A database Sam did not write is refused
+untouched, and two stores of a program cannot share a file.
+
 A file with records also keeps which fields are private and which store it belongs
 to. A program that drops or adds a `sensitive` mark, or points another store at the
 file, fails with `STORE_PROTECTION_ERROR`; to change the marks, move the records to

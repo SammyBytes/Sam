@@ -1,7 +1,7 @@
 /** `sam store`: what a program keeps, for the person who has to see or delete it. */
 import { loadStoreConfig } from "@sam-lang/analysis";
 import { Parser, tokenize, type ProgramNode, type FieldNode, type SchemaNode, type StoreNode, type TypeAnnotation } from "@sam-lang/compiler";
-import { createStores, mapSensitive, sensitive, storeLocation, type StoreDefinition, type Stores } from "@sam-lang/runtime";
+import { createStores, mapSensitive, sam$unique, sensitive, storeLocation, type StoreDefinition, type Stores } from "@sam-lang/runtime";
 import { defineCommand } from "citty";
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -129,7 +129,8 @@ function definitionOf(node: StoreNode, program: ProgramNode): StoreDefinition {
   const schemas = schemasOf(program);
   const marked = (field: FieldNode): z.ZodTypeAny => {
     const inner = field.optional ? value(field.fieldType).nullish() : value(field.fieldType);
-    return field.sensitive ? sensitive(inner) : inner;
+    const keyed = field.unique ? sam$unique(inner) : inner;
+    return field.sensitive ? sensitive(keyed) : keyed;
   };
   const object = (schema: SchemaNode): z.ZodTypeAny =>
     z.object(Object.fromEntries(schema.fields.map((field) => [field.name, marked(field)])));

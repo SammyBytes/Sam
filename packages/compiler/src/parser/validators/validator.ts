@@ -3,7 +3,7 @@ import type { ProgramNode } from "../ast";
 import { validateApi } from "./api";
 import { validateOptionalReads } from "./optional";
 import { validateNames } from "./names";
-import { validateStore } from "./store";
+import { validateStore, validateStoreFiles } from "./store";
 import { validateFallbacks } from "./fallbacks";
 import { collectDeclarations, type Declarations } from "./declarations";
 import { publishableCopies, validateCapabilities } from "./capabilities";
@@ -63,6 +63,7 @@ function validateDeclaredTypes({ schemas, schemasNames, apis, stores }: Declarat
   }
   const byName = new Map(schemas.map((schema) => [schema.name, schema]));
   for (const store of stores) validateStore(store, byName);
+  validateStoreFiles(stores);
 }
 
 function validateFlows({ flows, apis, servers, stores, schemas, declaredSymbols, schemasNames }: Declarations, publishable: ReadonlyMap<string, string>): void {
