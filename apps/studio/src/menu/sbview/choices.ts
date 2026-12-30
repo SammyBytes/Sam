@@ -5,12 +5,12 @@ import { type Side } from "../../core/sbview/route";
 
 export type Choices = { titles: Record<string, string>; sides: Record<string, [Side, Side]> };
 
-const key = (file: string) => `sam-studio-drawing:${file}`;
+const slot = (file: string) => `sam-studio-drawing:${file}`;
 const none = (): Choices => ({ titles: {}, sides: {} });
 
 function read(file: string): Choices {
   try {
-    return { ...none(), ...(JSON.parse(localStorage.getItem(key(file)) ?? "null") as Choices | null) };
+    return { ...none(), ...(JSON.parse(localStorage.getItem(slot(file)) ?? "null") as Choices | null) };
   } catch {
     return none();
   }
@@ -21,7 +21,7 @@ export function choicesFor(file: string) {
   let now = read(file);
   const keep = (next: Choices) => {
     now = next;
-    localStorage.setItem(key(file), JSON.stringify(next));
+    localStorage.setItem(slot(file), JSON.stringify(next));
     set(next);
   };
   const without = <T,>(all: Record<string, T>, name: string) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== name));
