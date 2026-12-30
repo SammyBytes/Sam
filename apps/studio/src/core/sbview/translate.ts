@@ -10,6 +10,8 @@ export type Detail = { label: string; value: string };
 
 export type Step = {
   type: "step"; id: string; kind: StepKind; name: string;
+  /** Its name and which of that name it is: what a person's choices are kept under, as the file is edited. */
+  key: string;
   /** The runner or provider of an agent, to draw its logo. */
   by?: string;
   /** It only runs when this is true. */
@@ -89,7 +91,7 @@ function flowView(flow: Ast, declared: Map<string, Ast>, flows: Set<string>): Fl
   const properties = (declaration: Ast | undefined): Detail[] =>
     (declaration?.properties ?? []).map((p: Ast) => ({ label: p.name, value: p.value.type === "Identifier" || p.value.type === "StringLiteral" ? p.value.value : written(p.value) }));
 
-  const step = (kind: StepKind, name: string, details: Detail[], by?: string): Step => ({ type: "step", id: id(), kind, name, details, ...(by ? { by } : {}) });
+  const step = (kind: StepKind, name: string, details: Detail[], by?: string): Step => ({ type: "step", id: id(), key: "", kind, name, details, ...(by ? { by } : {}) });
 
   /** The step a call makes. */
   function called(e: Ast): Step {
@@ -204,5 +206,15 @@ function flowView(flow: Ast, declared: Map<string, Ast>, flows: Set<string>): Fl
 
   const params = (flow.params as { name: string }[]).map((p) => p.name);
   const start = step("start", "start", [{ label: "parameters", value: params.join(", ") }]);
-  return { name: flow.name, params, items: [start, ...block(flow.body, true)], other };
+  const items = [start, ...block(flow.body, true)];
+  const seen = new Map<string, number>();
+  const name = (all: Item[]): void => {
+    for (const i of all) {
+      if (i.type === "loop") name(i.body);
+      else if (i.type === "branch") { name(i.yes); name(i.no); }
+      else { seen.set(i.name, (seen.get(i.name) ?? 0) + 1); i.key = `${i.name}#${seen.get(i.name)}`; }
+    }
+  };
+  name(items);
+  return { name: flow.name, params, items, other };
 }

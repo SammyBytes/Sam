@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Parser, tokenize } from "../../../../packages/compiler/src";
 import { CELL, layout, type Drawing, type Point } from "../core/sbview/layout";
+import { SIDES, route } from "../core/sbview/route";
 import { toView, type Item, type Step } from "../core/sbview/translate";
 
 const EXAMPLES = join(import.meta.dir, "../../../../examples");
@@ -20,7 +21,7 @@ const crosses = ([ax, ay]: Point, [bx, by]: Point, [l, t, r, b]: Rect) => Math.m
 
 function legible(d: Drawing): void {
   for (const [i, a] of d.nodes.entries()) for (const b of d.nodes.slice(i + 1)) expect(Math.abs(a.x - b.x) >= CELL.w || Math.abs(a.y - b.y) >= CELL.h, `${a.step.name} over ${b.step.name}`).toBe(true);
-  for (const wire of d.wires) for (let i = 1; i < wire.length; i++) {
+  for (const { points: wire } of d.wires) for (let i = 1; i < wire.length; i++) {
     // every piece is level or upright
     expect(wire[i - 1]![0] === wire[i]![0] || wire[i - 1]![1] === wire[i]![1]).toBe(true);
     for (const rect of solid(d)) expect(crosses(wire[i - 1]!, wire[i]!, rect), `wire ${JSON.stringify(wire)} over ${rect}`).toBe(false);
@@ -82,6 +83,24 @@ describe("the drawing of a large flow", () => {
     const drawing = layout(fixture.flows[0]!.items);
     expect(drawing.nodes.flatMap((n) => (n.order ? [n.order] : []))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(drawing.frames.find((f) => f.kind === "sequence")?.count).toBe(9);
+  });
+
+  test("leaves a numbered frame from its last step, and enters it at the first", () => {
+    const drawing = layout(fixture.flows[0]!.items);
+    expect(drawing.wires.some((w) => w.from === "Tester#1" && w.to === "Verifier#1")).toBe(true);
+    expect(drawing.wires.some((w) => w.from === "Architect#1" && w.to === "Dependencies#1")).toBe(true);
+  });
+
+  test("can take any side the person picks, still over nothing", () => {
+    const drawing = layout(fixture.flows[0]!.items);
+    const node = (key: string) => drawing.nodes.find((n) => n.step.key === key)!;
+    for (const [from, to] of [["Tester#1", "Verifier#1"], ["Architect#1", "Dependencies#1"], ["Security#1", "Design#1"]] as const) {
+      for (const out of SIDES) for (const into of SIDES) {
+        const points = route(drawing.nodes, node(from), out, node(to), into);
+        expect(points, `${from} ${out} to ${to} ${into}`).not.toBeNull();
+        legible({ ...drawing, wires: [{ points: points! }] });
+      }
+    }
   });
 
   test("is the same every time", () => {
