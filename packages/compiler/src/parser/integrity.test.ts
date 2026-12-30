@@ -34,3 +34,26 @@ describe("two stores", () => {
     expect(() => parse(two(a, b))).toThrow(/same file/);
   });
 });
+
+describe("what a flow receives under another type", () => {
+  test.each([
+    ["a string", "private flow other(m: string) { return m.note }"],
+    ["another schema", "private flow other(x: P) { return x.note }"],
+  ])("needs a default when the parameter is %s", (_, other) => {
+    expect(() => parse(`${FLOWS}${other}\nflow main() {\nlet o = S.latest()?\nreturn other(o)\n}`)).toThrow(/optional/);
+  });
+});
+
+describe("names and files a flow cannot use", () => {
+  test.each(["this", "arguments", "new"])("refuses a parameter named %s", (name) => {
+    expect(() => parse(`flow main(${name}: string) { return 1 }`)).toThrow();
+  });
+
+  test.each([".envrc", "prod.env", "a/.env.local"])("refuses file(\"%s\")", (path) => {
+    expect(() => parse(`flow main() { return file("${path}") }`)).toThrow();
+  });
+
+  test.each(["example.env", ".env.example", "environment.md"])("reads file(\"%s\")", (path) => {
+    expect(() => parse(`flow main() { return file("${path}") }`)).not.toThrow();
+  });
+});

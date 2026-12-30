@@ -199,12 +199,15 @@ class Reader {
 
     if (object.kind === "schema") {
       const field = this.schemas.get(object.name)?.fields.find((item) => item.name === property);
+      // not of this schema: the value may be of another one, which reached here under its name
+      if (!field && this.optional.has(property) && !defaulted) refuse(`'${property}' is not in '${object.name}', and is optional in another schema.`);
       if (!field) return UNKNOWN;
       if (field.optional && !defaulted) refuse(`'${property}' is optional in '${object.name}', so it may be absent.`);
       return annotated(field.fieldType, this.schemas);
     }
     if (object.kind === "result") return property === "value" ? object.value : PLAIN;
-    if (object.kind === "unknown" && this.optional.has(property) && !defaulted) {
+    // a parameter says what is passed to it, not what arrives: a `string` may be handed a record
+    if (this.optional.has(property) && !defaulted) {
       refuse(`'${property}' is optional in a schema, and the type here cannot be told.`);
     }
     return object.kind === "unknown" ? UNKNOWN : PLAIN;

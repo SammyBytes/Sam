@@ -1,5 +1,5 @@
 import type { Database as SqliteDatabase } from "bun:sqlite";
-import { chmodSync, existsSync, lstatSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { chmodSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { ProtectionMeta } from "./codec";
@@ -13,6 +13,19 @@ function openDatabase(file: string): SqliteDatabase {
   return new Database(file);
 }
 
+/** SQLite would write its database over a short file it does not understand. */
+function refuseOtherFile(file: string): void {
+  if (statSync(file).size === 0) return;
+  const head = new Uint8Array(16);
+  const handle = openSync(file, "r");
+  try {
+    readSync(handle, head, 0, head.length, 0);
+  } finally {
+    closeSync(handle);
+  }
+  if (new TextDecoder().decode(head) !== "SQLite format 3\0") throw new Error("the file is not a database");
+}
+
 /** "Sam1", so another program's database is not taken for a store. */
 const APPLICATION = 0x53616d31;
 
@@ -21,8 +34,8 @@ function refuseForeign(db: SqliteDatabase): void {
   const { application_id: application } = db.query("PRAGMA application_id").get() as { application_id: number };
   if (application === APPLICATION) return;
   const tables = db.query<{ name: string }, []>("SELECT name FROM sqlite_master WHERE type IN ('table', 'view', 'trigger')").all();
-  // stores written before the mark hold these and nothing else
-  if (application !== 0 || tables.some(({ name }) => !["records", "meta", "sqlite_sequence"].includes(name))) {
+  // a database with nothing in it is a store not yet written
+  if (application !== 0 || tables.length > 0) {
     throw new Error("the file is another program's database");
   }
 }
@@ -111,6 +124,7 @@ function openBackend(definition: StoreDefinition, workspace: string, directory?:
   const file = storeFile(definition, workspace, directory);
   // created empty and private first: SQLite gives its journals the same permissions
   if (!existsSync(file)) writeFileSync(file, "", { mode: 0o600, flag: "a" });
+  refuseOtherFile(file);
   const db = openDatabase(file);
   try {
     return prepare(db, file);
@@ -126,6 +140,8 @@ function prepare(db: SqliteDatabase, file: string): Backend {
   chmodSync(file, 0o600);
   // the order matters: waiting first, and vacuum is set before the first table
   db.exec("PRAGMA auto_vacuum = INCREMENTAL");
+  // marked before the first table, so a process opening it meanwhile takes it for a store
+  db.exec(`PRAGMA application_id = ${APPLICATION}`);
   db.exec("PRAGMA journal_mode = WAL");
   db.exec("PRAGMA secure_delete = ON");
   // a file someone else made may carry triggers or views: they get no more than plain SQL
@@ -137,8 +153,7 @@ function prepare(db: SqliteDatabase, file: string): Backend {
   db.exec("CREATE TABLE IF NOT EXISTS meta (id INTEGER PRIMARY KEY CHECK (id = 1), value TEXT NOT NULL)");
 
   // one row for each value of a `unique` field, so appending does not read every record
-  db.exec("CREATE TABLE IF NOT EXISTS keys (key TEXT PRIMARY KEY, seq INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS keys_seq ON keys (seq)");
-  db.exec(`PRAGMA application_id = ${APPLICATION}`);
+  db.exec("CREATE TABLE IF NOT EXISTS keys (key TEXT NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY (key, seq)); CREATE INDEX IF NOT EXISTS keys_seq ON keys (seq)");
 
   const index = db.query("INSERT OR IGNORE INTO keys (key, seq) VALUES (?, ?)");
   const found = db.query("SELECT 1 FROM keys WHERE key = ?");

@@ -4,8 +4,8 @@ import { basename, isAbsolute, relative, resolve, sep } from "node:path";
 /** Maximum size of a file read with `file()`, in bytes. */
 export const MAX_FILE_BYTES = 1024 * 1024;
 
-/** `.env` and its variants, but not the examples committed for people to copy. */
-const ENV_FILE = /^\.env(\.(?!example$|sample$|template$).*)?$/i;
+/** `.env`, `.envrc`, `*.env` and their variants, but not the examples committed for people to copy. */
+const ENV_FILE = /^(\.env(rc)?(\.(?!example$|sample$|template$).*)?|(?!(example|sample|template)\.env$).+\.env)$/i;
 
 /** Raised when `file()` cannot read a path inside the workspace. */
 export class FileReadError extends Error {
