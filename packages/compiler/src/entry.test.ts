@@ -360,6 +360,6 @@ test("should import chunk from runtime and emit synchronous chunk() calls", () =
   expect(output).toContain(
     'import { createRuntime, chunk } from "@sam-lang/runtime";',
   );
-  expect(output).toContain("const parts = chunk(doc, 2000);");
+  expect(output).toContain("const parts = sam.chunk(doc, 2000);");
   expect(output).not.toContain("await chunk");
 });

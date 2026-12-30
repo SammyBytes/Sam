@@ -1,6 +1,6 @@
 # Sam (`.sb`)
 
-[![Version](https://img.shields.io/badge/version-0.15.0-blue.svg)](https://github.com/SammyBytes/Sam/releases)
+[![Version](https://img.shields.io/badge/version-0.15.1-blue.svg)](https://github.com/SammyBytes/Sam/releases)
 [![Runtime](https://img.shields.io/badge/runtime-Bun-000000.svg?logo=bun&logoColor=white)](https://bun.sh)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](./LICENSE-MIT)
 
@@ -211,7 +211,7 @@ mkdir -p ~/.local/bin
 cp dist/sam ~/.local/bin/sam
 
 sam --version
-# 0.15.0
+# 0.15.1
 
 ```
 
@@ -248,7 +248,7 @@ includes a `sam-vscode-<version>.vsix` asset whose version matches the `sam`
 binary. Download it and install it from the command line:
 
 ```bash
-code --install-extension sam-vscode-0.15.0.vsix
+code --install-extension sam-vscode-0.15.1.vsix
 ```
 
 Or use **Extensions → … → Install from VSIX…** in VS Code. Set `sam.serverPath`

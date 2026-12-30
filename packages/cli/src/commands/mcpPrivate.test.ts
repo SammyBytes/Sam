@@ -34,6 +34,15 @@ async function sam(...args: string[]): Promise<string> {
 
 test("a field marked sensitive in a tool's answer does not reach a model", async () => {
   await Bun.write(join(folder, "server.ts"), SERVER);
+  // the protector is handed exactly what the model would get
+  await Bun.write(join(folder, "sam.toml"), '[data]\nprotector = ["bun", "seen.ts"]\n');
+  await Bun.write(
+    join(folder, "seen.ts"),
+    `const { text } = await Bun.stdin.json();
+await Bun.write(import.meta.dir + "/seen.txt", text);
+process.stdout.write(JSON.stringify({ text }));
+`,
+  );
   await Bun.write(
     join(folder, "crm.sb"),
     `schema Person { id: string, ssn: string sensitive }
@@ -47,8 +56,8 @@ flow main() {
 `,
   );
   await sam("mcp", "sync", "crm.sb");
-  const out = await sam("run", "crm.sb", "--events-verbose", "--no-stdin");
-  const prompt = /"prompt":"([^\n]*)/.exec(out)?.[1] ?? "";
+  await sam("run", "crm.sb", "--no-stdin");
+  const prompt = await Bun.file(join(folder, "seen.txt")).text();
   expect(prompt).toContain("<ssn");
   expect(prompt).not.toContain("SSN-MCP-4242");
 }, 60_000);

@@ -8,17 +8,26 @@ test("what a template string holds runs once", async () => {
   try {
     await Bun.write(
       join(folder, "once.sb"),
-      `schema R { id: string }
-store Log { provider: memory, schema: R }
+      `agent Bot { runner: mock, workspace: ".", model: "m" }
+flow ask() { return use unsafe Bot("hello") }
 flow main() {
-  let said = \`saved: \${Log.append(id: "one")}\`
-  let records = Log.count()?
-  return records
+  return \`said: \${ask()}\`
 }
 `,
     );
-    const child = Bun.spawn([process.execPath, join(import.meta.dir, "../cli.ts"), "run", "once.sb", "--no-stdin"], { cwd: folder, stdin: "ignore", stdout: "pipe" });
-    expect((await new Response(child.stdout).text()).trim()).toBe("1");
+    // the protector sees every prompt, so it counts the calls
+    await Bun.write(join(folder, "sam.toml"), '[data]\nprotector = ["bun", "count.ts"]\n');
+    await Bun.write(
+      join(folder, "count.ts"),
+      `import { appendFileSync } from "node:fs";
+const { text } = await Bun.stdin.json();
+appendFileSync(import.meta.dir + "/calls.txt", "x");
+process.stdout.write(JSON.stringify({ text }));
+`,
+    );
+    const child = Bun.spawn([process.execPath, join(import.meta.dir, "../cli.ts"), "run", "once.sb", "--no-stdin"], { cwd: folder, stdin: "ignore", stdout: "ignore" });
+    await child.exited;
+    expect(await Bun.file(join(folder, "calls.txt")).text()).toBe("x");
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

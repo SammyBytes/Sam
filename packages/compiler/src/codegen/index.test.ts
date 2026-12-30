@@ -779,7 +779,7 @@ test("should import chunk from runtime and emit synchronous chunk() calls", () =
   expect(output).toContain(
     'import { createRuntime, chunk } from "@sam-lang/runtime";',
   );
-  expect(output).toContain("const parts = chunk(doc, 2000);");
+  expect(output).toContain("const parts = sam.chunk(doc, 2000);");
   expect(output).not.toContain("await chunk");
 });
 
@@ -814,7 +814,7 @@ test("should generate for...of loops over chunk() and import chunk from runtime"
   expect(output).toContain(
     'import { createRuntime, chunk } from "@sam-lang/runtime";',
   );
-  expect(output).toContain("for (const part of chunk(doc, 2000)) {");
+  expect(output).toContain("for (const part of sam.chunk(doc, 2000)) {");
   expect(output).not.toContain("await chunk");
 });
 

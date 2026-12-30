@@ -6,6 +6,26 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-30
+
+A security release. Update from 0.15.0 or earlier.
+
+### Security
+
+- A flow could reach the host's JavaScript: `process` returned every environment variable, `eval(...)` ran any code,
+  and a variable could replace the command of a `check`. A flow now names only what it declares and calls only
+  `file`, `chunk` and other flows.
+- A call inside a template string ran more than once.
+- A field marked `sensitive` in the result of an MCP tool reached a model in clear.
+- A private value could reach a model when `chunk()` cut it in two, when it was escaped as JSON more than once, or
+  when it overlapped another one.
+- `file()` read `.env` files. It now refuses `.env`, `.envrc` and `*.env`.
+
+### Changed
+
+- A program that called a JavaScript method or function inside a flow no longer compiles.
+- A variable cannot be named `this` or another reserved word.
+
 ## [0.15.0] - 2026-12-26
 
 ### Security

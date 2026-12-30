@@ -441,7 +441,7 @@ const sam = createRuntime([
 ], providers, { workspace: "<dir>" });
 
 export async function main(compiler_diff: string) {
-  const slices = chunk(compiler_diff, 6000);
+  const slices = sam.chunk(compiler_diff, 6000);
   const _res_audits = await sam.mapParallel(slices, { parallel: 3, ordered: true, node: "main:31:16" }, async (slice, signal) => {
     const res = await sam.use("LanguageArchitect", slice, EditionAuditSchema, { signal: signal, node: "main:32:15" });
     if (!res.ok) {
@@ -483,7 +483,7 @@ export async function main(compiler_diff: string) {
     },
   ],
   "model": "438be50672f619953f1af2f8ab08e2e0c6e03029449ed1c2b31d6841a9328cdc",
-  "plain": "5d202816083b39acd9ab60b4539bc8473d07ce9177b3ce2e6db2f2b3949d4060",
+  "plain": "f370259266a59042b9ac6ad0c0a644cd97ba797dd10c45be13bda1ae45da2fbb",
   "tree": "85915156122d481458d0aaf62fae24e5b9bb127cc1fbb082e70ddde874b46652",
 }
 `;
@@ -1122,7 +1122,7 @@ const sam = createRuntime([
 ], providers, { workspace: "<dir>" });
 
 export async function main(input: string) {
-  const sections = chunk(input, 6000);
+  const sections = sam.chunk(input, 6000);
   const _res_findings = await sam.mapParallel(sections, { parallel: 3, ordered: true, node: "main:30:18" }, async (section, signal) => {
     const res = await sam.use("ChunkReviewer", section, ChunkFindingSchema, { signal: signal, node: "main:31:15" });
     if (!res.ok) {
@@ -1147,7 +1147,7 @@ export async function main(input: string) {
 ,
   "diagnostics": [],
   "model": "b2ebf74625b07fcc822966c0c43916d38512ae5ce2344e6f3324c7c8ac14c0bd",
-  "plain": "dbb3797515e9d7cd2b43e9670b98a70e55b1be85c39c37cf60b035e73e63dafb",
+  "plain": "fad8161d2eda7b38db80cd0fb4b0f6e60d49b33aebaef34676ebf7d3e8ea687f",
   "tree": "fbe7d6cb4218e0d507ac07b27b3e0aeb25aea92b3b1edb53f7eab5fec9b200d8",
 }
 `;
@@ -1378,7 +1378,7 @@ const sam = createRuntime([
 ], providers, { workspace: "<dir>" });
 
 export async function FetchAndSummarizeChangelog(rawChangelog: string, concurrency: number) {
-  const sections = chunk(rawChangelog, 800);
+  const sections = sam.chunk(rawChangelog, 800);
   const _res_digests = await sam.mapParallel(sections, { parallel: concurrency, ordered: true, node: "FetchAndSummarizeChangelog:29:17" }, async (section, signal) => {
     const parsed = await sam.use("ReleaseExtractor", \`Extract release note from:
 \${typeof (section) === "object" && (section) !== null ? JSON.stringify(section) : (section)}\`, ReleaseNoteDigestSchema, { signal: signal, node: "FetchAndSummarizeChangelog:30:18" });
@@ -1398,7 +1398,7 @@ export async function FetchAndSummarizeChangelog(rawChangelog: string, concurren
 ,
   "diagnostics": [],
   "model": "42989381a089f2ceabbf4e50bd03146f20a32557ffe1b13adece35fdb9f4a96e",
-  "plain": "f65fe093eb119489b7a0dd860c2c8d4f1b90b4fdc629448859a64d5bae8e3dbc",
+  "plain": "f962219ae7728b0d1ad76422712cca968281d27a1f82c42b50f4b611ba3cfdfa",
   "tree": "56bcadedfbfc28ef970e934c29f2b776f659ac66cca764d66e2628cd1604ff7f",
 }
 `;
@@ -2621,7 +2621,7 @@ const sam = createRuntime([
 ], providers, { workspace: "<dir>" });
 
 export async function SummarizeChunks(document: string) {
-  const chunks = chunk(document, 120);
+  const chunks = sam.chunk(document, 120);
   const _loop_summaries = await (async () => {
     const _acc: any[] = [];
     sam.mark("SummarizeChunks:27:19", "enter");
@@ -2652,7 +2652,7 @@ export async function CollectChunks(text: string) {
     const _acc: any[] = [];
     sam.mark("CollectChunks:38:15", "enter");
     try {
-    for (const part of chunk(text, 16)) {
+    for (const part of sam.chunk(text, 16)) {
       sam.mark("CollectChunks:38:15", "iteration");
       _acc.push(part);
     }
@@ -2668,7 +2668,7 @@ export async function CollectChunks(text: string) {
 ,
   "diagnostics": [],
   "model": "c891c4a4a4c09e5228a597589cea596b27bf86218911cef717993d81ebef3540",
-  "plain": "47192ac2a3e13c03f9a1f810f477ed5efbfc9825d5d6c3b2288b0b0d2a5c9ef4",
+  "plain": "5650b6bb4386938b6e038481a3b90302036ded29550f18cbe3b17f81cae5addf",
   "tree": "91f8a5a92289a173966245f72050f8fdcdf0f67a05752c8eaafd9103db0ab19a",
 }
 `;
