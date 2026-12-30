@@ -6,6 +6,13 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- A flow can only use the names it declares and call `file`, `chunk` and other flows. Before, it reached the host's
+  JavaScript, with its environment variables, and `file()` read `.env` files.
+- A call inside a template string runs once.
+- A field marked `sensitive` in the result of an MCP tool no longer reaches a model in clear.
+
 ### Changed
 
 - On Linux, agents and checks can no longer read Sam's environment or memory, where its keys are.
