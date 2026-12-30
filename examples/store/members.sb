@@ -1,0 +1,34 @@
+edition "2026"
+
+// Private fields are encrypted in the file, and a model only gets them if the source says so.
+//   export STORE_KEY="$(openssl rand -hex 32)"    keep it: without it the data cannot be read
+//   sam run examples/store/members.sb M-1 ada@example.com "Prefers mornings"
+
+schema Member {
+  id: string,
+  email: string sensitive,
+  note: string sensitive
+}
+
+store Members {
+  provider: sqlite,
+  schema: Member,
+  unique: id,
+  keep: 1000,
+  encryption_key: env("STORE_KEY")
+}
+
+agent Writer {
+  runner: mock,
+  workspace: "."
+}
+
+flow main(id: string, email: string, note: string) {
+  Members.append(id: id, email: email, note: note)?
+  let member = Members.latest(id: id)?
+
+  // the model gets the note, and a placeholder for the email; Sam puts the real
+  // email back in the answer you receive
+  let draft = use unsafe Writer(`Write a short reminder to ${member.email}. About them: ${member.note}`) reads [Members.note]?
+  return draft
+}

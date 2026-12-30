@@ -1,0 +1,30 @@
+edition "2026"
+
+// CI: remembers how each branch's tests went, and says when one keeps failing.
+//   sam run examples/store/ci-history.sb main
+
+schema Result {
+  branch: string,
+  passed: boolean
+}
+
+store History {
+  provider: sqlite,
+  schema: Result,
+  keep: 500
+}
+
+check Tests {
+  run: "test ! -f broken",   // stand-in for your test command
+  cwd: ".",
+  timeout: 300s
+}
+
+flow main(branch: string) {
+  let tests = check Tests
+  History.append(branch: branch, passed: tests.ok)?
+
+  let runs = History.count(branch: branch)?
+  let failures = History.count(branch: branch, passed: false)?
+  return `${branch}: ${failures} of ${runs} runs failed`
+}
