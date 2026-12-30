@@ -318,3 +318,46 @@ export async function loadMetricsDirectory(startDir: string): Promise<string | u
   }
   return directory;
 }
+
+/** `[store]` of `sam.toml`. */
+export interface StoreConfig {
+  encrypt?: "sensitive" | "all";
+  keyEnv?: string;
+  /** Absolute. */
+  directory?: string;
+  allowGrants?: boolean;
+}
+
+/**
+ * `[store]` of the nearest `sam.toml`: how records must be protected and where
+ * they go. A program cannot weaken it.
+ *
+ * @throws {@link CheckConfigError} on a malformed table: a typo must not leave records in clear.
+ */
+export async function loadStoreConfig(startDir: string): Promise<StoreConfig | undefined> {
+  const path = await findConfigPath(startDir);
+  if (path === undefined) return undefined;
+
+  const raw = await readToml(path);
+  const store = isTable(raw) ? raw.store : undefined;
+  if (store === undefined) return undefined;
+  const fail = (reason: string): never => {
+    throw new CheckConfigError(`Invalid config in ${path}: ${reason}`);
+  };
+  if (!isTable(store)) return fail("'store' must be a table");
+
+  const unknown = Object.keys(store).find((key) => !["encrypt", "key_env", "directory", "allow_grants"].includes(key));
+  if (unknown) fail(`unknown key 'store.${unknown}'`);
+  const { encrypt, key_env: keyEnv, directory, allow_grants: allowGrants } = store;
+  if (allowGrants !== undefined && typeof allowGrants !== "boolean") fail("'store.allow_grants' must be true or false");
+  if (encrypt !== undefined && encrypt !== "sensitive" && encrypt !== "all") fail(`'store.encrypt' must be "sensitive" or "all"`);
+  if (keyEnv !== undefined && (typeof keyEnv !== "string" || !/^[A-Z_][A-Z0-9_]*$/i.test(keyEnv))) fail("'store.key_env' must name a variable");
+  if (directory !== undefined && (typeof directory !== "string" || directory === "")) fail("'store.directory' must be a folder");
+
+  return {
+    ...(encrypt === undefined ? {} : { encrypt: encrypt as "sensitive" | "all" }),
+    ...(keyEnv === undefined ? {} : { keyEnv: keyEnv as string }),
+    ...(directory === undefined ? {} : { directory: resolve(dirname(path), directory as string) }),
+    ...(allowGrants === undefined ? {} : { allowGrants: allowGrants as boolean }),
+  };
+}

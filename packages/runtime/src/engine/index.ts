@@ -1,4 +1,5 @@
 import type z from "zod";
+import { createStores } from "../store/store";
 import { createApiClient } from "../api/client";
 import { createMcpCaller } from "../mcp/caller";
 import { startFilter } from "../mcp/filter";
@@ -80,12 +81,16 @@ export function createRuntime(
     confirm: async (question, data, signal) => (await approve(question, data, { signal })).ok,
   });
 
+  const stores = createStores({ workspace: runtimeOptions.workspace, policy: runtimeOptions.storePolicy });
+
   const runAgent = createAgentRun({
     agents: agentMap,
     providers: providerMap,
     capabilities: capabilityMap,
     budget,
     guard,
+    watchPolicy: runtimeOptions.watchPolicy,
+    grantsRefused: runtimeOptions.storePolicy?.allowGrants === false,
     recorder,
     execution: {
       forgeFetch: runtimeOptions.forgeFetch,
@@ -114,10 +119,32 @@ export function createRuntime(
   return {
     approve,
 
+    async redact(value) {
+      const text = typeof value === "string" ? value : JSON.stringify(value);
+      if (text === undefined) return value;
+      const safe = await guard.outbound(text);
+      if (!safe.ok) return "[withheld: the data protector failed]";
+      if (typeof value === "string") return safe.value;
+      try {
+        return JSON.parse(safe.value);
+      } catch {
+        return safe.value;
+      }
+    },
+
     async call(api, args, options) {
       const result = await send(api, args, options);
       if (result.ok) guard.learn(api.returns, result.value);
       await recorder.api(api, args, result);
+      return result;
+    },
+
+    async store(definition, operation, request) {
+      // learned first: a refused or unmatched operation leaves the flow holding the values all the same
+      for (const given of [request?.record, request?.where]) guard.learnStored(definition.name, definition.schema, given);
+      const result = stores.run(definition, operation, request);
+      // private values read back are kept from models like any other
+      if (result.ok) for (const record of [result.value].flat()) guard.learnStored(definition.name, definition.schema, record);
       return result;
     },
 
@@ -167,7 +194,7 @@ export function createRuntime(
       const answer = await readAnswer(agentName, result.value, schema);
       if (!answer.ok) return answer;
       const data = guard.restore(answer.value);
-      guard.learn(schema, data);
+      guard.echo(schema, data);
       return ok(data, { vcs: result.vcs, forge: result.forge });
     },
 
@@ -194,6 +221,7 @@ export function createRuntime(
 
     dispose(): void {
       void tools.close();
+      stores.close();
       shared.dispose();
       directories.dispose();
       if (ownsRunnerSupervisor) runnerSupervisor.dispose();

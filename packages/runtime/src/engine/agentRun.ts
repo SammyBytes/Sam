@@ -19,6 +19,9 @@ export interface AgentHost {
   capabilities: Map<string, CapabilityConfig>;
   budget: ReturnType<typeof createTokenBudget>;
   guard: DataGuard;
+  watchPolicy?: () => () => string | undefined;
+  /** `[store] allow_grants = false`. */
+  grantsRefused?: boolean;
   recorder: Recorder;
   /** Handed to the executor on every call. */
   execution: Omit<NonNullable<Parameters<typeof executeAgent>[4]>, "signal" | "onRetry" | "protect">;
@@ -31,15 +34,19 @@ export function createAgentRun(host: AgentHost) {
     if (!asked) {
       return err<AgentError>({ code: "AGENT_NOT_FOUND", agentName, message: `Agent ${agentName} not found.` });
     }
+    const reads = options?.reads;
+    if (reads && host.grantsRefused) {
+      return err<AgentError>({ code: "DATA_PROTECTION_FAILED", agentName, message: `Agent '${agentName}' was not called: sam.toml does not allow 'reads' ([store] allow_grants).` });
+    }
     const turn = host.budget.before(asked);
     if (!turn.ok) return err(turn.error);
-    const safe = await shield(host.guard, turn.agent, inputPrompt);
+    const safe = await shield(host.guard, turn.agent, inputPrompt, reads);
     if (!safe.ok) return err(safe.error);
     const { agent, prompt } = safe.value;
 
     const started = Date.now();
     const protect = async (text: string) => {
-      const again = await shield(host.guard, agent, text);
+      const again = await shield(host.guard, agent, text, reads);
       return again.ok ? ok(again.value.prompt) : err(again.error);
     };
     const retries: Promise<void>[] = [];
@@ -47,11 +54,17 @@ export function createAgentRun(host: AgentHost) {
       retries.push(host.recorder.retry({ agent: agent.name }, info.attempt, info.reason));
       options?.onRetry?.(info);
     };
+    const changedSince = host.watchPolicy?.();
     const execution = { ...host.execution, signal: options?.signal, onRetry, protect };
     const result = await executeAgent(agent, host.providers, prompt, schema, execution, host.capabilities);
     host.budget.after(agent);
     await Promise.all(retries);
-    await host.recorder.agent({ agent, input: prompt, schema, result, durationMs: Date.now() - started });
+    await host.recorder.agent({ agent, input: prompt, reads, schema, result, durationMs: Date.now() - started });
+    // the run keeps the policy it loaded, but the next one would take what the agent wrote
+    const changed = changedSince?.();
+    if (changed) {
+      return err<AgentError>({ code: "POLICY_CHANGED", agentName, message: `${changed} was written while this agent ran. Review it before running again.` });
+    }
     return result;
   };
 }

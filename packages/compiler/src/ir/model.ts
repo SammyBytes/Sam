@@ -3,6 +3,7 @@
  * which helper names, and where each `return` goes. A backend only has to say
  * it in its own language.
  */
+import type { StoreOperation } from "@sam-lang/spec";
 import type { TypeAnnotation } from "../parser/ast";
 
 export interface FlowIR {
@@ -22,10 +23,12 @@ export type Expr =
   | { op: "unary"; operator: "!"; argument: Expr }
   | { op: "list"; items: Expr[] }
   /** Without a `schema` the answer is the raw text (`use unsafe`). */
-  | ({ op: "agent"; agent: string; input: Expr; schema?: string } & Traced)
+  | ({ op: "agent"; agent: string; input: Expr; schema?: string; reads?: string[] } & Traced)
   | ({ op: "check"; check: string } & Traced)
   | { op: "api"; api: string; args: Expr[]; cancel?: string }
   | { op: "mcp"; server: string; tool: string; args: { name: string; value: Expr }[]; approve?: true; schema?: string; cancel?: string }
+  /** `record` is `append(value)`; `fields` are the named arguments. */
+  | { op: "store"; store: string; operation: StoreOperation; record?: Expr; fields: { name: string; value: Expr }[]; limit?: number; cancel?: string }
   | { op: "approve"; message: string; value: Expr; cancel?: string }
   | { op: "publish"; vcs: string; title: Expr; body: Expr; cancel?: string }
   | { op: "readFile"; path: Expr }

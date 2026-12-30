@@ -6,8 +6,19 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- On Linux, agents and checks can no longer read Sam's environment or memory, where its keys are.
+- A run fails with `POLICY_CHANGED` when a `sam.toml` is written while an agent or a `check` runs; `sam serve` refuses runs after one
+  until it is restarted.
+- `--events-verbose` shows private values as a model sees them; `--reveal` keeps them.
+
 ### Added
 
+- `store`: a flow can keep records between runs with `append`, `latest`, `last` and `count`, in `memory` or `sqlite`,
+  with `keep` and `unique`. Fields marked `sensitive` are encrypted, and `[store]` in `sam.toml` can demand full
+  encryption and a folder of its own. `use ... reads [Store.field]` gives one step the real value.
+  `sam store list|show|export|delete` lets a person see and remove what is kept.
 - Sam Studio: duplicate a flow from its tab, the cost of the last run next to the history, and menus with icons.
 - Sam Studio on Linux installs with one command, without root, and is also built as an `.rpm`.
 - Sam Studio: a "What's new" page, and after an update a dialog with pictures of what is new and a button that
@@ -43,6 +54,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 - Names such as `constructor` or `toString` can be used for fields, flows and variables; they failed to parse.
   `__proto__` is now refused by name.
+- `sam fmt` no longer fails on an MCP tool call, whose arguments are named.
 - An empty `labels` list, or a blank label, is reported as a problem with `labels`, not with `verify`.
 - The README documents the features of 0.15.0, lists every CLI command and lint rule, and no longer says a failed
   `file()` read exits `1` (it exits `10`) or that there is only one edition.

@@ -4,6 +4,7 @@ import type { ExpressionNode } from "../../ast";
 import type { IParserContext } from "../../types";
 import { spanFrom } from "../../span";
 import { isApiCall, parseApiCall } from "./parseApiCall";
+import { isStoreCall, parseStoreCall } from "./parseStoreCall";
 import { isMcpCall, parseMcpCall } from "./parseMcpCall";
 import { isApprove, parseApprove } from "./parseApprove";
 import { isPublish, parsePublish } from "./parsePublish";
@@ -85,6 +86,10 @@ function parseMember(context: IParserContext): ExpressionNode {
         expr = parseMcpCall(context, expr as { name: string }, propToken, () => parseExpression(context));
         continue;
       }
+      if (isStoreCall(context, expr)) {
+        expr = parseStoreCall(context, expr as { name: string }, propToken, () => parseExpression(context));
+        continue;
+      }
       expr = {
         type: "MemberExpression",
         object: expr,
@@ -97,6 +102,24 @@ function parseMember(context: IParserContext): ExpressionNode {
   }
 
   return expr;
+}
+
+/** `reads [Store.field, ...]` after a `use`. The word is contextual: a `[` must follow it on the same line. */
+function parseReads(context: IParserContext): { store: string; field: string }[] | undefined {
+  const word = context.peek();
+  const next = context.peekNext();
+  if (word.value !== "reads" || next?.type !== "LBRACKET" || next.line !== word.line || context.previous().line !== word.line) return undefined;
+  context.advance();
+  context.advance();
+  const reads: { store: string; field: string }[] = [];
+  do {
+    const store = context.consume("IDENTIFIER", "Expected 'Store.field' inside 'reads'");
+    context.consume("DOT", "Expected 'Store.field' inside 'reads'");
+    const field = context.advance();
+    reads.push({ store: store.value, field: field.value });
+  } while (context.peek().type === "COMMA" && context.advance());
+  context.consume("RBRACKET", "Expected ']' after 'reads'");
+  return reads;
 }
 
 function parseCall(
@@ -262,6 +285,7 @@ function parsePrimary(context: IParserContext): ExpressionNode {
       context.consume("LPAREN", "Expected '(' before input prompt");
       const inputPrompt = parseExpression(context);
       context.consume("RPAREN", "Expected ')' after input prompt");
+      const reads = parseReads(context);
 
       return {
         type: "UseExpression",
@@ -272,6 +296,7 @@ function parsePrimary(context: IParserContext): ExpressionNode {
         span: spanFrom(useToken, context.previous()),
         agentSpan: spanFrom(agentNameToken),
         ...(schemaSpan ? { schemaSpan } : {}),
+        ...(reads ? { reads } : {}),
       };
     }
     case "CHECK": {

@@ -110,6 +110,12 @@ function walkExpression(
         ...expression.arguments.flatMap((item) => walkExpression(item.value, context)),
         { kind: "mcp", ...idOf(context, expression), name: `${expression.server}.${expression.tool}` },
       ];
+    case "StoreCallExpression":
+      return [
+        ...(expression.record ? walkExpression(expression.record, context) : []),
+        ...expression.fields.flatMap((item) => walkExpression(item.value, context)),
+        { kind: "store", ...idOf(context, expression), name: `${expression.store}.${expression.operation}` },
+      ];
     case "ApiCallExpression":
       return [
         ...expression.arguments.flatMap((item) => walkExpression(item, context)),
@@ -192,6 +198,7 @@ function agentStep(
   };
 
   if (expression.schema !== undefined) step.schema = expression.schema;
+  if (expression.reads) step.reads = expression.reads.map(({ store, field }) => `${store}.${field}`);
   if (declared === undefined) return step;
 
   const runner = property(declared, "runner");

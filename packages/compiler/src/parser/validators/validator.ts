@@ -1,6 +1,7 @@
 import { semanticError } from "@sam-lang/diagnostics";
 import type { ProgramNode } from "../ast";
 import { validateApi } from "./api";
+import { validateStore } from "./store";
 import { validateFallbacks } from "./fallbacks";
 import { collectDeclarations, type Declarations } from "./declarations";
 import { publishableCopies, validateCapabilities } from "./capabilities";
@@ -40,7 +41,7 @@ function validateProviderReferences({ agents, providers }: Declarations): Set<st
 }
 
 /** Schema fields and api parameters must name types that exist. */
-function validateDeclaredTypes({ schemas, schemasNames, apis }: Declarations): void {
+function validateDeclaredTypes({ schemas, schemasNames, apis, stores }: Declarations): void {
   for (const schema of schemas) {
     for (const field of schema.fields) {
       validateTypeAnnotation(
@@ -56,11 +57,24 @@ function validateDeclaredTypes({ schemas, schemasNames, apis }: Declarations): v
     }
     validateApi(api, schemasNames);
   }
+  const byName = new Map(schemas.map((schema) => [schema.name, schema]));
+  for (const store of stores) validateStore(store, byName);
 }
 
-function validateFlows({ flows, apis, servers, declaredSymbols, schemasNames }: Declarations, publishable: ReadonlyMap<string, string>): void {
+function validateFlows({ flows, apis, servers, stores, schemas, declaredSymbols, schemasNames }: Declarations, publishable: ReadonlyMap<string, string>): void {
   const apiArity = new Map(apis.map((api) => [api.name, api.params.length]));
   const mcpTools = new Map([...servers].map(([name, server]) => [name, new Set(server.tools.map((tool) => tool.name))]));
+
+  const storeFields = new Map(
+    stores.map((store) => {
+      const fields = schemas.find((schema) => schema.name === store.schema)!.fields;
+      return [store.name, new Map(fields.map((field) => [field.name, field.fieldType]))];
+    }),
+  );
+
+  const storePrivate = new Map(
+    stores.map((store) => [store.name, new Set(schemas.find((schema) => schema.name === store.schema)!.fields.filter((field) => field.sensitive).map((field) => field.name))]),
+  );
 
   for (const flow of flows) {
     const flowSymbols = new Map(declaredSymbols);
@@ -77,6 +91,8 @@ function validateFlows({ flows, apis, servers, declaredSymbols, schemasNames }: 
       declaredSymbols: flowSymbols,
       apiArity,
       mcpTools,
+      storeFields,
+      storePrivate,
       publishable,
       loopStack: [],
     });

@@ -12,13 +12,14 @@ const RESULTS: ReadonlySet<ExpressionNode["type"]> = new Set([
   "McpCallExpression",
   "CheckExpression",
   "PublishExpression",
+  "StoreCallExpression",
 ]);
 
 export function parsePropagation(context: IParserContext, expression: ExpressionNode): { propagate?: true } {
   if (context.peek().type !== "QUESTION") return {};
   const mark = context.peek();
   if (!RESULTS.has(expression.type)) {
-    syntaxError(`SyntaxError: '?' only follows 'use', 'call', 'check' or 'publish', at line ${mark.line}, column ${mark.column}.`);
+    syntaxError(`SyntaxError: '?' only follows 'use', 'call', 'check', 'publish' or a store operation, at line ${mark.line}, column ${mark.column}.`);
   }
   context.advance();
   return { propagate: true };

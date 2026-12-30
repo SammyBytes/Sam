@@ -8,6 +8,7 @@ export {
   loadAuditConfig,
   loadConfig,
   loadDataProtector,
+  loadStoreConfig,
   loadMetricsDirectory,
   type CheckConfig,
   type ConfiguredSeverity,
@@ -17,3 +18,4 @@ export {
   type AnalyzeSourceOptions,
 } from "./analyzeSource";
 export { loadServeConfig, type ApprovalConfig, type ScheduleConfig, type ServeConfig, type TriggerConfig, type WebhookConfig } from "./serveConfig";
+export { watchPolicy, type PolicyWatch } from "./policy";

@@ -37,6 +37,7 @@ backends behave alike. Two things are missing before C can be written:
 | sequential `for`, `loop with { max_rounds }` | yes | `max_rounds` must be a literal |
 | `use Agent<Schema>`, `approve` | yes | through the host |
 | `api` / `call` | later | the host would own TLS and the token |
+| [`store`](../proposals/store.md) (proposed) | later | a `flash` provider; no `sensitive` fields, maybe no `keep_for` |
 | `parallel` | refused | no threads assumed |
 | `check`, `capabilities`, local runners | refused | they need a shell and processes |
 | `use unsafe`, `file()` | refused | unbounded text |

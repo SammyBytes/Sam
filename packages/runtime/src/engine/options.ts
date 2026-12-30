@@ -1,3 +1,4 @@
+import type { StorePolicy } from "../store/types";
 import type { McpDefinition } from "../mcp/types";
 import type { AuditLog } from "../audit/log";
 import type { ApiCallRecord } from "../api/types";
@@ -40,6 +41,10 @@ export interface RuntimeOptions {
   mcpAllowedHosts?: readonly string[];
   /** The declared servers, for the agents that are given tools. */
   mcpServers?: McpDefinition[];
+  /** Called before an agent runs; what it returns gives a `sam.toml` written meanwhile. */
+  watchPolicy?: () => () => string | undefined;
+  /** `[store]` of `sam.toml`. */
+  storePolicy?: StorePolicy;
   /** Hosts `call` may reach (`[api] allowed_hosts`). Every host when omitted. */
   apiAllowedHosts?: readonly string[];
   /** Records every agent call, `api` call and approval. */

@@ -5,7 +5,8 @@ const SHORT = 3;
 export interface Vault {
   /** Registers a value under a placeholder, and returns the placeholder in use. */
   add(field: string, value: string, preferred?: string): string;
-  hide(text: string): string;
+  /** `shown` are values this text may carry as they are. */
+  hide(text: string, shown?: ReadonlySet<string>): string;
   /** Puts the real values back in every string of `value`. */
   restore<T>(value: T): T;
 }
@@ -26,9 +27,9 @@ export function createVault(): Vault {
       return placeholder;
     },
 
-    hide(text) {
+    hide(text, shown) {
       // one pass, so a value is never looked for inside a placeholder just written
-      const found = matcher([...placeholders.keys()]);
+      const found = matcher([...placeholders.keys()].filter((value) => !shown?.has(value)));
       if (!found) return text;
       // placeholders already in the text are kept as they are
       const known = [...values.keys()].map(escape);

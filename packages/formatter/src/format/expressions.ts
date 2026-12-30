@@ -1,6 +1,7 @@
 import {
   consume,
   expect,
+  lookahead,
   match,
   peek,
   type FormatContext,
@@ -120,6 +121,12 @@ function formatArguments(
 
   if (peek(context).type !== "RPAREN" && peek(context).type !== "RBRACKET") {
     while (true) {
+      // `field: value`, as tools and stores name their arguments
+      if (lookahead(context, 1)?.type === "COLON") {
+        consume(context);
+        expect(context, "COLON");
+        context.writer.write(": ");
+      }
       formatExpression(context);
       if (!match(context, "COMMA")) break;
       context.writer.write(", ");
@@ -167,6 +174,13 @@ function formatUse(context: FormatContext): void {
   formatExpression(context);
   expect(context, "RPAREN");
   context.writer.write(")");
+
+  if (peek(context).value === "reads" && lookahead(context, 1)?.type === "LBRACKET") {
+    context.writer.space();
+    consume(context);
+    context.writer.space();
+    formatArray(context);
+  }
 }
 
 /** Reads a type annotation: `string`, `string[]` or `"a" | "b"`. */

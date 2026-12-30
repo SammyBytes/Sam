@@ -37,7 +37,8 @@ pub async fn run_project(app: AppHandle, running: State<'_, Running>, run_id: St
         .set_process_group(true)
         .current_dir(&at)
         // the window never writes to stdin, so without --no-stdin an empty input would wait forever
-        .args(["run", &file, "--events-verbose", "--no-stdin", "--approve-stdin"])
+        // the person's own window shows their data as it is
+        .args(["run", &file, "--events-verbose", "--reveal", "--no-stdin", "--approve-stdin"])
         .args(token_limit.map(|n| format!("--token-limit={n}")))
         // only the one other choice there is gets through
         .args((token_limit.is_some() && on_token_limit.as_deref() == Some("warn")).then_some("--on-token-limit=warn"))

@@ -1,5 +1,5 @@
 import { loadMcpLock } from "./mcp/lockFile";
-import { loadAllowedHosts, loadApprovalRequired, loadAuditConfig } from "@sam-lang/analysis";
+import { loadAllowedHosts, loadApprovalRequired, loadAuditConfig, loadStoreConfig } from "@sam-lang/analysis";
 import { defineCommand } from "citty";
 import { dirname, resolve } from "node:path";
 import { generateCode, Parser, tokenize } from "@sam-lang/compiler";
@@ -56,6 +56,7 @@ export default defineCommand({
         mcpAllowedHosts: await loadAllowedHosts(sourceDir, "mcp"),
         mcpLock: loadMcpLock(sourcePath),
         requireApproval: await loadApprovalRequired(sourceDir),
+        storePolicy: await loadStoreConfig(sourceDir),
       });
     } catch (error) {
       process.stderr.write(`${errorMessage(error)}\n`);

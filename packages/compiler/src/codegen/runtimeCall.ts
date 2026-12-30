@@ -19,6 +19,7 @@ function runtimeSettings(options: CodegenOptions | undefined, servers: readonly 
     apiAllowedHosts: options?.apiAllowedHosts,
     requireApproval: options?.requireApproval || undefined,
     mcpAllowedHosts: options?.mcpAllowedHosts,
+    storePolicy: options?.storePolicy,
   }).filter(([, value]) => value !== undefined);
   const written = entries.map(([key, value]) => `${key}: ${JSON.stringify(value)}`);
   // variables declared above, not values

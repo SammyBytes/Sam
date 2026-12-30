@@ -312,6 +312,10 @@ sam <command> [options]
 | `sam deny <id> [dir]` | Deny a waiting question. |
 | `sam audit <file>` | Check that a run's audit record was not edited. |
 | `sam mcp sync <file>` | Write the lock file with the types of a program's MCP tools. |
+| `sam store list <file>` | Show a program's stores and how many records each keeps. |
+| `sam store show <file> <name>` | Print the newest records, private values hidden. |
+| `sam store export <file> <name>` | Print every record as JSON lines. |
+| `sam store delete <file> <name>` | Delete records. |
 | `sam copies` | Review, apply or discard the copies of a folder left by agents. |
 | `sam --version` | Print the CLI version. |
 | `sam --help` | Show global or command-specific help. |
@@ -348,7 +352,8 @@ written and the command exits `2`. Write failures exit `1`.
 | `--dry-run-api` | Synthetic `api` call outcome: `pass`, `fail`, or comma-separated `Name:outcome`. |
 | `--dry-run-approve` | Synthetic answer to `approve`: `pass` or `fail`. |
 | `--events` | Stream run events as NDJSON on stdout. Cannot be combined with `--json`. |
-| `--events-verbose` | Like `--events`, with prompts, outputs and the result in the events. |
+| `--events-verbose` | Like `--events`, with prompts, outputs and the result in the events, private values replaced. |
+| `--reveal` | With `--events-verbose`: keep private values as they are. |
 | `--no-stdin` | Never read the flow input from stdin. |
 | `--args-stdin` | Read the flow arguments from stdin as a JSON array of strings. |
 | `--approve-stdin` | For hosts: write `approve` questions to stdout and read the answers from stdin. |
@@ -441,6 +446,8 @@ Initial rules:
 | `lint/unenforced-schema` | warning | A schema-backed `use` whose provider lacks `strict_schema: true`. |
 | `lint/unpinned-package` | warning | An `mcp` server that runs a package without an exact version. |
 | `lint/rule-of-two` | warning | Untrusted text and sensitive data reach a step that can also write or send, with no `approve`. |
+| `lint/store-key-reach` | warning | An encrypted store in a program with an agent that may run commands. |
+| `lint/private-grant` | warning | A `use` with `reads`, which sends private values to that step's model. |
 | `lint/model-chosen-target` | warning | An `api` path parameter taken from agent output, so the model picks which record is used. |
 
 #### Configuration
@@ -545,6 +552,12 @@ sam stats --last 20       # only the 20 newest runs of each flow
 With `--last`, the `runs` of `--json` counts only the runs selected.
 
 A cost shown as `?` was not reported by the runner; `+` marks a total that leaves some calls out.
+
+### `sam store <list|show|export|delete> <file> [name]`
+
+Shows and deletes what the [stores](#stores) of a program keep. `show` and `export` print private values as `***`
+unless `--reveal` is given. `delete` takes `--where field=value`; without it, it removes everything, even records
+that can no longer be read.
 
 ### `sam serve [dir]`
 
@@ -1310,6 +1323,53 @@ protector = "https://dlp.internal/protect"
 If the protector fails, the model is not called. See [sensitive data](./docs/SECURITY_AND_DATA.md#sensitive-data) for
 its format and limits, the [proposals](./docs/proposals/) for the design, and [`examples/api`](./examples/api) for a
 local server and a flow to try.
+
+### Stores
+
+A `store` keeps records between runs. Its operations are `append`, `latest`, `last(n)` and `count`; filters are
+equality only. `?` stops the flow on a failure.
+
+```sam
+schema Result {
+  branch: string,
+  passed: boolean
+}
+
+store History {
+  provider: sqlite,
+  schema: Result,
+  keep: 500
+}
+
+flow main(branch: string) {
+  let failures = History.count(branch: branch, passed: false)?
+  History.append(branch: branch, passed: true)?
+  return failures
+}
+```
+
+`sqlite` writes `.sam/store/<name>.db` and needs `keep`. `unique: field` refuses a repeated value.
+
+Fields marked `sensitive` are encrypted with the secret named by `encryption_key: env("STORE_KEY")`. A project can
+demand more in `sam.toml`, which a program cannot weaken:
+
+```toml
+[store]
+encrypt = "all"           # every value, not only the private ones
+key_env = "STORE_KEY"     # for stores that name no key
+directory = "/var/lib/sam/claims"
+```
+
+A model receives a placeholder for each private value. One step can be given the real one, in the source:
+`use Writer<Reply>(member.value.note) reads [Members.email]`.
+
+Encryption protects a copied or cached file. It does not stop a process of the same user, such as an agent that runs
+commands, from deleting it ([limits](./docs/proposals/store.md)).
+
+On Linux, agents and checks cannot read Sam's environment or memory, where the
+keys are. A run fails with `POLICY_CHANGED` when a `sam.toml` is written while an
+agent or a `check` runs, and `sam serve` refuses runs after one changes until it
+is restarted.
 
 ### MCP servers
 

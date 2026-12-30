@@ -14,6 +14,8 @@ export interface PlanAgentStep {
   runner?: string;
   provider?: string;
   model?: string;
+  /** Private fields this call is granted, as `Store.field`. */
+  reads?: string[];
 }
 
 /** A planned check execution. */
@@ -44,6 +46,14 @@ export interface PlanApiStep {
   name: string;
 }
 
+/** One operation on a `store`. */
+export interface PlanStoreStep {
+  kind: "store";
+  id?: string;
+  /** `Name.operation`. */
+  name: string;
+}
+
 /** A call a flow makes to a tool of an `mcp` server. */
 export interface PlanMcpStep {
   kind: "mcp";
@@ -60,6 +70,15 @@ export interface PlanApi {
   destination: string;
   /** Variable holding the credential. A literal one is never printed. */
   credential?: string;
+}
+
+/** Records the program keeps, and where. */
+export interface PlanStore {
+  name: string;
+  provider: string;
+  /** The file, for `sqlite`. */
+  path?: string;
+  keep?: number;
 }
 
 /** An MCP server and the only tools the program may use from it. */
@@ -110,6 +129,7 @@ export type PlanStep =
   | PlanCheckStep
   | PlanApiStep
   | PlanMcpStep
+  | PlanStoreStep
   | PlanApproveStep
   | PlanPublishStep
   | PlanBranchStep
@@ -127,5 +147,7 @@ export interface PlanReport {
   apis?: PlanApi[];
   /** Declared `mcp` servers. Absent when the program has none. */
   mcp?: PlanMcp[];
+  /** Declared `store`s. Absent when the program has none. */
+  stores?: PlanStore[];
   steps: PlanStep[];
 }

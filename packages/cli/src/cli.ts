@@ -1,5 +1,9 @@
 #!/usr/bin/env bun
+import { hardenProcess } from "@sam-lang/runtime";
 import { defineCommand, runMain } from "citty";
+
+// before any command reads a key: no agent or check of the same user may read it from here
+hardenProcess();
 
 const main = defineCommand({
   meta: {
@@ -22,6 +26,7 @@ const main = defineCommand({
     fmt: () => import("./commands/fmt").then((m) => m.default),
     mcp: () => import("./commands/mcp").then((m) => m.default),
     lsp: () => import("./commands/lsp").then((m) => m.default),
+    store: () => import("./commands/store").then((m) => m.default),
     copies: () => import("./commands/copies").then((m) => m.default),
     ast: () => import("./commands/ast").then((m) => m.default).catch(() => {
       console.error("AST command module not found.");

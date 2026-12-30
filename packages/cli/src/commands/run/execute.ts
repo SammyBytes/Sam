@@ -1,3 +1,4 @@
+import type { PolicyWatch } from "@sam-lang/analysis";
 import { realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,6 +16,8 @@ import {
   type ProtectorTarget,
   defineApi,
   defineMcp,
+  defineStore,
+  type RuntimeOptions,
   createUsageCollector,
   type EventTap,
   FileReadError,
@@ -51,6 +54,10 @@ export interface ExecuteProgramOptions {
   /** Hosts `call` may reach; every host when omitted. */
   apiAllowedHosts?: readonly string[];
   mcpAllowedHosts?: readonly string[];
+  /** `[store]` of the project. */
+  storePolicy?: RuntimeOptions["storePolicy"];
+  /** Fails the run when a `sam.toml` is written while an agent or a check runs. */
+  policy?: PolicyWatch;
   /** What happens at `tokenLimit`. */
   onTokenLimit?: "stop" | "warn";
 }
@@ -65,6 +72,8 @@ export interface ExecuteOutcome {
   result: unknown;
   /** Aggregated token and cost usage for this run. */
   usage: FlowUsageReport;
+  /** What a model would see of a value, private data replaced. */
+  redact?: (value: unknown) => Promise<unknown>;
   /** Planned effects, present only for a dry run. */
   dryRun?: DryRunReport;
 }
@@ -133,6 +142,8 @@ export async function executeProgram(
         onTokenLimit: options.onTokenLimit,
         apiAllowedHosts: options.apiAllowedHosts,
         mcpAllowedHosts: options.mcpAllowedHosts,
+        storePolicy: options.storePolicy,
+        watchPolicy: options.policy?.during,
         approver: options.approver,
         approverName: options.approverName ?? process.env.USER ?? process.env.USERNAME,
         audit,
@@ -166,13 +177,19 @@ export async function executeProgram(
     ? createDryRunCheck(dryRunCollector, options.dryRunOutcomes)
     : runCheck;
 
-  const finish = async (result: unknown): Promise<ExecuteOutcome> => {
+  const finish = async (found: unknown): Promise<ExecuteOutcome> => {
+    // a `check`, or a flow that went on past the agent's error, ends here all the same
+    const changed = options.policy?.changed();
+    const result = changed
+      ? { ok: false, error: { code: "POLICY_CHANGED", message: `${changed} was written while an agent or a check ran. Review it before running again.` } }
+      : found;
     await audit?.record({ kind: "end", ok: !isFailed(result) });
     return outcome(result);
   };
 
   const outcome = (result: unknown): ExecuteOutcome => ({
     result,
+    ...(runtime?.redact ? { redact: runtime.redact } : {}),
     ...(audit ? { audit: { file: audit.path, head: audit.head() } } : {}),
     usage: usageCollector.report(),
     ...(apiCalls.length > 0 ? { apiCalls } : {}),
@@ -181,7 +198,10 @@ export async function executeProgram(
 
   const observedCheck = options.events ? options.events.wrapCheck(checkRunner) : checkRunner;
   // the generated module creates its runtime before a flow can run a check
-  const recordedCheck: typeof runCheck = (spec, checkOptions) => runtime!.recordChecks(observedCheck)(spec, checkOptions);
+  const recordedCheck: typeof runCheck = (spec, checkOptions) => {
+    const changed = options.policy?.during();
+    return runtime!.recordChecks(observedCheck)(spec, checkOptions).finally(() => changed?.());
+  };
 
   try {
     Object.assign(globalThis, {
@@ -190,6 +210,7 @@ export async function executeProgram(
       chunk,
       defineApi,
       defineMcp,
+      defineStore,
       sensitive,
       runCheck: recordedCheck,
     });

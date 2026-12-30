@@ -17,6 +17,8 @@ interface Declarations {
   agents: Map<string, AgentNode>;
   apis: Map<string, ApiNode>;
   sensitiveSchemas: Set<string>;
+  /** Stores whose records have `sensitive` fields. */
+  sensitiveStores: Set<string>;
   /** Destinations that ask a person before anything is published. */
   approvedDestinations: Set<string>;
   /** `server.tool` entries marked `mut`. */
@@ -52,7 +54,7 @@ export function analyzeRuleOfTwo(program: ProgramNode): Diagnostic[] {
 }
 
 function declarationsOf(program: ProgramNode): Declarations {
-  const declarations: Declarations = { agents: new Map(), apis: new Map(), sensitiveSchemas: new Set(), approvedDestinations: new Set(), mutatingTools: new Set() };
+  const declarations: Declarations = { agents: new Map(), apis: new Map(), sensitiveSchemas: new Set(), sensitiveStores: new Set(), approvedDestinations: new Set(), mutatingTools: new Set() };
   const schemas: SchemaNode[] = [];
   for (const node of program.body) {
     if (node.type === "AgentDeclaration") declarations.agents.set(node.name, node);
@@ -73,6 +75,9 @@ function declarationsOf(program: ProgramNode): Declarations {
         declarations.sensitiveSchemas.add(schema.name);
       }
     }
+  }
+  for (const node of program.body) {
+    if (node.type === "StoreDeclaration" && declarations.sensitiveSchemas.has(node.schema)) declarations.sensitiveStores.add(node.name);
   }
   return declarations;
 }
@@ -102,6 +107,11 @@ function analyzeFlow(flow: FlowNode, declarations: Declarations, report: Report)
     if (node.type === "ApiCallExpression") {
       const returns = declarations.apis.get(node.apiName as string)?.returns;
       return { untrusted: true, sensitive: declarations.sensitiveSchemas.has(returns ?? ""), exposed: new Set() };
+    }
+    // what was saved earlier may have come from a model or from outside
+    if (node.type === "StoreCallExpression" && node.operation !== "append") {
+      const private_ = node.operation !== "count" && declarations.sensitiveStores.has(node.store as string);
+      return { untrusted: true, sensitive: private_, exposed: new Set() };
     }
     if (node.type === "McpCallExpression") {
       return { untrusted: true, sensitive: declarations.sensitiveSchemas.has((node.schema as string) ?? ""), exposed: new Set() };
