@@ -69,11 +69,35 @@
 .sb__card--group { align-items: center; justify-content: center; text-align: center; }
 .sb__card--group b { font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb__card--group small { font-size: 11px; color: var(--text-secondary); }
+.sb__node { transition: opacity var(--duration-base) var(--ease-standard); }
+.sb__node[data-dim] { opacity: .28; }
+.sb__wire[data-dim] { opacity: .25; }
+.sb-find, .sb-index { position: absolute; z-index: 3; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 16px; background: var(--surface-raised); border: 1px solid var(--border-default); box-shadow: 0 18px 50px color-mix(in srgb, var(--color-ink-950) 50%, transparent); cursor: default; }
+.sb-find { left: 50%; top: 24px; transform: translateX(-50%); width: 340px; max-width: calc(100% - 28px); max-height: min(420px, calc(100% - 48px)); }
+.sb-find input { height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border-default); background: color-mix(in srgb, var(--color-ink-950) 35%, transparent); color: var(--text-primary); font: inherit; }
+.sb-find input:focus-visible { border-color: var(--accent-from); outline: none; }
+.sb-find__list, .sb-index > div { overflow: auto; display: grid; gap: 2px; align-content: start; }
+.sb-find .sb-row[aria-selected="true"] { background: var(--surface-hover); }
+.sb-find p, .sb-index p { margin: 0; padding: 8px; font-size: 12px; color: var(--text-secondary); }
+.sb-index { left: 14px; top: 14px; width: 260px; max-height: calc(100% - 90px); }
+.sb-index header { display: flex; align-items: center; justify-content: space-between; padding-left: 8px; font-size: 13px; }
+.sb-index__row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 9px; text-align: left; font-size: 12px; }
+.sb-index__row:hover { background: var(--surface-hover); }
+.sb-index__row i { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--border-strong); }
+.sb-index__row[data-kind="branch"] i { background: var(--hue-decide); }
+.sb-index__row[data-kind="each"] i, .sb-index__row[data-kind="parallel"] i { background: var(--hue-each); }
+.sb-index__row[data-kind="repeat"] i { background: var(--hue-repeat); }
+.sb-index__row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-index__row small { color: var(--text-secondary); }
+.sb-map { position: absolute; right: 14px; bottom: 14px; width: 180px; height: 120px; padding: 6px; border-radius: 12px; border: 1px solid var(--border-subtle); background: color-mix(in srgb, var(--surface-raised) 92%, transparent); cursor: pointer; }
+.sb-map__frame { fill: none; stroke: var(--border-default); vector-effect: non-scaling-stroke; }
+.sb-map__step { fill: var(--border-strong); }
+.sb-map__view { fill: color-mix(in srgb, var(--accent-from) 12%, transparent); stroke: var(--accent-from); vector-effect: non-scaling-stroke; }
 .sb__wire[data-on] { stroke: var(--accent-from); stroke-width: 2; }
 .sb__wires marker.on path { fill: var(--accent-from); }
 .sb__hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
 .sb__hit:hover { stroke: color-mix(in srgb, var(--accent-from) 22%, transparent); }
-.sb__legend { position: absolute; left: 16px; bottom: 14px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 16px; max-width: 60%; font-size: 12px; color: var(--text-secondary); pointer-events: none; }
+.sb__legend { position: absolute; left: 16px; bottom: 14px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 16px; max-width: 60%; font-size: 12px; color: var(--text-secondary); pointer-events: none; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--surface-base) 85%, transparent); }
 .sb__legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .sb__legend details { pointer-events: auto; }
 .sb__legend pre { max-height: 240px; overflow: auto; padding: 10px; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--border-subtle); white-space: pre-wrap; font-size: 11px; }
