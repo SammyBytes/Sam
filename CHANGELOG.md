@@ -79,7 +79,8 @@ A security release. Update from 0.15.0 or earlier.
 ### Changed
 
 - A program that called a JavaScript method or function inside a flow no longer compiles.
-- A variable cannot be named `this` or another reserved word.
+- A variable cannot be named `this`, another reserved word, or a JavaScript name such as `JSON` that the generated
+  code uses; nor can a flow.
 
 ## [0.15.0] - 2026-12-26
 
