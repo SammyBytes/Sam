@@ -21,6 +21,8 @@ export type Backend = {
   discard: (folder: string, copy: string) => Promise<void>;
   /** Saves the flow and runs it for real; `wanted` names the saved key that fills each variable. */
   runProject: (folder: string, run: { name: string; flow: string; sb: string; work?: string; input: string; wanted: Record<string, string>; tokenLimit?: number; onTokenLimit?: "warn" }, onLine: (line: string) => void) => Running;
+  /** Runs a `.sb` where it is, or rehearses it (`dry`: no agent or command runs). The file is not written. */
+  runSb: (run: { path: string; flow: string; args: string[]; dry: boolean; wanted: Record<string, string> }, onLine: (line: string) => void) => Running;
   detectAgents: () => Promise<Agent[]>;
   quota: () => Promise<string>;
   antigravityModels: () => Promise<string[]>;
@@ -83,6 +85,16 @@ const native: Backend = {
     const runId = crypto.randomUUID();
     return {
       done: invoke<void>("run_project", { runId, folder, ...run, onLine: channel }),
+      stop: () => void invoke("cancel_run", { runId }),
+      answer: (id, approved) => void invoke("answer_run", { runId, id, approved }),
+    };
+  },
+  runSb: (run, onLine) => {
+    const channel = new Channel<string>();
+    channel.onmessage = onLine;
+    const runId = crypto.randomUUID();
+    return {
+      done: invoke<void>("run_sb", { runId, ...run, onLine: channel }),
       stop: () => void invoke("cancel_run", { runId }),
       answer: (id, approved) => void invoke("answer_run", { runId, id, approved }),
     };
@@ -163,6 +175,29 @@ export function demoBackend(): Backend {
           if (!(await reply)) return void say({ type: "run:end", ok: false, error: { message: "No aprobado" } });
         }
         say({ type: "run:end", ok: true, result: "Fin de la demostración." });
+      };
+      return { done: play(), stop: () => { stopped = true; answered(false); }, answer: (_id: number, approved: boolean) => answered(approved) };
+    },
+    // a browser has no `sam`: the steps of the file "answer" one after another
+    runSb: (run, onLine) => {
+      let stopped = false;
+      let answered: (approved: boolean) => void = () => {};
+      const say = (event: object) => !stopped && onLine(JSON.stringify(event));
+      const play = async () => {
+        const tree = await backend.parseSb(run.path);
+        for (const [, agent, check, approve] of tree.matchAll(/"agentName":"(\w+)"|"checkName":"(\w+)"|"type":"ApproveExpression","message":"([^"]*)"/g)) {
+          if (stopped) return;
+          if (approve !== undefined) {
+            const reply = new Promise<boolean>((resolve) => (answered = resolve));
+            say({ type: "approval:request", id: 1, message: approve, data: run.args.join(", ") });
+            if (!(await reply)) return void say({ type: "run:end", ok: false, error: { message: "not approved" } });
+            continue;
+          }
+          say({ type: "step:start", name: agent ?? check });
+          await new Promise((r) => setTimeout(r, 400));
+          say({ type: "step:end", name: agent ?? check, ok: true, duration_ms: 400, output: "demo", usage: run.dry ? undefined : { costUsd: 0.01, inputTokens: 900 } });
+        }
+        say({ type: "run:end", ok: true, result: "demo" });
       };
       return { done: play(), stop: () => { stopped = true; answered(false); }, answer: (_id: number, approved: boolean) => answered(approved) };
     },

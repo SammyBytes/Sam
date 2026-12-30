@@ -12,6 +12,8 @@ export type Step = {
   type: "step"; id: string; kind: StepKind; name: string;
   /** Its name and which of that name it is: what a person's choices are kept under, as the file is edited. */
   key: string;
+  /** Where the call is written, `line:column`: what `sam` says a step by when it runs. */
+  spot?: string;
   /** The runner or provider of an agent, to draw its logo. */
   by?: string;
   /** It only runs when this is true. */
@@ -24,9 +26,12 @@ export type Item =
   | { type: "loop"; id: string; loop: "each" | "parallel" | "repeat"; over: string; at?: string; when?: string; body: Item[] }
   | { type: "branch"; id: string; on: string; when?: string; yes: Item[]; no: Item[] };
 
-export type FlowView = { name: string; params: string[]; items: Item[]; /** Lines that call nothing: they only shape data. */ other: string[] };
+/** What a flow is asked for when it runs, as `sam run` will read it. */
+export type Input = { name: string; kind: "string" | "number" | "boolean" | "list" | "choice"; choices?: string[] };
 
-export type SbView = { edition: string; flows: FlowView[] };
+export type FlowView = { name: string; params: string[]; inputs: Input[]; items: Item[]; /** Lines that call nothing: they only shape data. */ other: string[] };
+
+export type SbView = { edition: string; /** The variables the file reads with `env("…")`. */ env: string[]; flows: FlowView[] };
 
 const text = (value: unknown): string => (typeof value === "string" ? value : JSON.stringify(value));
 
@@ -80,7 +85,15 @@ export function toView(program: Ast): SbView {
   const flows: Ast[] = [];
   for (const d of program.body as Ast[]) d.type === "FlowDeclaration" ? flows.push(d) : declared.set(`${d.type}:${d.name}`, d);
   const names = new Set(flows.map((f) => f.name as string));
-  return { edition: program.edition, flows: flows.map((f) => flowView(f, declared, names)) };
+  const env = new Set<string>();
+  const find = (node: unknown): void => {
+    if (!node || typeof node !== "object") return;
+    const { type, value } = node as Ast;
+    if (type === "EnvLiteral" && typeof value === "string") env.add(value);
+    Object.values(node).forEach(find);
+  };
+  find(program.body);
+  return { edition: program.edition, env: [...env].sort(), flows: flows.map((f) => flowView(f, declared, names)) };
 }
 
 function flowView(flow: Ast, declared: Map<string, Ast>, flows: Set<string>): FlowView {
@@ -95,6 +108,12 @@ function flowView(flow: Ast, declared: Map<string, Ast>, flows: Set<string>): Fl
 
   /** The step a call makes. */
   function called(e: Ast): Step {
+    const made = stepFor(e);
+    const at = e.span?.start;
+    return at ? { ...made, spot: `${at.line}:${at.column}` } : made;
+  }
+
+  function stepFor(e: Ast): Step {
     switch (e.type) {
       case "UseExpression": {
         const own = properties(declared.get(`AgentDeclaration:${e.agentName}`));
@@ -216,5 +235,11 @@ function flowView(flow: Ast, declared: Map<string, Ast>, flows: Set<string>): Fl
     }
   };
   name(items);
-  return { name: flow.name, params, items, other };
+  const inputs = (flow.params as Ast[]).map((p): Input => {
+    const type = p.type as unknown as Ast | undefined;
+    if (type?.kind === "EnumType") return { name: p.name, kind: "choice", choices: type.values };
+    if (type?.kind === "ArrayType") return { name: p.name, kind: "list" };
+    return { name: p.name, kind: type?.name === "number" || type?.name === "boolean" ? type.name : "string" };
+  });
+  return { name: flow.name, params, inputs, items, other };
 }

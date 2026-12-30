@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Parser, tokenize } from "../../../../packages/compiler/src";
+import { answered, begin, end, read, worst } from "../core/sbview/live";
 import { SHAPES, layout, type Cards, type Drawing, type Point } from "../core/sbview/layout";
 import { fits, shift } from "../core/sbview/move";
 import { besides, next, path } from "../core/sbview/path";
@@ -209,5 +210,51 @@ describe("following a flow", () => {
     const walked = [at];
     for (let i = 0; i < 20 && next(round, at)[0]; i++) walked.push((at = next(round, at)[0]!));
     expect(walked).toEqual(steps(cycle.items).map((s) => s.key));
+  });
+});
+
+describe("a run, read onto the drawing", () => {
+  const source = `agent A {\n runner: mock,\n workspace: "."\n}\nagent B {\n runner: mock,\n workspace: "."\n}\ncheck Tests {\n run: "true",\n timeout: 30s,\n cwd: "."\n}\nflow main(text: string, n: number, go: boolean, many: string[]) {\n  let a = use unsafe A(text)\n  if (go) {\n    let b = use unsafe B(text)\n  }\n  let fix = loop with { max_rounds: 3 } {\n    let again = use unsafe A(text)\n    let ok = check Tests\n  }\n  let yes = approve "Ship?" (text)\n  return text\n}\n`;
+  const flow = view(source).flows[0]!;
+  const order = steps(flow.items);
+  const say = (events: object[], from = begin(order)) => events.reduce((live: ReturnType<typeof begin>, e) => read(live, order, JSON.stringify(e)), from);
+  const ran = (name: string, ok = true) => [{ type: "step:start", name }, { type: "step:end", name, ok, duration_ms: 10, usage: { costUsd: 0.5 } }];
+
+  test("knows what the flow asks for", () => {
+    expect(flow.inputs).toEqual([{ name: "text", kind: "string" }, { name: "n", kind: "number" }, { name: "go", kind: "boolean" }, { name: "many", kind: "list" }]);
+  });
+
+  test("tells two steps of one name apart, and counts the turns of a loop", () => {
+    const live = say([...ran("A"), ...ran("A"), ...ran("Tests", false), ...ran("A"), ...ran("Tests")]);
+    expect([live.steps["A#1"]?.times, live.steps["A#2"]?.times, live.steps["Tests#1"]?.times]).toEqual([1, 2, 2]);
+    expect(live.steps["Tests#1"]?.state).toBe("done");
+    expect(live.cost).toBe(2.5);
+  });
+
+  test("marks what waits, what was skipped and what did not finish", () => {
+    const asking = say([...ran("A"), { type: "approval:request", id: 7, message: "Ship?", data: "x" }]);
+    expect(asking.asked).toMatchObject({ id: 7, step: "Ship?#1" });
+    const good = say([{ type: "run:end", ok: true, result: "done" }], answered(asking, true));
+    expect([good.steps["B#1"]?.state, good.steps["Ship?#1"]?.state, good.over?.ok]).toEqual(["skipped", "done", true]);
+    const stopped = end(say([{ type: "step:start", name: "A" }]), order, { ok: false, error: "stopped", cost: null, tokens: 0 });
+    expect([stopped.steps["A#1"]?.state, stopped.steps["B#1"]]).toEqual(["failed", undefined]);
+    expect(worst(["done", undefined, "running"])).toBe("running");
+  });
+
+  test("goes by where a step is written, when sam says it", () => {
+    const second = order.filter((s) => s.name === "A")[1]!;
+    const live = say([{ type: "step:start", name: "A", node: `main:${second.spot}` }]);
+    expect(Object.keys(live.steps)).toContain(second.key);
+    expect(live.steps["A#1"]).toBeUndefined();
+  });
+
+  test("claims nothing about an approval in a rehearsal", () => {
+    const rehearsed = say([{ type: "run:end", ok: true }], begin(order, true));
+    expect([rehearsed.steps["Ship?#1"], rehearsed.steps["A#1"]?.state]).toEqual([undefined, "skipped"]);
+  });
+
+  test("stays running while any of several at once is", () => {
+    const live = say([{ type: "step:start", name: "A" }, { type: "step:start", name: "A" }, { type: "step:end", name: "A", ok: true }]);
+    expect([live.steps["A#1"]?.state, live.steps["A#1"]?.open]).toEqual(["running", 1]);
   });
 });

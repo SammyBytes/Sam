@@ -1,4 +1,4 @@
-//! Looking at a `.sb` someone wrote: pick it, read it, and have `sam` say its structure. Nothing is written or run.
+//! Looking at a `.sb` someone wrote: pick it, read it, and have `sam` say its structure. Nothing here writes or runs it.
 
 use std::path::{Path, PathBuf};
 
@@ -11,7 +11,7 @@ use crate::projects;
 const BIGGEST: u64 = 1024 * 1024;
 
 /// Only a `.sb` file is read, so the window cannot ask for anything else on the computer.
-fn flow_file(path: &str) -> Result<PathBuf, String> {
+pub(crate) fn flow_file(path: &str) -> Result<PathBuf, String> {
     let path = projects::absolute(path)?;
     if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("sb")) {
         return Err("That is not a .sb file.".to_owned());
