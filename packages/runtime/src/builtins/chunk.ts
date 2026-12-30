@@ -38,6 +38,8 @@ function scanner(text: string, maxChars: number, whole: readonly [number, number
     for (let span = inside(whole, end); span; span = inside(whole, end)) {
       end = next = span[0] > startIndex ? span[0] : span[1];
     }
+    // the space that would be dropped may be where a span begins
+    if (inside(whole, next)) next = end;
     chunks.push(text.slice(startIndex, end));
     startIndex = next;
   }
