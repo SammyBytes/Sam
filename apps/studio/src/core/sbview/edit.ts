@@ -85,6 +85,8 @@ export function target(program: Ast, step: Step): Target | null {
 /** A property's value node. A check keeps its own as plain values, not as a list of properties. */
 function asValue(declared: Ast, name: string): Ast | undefined {
   if (declared.properties) return declared.properties.find((p: Ast) => p.name === name)?.value;
+  // the time limit of a check arrives already in milliseconds, under a name of its own
+  if (name === "timeout" && typeof declared.timeoutMs === "number") return { type: "DurationLiteral", value: declared.timeoutMs };
   const raw = declared[name === "run" ? "command" : name];
   if (raw === undefined || raw === null) return undefined;
   return typeof raw === "string" ? { type: "StringLiteral", value: raw } : typeof raw === "number" ? { type: "NumberLiteral", value: raw } : raw;

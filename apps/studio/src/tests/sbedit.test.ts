@@ -50,6 +50,7 @@ describe("changing a .sb", () => {
     const fields = target(program, named("Writer"))!.fields;
     expect(fields.find((f) => f.name === "model")).toEqual({ name: "model", value: null, locked: 'env("MODEL")' });
     expect(fields.find((f) => f.name === "timeout")!.value).toBe(300);
+    expect(target(program, named("Tests"))!.fields.find((f) => f.name === "timeout")!.value).toBe(60);
     expect(fields.find((f) => f.name === "max_budget_usd")!.value).toBeNull();
   });
 
