@@ -286,6 +286,7 @@ road-stage-released = Publicado
 road-stage-next = La próxima · sin publicar
 road-stage-planned = Planeado
 hist-v0-15-0 = Herramientas MCP, APIs, auditoría
+hist-v0-15-1 = Arreglos de seguridad
 r015-label = Sam 0.15 de un vistazo
 r015-line = Herramientas de fuera. Límites que tú pones. Registro de todo.
 r015-stat-tokens = menos tokens cuando el flujo llama la herramienta

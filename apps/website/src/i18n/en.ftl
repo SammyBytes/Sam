@@ -286,6 +286,7 @@ road-stage-released = Released
 road-stage-next = Next · not released
 road-stage-planned = Planned
 hist-v0-15-0 = MCP tools, APIs, audit
+hist-v0-15-1 = Security fixes
 r015-label = Sam 0.15 at a glance
 r015-line = Tools from outside. Limits you set. A record of everything.
 r015-stat-tokens = fewer tokens when the flow calls the tool
