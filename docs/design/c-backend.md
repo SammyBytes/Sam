@@ -73,6 +73,11 @@ this leaves out the host, the JSON reader and TLS.
 
 ## Safety defaults
 
+- No pointer outlives its call: results are copied into buffers the caller owns,
+  and the generated code keeps no pointer given by the host or the caller.
+- Every output is set before anything can fail, and what the host writes is
+  terminated by the generated code, not trusted to be.
+- Generated code is built and tested with AddressSanitizer and UBSan.
 - `approve` without a host answer is denied, as in the runtime today.
 - An answer that does not match its schema is never used.
 - No credential is written into generated code.

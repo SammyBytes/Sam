@@ -52,6 +52,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Fixed
 
+- Names such as `constructor` or `toString` can be used for fields, flows and variables; they failed to parse.
+  `__proto__` is now refused by name.
 - `sam fmt` no longer fails on an MCP tool call, whose arguments are named.
 - An empty `labels` list, or a blank label, is reported as a problem with `labels`, not with `verify`.
 - The README documents the features of 0.15.0, lists every CLI command and lint rule, and no longer says a failed
