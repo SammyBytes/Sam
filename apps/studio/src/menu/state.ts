@@ -8,7 +8,7 @@ import { agentsIn } from "./disk";
 import { SAMPLE, matchKeys, readProfiles, writeProfiles, readStored, short, toProject, toStored, type Project, type Provider } from "./projects";
 
 export type Variant = "sidebar" | "rail" | "switcher";
-export type Page = "home" | "project" | "keys" | "settings" | "help" | "learn" | "news";
+export type Page = "home" | "project" | "keys" | "settings" | "help" | "learn" | "news" | "sb";
 
 /** `/menu?empty` shows the app as someone sees it the first time. */
 const FIRST_RUN = new URLSearchParams(location.search).has("empty");
@@ -204,6 +204,18 @@ export async function openFolder(): Promise<void> {
   try {
     const path = await backend.pickFolder();
     if (path) smooth(() => enter(path));
+  } catch (error) {
+    say(String(error));
+  }
+}
+
+/** The hand-written `.sb` being looked at. */
+export const [sbFile, setSbFile] = createSignal<string | null>(null);
+
+export async function openSb(): Promise<void> {
+  try {
+    const path = await backend.pickSb();
+    if (path) smooth(() => { setSbFile(path); setPage("sb"); setSearching(false); });
   } catch (error) {
     say(String(error));
   }
