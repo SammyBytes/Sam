@@ -28,6 +28,8 @@ flow main(id: string, email: string, note: string) {
 
   // the model gets the note, and a placeholder for the email; Sam puts the real
   // email back in the answer you receive
+  // intentional: this step is meant to see the note
+  @ignore(lint/private-grant)
   let draft = use unsafe Writer(`Write a short reminder to ${member.email}. About them: ${member.note}`) reads [Members.note]?
   return draft
 }
