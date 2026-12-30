@@ -1449,7 +1449,7 @@ let design = use Architect<Design>(spec.scope)?
 A flow uses the names it declares (parameters, `let`, loop variables) and calls `file`, `chunk` and other flows,
 nothing else: no JavaScript object, function or method is reachable, so a program cannot read the environment.
 Secrets are named with `env()` in declarations, never inside a flow or a template string, and `file()` refuses
-`.env` files. A `check` runs a shell command and an agent with commands can run its own: review those as code.
+`.env`, `.envrc` and `*.env` files. A `check` runs a shell command and an agent with commands can run its own: review those as code.
 
 ## Execution Model
 

@@ -53,13 +53,13 @@ export function createStores(host: StoreHost): Stores {
   // before anything starts, so no agent or check inherits it
   if (host.policy?.keyEnv) protectSecrets([env[host.policy.keyEnv]]);
 
-  const protection = (definition: StoreDefinition, records: Backend): Codec => {
+  const protection = (definition: StoreDefinition, records: Backend): Pick<Opened, "codec" | "meta"> => {
     // the operator's key wins: a program must not choose a weak one in its place
     const keyEnv = host.policy?.keyEnv ?? definition.keyEnv;
     const secret = keyEnv === undefined ? undefined : env[keyEnv] || undefined;
     const wanted = host.policy?.encrypt === "all" ? "all" : hasSensitive(definition.schema) ? "sensitive" : "clear";
     // memory never reaches a disk
-    if (!records.protection) return clearCodec;
+    if (!records.protection) return { codec: clearCodec, meta: undefined };
     if (secret !== undefined && secret.length < MIN_KEY_LENGTH) {
       throw new Failure("STORE_CONFIG_ERROR", `the key in ${keyEnv} is shorter than ${MIN_KEY_LENGTH} characters.`);
     }
@@ -73,7 +73,8 @@ export function createStores(host: StoreHost): Stores {
         records.reindex((data) => keysOf(definition, settled.codec, parse(definition, settled.codec, data)));
       }
       file.write({ ...settled.meta, unique });
-      return settled.codec;
+      // read here: after the transaction another process may already have written its own
+      return { codec: settled.codec, meta: JSON.stringify(file.read()) };
     });
   };
 
@@ -88,8 +89,7 @@ export function createStores(host: StoreHost): Stores {
     if (found) return found;
     const records = backend(definition);
     try {
-      const codec = protection(definition, records);
-      const result = { records, codec, meta: JSON.stringify(records.protection?.read()) };
+      const result = { records, ...protection(definition, records) };
       open.set(definition.name, result);
       return result;
     } catch (error) {

@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
@@ -68,4 +68,37 @@ test("another program's database is left as it is", () => {
   const after = new Database(file);
   expect(after.query("SELECT name FROM sqlite_master").all()).toEqual([{ name: "users" }]);
   after.close();
+});
+
+test("a value kept twice before `unique` stays taken while one is left", () => {
+  const before = { ...definition, keep: 9, schema: z.object({ id: z.string(), email: sensitive(z.string()) }) };
+  expect(add("a@x.com", before).ok).toBe(true);
+  expect(add("a@x.com", before).ok).toBe(true);
+  expect(add("a@x.com", { ...definition, keep: 2 }).error?.code).toBe("STORE_DUPLICATE");
+  // trims the older of the two
+  expect(add("b@x.com", { ...definition, keep: 2 }).ok).toBe(true);
+  expect(add("a@x.com", { ...definition, keep: 9 }).error?.code).toBe("STORE_DUPLICATE");
+});
+
+test.each([
+  ["a short file", (file: string) => writeFileSync(file, "x")],
+  [
+    "a database with only a meta table",
+    (file: string) => {
+      const db = new Database(file);
+      db.exec("CREATE TABLE meta (key TEXT, value TEXT)");
+      db.close();
+    },
+  ],
+])("%s is left as it is", (_, make) => {
+  const file = join(workspace, "other.db");
+  make(file);
+  const before = readFileSync(file);
+  expect(on((stores) => stores.run({ ...definition, path: "other.db" }, "count")).ok).toBe(false);
+  expect(readFileSync(file).equals(before)).toBe(true);
+});
+
+test("a new file shrinks as records are dropped", () => {
+  add("a@x.com");
+  expect(rows("PRAGMA auto_vacuum")).toEqual([{ auto_vacuum: 2 }]);
 });

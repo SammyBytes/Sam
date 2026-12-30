@@ -10,7 +10,10 @@ import type { ExpressionNode, FlowNode, ProgramNode, StatementNode } from "../as
 
 const BUILTINS: ReadonlySet<string> = new Set(["file", "chunk"]);
 /** Names the generated code declares for itself. */
-const INTERNAL: ReadonlySet<string> = new Set(["sam", "z", "runCheck", "createRuntime", "providers", "capabilities", "globalThis"]);
+const INTERNAL: ReadonlySet<string> = new Set(["sam", "z", "runCheck", "createRuntime", "providers", "capabilities", "globalThis",
+  // words of the generated language: `this` would read the module, the others would not load
+  ..."arguments await break case catch class const continue debugger default delete do else enum eval export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof undefined var void while with yield".split(" "),
+]);
 
 export function validateNames(program: ProgramNode): void {
   const flows = new Set(program.body.flatMap((node) => (node.type === "FlowDeclaration" ? [node.name] : [])));

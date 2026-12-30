@@ -20,37 +20,61 @@ export function createVault(): Vault {
   const placeholders = new Map<string, string>();
   const values = new Map<string, string>();
 
-  return {
-    add(field, value, preferred) {
-      const known = placeholders.get(value);
-      if (known) return known;
+  const add = (field: string, value: string, preferred?: string): string => {
+    const known = placeholders.get(value);
+    if (known) return known;
 
-      let placeholder = preferred && !values.has(preferred) ? preferred : "";
-      for (let index = 1; !placeholder || values.has(placeholder); index++) placeholder = `<${field}_${index}>`;
-      placeholders.set(value, placeholder);
-      values.set(placeholder, value);
-      return placeholder;
-    },
+    let placeholder = preferred && !values.has(preferred) ? preferred : "";
+    for (let index = 1; !placeholder || values.has(placeholder); index++) placeholder = `<${field}_${index}>`;
+    placeholders.set(value, placeholder);
+    values.set(placeholder, value);
+    return placeholder;
+  };
+
+  return {
+    add,
 
     hide(text, shown) {
-      // one pass, so a value is never looked for inside a placeholder just written
       const found = matcher([...placeholders.keys()].filter((value) => !shown?.has(value)));
       if (!found) return text;
-      // placeholders already in the text are kept as they are
-      const known = [...values.keys()].map(escape);
-      const pattern = new RegExp([...known, found.pattern.source].join("|"), "gu");
-      return text.replace(pattern, (match) => (values.has(match) ? match : placeholders.get(found.values.get(match)!)!));
+      // placeholders already in the text are kept as they are, and nothing is looked for inside them
+      const kept = values.size > 0 ? [...text.matchAll(new RegExp([...values.keys()].map(escape).join("|"), "gu"))] : [];
+      const inPlaceholder = (at: number): boolean => kept.some((match) => at >= match.index && at < match.index + match[0].length);
+      let result = "";
+      let done = 0;
+      for (const [start, end, first] of occurrences(text, found.pattern)) {
+        if (inPlaceholder(start)) continue;
+        const match = text.slice(start, end);
+        // values that overlap are replaced as one, so no part of either is left
+        const placeholder = placeholders.get(found.values.get(match) ?? match) ?? add(placeholders.get(found.values.get(first)!)!.slice(1).replace(/_\d+>$|>$/u, ""), match);
+        result += text.slice(done, start) + placeholder;
+        done = end;
+      }
+      return result + text.slice(done);
     },
 
     spans(text) {
       const found = matcher([...placeholders.keys()]);
-      return found ? [...text.matchAll(found.pattern)].map((match) => [match.index, match.index + match[0].length]) : [];
+      return found ? occurrences(text, found.pattern).map(([start, end]) => [start, end]) : [];
     },
 
     restore<T>(value: T): T {
       return mapStrings(value, (text) => [...values].reduce((result, [placeholder, real]) => result.replaceAll(placeholder, () => real), text)) as T;
     },
   };
+}
+
+/** Where values sit, those that overlap joined, each with the first one found there. */
+function occurrences(text: string, pattern: RegExp): [number, number, string][] {
+  const found: [number, number, string][] = [];
+  // looked ahead for, so one value does not hide another that starts inside it
+  for (const match of text.matchAll(new RegExp(`(?=(${pattern.source}))`, "gu"))) {
+    const end = match.index + match[1]!.length;
+    const last = found.at(-1);
+    if (last && match.index < last[1]) last[1] = Math.max(last[1], end);
+    else found.push([match.index, end, match[1]!]);
+  }
+  return found;
 }
 
 /** One pattern for every value, longest first so a value that contains another is replaced whole. */
