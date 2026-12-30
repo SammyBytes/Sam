@@ -2,6 +2,8 @@ import { protectSecrets } from "../engine/secrets";
 import type { StoreDefinition } from "./types";
 
 export * from "./types";
+export { hasSensitive, mapSensitive } from "./seal";
+export { storeLocation } from "./sqlite";
 export { createStores, type StoreHost, type Stores } from "./store";
 
 /** Called by generated code for each `store` declaration. */

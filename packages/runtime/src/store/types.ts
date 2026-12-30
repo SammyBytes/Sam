@@ -60,6 +60,8 @@ export interface Backend {
   newestFirst(): Iterable<string>;
   /** Appends and drops what is over `keep`. */
   append(data: string, keep: number | undefined): void;
+  /** Deletes the records that match, and leaves no copy of them behind. */
+  remove(matches: (data: string) => boolean): number;
   /** What a file remembers about its protection. Absent in memory. */
   protection?: { read(): ProtectionMeta | undefined; write(meta: ProtectionMeta): void };
   /** Runs `work` so that no other writer comes between its reads and writes. */

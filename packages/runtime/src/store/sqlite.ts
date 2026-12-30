@@ -35,11 +35,16 @@ function refuseLinks(file: string): void {
   }
 }
 
+/** Where the records of a `sqlite` store are. Creates nothing. */
+export function storeLocation(definition: Pick<StoreDefinition, "name" | "path">, workspace: string, directory?: string): string {
+  return directory === undefined ? resolve(workspace, definition.path ?? join(".sam", "store", `${definition.name}.db`)) : join(directory, `${definition.name}.db`);
+}
+
 function storeFile(definition: StoreDefinition, workspace: string, directory: string | undefined): string {
   // the operator's folder: theirs to choose, outside the project too
   if (directory !== undefined) {
     mkdirSync(directory, { recursive: true, mode: 0o700 });
-    const file = join(directory, `${definition.name}.db`);
+    const file = storeLocation(definition, workspace, directory);
     refuseLinks(file);
     return file;
   }
@@ -49,7 +54,7 @@ function storeFile(definition: StoreDefinition, workspace: string, directory: st
     const from = relative(base, path);
     return from !== ".." && !from.startsWith(`..${sep}`) && !isAbsolute(from);
   };
-  const file = resolve(base, definition.path ?? join(".sam", "store", `${definition.name}.db`));
+  const file = storeLocation(definition, base);
   if (!inside(file)) throw new Error("its path leaves the project");
 
   // checked before creating: a link on the way must not lead the new folders outside
@@ -103,6 +108,17 @@ export function sqliteBackend(definition: StoreDefinition, workspace: string, di
       insert.run(data);
       if (keep !== undefined && trim.run(keep).changes > 0) db.exec("PRAGMA incremental_vacuum");
     },
+    remove(matches) {
+      const select = db.prepare<{ seq: number; data: string }, []>("SELECT seq, data FROM records");
+      const drop = db.query("DELETE FROM records WHERE seq = ?");
+      let removed = 0;
+      try {
+        for (const row of select.all()) if (matches(row.data)) removed += drop.run(row.seq).changes;
+      } finally {
+        select.finalize();
+      }
+      return removed;
+    },
     protection: {
       read() {
         const row = db.query<{ value: string }, []>("SELECT value FROM meta WHERE id = 1").get();
@@ -113,6 +129,10 @@ export function sqliteBackend(definition: StoreDefinition, workspace: string, di
       },
     },
     exclusive: <T>(work: () => T): T => db.transaction(work).immediate(),
-    close: () => db.close(),
+    close() {
+      // the journal may still hold what was deleted or written
+      db.exec("PRAGMA incremental_vacuum; PRAGMA wal_checkpoint(TRUNCATE)");
+      db.close();
+    },
   };
 }

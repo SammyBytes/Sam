@@ -2,8 +2,8 @@
 
 **Status: part of phase 1 is implemented:** the declaration, `append`, `latest`,
 `last`, `count`, `keep`, `unique` and both providers. Also
-encrypted `sensitive` fields, `[store]` in `sam.toml` and grants. Not yet:
-`sam store` and record time. Tracked in
+encrypted `sensitive` fields, `[store]` in `sam.toml`, grants and `sam store`.
+Not yet: phases 2 to 5. Tracked in
 [#323](https://github.com/SammyBytes/Sam/issues/323); Studio cards in
 [#324](https://github.com/SammyBytes/Sam/issues/324).
 
@@ -183,7 +183,8 @@ sam store export <file> <name>
 ```
 
 `show` and `export` mask `sensitive` fields unless `--reveal` is given. `delete`
-asks first; `--yes` skips the question.
+asks first; `--yes` skips the question. Without `--where` it decodes nothing, so
+it also works when the key is lost or the schema changed.
 
 ## 8. Built for AI flows
 

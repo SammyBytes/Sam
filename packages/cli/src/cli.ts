@@ -22,6 +22,7 @@ const main = defineCommand({
     fmt: () => import("./commands/fmt").then((m) => m.default),
     mcp: () => import("./commands/mcp").then((m) => m.default),
     lsp: () => import("./commands/lsp").then((m) => m.default),
+    store: () => import("./commands/store").then((m) => m.default),
     copies: () => import("./commands/copies").then((m) => m.default),
     ast: () => import("./commands/ast").then((m) => m.default).catch(() => {
       console.error("AST command module not found.");

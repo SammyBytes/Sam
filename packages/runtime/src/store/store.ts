@@ -18,6 +18,12 @@ export interface StoreHost {
 
 export interface Stores {
   run(definition: StoreDefinition, operation: StoreOperation, request?: StoreRequest): Result<unknown, StoreError>;
+  /** How many records are kept, without reading any. */
+  count(definition: StoreDefinition): Result<number, StoreError>;
+  /** For a person, not a flow: every record, newest first, private values included. */
+  all(definition: StoreDefinition): Result<Record<string, unknown>[], StoreError>;
+  /** For a person, not a flow. Without `where` nothing is decoded, so it works without the key. */
+  remove(definition: StoreDefinition, where?: Record<string, unknown>): Result<number, StoreError>;
   close(): void;
 }
 
@@ -49,7 +55,7 @@ export function createStores(host: StoreHost): Stores {
   const protection = (definition: StoreDefinition, records: Backend): Codec => {
     // the operator's key wins: a program must not choose a weak one in its place
     const keyEnv = host.policy?.keyEnv ?? definition.keyEnv;
-    const secret = keyEnv === undefined ? undefined : env[keyEnv];
+    const secret = keyEnv === undefined ? undefined : env[keyEnv] || undefined;
     const wanted = host.policy?.encrypt === "all" ? "all" : hasSensitive(definition.schema) ? "sensitive" : "clear";
     // memory never reaches a disk
     if (!records.protection) return clearCodec;
@@ -65,13 +71,16 @@ export function createStores(host: StoreHost): Stores {
     });
   };
 
+  const backend = (definition: StoreDefinition): Backend => {
+    if (host.inMemory || definition.provider === "memory") return memoryBackend();
+    if (!host.workspace) throw new Failure("STORE_CONFIG_ERROR", "sqlite needs a workspace.");
+    return sqliteBackend(definition, host.workspace, host.policy?.directory);
+  };
+
   const opened = (definition: StoreDefinition): Opened => {
     const found = open.get(definition.name);
     if (found) return found;
-    let records: Backend;
-    if (host.inMemory || definition.provider === "memory") records = memoryBackend();
-    else if (!host.workspace) throw new Failure("STORE_CONFIG_ERROR", "sqlite needs a workspace.");
-    else records = sqliteBackend(definition, host.workspace, host.policy?.directory);
+    const records = backend(definition);
     try {
       const codec = protection(definition, records);
       const result = { records, codec, meta: JSON.stringify(records.protection?.read()) };
@@ -83,18 +92,55 @@ export function createStores(host: StoreHost): Stores {
     }
   };
 
+  const attempt = <T>(definition: StoreDefinition, work: () => T): Result<T, StoreError> => {
+    try {
+      return ok(work());
+    } catch (error) {
+      const code = error instanceof Failure ? error.code : error instanceof ProtectionError ? "STORE_PROTECTION_ERROR" : "STORE_ERROR";
+      const reason = error instanceof Error ? error.message : String(error);
+      return err({ code, storeName: definition.name, message: `Store '${definition.name}': ${reason}` });
+    }
+  };
+
   return {
     run(definition, operation, request = {}) {
-      try {
+      return attempt(definition, () => {
         if (request.signal?.aborted) throw new Failure("STORE_ERROR", "the run was cancelled.");
         const store = opened(definition);
-        if (operation === "append") return store.records.exclusive(() => append(definition, store, request.record));
-        return ok(read(definition, store, operation, request));
-      } catch (error) {
-        const code = error instanceof Failure ? error.code : error instanceof ProtectionError ? "STORE_PROTECTION_ERROR" : "STORE_ERROR";
-        const reason = error instanceof Error ? error.message : String(error);
-        return err({ code, storeName: definition.name, message: `Store '${definition.name}': ${reason}` });
-      }
+        if (operation !== "append") return read(definition, store, operation, request);
+        return store.records.exclusive(() => append(definition, store, request.record));
+      });
+    },
+    count(definition) {
+      return attempt(definition, () => {
+        const records = backend(definition);
+        try {
+          return [...records.newestFirst()].length;
+        } finally {
+          records.close();
+        }
+      });
+    },
+    all(definition) {
+      return attempt(definition, () => [...parsed(definition, opened(definition))]);
+    },
+    remove(definition, where) {
+      return attempt(definition, () => {
+        if (!where) {
+          const records = open.get(definition.name)?.records ?? backend(definition);
+          try {
+            return records.exclusive(() => records.remove(() => true));
+          } finally {
+            if (!open.has(definition.name)) records.close();
+          }
+        }
+        const { records, codec } = opened(definition);
+        const matches = (data: string): boolean => {
+          const record = codec.decode(data) as Record_;
+          return Object.entries(where).every(([field, value]) => record[field] === value);
+        };
+        return records.exclusive(() => records.remove(matches));
+      });
     },
     close() {
       for (const { records } of open.values()) records.close();
@@ -103,7 +149,7 @@ export function createStores(host: StoreHost): Stores {
   };
 }
 
-function append(definition: StoreDefinition, store: Opened, value: unknown): Result<null, never> {
+function append(definition: StoreDefinition, store: Opened, value: unknown): null {
   // another process may have set up the file anew while it was empty
   if (JSON.stringify(store.records.protection?.read()) !== store.meta) throw new ProtectionError("its protection changed while it was open; run again.");
   const record = definition.schema.safeParse(value);
@@ -117,7 +163,7 @@ function append(definition: StoreDefinition, store: Opened, value: unknown): Res
     if (kept[unique] === (record.data as Record_)[unique]) throw new Failure("STORE_DUPLICATE", `a record with this '${unique}' is already kept.`);
   }
   store.records.append(store.codec.encode(record.data), definition.keep);
-  return ok(null);
+  return null;
 }
 
 function read(definition: StoreDefinition, store: Opened, operation: Exclude<StoreOperation, "append">, { where = {}, limit }: StoreRequest): unknown {
