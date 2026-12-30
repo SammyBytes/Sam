@@ -1254,9 +1254,9 @@ test("emits a check descriptor and awaits it from flows", () => {
   const output = generateCode(new Parser(tokenize(code)).parse());
 
   expect(output).toContain(
-    'const checkTests = {"name":"Tests","command":"bun test","cwd":".","timeoutMs":120000};',
+    'const check$Tests = {"name":"Tests","command":"bun test","cwd":".","timeoutMs":120000};',
   );
-  expect(output).toContain("const run = await runCheck(checkTests);");
+  expect(output).toContain("const run = await runCheck(check$Tests);");
   expect(output).toContain('import { createRuntime, chunk, runCheck } from "@sam-lang/runtime";');
 });
 
@@ -1279,7 +1279,7 @@ test("injects runCheck into the global runtime", () => {
   });
 
   expect(output).toContain("runCheck: typeof import(\"@sam-lang/runtime\").runCheck");
-  expect(output).toContain("await runCheck(checkTests)");
+  expect(output).toContain("await runCheck(check$Tests)");
 });
 
 test("emits a bounded loop with rounds and stop reason", () => {
@@ -1388,6 +1388,6 @@ test("reads a field of an awaited result, not of the promise", () => {
   `;
   const output = generateCode(new Parser(tokenize(code)).parse());
 
-  expect(output).toContain("if ((await runCheck(checkTests)).ok)");
-  expect(output).toContain("!(await runCheck(checkTests)).ok");
+  expect(output).toContain("if ((await runCheck(check$Tests)).ok)");
+  expect(output).toContain("!(await runCheck(check$Tests)).ok");
 });

@@ -60,6 +60,12 @@ All notable changes to Sam are documented in this file. The format follows
 - The README documents the features of 0.15.0, lists every CLI command and lint rule, and no longer says a failed
   `file()` read exits `1` (it exits `10`) or that there is only one edition.
 
+### Security
+
+- **Security:** a flow could reach the host's JavaScript: `process` returned every environment variable, and `eval(...)`
+  ran any code. A flow now names only what it declares and calls only `file`, `chunk` and other flows.
+- **Security:** a variable could replace the command of a `check`. `file()` no longer reads `.env` files.
+
 ## [0.15.0] - 2026-12-26
 
 ### Security
