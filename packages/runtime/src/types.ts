@@ -62,6 +62,8 @@ export type Runtime = {
   /** Kills pooled runner processes and releases the runtime's resources. */
   dispose: () => void;
 
+  /** `chunk(text, maxChars)`: a private value is never cut, so it stays recognisable. */
+  chunk: (text: string, maxChars: number) => string[];
   mapParallel: <TInput, TOutput>(
     iterable: Iterable<TInput>,
     options: {
