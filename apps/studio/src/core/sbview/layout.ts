@@ -19,7 +19,7 @@ const APART = 24, ASK = 40;
 export type Point = [number, number];
 export type FrameKind = "each" | "parallel" | "repeat" | "sequence" | "branch";
 /** A whole group drawn as one step, until it is opened again. */
-export type Folded = Pick<Frame, "kind" | "over" | "at" | "when"> & { count: number };
+export type Folded = Pick<Frame, "kind" | "over" | "at" | "when"> & { count: number; /** A question's, and the room it takes to say it. */ answers?: Label[]; width?: number };
 /** `asked`: a question above already says when it runs. */
 export type Placed = { step: Step; x: number; y: number; order?: number; folded?: Folded; asked?: boolean };
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -297,11 +297,12 @@ function boxOf(d: Draw, item: Item): Box {
   const id = item.type === "branch" ? `branch:${firstKey(item)}` : `${item.loop}:${firstKey(item)}`;
   const kind: FrameKind = item.type === "branch" ? "branch" : item.loop;
   const words = item.type === "branch" ? { over: item.on, when: item.when } : { over: item.over, at: item.at, when: item.when };
-  if (d.folded.has(id)) return closed(d, id, { kind, ...words, count: stepsIn(item).length });
   if (item.type === "branch") {
     const { over, answers } = answersOf(item);
+    if (d.folded.has(id)) return asked(d, id, over, item.when, answers, stepsIn(item).length);
     return fork(d, id, over, item.when, answers);
   }
+  if (d.folded.has(id)) return closed(d, id, { kind, ...words, count: stepsIn(item).length });
   const frame = { id, kind, ...words };
   if (item.loop === "repeat" && item.body.length > 1 && item.body.every((i) => i.type === "step")) return ring(d, item.body as Step[], frame);
   return framed(chain(d, boxesOf(d, item.body)), frame);
@@ -312,6 +313,24 @@ function closed(d: Draw, id: string, folded: Folded): Box {
   const box = cell(d, { type: "step", id, key: id, kind: "flow", name: "", details: [] });
   box.nodes[0]!.folded = folded;
   return box;
+}
+
+/** A folded question: still a question, as wide as its words, with the wires ending at its sides. */
+function asked(d: Draw, id: string, over: string, when: string | undefined, answers: Answer[], count: number): Box {
+  // never narrower than a step, so no wire ends short of it or inside it
+  // the answers are written under it, smaller
+  const under = answers.reduce((n, a) => n + (a.say === "value" ? a.text.length : 9) + 3, -3);
+  const width = Math.max(askWidth(when ? `${over} · ${when}` : over), Math.min(320, under * 6 + 64), d.shape.w - d.shape.inset * 2);
+  const names = answers.map((a): Label => (a.say === "value" ? { x: 0, y: 0, say: a.say, text: a.text } : { x: 0, y: 0, say: a.say }));
+  const box = closed(d, id, { kind: "branch", over, when, count, answers: names, width });
+  const room = Math.max(box.w, width);
+  const side = (room - box.w) / 2;
+  const out = empty(room, box.h);
+  put(out, box, side, 0);
+  const down = d.way === "down";
+  out.in = down ? moved(box.in, side, 0) : { ...box.in, x: (room - width) / 2 };
+  out.out = down ? moved(box.out, side, 0) : { ...box.out, x: (room + width) / 2 };
+  return out;
 }
 
 /**
@@ -336,8 +355,9 @@ function boxesOf(d: Draw, items: Item[]): Box[] {
       flush();
       const steps = items.slice(i, to) as Step[];
       const key = `branch:${item.key}`;
-      boxes.push(d.folded.has(key) ? closed(d, key, { kind: "branch", over: item.when, count: steps.length })
-        : fork(d, key, item.when, undefined, [{ say: "yes", items: steps, box: chain(d, steps.map((s) => cell(d, s))) }, { say: "no", items: [] }], true));
+      const answers: Answer[] = [{ say: "yes", items: steps }, { say: "no", items: [] }];
+      boxes.push(d.folded.has(key) ? asked(d, key, item.when, undefined, answers, steps.length)
+        : fork(d, key, item.when, undefined, [{ ...answers[0]!, box: chain(d, steps.map((s) => cell(d, s))) }, answers[1]!], true));
       i = to - 1;
     } else { flush(); boxes.push(boxOf(d, item)); }
   }
@@ -349,7 +369,7 @@ function boxesOf(d: Draw, items: Item[]): Box[] {
  * The whole flow; `folded` holds the closed groups' ids. To the right it is cut in rows no wider than `width` (unless
  * one part alone is), every other one read backwards.
  */
-export function layout(items: Item[], way: Way = "right", shape: Shape = SHAPES.compact, folded: ReadonlySet<string> = new Set(), width = 1400): Drawing {
+export function layout(items: Item[], way: Way = "down", shape: Shape = SHAPES.compact, folded: ReadonlySet<string> = new Set(), width = 1400): Drawing {
   const d = { shape, way, folded };
   const boxes = boxesOf(d, items);
   if (way === "down") return normalised(d, chain(d, boxes));

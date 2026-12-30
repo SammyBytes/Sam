@@ -17,6 +17,19 @@ type Props = { node: Placed; cards: Cards; shape: Shape; picked: boolean; dim: b
 /** A folded group, under the name it was given. */
 export function GroupNode(props: { node: Placed; shape: Shape; name: string; dim: boolean; state: State | undefined; open: () => void; press: (e: PointerEvent, step: Step) => void }) {
   const count = () => t("sb-steps", { count: props.node.folded!.count });
+  const answers = () => props.node.folded!.answers?.map((a) => (a.say === "value" ? a.text : t(`sb-${a.say}`))).join(" · ");
+  // a folded question keeps its shape, so the flow reads the same with it shut
+  if (props.node.folded?.answers) return (
+    <button type="button" class="sb__node sb__node--ask" data-step={props.node.step.key} data-dim={props.dim ? "" : undefined} data-run={props.state} aria-expanded="false" title={`${props.name} — ${t("sb-unfold")}`} aria-label={`${props.name}, ${answers()}, ${count()}. ${t("sb-unfold")}`}
+      style={{ left: `${props.node.x}px`, top: `${props.node.y}px`, width: `${props.shape.w}px`, height: `${props.shape.h}px` }} onPointerDown={(e) => props.press(e, props.node.step)} onClick={props.open}>
+      {/* as tall as a step's square, with its count where a step has its name: the wires meet it like any step */}
+      <span class="sb__ask" style={{ width: `${props.node.folded.width}px`, height: `${props.shape.box}px` }}>
+        <span>{props.name}</span><small>{answers()}</small><Show when={!props.shape.named}><small>{count()}</small></Show>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+      </span>
+      <Show when={props.shape.named}><span class="sb__name">{count()}</span></Show>
+    </button>
+  );
   return (
     <button type="button" class="sb__node sb__node--group" data-step={props.node.step.key} data-dim={props.dim ? "" : undefined} data-run={props.state} title={`${props.name} — ${t("sb-unfold")}`} aria-label={`${props.name}, ${count()}. ${t("sb-unfold")}`}
       style={{ left: `${props.node.x}px`, top: `${props.node.y}px`, width: `${props.shape.w}px`, height: `${props.shape.h}px` }} onPointerDown={(e) => props.press(e, props.node.step)} onClick={props.open}>

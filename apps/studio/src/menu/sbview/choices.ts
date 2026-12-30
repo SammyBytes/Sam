@@ -30,7 +30,7 @@ const WAY = "sam-studio-drawing-way";
 
 /** Which way the flow reads: the same for every file. */
 export function wayChoice() {
-  const [way, set] = createSignal<Way>(localStorage.getItem(WAY) === "down" ? "down" : "right");
+  const [way, set] = createSignal<Way>(localStorage.getItem(WAY) === "right" ? "right" : "down");
   return {
     way,
     turnTo: (next: Way) => {

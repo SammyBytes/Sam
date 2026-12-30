@@ -149,14 +149,30 @@ export function SbView(props: { file: string }) {
   /** A step's name, or a folded group's. */
   const called = (s: Step) => {
     const folded = steps().get(s.key)?.folded;
+    // a folded question is said as it is when open
+    if (folded?.answers) return kept.choices().titles[s.key] ?? [folded.over, folded.when ? t("sb-only-if", { when: folded.when }) : ""].filter(Boolean).join(" · ");
     return folded ? (kept.choices().titles[s.key] ?? titled(folded)) : named(s);
   };
 
-  /** The drawing changes size, so it is framed again. */
+  /** Where a group's name is on the drawing, open or shut. */
+  const place = (group: string): Point | null => {
+    const f = drawing()?.frames.find((x) => x.id === group);
+    if (f) { const at = f.ask ?? f; return [at.x + at.w / 2, at.y]; }
+    const n = steps().get(group);
+    return n ? [n.x + drawing()!.shape.w / 2, n.y] : null;
+  };
+  /** The drawing changes size around the group, which stays where the person pressed it. */
   const fold = (group: string) => {
     pick(null);
+    const before = place(group);
     kept.fold(group);
-    requestAnimationFrame(fit);
+    requestAnimationFrame(() => {
+      const after = place(group);
+      if (!before || !after) return;
+      const c = camera();
+      setCamera({ ...c, x: c.x + (before[0] - after[0]) * c.z, y: c.y + (before[1] - after[1]) * c.z });
+      board?.querySelector<HTMLElement>(`[data-step="${CSS.escape(group)}"], [data-group="${CSS.escape(group)}"] .sb__question`)?.focus({ preventScroll: true });
+    });
   };
 
   /** Set while a press turns into a drag, so letting go does not also open the step. */
@@ -348,7 +364,7 @@ export function SbView(props: { file: string }) {
         </Show>
         <span class="sb__space" />
         <div class="sb-toggle" role="group" aria-label={t("sb-way")}>
-          <For each={["right", "down"] as Way[]}>{(w) => <button type="button" aria-pressed={way() === w ? "true" : "false"} onClick={() => face(w)}>{t(`sb-way-${w}`)}</button>}</For>
+          <For each={["down", "right"] as Way[]}>{(w) => <button type="button" aria-pressed={way() === w ? "true" : "false"} onClick={() => face(w)}>{t(`sb-way-${w}`)}</button>}</For>
         </div>
         <div class="sb-toggle" role="group" aria-label={t("sb-cards")}>
           <For each={["compact", "detailed"] as Cards[]}>{(c) => <button type="button" aria-pressed={cards() === c ? "true" : "false"} title={`${t(`sb-cards-${c}`)} (C)`} onClick={() => show(c)}>{t(`sb-cards-${c}`)}</button>}</For>

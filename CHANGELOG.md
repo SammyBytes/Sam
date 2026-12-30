@@ -21,7 +21,7 @@ All notable changes to Sam are documented in this file. The format follows
 - Sam Studio opens a hand-written `.sb` to look at it: the whole flow drawn without changing the file, followed as it changes.
   Steps are compact squares or detailed cards, and the arrows' sides and the groups' names can be chosen.
   A question has a lane for each answer (an `else if` chain on one value is one question), with no box inside a
-  box. Rows come back to fit the screen, or it reads down. Groups fold into one step, a repetition is drawn as a
+  box. It reads in columns, or in rows that come back to fit the screen; a press shuts or opens a question. Groups fold into one step, a repetition is drawn as a
   circle, and steps can be moved by hand.
   A picked step lights the whole way through it; arrows follow the flow, `Ctrl+K` finds a step, and there is a minimap.
   The file can be rehearsed or run from there, with its inputs, its approvals and each step marked as it goes.

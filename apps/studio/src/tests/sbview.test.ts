@@ -149,6 +149,21 @@ describe("many ways through", () => {
       }
     });
 
+    test(`a question folds and stays a question, ${way}, ${cards}`, () => {
+      for (const flow of [chained, guarded, nested]) {
+        const open = layout(flow.items, way, SHAPES[cards]);
+        for (const frame of open.frames.filter((f) => f.ask)) {
+          const drawing = layout(flow.items, way, SHAPES[cards], new Set([frame.id]));
+          legible(drawing);
+          const shut = drawing.nodes.find((n) => n.step.key === frame.id)!.folded!;
+          expect([shut.over, shut.count]).toEqual([frame.over, frame.keys.length]);
+          expect(shut.answers!.length).toBeGreaterThan(1);
+          expect(drawing.wires.some((w) => w.to === frame.id)).toBe(true);
+          expect(drawing.wires.some((w) => w.from === frame.id)).toBe(true);
+        }
+      }
+    });
+
     test(`questions cross nothing in rows that come back, ${way}, ${cards}`, () => {
       for (const items of [chained.items, guarded.items, nested.items]) for (const width of [300, 900]) legible(layout(items, way, SHAPES[cards], new Set(), width));
     });
