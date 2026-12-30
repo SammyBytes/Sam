@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { Parser, tokenize } from "../../../../packages/compiler/src";
 import { SHAPES, layout, type Cards, type Drawing, type Point } from "../core/sbview/layout";
 import { fits, shift } from "../core/sbview/move";
+import { besides, next, path } from "../core/sbview/path";
 import { SIDES, route } from "../core/sbview/route";
 import { toView, type Item, type Step } from "../core/sbview/translate";
 
@@ -180,5 +181,33 @@ describe("steps taken somewhere else", () => {
   test("with nothing moved, is the drawing itself", () => {
     const drawing = layout(cycle.items);
     expect(shift(drawing, {})).toBe(drawing);
+  });
+});
+
+describe("following a flow", () => {
+  const drawing = layout(nested.items);
+  // the steps of `nested`, in the order the file says them: start, one, two, three, four, five, six, end
+  const keys = steps(nested.items).map((s) => s.key);
+  const [start, one, two, three, four, five, six, end] = keys as [string, string, string, string, string, string, string, string];
+
+  test("lights the way to a step and on from it, and not the other sides of its branches", () => {
+    const lit = path(drawing.wires, three).steps;
+    expect([...lit].sort()).toEqual([start, one, two, three, end].sort());
+    expect(path(drawing.wires, six).steps.has(one)).toBe(false);
+  });
+
+  test("goes on and back over forks and meetings", () => {
+    expect(next(drawing.wires, start)).toEqual([one, six]);
+    expect(next(drawing.wires, two)).toEqual([three, four]);
+    expect(next(drawing.wires, end, true).sort()).toEqual([three, four, five, six].sort());
+    expect(besides(drawing.wires, five)).toContain(two);
+  });
+
+  test("gets out of a circle by following the first way", () => {
+    const round = layout(cycle.items).wires;
+    let at = steps(cycle.items)[0]!.key;
+    const walked = [at];
+    for (let i = 0; i < 20 && next(round, at)[0]; i++) walked.push((at = next(round, at)[0]!));
+    expect(walked).toEqual(steps(cycle.items).map((s) => s.key));
   });
 });
