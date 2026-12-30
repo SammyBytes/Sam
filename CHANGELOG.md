@@ -6,15 +6,6 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
-### Security
-
-- A flow can only use the names it declares and call `file`, `chunk` and other flows. Before, it reached the host's
-  JavaScript, with its environment variables, and `file()` read `.env` files.
-- A call inside a template string runs once.
-- A field marked `sensitive` in the result of an MCP tool no longer reaches a model in clear.
-- Two private values that overlap in a text are hidden whole.
-- `file()` also refuses `.envrc` and `*.env`, and a flow cannot name a variable `this` or another reserved word.
-
 ### Changed
 
 - On Linux, agents and checks can no longer read Sam's environment or memory, where its keys are.
@@ -70,11 +61,26 @@ All notable changes to Sam are documented in this file. The format follows
 - The README documents the features of 0.15.0, lists every CLI command and lint rule, and no longer says a failed
   `file()` read exits `1` (it exits `10`) or that there is only one edition.
 
+## [0.15.1] - 2026-12-30
+
+A security release. Update from 0.15.0 or earlier.
+
 ### Security
 
-- **Security:** a flow could reach the host's JavaScript: `process` returned every environment variable, and `eval(...)`
-  ran any code. A flow now names only what it declares and calls only `file`, `chunk` and other flows.
-- **Security:** a variable could replace the command of a `check`. `file()` no longer reads `.env` files.
+- A flow could reach the host's JavaScript: `process` returned every environment variable, `eval(...)` ran any code,
+  and a variable could replace the command of a `check`. A flow now names only what it declares and calls only
+  `file`, `chunk` and other flows.
+- A call inside a template string ran more than once.
+- A field marked `sensitive` in the result of an MCP tool reached a model in clear.
+- A private value could reach a model when `chunk()` cut it in two, when it was escaped as JSON more than once, or
+  when it overlapped another one.
+- `file()` read `.env` files. It now refuses `.env`, `.envrc` and `*.env`.
+
+### Changed
+
+- A program that called a JavaScript method or function inside a flow no longer compiles.
+- A variable cannot be named `this`, another reserved word, or a JavaScript name such as `JSON` that the generated
+  code uses; nor can a flow.
 
 ## [0.15.0] - 2026-12-26
 
