@@ -17,6 +17,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 - Sam Studio opens a hand-written `.sb` to look at it: the whole flow drawn, read only, followed as the file changes.
   Steps are compact squares or detailed cards, and the arrows' sides and the groups' names can be chosen.
+  Groups fold into one step, a repetition is drawn as a circle, and steps can be moved by hand.
 - `store`: a flow can keep records between runs with `append`, `latest`, `last` and `count`, in `memory` or `sqlite`,
   with `keep` and `unique`. Fields marked `sensitive` are encrypted, and `[store]` in `sam.toml` can demand full
   encryption and a folder of its own. `use ... reads [Store.field]` gives one step the real value.

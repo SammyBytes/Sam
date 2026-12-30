@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Parser, tokenize } from "../../../../packages/compiler/src";
 import { SHAPES, layout, type Cards, type Drawing, type Point } from "../core/sbview/layout";
+import { fits, shift } from "../core/sbview/move";
 import { SIDES, route } from "../core/sbview/route";
 import { toView, type Item, type Step } from "../core/sbview/translate";
 
@@ -22,9 +23,9 @@ const crosses = ([ax, ay]: Point, [bx, by]: Point, [l, t, r, b]: Rect) => Math.m
 
 function legible(d: Drawing): void {
   for (const [i, a] of d.nodes.entries()) for (const b of d.nodes.slice(i + 1)) expect(Math.abs(a.x - b.x) >= d.shape.w || Math.abs(a.y - b.y) >= d.shape.h, `${a.step.name} over ${b.step.name}`).toBe(true);
-  for (const { points: wire } of d.wires) for (let i = 1; i < wire.length; i++) {
-    // every piece is level or upright
-    expect(wire[i - 1]![0] === wire[i]![0] || wire[i - 1]![1] === wire[i]![1]).toBe(true);
+  for (const { points: wire, curve } of d.wires) for (let i = 1; i < wire.length; i++) {
+    // every piece is level or upright, but for those of a circle
+    if (!curve) expect(wire[i - 1]![0] === wire[i]![0] || wire[i - 1]![1] === wire[i]![1], JSON.stringify(wire)).toBe(true);
     for (const rect of solid(d)) expect(crosses(wire[i - 1]!, wire[i]!, rect), `wire ${JSON.stringify(wire)} over ${rect}`).toBe(false);
   }
 }
@@ -98,7 +99,7 @@ describe("the drawing of a large flow", () => {
     const node = (key: string) => drawing.nodes.find((n) => n.step.key === key)!;
     for (const [from, to] of [["Tester#1", "Verifier#1"], ["Architect#1", "Dependencies#1"], ["Security#1", "Design#1"]] as const) {
       for (const out of SIDES) for (const into of SIDES) {
-        const points = route(drawing.shape, drawing.nodes, node(from), out, node(to), into);
+        const points = route(drawing.shape, drawing.nodes, { node: node(from), side: out }, { node: node(to), side: into });
         expect(points, `${from} ${out} to ${to} ${into}`).not.toBeNull();
         legible({ ...drawing, wires: [{ points: points! }] });
       }
@@ -114,5 +115,70 @@ describe("the drawing of a large flow", () => {
     for (const file of readdirSync(EXAMPLES).filter((f) => f.endsWith(".sb"))) {
       for (const flow of view(readFileSync(join(EXAMPLES, file), "utf8")).flows) for (const cards of CARDS) legible(layout(flow.items, 1400, SHAPES[cards]));
     }
+  });
+});
+
+const cycle = view(`agent A {\n runner: mock,\n workspace: "."\n}\nflow main(text: string) {\n  let spec = use unsafe A(text)\n  let done = loop with { max_rounds: 5 } {\n    let plan = use unsafe A(text)\n    let write = use unsafe A(text)\n    let test = use unsafe A(text)\n    let review = use unsafe A(text)\n    let ok = use unsafe A(text)\n  }\n  let last = use unsafe A(text)\n  return text\n}\n`).flows[0]!;
+
+const nested = view(`agent A {\n runner: mock,\n workspace: "."\n}\nflow main(text: string, a: boolean, b: boolean, c: boolean) {\n  if (a) {\n    let one = use unsafe A(text)\n    if (b) {\n      let two = use unsafe A(text)\n      if (c) {\n        let three = use unsafe A(text)\n      } else {\n        let four = use unsafe A(text)\n      }\n    } else {\n      let five = use unsafe A(text)\n    }\n  } else {\n    let six = use unsafe A(text)\n  }\n  return text\n}\n`).flows[0]!;
+
+describe("many ways through", () => {
+  for (const cards of CARDS) {
+    test(`branches inside branches cross nothing, ${cards}`, () => {
+      const drawing = layout(nested.items, 1400, SHAPES[cards]);
+      expect(drawing.frames.filter((f) => f.kind === "branch").length).toBe(3);
+      legible(drawing);
+    });
+
+    test(`a repetition of steps is a circle that closes, ${cards}`, () => {
+      for (const width of [800, 3000]) {
+        const drawing = layout(cycle.items, width, SHAPES[cards]);
+        legible(drawing);
+        const round = drawing.frames.find((f) => f.round)!;
+        expect(round.keys.length).toBe(5);
+        const arcs = drawing.wires.filter((w) => w.curve);
+        expect(arcs.length).toBe(5);
+        expect(arcs.at(-1)).toMatchObject({ from: round.keys[4], to: round.keys[0] });
+      }
+    });
+  }
+
+  test("a group folds into one step, and the wires still reach it", () => {
+    const open = layout(fixture.flows[0]!.items);
+    for (const frame of open.frames) {
+      const drawing = layout(fixture.flows[0]!.items, 1400, SHAPES.compact, new Set([frame.id]));
+      const closed = drawing.nodes.find((n) => n.step.key === frame.id)!;
+      expect(closed.folded?.count, frame.id).toBe(frame.keys.length);
+      expect(drawing.nodes.length).toBe(open.nodes.length - frame.keys.length + 1);
+      expect(drawing.wires.some((w) => w.to === frame.id), frame.id).toBe(true);
+      legible(drawing);
+    }
+  });
+});
+
+describe("steps taken somewhere else", () => {
+  test("leaves no wire under a card and grows the frame that held them", () => {
+    for (const flow of [fixture.flows[0]!, cycle, nested]) for (const cards of CARDS) {
+      const before = layout(flow.items, 1400, SHAPES[cards]);
+      for (const node of before.nodes) {
+        const by: [number, number] = [40, -(before.shape.h + 24)];
+        if (!fits(before, node.step.key, by)) continue;
+        const after = shift(before, { [node.step.key]: by });
+        const landed = after.nodes.find((n) => n.step.key === node.step.key)!;
+        for (const f of after.frames) if (f.keys.includes(node.step.key)) expect(f.x <= landed.x && f.y <= landed.y && f.x + f.w >= landed.x + before.shape.w).toBe(true);
+        legible(after);
+      }
+    }
+  });
+
+  test("never covers another step", () => {
+    const drawing = layout(fixture.flows[0]!.items);
+    const [a, b] = drawing.nodes;
+    expect(fits(drawing, a!.step.key, [b!.x - a!.x, b!.y - a!.y])).toBe(false);
+  });
+
+  test("with nothing moved, is the drawing itself", () => {
+    const drawing = layout(cycle.items);
+    expect(shift(drawing, {})).toBe(drawing);
   });
 });

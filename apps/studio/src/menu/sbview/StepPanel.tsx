@@ -30,7 +30,7 @@ export function StepPanel(props: { step: Step; before: Step[]; after: Step[]; pi
     <Show when={steps.length}>
       <section>
         <h3>{t(title)}</h3>
-        <For each={steps}>{(s) => <button type="button" class="sb-row" onClick={() => props.pick(s)}><span class="sb-row__mark"><Mark step={s} /></span><span><b>{named(s)}</b><small>{t(`sb-kind-${s.kind}`)}</small></span></button>}</For>
+        <For each={steps.filter((s) => s.name)}>{(s) => <button type="button" class="sb-row" onClick={() => props.pick(s)}><span class="sb-row__mark"><Mark step={s} /></span><span><b>{named(s)}</b><small>{t(`sb-kind-${s.kind}`)}</small></span></button>}</For>
       </section>
     </Show>
   );
