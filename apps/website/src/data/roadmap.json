@@ -46,7 +46,7 @@
     {"id":"studio-news","state":"shipped","at":[null,null,null,null,null,null,null,null,null,null,"0.16.0","0.16.0","0.16.0","0.15.0","0.16.0","0.16.0","0.16.0"],"pr":321},
     {"id":"studio-install","state":"shipped","at":[null,null,null,null,null,null,null,null,null,null,null,"0.16.0","0.16.0","0.15.0","0.16.0","0.16.0","0.16.0"],"pr":322},
     {"id":"studio-menus","state":"ready","at":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,"0.16.0","0.16.0","0.16.0"],"pr":328},
-    {"id":"studio-sb","state":"ready","at":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"0.16.0"]},
+    {"id":"studio-sb","state":"ready","at":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"0.16.0"],"pr":337},
     {"id":"edge","state":"idea","at":[null,null,null,null,null,null,null,null,null,null,null,null,"ideas","ideas","ideas","ideas","ideas"]},
     {"id":"store","state":"ready","at":[null,null,null,null,null,null,null,null,null,null,null,null,"later","later","later","0.16.0","0.16.0"],"pr":323},
     {"id":"store-studio","state":"planned","at":[null,null,null,null,null,null,null,null,null,null,null,null,"later","later","later","later","later"],"pr":324}
