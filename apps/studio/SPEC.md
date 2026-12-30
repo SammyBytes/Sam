@@ -14,6 +14,10 @@
   computer. A group folds into one step; a repetition of steps is drawn as a circle; steps can be dragged (or moved
   with Alt and the arrows), with undo and "Tidy up", and no wire stays under a card (`core/sbview/move.ts`). A picked step lights the whole way through it (`core/sbview/path.ts`); arrows follow it, `Ctrl+K` finds a
   step, with a list of groups and a minimap. The file is read again when it changes, and is never written.
+- **Run it from the drawing** (`run_sb`): the flow's parameters are asked by type and sent on `sam run`'s input
+  (`--args-stdin`), in the file's folder, after saying that it costs money and may change things there; a rehearsal is
+  `--dry-run`. Events are matched to steps by the position `sam` gives (`core/sbview/live.ts`); only agents, commands
+  and approvals are reported, so nothing is claimed about the other steps. A rehearsal never asks approvals.
 - **Projects are folders** and hold one flow or several. The first is `flow.json` and `main.sb`; the others are
   `flows/<name>.json` and `.sb`, shown as tabs. A `.sb` is written only when its flow is complete. Removing a flow
   renames its files to `.bak`.

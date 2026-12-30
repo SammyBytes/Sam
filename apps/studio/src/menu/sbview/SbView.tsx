@@ -1,8 +1,9 @@
-// A hand-written `.sb`, drawn to be read: it is followed as it changes on disk and never written.
+// A hand-written `.sb`, drawn to be read and run: it is followed as it changes on disk and never written.
 // What a person changes here (group names, folds, places, arrow sides) is about the drawing and stays on this
 // computer.
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import { SHAPES, layout, type Cards, type Point, type Wire } from "../../core/sbview/layout";
+import { worst, type State } from "../../core/sbview/live";
 import { fits, shift } from "../../core/sbview/move";
 import { besides, next, path } from "../../core/sbview/path";
 import { route } from "../../core/sbview/route";
@@ -16,6 +17,9 @@ import { GroupFrame, titled } from "./frames";
 import { GroupIndex } from "./Index";
 import { named } from "./marks";
 import { Minimap } from "./Minimap";
+import { RunBar } from "./RunBar";
+import { RunDialog } from "./RunDialog";
+import { runOf } from "./runs";
 import { Sides } from "./Sides";
 import { GroupNode, StepNode } from "./StepNode";
 import { StepPanel } from "./StepPanel";
@@ -53,6 +57,8 @@ export function SbView(props: { file: string }) {
   const [finding, setFinding] = createSignal(false);
   const [indexing, setIndexing] = createSignal(false);
   const [size, setSize] = createSignal({ w: 0, h: 0 });
+  const [asking, setAsking] = createSignal(false);
+  const running = runOf(props.file);
 
   const flow = createMemo(() => view()?.flows.find((f) => f.name === name()) ?? view()?.flows.find((f) => f.name === "main") ?? view()?.flows[0]);
   // rows as wide as the window can show at a readable size
@@ -78,6 +84,15 @@ export function SbView(props: { file: string }) {
   const dim = (key: string) => (lit() ? !lit()!.steps.has(key) : false);
   /** The flow as if nothing were folded: every step and group it has. */
   const whole = createMemo(() => (flow() ? layout(flow()!.items, 1400, SHAPES[cards()]) : null));
+  /** The run shown is the one of the flow on screen. */
+  const run = createMemo(() => (running.run()?.flow === flow()?.name ? running.run() : null));
+  const stateOf = (key: string): State | undefined => {
+    const said = run()?.live.steps;
+    if (!said) return undefined;
+    // a folded group says the worst of what is inside it
+    const group = whole()?.frames.find((f) => f.id === key);
+    return group ? worst(group.keys.map((k) => said[k]?.state)) : said[key]?.state;
+  };
   /** How much of the board the step's panel covers. */
   const PANEL = 370;
   const pick = (s: Step | null) => {
@@ -250,7 +265,7 @@ export function SbView(props: { file: string }) {
     else setCamera({ ...c, x: c.x - e.deltaX - (e.shiftKey ? e.deltaY : 0), y: c.y - (e.shiftKey ? 0 : e.deltaY) });
   };
   const drag = (e: PointerEvent) => {
-    if (e.button !== 0 || (e.target as Element).closest("button, input, .sb__hit, .sb-panel, .sb-turn, .sb-index, .sb-find")) return;
+    if (e.button !== 0 || (e.target as Element).closest("button, input, .sb__hit, .sb-panel, .sb-turn, .sb-index, .sb-find, .sb-run, .sb-bar")) return;
     pick(null);
     const from = { x: e.clientX, y: e.clientY }, c = camera();
     const move = (m: PointerEvent) => setCamera({ ...c, x: c.x + m.clientX - from.x, y: c.y + m.clientY - from.y });
@@ -279,6 +294,7 @@ export function SbView(props: { file: string }) {
         <button type="button" class="button" onClick={() => zoom(1.25)} aria-label={t("sb-closer")}>+</button>
         <button type="button" class="button" onClick={fit}>{t("sb-fit")}</button>
         <button type="button" class="button" onClick={openSb}>{t("sb-open-other")}</button>
+        <button type="button" class="button button--primary" disabled={!flow() || Boolean(problem()) || running.run()?.until === null} onClick={() => setAsking(true)}>{t("sb-run")}</button>
       </header>
       <Show when={problem()}><p class="sb__problem" role="alert"><b>{t(view() ? "sb-broken" : "sb-broken-first")}</b><span>{problem()}</span></p></Show>
       <div class="sb__body">
@@ -305,12 +321,16 @@ export function SbView(props: { file: string }) {
               </svg>
               <For each={drawing()!.labels}>{(l) => <span class="sb__label" style={{ left: `${l.x}px`, top: `${l.y}px` }}>{t(l.yes ? "sb-yes" : "sb-no")}</span>}</For>
               <For each={drawing()!.nodes}>{(n) => (
-                <Show when={n.folded} fallback={<StepNode node={n} cards={cards()} shape={drawing()!.shape} picked={picked() === n.step.key} dim={dim(n.step.key)} press={press} pick={(s) => { if (!dragged) pick(s); }} />}>
-                  <GroupNode node={n} shape={drawing()!.shape} name={called(n.step)} dim={dim(n.step.key)} press={press} open={() => { if (!dragged) fold(n.step.key); }} />
+                <Show when={n.folded} fallback={<StepNode node={n} cards={cards()} shape={drawing()!.shape} picked={picked() === n.step.key} dim={dim(n.step.key)} state={stateOf(n.step.key)} press={press} pick={(s) => { if (!dragged) pick(s); }} />}>
+                  <GroupNode node={n} shape={drawing()!.shape} name={called(n.step)} dim={dim(n.step.key)} state={stateOf(n.step.key)} press={press} open={() => { if (!dragged) fold(n.step.key); }} />
                 </Show>
               )}</For>
             </div>
           </Show>
+          <Show when={asking() && flow()}>
+            <RunDialog file={props.file} flow={flow()!} close={() => setAsking(false)} go={(args, dry) => { setAsking(false); void running.start(flow()!.name, allSteps(flow()!.items), args, dry, view()!.env); }} />
+          </Show>
+          <Show when={run()}><RunBar run={run()!} stop={running.stop} answer={running.answer} forget={running.forget} /></Show>
           <Show when={finding() && whole()}><Finder steps={allSteps(flow()!.items)} go={(s) => go(s)} close={() => setFinding(false)} /></Show>
           <Show when={indexing() && whole()}><GroupIndex groups={whole()!.frames} titles={kept.choices().titles} go={visit} close={() => setIndexing(false)} /></Show>
           <Show when={drawing() && !picked() && (drawing()!.width * camera().z > size().w || drawing()!.height * camera().z > size().h)}>
@@ -330,7 +350,7 @@ export function SbView(props: { file: string }) {
             <Sides from={called(step(w.from)!)} to={called(step(w.to)!)} sides={kept.choices().sides[w.key]} turn={(sides) => kept.turn(w.key, sides)} />
           </div>
         )}</Show>
-        <Show when={chosen()} keyed>{(s) => <StepPanel step={s} before={near(true)} after={near(false)} pick={(s) => go(s, false)} close={() => pick(null)} />}</Show>
+        <Show when={chosen()} keyed>{(s) => <StepPanel step={s} run={run() ? { said: run()!.live.steps[s.key], going: run()!.until === null } : undefined} before={near(true)} after={near(false)} pick={(s) => go(s, false)} close={() => pick(null)} />}</Show>
       </div>
     </section>
   );
