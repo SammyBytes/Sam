@@ -1,33 +1,32 @@
 // A wire the person has said where to leave from and reach: level and upright pieces that go round every step.
-import { CELL, type Placed, type Point } from "./layout";
+import { type Placed, type Point, type Shape } from "./layout";
 
 export const SIDES = ["left", "top", "right", "bottom"] as const;
 export type Side = (typeof SIDES)[number];
 
-const mid = CELL.w / 2;
 /** How far a wire goes straight out of a step before it may turn, and keeps from one it passes. */
 const OUT = 16, CLEAR = 6, TURN = 48;
-/** Below its title: the square's lower side has the name under it. */
-const UNDER = CELL.h - 8;
+/** A named shape is left from below its name, which hangs under the drawn part. */
+const under = (s: Shape) => (s.named ? s.h - 8 : s.box);
 
 type Rect = [number, number, number, number];
-const solid = ({ x, y }: Placed): Rect[] => [
-  [x + mid - CELL.half - CLEAR, y - CLEAR, x + mid + CELL.half + CLEAR, y + CELL.half * 2 + CLEAR],
-  [x - 2, y + CELL.half * 2 + 2, x + CELL.w + 2, y + UNDER - 2],
+const solid = (s: Shape, { x, y }: Placed): Rect[] => [
+  [x + s.inset - CLEAR, y - CLEAR, x + s.w - s.inset + CLEAR, y + s.box + CLEAR],
+  ...(s.named ? [[x - 2, y + s.box + 2, x + s.w + 2, y + under(s) - 2] as Rect] : []),
 ];
 
 /** Where a wire touches a step on one side, and the point straight out from there. */
-function ends({ x, y }: Placed, side: Side): [Point, Point] {
-  const port: Point = side === "left" ? [x + mid - CELL.half, y + CELL.half] : side === "right" ? [x + mid + CELL.half, y + CELL.half] : side === "top" ? [x + mid, y] : [x + mid, y + UNDER];
+function ends(s: Shape, { x, y }: Placed, side: Side): [Point, Point] {
+  const port: Point = side === "left" ? [x + s.inset, y + s.port] : side === "right" ? [x + s.w - s.inset, y + s.port] : side === "top" ? [x + s.w / 2, y] : [x + s.w / 2, y + under(s)];
   const [dx, dy] = side === "left" ? [-1, 0] : side === "right" ? [1, 0] : side === "top" ? [0, -1] : [0, 1];
   return [port, [port[0] + dx! * OUT, port[1] + dy! * OUT]];
 }
 
 /** The shortest way with few turns, over the lines that run beside the steps. `null` when there is none. */
-export function route(nodes: Placed[], from: Placed, out: Side, to: Placed, into: Side): Point[] | null {
-  const walls = nodes.flatMap(solid);
-  const [start, first] = ends(from, out);
-  const [finish, final] = ends(to, into);
+export function route(shape: Shape, nodes: Placed[], from: Placed, out: Side, to: Placed, into: Side): Point[] | null {
+  const walls = nodes.flatMap((n) => solid(shape, n));
+  const [start, first] = ends(shape, from, out);
+  const [finish, final] = ends(shape, to, into);
   const lines = (axis: 0 | 1) => [...new Set([first[axis], final[axis], ...walls.flatMap((r) => [r[axis] - OUT / 2, r[axis + 2]! + OUT / 2])])].sort((a, b) => a - b);
   const xs = lines(0), ys = lines(1);
   const blocked = (x: number, y: number) => walls.some(([l, t, r, b]) => x > l && x < r && y > t && y < b);

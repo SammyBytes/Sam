@@ -278,3 +278,6 @@ sb-kind-flow = Otro flujo
 sb-kind-code = Código
 sb-kind-end = Resultado
 sb-hint = Pulsa un paso, una flecha o el nombre de un grupo
+sb-cards = Cómo se dibujan los pasos
+sb-cards-compact = Compacto
+sb-cards-detailed = Detallado

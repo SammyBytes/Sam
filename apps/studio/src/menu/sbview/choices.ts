@@ -1,6 +1,7 @@
 // What a person chose about a drawing: names for its frames, and the sides of some arrows. Kept on this computer,
 // by file; the `.sb` is never written.
 import { createSignal } from "solid-js";
+import { type Cards } from "../../core/sbview/layout";
 import { type Side } from "../../core/sbview/route";
 
 export type Choices = { titles: Record<string, string>; sides: Record<string, [Side, Side]> };
@@ -14,6 +15,20 @@ function read(file: string): Choices {
   } catch {
     return none();
   }
+}
+
+const CARDS = "sam-studio-drawing-cards";
+
+/** How steps are drawn: the same for every file. */
+export function cardsChoice() {
+  const [cards, set] = createSignal<Cards>(localStorage.getItem(CARDS) === "detailed" ? "detailed" : "compact");
+  return {
+    cards,
+    draw: (next: Cards) => {
+      localStorage.setItem(CARDS, next);
+      set(next);
+    },
+  };
 }
 
 export function choicesFor(file: string) {
