@@ -13,7 +13,14 @@ Keeps the records of a flow between runs. Design:
 - With `unique`, the test and the write happen in one transaction.
 - The file stays inside the workspace, links included, and is created `0600`.
 
+- `sensitive` fields, or whole records under `[store] encrypt = "all"`, are
+  sealed with AES-256-GCM (`seal.ts`, `codec.ts`); in the first case each record
+  is also signed whole. A file with records keeps its level of protection.
+- The key variable is registered as a secret, so agents and checks do not
+  inherit it. Values read back are kept from models.
+
 ## Limits
 
-`sensitive` fields, encryption and grants are not implemented; the compiler
-refuses a store whose schema has them.
+Deleted, repeated or reordered records are not detected. A process of the same
+user can delete the file, and on Linux can read the key from Sam's environment.
+Grants are not implemented.

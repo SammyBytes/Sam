@@ -8,6 +8,7 @@ export {
   loadAuditConfig,
   loadConfig,
   loadDataProtector,
+  loadStoreConfig,
   loadMetricsDirectory,
   type CheckConfig,
   type ConfiguredSeverity,

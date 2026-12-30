@@ -1335,8 +1335,20 @@ flow main(branch: string) {
 }
 ```
 
-`sqlite` writes `.sam/store/<name>.db` and needs `keep`. `unique: field` refuses a repeated value. Fields marked
-`sensitive` cannot be stored yet ([proposal](./docs/proposals/store.md)).
+`sqlite` writes `.sam/store/<name>.db` and needs `keep`. `unique: field` refuses a repeated value.
+
+Fields marked `sensitive` are encrypted with the secret named by `encryption_key: env("STORE_KEY")`. A project can
+demand more in `sam.toml`, which a program cannot weaken:
+
+```toml
+[store]
+encrypt = "all"           # every value, not only the private ones
+key_env = "STORE_KEY"     # for stores that name no key
+directory = "/var/lib/sam/claims"
+```
+
+Encryption protects a copied or cached file. It does not stop a process of the same user, such as an agent that runs
+commands, from deleting it ([limits](./docs/proposals/store.md)).
 
 ### MCP servers
 

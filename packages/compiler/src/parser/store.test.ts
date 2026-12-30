@@ -48,8 +48,10 @@ describe("store", () => {
     expect(() => parse(program("", store))).toThrow(message);
   });
 
-  test("refuses private fields until they can be encrypted", () => {
-    expect(() => parse(program("", undefined, "branch: string sensitive"))).toThrow(/encryption is not implemented/);
+  test("names the variable of the key, never the key", () => {
+    const store = 'provider: sqlite, schema: Result, keep: 5, encryption_key: env("STORE_KEY")';
+    expect(generateCode(parse(program("", store, "branch: string sensitive")))).toContain('keyEnv: "STORE_KEY"');
+    expect(() => parse(program("", 'provider: memory, schema: Result, encryption_key: "secret"'))).toThrow(/must be env/);
   });
 
   test.each([

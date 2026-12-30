@@ -14,7 +14,7 @@ import {
   validatePolicyNames,
   type DryRunOutcomePolicy,
 } from "./run/dryRunPolicy";
-import { loadAllowedHosts, loadApprovalRequired, loadAuditConfig, loadDataProtector, loadMetricsDirectory } from "@sam-lang/analysis";
+import { loadAllowedHosts, loadApprovalRequired, loadAuditConfig, loadDataProtector, loadMetricsDirectory, loadStoreConfig } from "@sam-lang/analysis";
 import { approvalChannel } from "./run/approvalChannel";
 import { terminalApprover } from "./run/approver";
 import { executeProgram } from "./run/execute";
@@ -223,6 +223,7 @@ export default defineCommand({
     let mcpAllowedHosts: readonly string[] | undefined;
     let dataProtector: Awaited<ReturnType<typeof loadDataProtector>>;
     let requireApproval = false;
+    let storePolicy: Awaited<ReturnType<typeof loadStoreConfig>>;
     let auditConfig: Awaited<ReturnType<typeof loadAuditConfig>>;
     let metricsDirectory: string | undefined;
     try {
@@ -231,6 +232,7 @@ export default defineCommand({
       mcpAllowedHosts = await loadAllowedHosts(program.sourceDir, "mcp");
       dataProtector = await loadDataProtector(program.sourceDir);
       requireApproval = await loadApprovalRequired(program.sourceDir);
+      storePolicy = await loadStoreConfig(program.sourceDir);
       auditConfig = await loadAuditConfig(program.sourceDir);
     } catch (error) {
       failUsage(errorMessage(error));
@@ -268,6 +270,7 @@ export default defineCommand({
         dryRunOutcomes,
         apiAllowedHosts,
         mcpAllowedHosts,
+        storePolicy,
         dataProtector,
         requireApproval,
         auditConfig,

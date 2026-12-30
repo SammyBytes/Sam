@@ -1,11 +1,17 @@
 import { STORE_LIMITS } from "@sam-lang/spec";
 import { err, ok, type Result } from "../result";
+import { protectSecrets } from "../engine/secrets";
+import { clearCodec, protect, ProtectionError, type Codec } from "./codec";
 import { memoryBackend } from "./memory";
+import { hasSensitive, MIN_KEY_LENGTH } from "./seal";
 import { sqliteBackend } from "./sqlite";
-import type { Backend, StoreDefinition, StoreError, StoreErrorCode, StoreOperation, StoreRequest } from "./types";
+import type { Backend, StoreDefinition, StoreError, StoreErrorCode, StoreOperation, StorePolicy, StoreRequest } from "./types";
 
 export interface StoreHost {
   workspace?: string;
+  policy?: StorePolicy;
+  /** Where keys are read from. */
+  env?: Record<string, string | undefined>;
   /** Keep every store in memory, as a dry run does. */
   inMemory?: boolean;
 }
@@ -26,63 +32,102 @@ class Failure extends Error {
 
 type Record_ = Record<string, unknown>;
 
-export function createStores(host: StoreHost): Stores {
-  const open = new Map<string, Backend>();
+/** A backend with the codec its protection calls for. */
+interface Opened {
+  records: Backend;
+  codec: Codec;
+  /** The protection the codec was made for, as the file had it. */
+  meta: string | undefined;
+}
 
-  const backend = (definition: StoreDefinition): Backend => {
-    let found = open.get(definition.name);
+export function createStores(host: StoreHost): Stores {
+  const open = new Map<string, Opened>();
+  const env = host.env ?? process.env;
+  // before anything starts, so no agent or check inherits it
+  if (host.policy?.keyEnv) protectSecrets([env[host.policy.keyEnv]]);
+
+  const protection = (definition: StoreDefinition, records: Backend): Codec => {
+    // the operator's key wins: a program must not choose a weak one in its place
+    const keyEnv = host.policy?.keyEnv ?? definition.keyEnv;
+    const secret = keyEnv === undefined ? undefined : env[keyEnv];
+    const wanted = host.policy?.encrypt === "all" ? "all" : hasSensitive(definition.schema) ? "sensitive" : "clear";
+    // memory never reaches a disk
+    if (!records.protection) return clearCodec;
+    if (secret !== undefined && secret.length < MIN_KEY_LENGTH) {
+      throw new Failure("STORE_CONFIG_ERROR", `the key in ${keyEnv} is shorter than ${MIN_KEY_LENGTH} characters.`);
+    }
+    const file = records.protection;
+    return records.exclusive(() => {
+      const [newest] = records.newestFirst();
+      const settled = protect(definition, wanted, secret, file.read(), newest === undefined);
+      file.write(settled.meta);
+      return settled.codec;
+    });
+  };
+
+  const opened = (definition: StoreDefinition): Opened => {
+    const found = open.get(definition.name);
     if (found) return found;
-    if (host.inMemory || definition.provider === "memory") found = memoryBackend();
+    let records: Backend;
+    if (host.inMemory || definition.provider === "memory") records = memoryBackend();
     else if (!host.workspace) throw new Failure("STORE_CONFIG_ERROR", "sqlite needs a workspace.");
-    else found = sqliteBackend(definition, host.workspace);
-    open.set(definition.name, found);
-    return found;
+    else records = sqliteBackend(definition, host.workspace, host.policy?.directory);
+    try {
+      const codec = protection(definition, records);
+      const result = { records, codec, meta: JSON.stringify(records.protection?.read()) };
+      open.set(definition.name, result);
+      return result;
+    } catch (error) {
+      records.close();
+      throw error;
+    }
   };
 
   return {
     run(definition, operation, request = {}) {
       try {
         if (request.signal?.aborted) throw new Failure("STORE_ERROR", "the run was cancelled.");
-        const records = backend(definition);
-        if (operation === "append") return records.exclusive(() => append(definition, records, request.record));
-        return ok(read(definition, records, operation, request));
+        const store = opened(definition);
+        if (operation === "append") return store.records.exclusive(() => append(definition, store, request.record));
+        return ok(read(definition, store, operation, request));
       } catch (error) {
-        const code = error instanceof Failure ? error.code : "STORE_ERROR";
+        const code = error instanceof Failure ? error.code : error instanceof ProtectionError ? "STORE_PROTECTION_ERROR" : "STORE_ERROR";
         const reason = error instanceof Error ? error.message : String(error);
         return err({ code, storeName: definition.name, message: `Store '${definition.name}': ${reason}` });
       }
     },
     close() {
-      for (const records of open.values()) records.close();
+      for (const { records } of open.values()) records.close();
       open.clear();
     },
   };
 }
 
-function append(definition: StoreDefinition, records: Backend, value: unknown): Result<null, never> {
+function append(definition: StoreDefinition, store: Opened, value: unknown): Result<null, never> {
+  // another process may have set up the file anew while it was empty
+  if (JSON.stringify(store.records.protection?.read()) !== store.meta) throw new ProtectionError("its protection changed while it was open; run again.");
   const record = definition.schema.safeParse(value);
   if (!record.success) throw new Failure("STORE_RECORD_INVALID", "the record does not match its schema; nothing was saved.");
-  const data = JSON.stringify(record.data);
-  if (Buffer.byteLength(data) > STORE_LIMITS.recordBytes) throw new Failure("STORE_TOO_LARGE", "the record is over 64 KiB; nothing was saved.");
+  if (Buffer.byteLength(JSON.stringify(record.data)) > STORE_LIMITS.recordBytes) throw new Failure("STORE_TOO_LARGE", "the record is over 64 KiB; nothing was saved.");
 
   const { unique } = definition;
   // the newest record shows whether the schema still fits what is kept; `unique` looks at all
-  for (const kept of parsed(definition, records)) {
+  for (const kept of parsed(definition, store)) {
     if (unique === undefined) break;
     if (kept[unique] === (record.data as Record_)[unique]) throw new Failure("STORE_DUPLICATE", `a record with this '${unique}' is already kept.`);
   }
-  records.append(data, definition.keep);
+  store.records.append(store.codec.encode(record.data), definition.keep);
   return ok(null);
 }
 
-function read(definition: StoreDefinition, records: Backend, operation: Exclude<StoreOperation, "append">, { where = {}, limit }: StoreRequest): unknown {
+function read(definition: StoreDefinition, store: Opened, operation: Exclude<StoreOperation, "append">, { where = {}, limit }: StoreRequest): unknown {
   const wanted = Object.entries(where);
   const most = operation === "count" ? Infinity : operation === "latest" ? 1 : (limit ?? 1);
   const found: Record_[] = [];
   let count = 0;
   let bytes = 0;
 
-  for (const record of parsed(definition, records)) {
+  for (const record of parsed(definition, store)) {
     if (!wanted.every(([field, value]) => record[field] === value)) continue;
     count++;
     if (operation === "count") continue;
@@ -99,9 +144,9 @@ function read(definition: StoreDefinition, records: Backend, operation: Exclude<
 }
 
 /** Kept records as the program's schema sees them today. */
-function* parsed(definition: StoreDefinition, records: Backend): Generator<Record_> {
+function* parsed(definition: StoreDefinition, { records, codec }: Opened): Generator<Record_> {
   for (const data of records.newestFirst()) {
-    const record = definition.schema.safeParse(JSON.parse(data));
+    const record = definition.schema.safeParse(codec.decode(data));
     if (!record.success) throw new Failure("STORE_SCHEMA_MISMATCH", "a kept record does not match the schema; nothing was changed.");
     yield record.data as Record_;
   }

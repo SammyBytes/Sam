@@ -6,7 +6,7 @@ import { spanFrom } from "../span";
 import type { IParserContext } from "../types";
 
 /** Every property name accepted inside a `store` declaration. */
-export const STORE_PROPERTIES = ["provider", "schema", "keep", "unique", "path"] as const;
+export const STORE_PROPERTIES = ["provider", "schema", "keep", "unique", "path", "encryption_key"] as const;
 
 type Property = (typeof STORE_PROPERTIES)[number];
 
@@ -36,7 +36,15 @@ export function parseStore(context: IParserContext): StoreNode {
     if (!STORE_PROPERTIES.includes(property)) fail(`Unknown property '${key.value}'. Expected one of: ${STORE_PROPERTIES.join(", ")}.`);
     if (values.has(property)) fail(`Duplicate property '${key.value}'.`);
     context.consume("COLON", `Expected ':' after '${key.value}'`);
-    values.set(property, context.advance());
+    if (context.peek().type === "ENV") {
+      context.advance();
+      context.consume("LPAREN", "Expected '(' after 'env'");
+      const variable = context.consume("STRING", "Expected environment variable name inside 'env()'");
+      context.consume("RPAREN", "Expected ')' after environment variable name");
+      values.set(property, { ...variable, type: "ENV" });
+    } else {
+      values.set(property, context.advance());
+    }
     if (context.peek().type === "COMMA") context.advance();
   }
   const end = context.consume("RBRACE", "Expected '}' after store properties");
@@ -62,6 +70,12 @@ export function parseStore(context: IParserContext): StoreNode {
   if (path && provider !== "sqlite") fail("'path' only applies to sqlite.");
   if (path && !isInsideProject(path.value)) fail("'path' must be a relative path inside the project.");
 
+  if (path && !path.value.endsWith(".db")) fail("'path' must end in '.db'.");
+
+  const key = values.get("encryption_key");
+  if (key && key.type !== "ENV") fail("'encryption_key' must be env(), so the key is never written in the program.");
+  if (key && !/^[A-Z_][A-Z0-9_]*$/i.test(key.value)) fail("'encryption_key' names an invalid variable.");
+
   return {
     type: "StoreDeclaration",
     name: name.value,
@@ -70,6 +84,7 @@ export function parseStore(context: IParserContext): StoreNode {
     ...(keep === undefined ? {} : { keep }),
     ...(values.has("unique") ? { unique: word("unique") } : {}),
     ...(path ? { path: path.value } : {}),
+    ...(key ? { keyEnv: key.value } : {}),
     span: spanFrom(start, end),
     nameSpan: spanFrom(name),
   };

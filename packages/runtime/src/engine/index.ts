@@ -81,7 +81,7 @@ export function createRuntime(
     confirm: async (question, data, signal) => (await approve(question, data, { signal })).ok,
   });
 
-  const stores = createStores({ workspace: runtimeOptions.workspace });
+  const stores = createStores({ workspace: runtimeOptions.workspace, policy: runtimeOptions.storePolicy });
 
   const runAgent = createAgentRun({
     agents: agentMap,
@@ -125,7 +125,10 @@ export function createRuntime(
     },
 
     async store(definition, operation, request) {
-      return stores.run(definition, operation, request);
+      const result = stores.run(definition, operation, request);
+      // private values read back are kept from models like any other
+      if (result.ok) for (const record of [result.value].flat()) guard.learn(definition.schema, record);
+      return result;
     },
 
     async mcp(server, tool, args, options) {

@@ -2,6 +2,7 @@ import type { Database as SqliteDatabase } from "bun:sqlite";
 import { chmodSync, existsSync, lstatSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import type { ProtectionMeta } from "./codec";
 import type { Backend, StoreDefinition } from "./types";
 
 const load = createRequire(import.meta.url);
@@ -16,7 +17,33 @@ function openDatabase(file: string): SqliteDatabase {
 const FORMAT = 1;
 
 /** The file of a store, which must stay inside the workspace, links included. */
-function storeFile(definition: StoreDefinition, workspace: string): string {
+/** Writes a new file only: never over what is there, nor through a link. */
+function createIfMissing(path: string, content: string): void {
+  try {
+    writeFileSync(path, content, { flag: "wx", mode: 0o600 });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+  }
+}
+
+/** SQLite opens its journals by name, so a link planted under one would be written through. */
+function refuseLinks(file: string): void {
+  for (const suffix of ["", "-wal", "-shm", "-journal"]) {
+    const found = lstatSync(file + suffix, { throwIfNoEntry: false });
+    // a second name for the same file is a link too, though it does not look like one
+    if (found && (found.isSymbolicLink() || found.nlink > 1)) throw new Error("its file is a link");
+  }
+}
+
+function storeFile(definition: StoreDefinition, workspace: string, directory: string | undefined): string {
+  // the operator's folder: theirs to choose, outside the project too
+  if (directory !== undefined) {
+    mkdirSync(directory, { recursive: true, mode: 0o700 });
+    const file = join(directory, `${definition.name}.db`);
+    refuseLinks(file);
+    return file;
+  }
+
   const base = realpathSync(resolve(workspace));
   const inside = (path: string): boolean => {
     const from = relative(base, path);
@@ -30,15 +57,17 @@ function storeFile(definition: StoreDefinition, workspace: string): string {
   while (!existsSync(existing)) existing = dirname(existing);
   if (!inside(realpathSync(existing))) throw new Error("its folder leads outside the project");
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-  if (lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error("its file is a link");
+  // a program must not turn another file of the project into its database
+  if (!file.endsWith(".db")) throw new Error("its path must end in '.db'");
+  refuseLinks(file);
 
   // records can hold private data: keep them out of the project's history
-  if (definition.path === undefined) writeFileSync(join(dirname(file), ".gitignore"), "*\n");
+  if (definition.path === undefined) createIfMissing(join(dirname(file), ".gitignore"), "*\n");
   return file;
 }
 
-export function sqliteBackend(definition: StoreDefinition, workspace: string): Backend {
-  const file = storeFile(definition, workspace);
+export function sqliteBackend(definition: StoreDefinition, workspace: string, directory?: string): Backend {
+  const file = storeFile(definition, workspace, directory);
   // created empty and private first: SQLite gives its journals the same permissions
   if (!existsSync(file)) writeFileSync(file, "", { mode: 0o600, flag: "a" });
   chmodSync(file, 0o600);
@@ -49,10 +78,13 @@ export function sqliteBackend(definition: StoreDefinition, workspace: string): B
   db.exec("PRAGMA auto_vacuum = INCREMENTAL");
   db.exec("PRAGMA journal_mode = WAL");
   db.exec("PRAGMA secure_delete = ON");
+  // a file someone else made may carry triggers or views: they get no more than plain SQL
+  db.exec("PRAGMA trusted_schema = OFF");
 
   const { user_version: format } = db.query("PRAGMA user_version").get() as { user_version: number };
   if (format > FORMAT) throw new Error("a newer Sam wrote it");
   db.exec(`CREATE TABLE IF NOT EXISTS records (seq INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL); PRAGMA user_version = ${FORMAT}`);
+  db.exec("CREATE TABLE IF NOT EXISTS meta (id INTEGER PRIMARY KEY CHECK (id = 1), value TEXT NOT NULL)");
 
   const insert = db.query("INSERT INTO records (data) VALUES (?)");
   const trim = db.query("DELETE FROM records WHERE seq <= (SELECT seq FROM records ORDER BY seq DESC LIMIT 1 OFFSET ?)");
@@ -70,6 +102,15 @@ export function sqliteBackend(definition: StoreDefinition, workspace: string): B
     append(data, keep) {
       insert.run(data);
       if (keep !== undefined && trim.run(keep).changes > 0) db.exec("PRAGMA incremental_vacuum");
+    },
+    protection: {
+      read() {
+        const row = db.query<{ value: string }, []>("SELECT value FROM meta WHERE id = 1").get();
+        return row ? (JSON.parse(row.value) as ProtectionMeta) : undefined;
+      },
+      write(meta) {
+        db.query("INSERT OR REPLACE INTO meta (id, value) VALUES (1, ?)").run(JSON.stringify(meta));
+      },
     },
     exclusive: <T>(work: () => T): T => db.transaction(work).immediate(),
     close: () => db.close(),
