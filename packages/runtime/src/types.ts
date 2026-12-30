@@ -55,6 +55,8 @@ export type Runtime = {
   /** Kills pooled runner processes and releases the runtime's resources. */
   dispose: () => void;
 
+  /** A value inside a template string: objects as JSON, everything else as it is. */
+  text: (value: unknown) => unknown;
   mapParallel: <TInput, TOutput>(
     iterable: Iterable<TInput>,
     options: {

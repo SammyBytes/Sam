@@ -201,6 +201,8 @@ export function createRuntime(
 
     mark(): void {},
 
+    text: (value) => (typeof value === "object" && value !== null ? JSON.stringify(value) : value),
+
     mapParallel: function <TInput, TOutput>(
       iterable: Iterable<TInput>,
       options: {
