@@ -53,6 +53,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Fixed
 
+- A call inside a template string ran up to three times: three model calls, or three writes.
 - Names such as `constructor` or `toString` can be used for fields, flows and variables; they failed to parse.
   `__proto__` is now refused by name.
 - `sam fmt` no longer fails on an MCP tool call, whose arguments are named.
