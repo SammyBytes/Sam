@@ -80,7 +80,8 @@ Idempotency-Key: 6f1c...
   through a reverse proxy.
 - **An event body is untrusted input** and reaches agents. A flow with an agent
   that can write files, or with a writing `api` call, starts only if its trigger
-  says `allow_writes = true`.
+  says `allow_writes = true`. The same applies to `append` on a
+  [`store`](./store.md) (proposed).
 - Bodies are limited to 1 MiB. Stored events and results can hold sensitive
   data: files are `0600` and removed after `retention` (default 7 days).
 - `token_limit` and `max_runs_per_day` bound what a flood of events can spend.

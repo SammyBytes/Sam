@@ -32,8 +32,8 @@ A step is dangerous when it has all three: **untrusted input**, **sensitive
 data**, and **a way to change or send something**. The compiler follows values
 through the flow and reports it.
 
-- *Untrusted:* flow arguments from an event, `api` and tool results, files, and
-  anything an agent produced after reading them.
+- *Untrusted:* flow arguments from an event, `api` and tool results, files,
+  records read from a [`store`](./store.md) (proposed), and anything an agent produced after reading them.
 - *Sensitive:* fields marked `sensitive`, and results of a source declared so.
 - *Change or send:* workspace writes, writing `api` calls, tools, network.
 
@@ -125,7 +125,7 @@ is removed from untrusted input. Covers LLM01 and LLM10.
 | LLM07 misinformation | Reviewer agents, `check` | No truth guarantee |
 | ASI05 code execution | S6 | Until S6, only read-only mode |
 | ASI09 over-trust | S3, S5 | Reviewer fatigue |
-| ASI06, ASI07 | Sam keeps no memory between runs; values are typed | Intent is not validated |
+| ASI06, ASI07 | Values are typed; with [`store`](./store.md) (proposed), records read back count as untrusted | Intent is not validated; a stored injection persists |
 
 LLM04, LLM05, LLM08 and LLM09 are not addressed here.
 

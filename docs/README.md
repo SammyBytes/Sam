@@ -32,6 +32,8 @@ is the entry point for installation, the CLI reference and the language guide.
   webhooks and schedules.
 - [`proposals/adapters.md`](./proposals/adapters.md): one internal model and
   one adapter per agent, with declared capabilities.
+- [`proposals/store.md`](./proposals/store.md): `store`, records a flow keeps
+  between runs (proposed).
 - [`proposals/security.md`](./proposals/security.md): controls for AI risks,
   mapped to the OWASP lists.
 
