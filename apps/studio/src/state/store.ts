@@ -11,6 +11,9 @@ import { animate } from "./motion";
 
 // opened from a project of the menu: each project keeps its own flow
 export const project = new URLSearchParams(location.search).get("project");
+/** A page that only shows one step of a `.sb`: the flow is lent to it, and nothing here is read or kept. */
+const lent = new URLSearchParams(location.search).has("lent");
+
 const KEY = project ? `sam-proto-flow:${project}${flowName ? `:${flowName}` : ""}` : "sam-proto-flow";
 
 const fresh = (): Flow => (project ? { ...emptyFlow(), name: flowName || project.split(/[\\/]/).pop()! } : emptyFlow());
@@ -24,7 +27,7 @@ const read = (text: string | null): Flow | null => {
   }
 };
 
-const saved = (): Flow => read(localStorage.getItem(KEY)) ?? fresh();
+const saved = (): Flow => (lent ? null : read(localStorage.getItem(KEY))) ?? fresh();
 
 export let current = saved();
 
@@ -88,12 +91,19 @@ let unreadable = false;
 const write = () => {
   clearTimeout(saving);
   saving = undefined;
+  if (lent) return;
   if (!folder) return localStorage.setItem(KEY, JSON.stringify(current));
   // the `.sb` is only written when it would run; until then the last complete one stays
   const complete = Object.values(current.steps).some((s) => s.kind === "agent") && problems(current).length === 0;
   folder.save(project!, flowName, JSON.stringify(current, null, 2), complete ? toSb(current, { git: usesGit() }) : null, unreadable);
   unreadable = false;
 };
+
+/** Puts a flow made elsewhere on screen, outside the history. */
+export function lend(flow: Flow): void {
+  current = flow;
+  setFlow(flow);
+}
 
 /** Reads the project's flow; call before the first render. */
 export async function load(): Promise<void> {

@@ -205,7 +205,6 @@ news-area-app = App
 news-area-learn = Learning
 
 open-sb = Open a .sb file…
-sb-read-only = Studio does not change this file
 sb-open-other = Open another
 sb-fit = See all
 sb-closer = Closer
@@ -314,3 +313,25 @@ sb-state-waiting = Not yet
 sb-run-not-reached = The run did not get here
 sb-run-silent = sam does not report this kind of step while it runs
 sb-times = {$count} times
+
+# editing a .sb
+sb-edit-note = Only what you change is rewritten
+sb-edit-panel = Edit the step
+sb-edit-pending = {$count ->
+    [one] 1 change not saved
+   *[other] {$count} changes not saved
+}
+sb-edit-saved = Saved in the file
+sb-edit-save = Save
+sb-edit-discard = Discard
+sb-edit-see = See changes
+sb-edit-moved = The file changed on disk, so what you had not saved was let go.
+sb-add-after = Add after «{$name}»
+sb-add-approve = Ask for approval
+sb-add-approve-note = waits for a person; a no ends the flow
+sb-add-question = Go on?
+sb-add-nowhere = There is no clean place to add a step after this one.
+sb-locked = «{$name}»: the file says {$how}. It is changed there.
+sb-locked-kind = Studio cannot change this kind of step yet: it is shown as the file says it.
+sb-shared = {$count} steps use this: a change counts for all of them.
+sb-unknown-runner = Studio does not know the models of «{$runner}»: change it in the file.

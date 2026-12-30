@@ -15,6 +15,9 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- Studio can edit a `.sb`: instructions, model, limits, commands and approval questions in the project editor's
+  own panel, and a step added after another. Only what changed is rewritten, after `sam check` accepts it; what the
+  panel cannot change is read only.
 - Sam Studio opens a hand-written `.sb` to look at it: the whole flow drawn without changing the file, followed as it changes.
   Steps are compact squares or detailed cards, and the arrows' sides and the groups' names can be chosen.
   Groups fold into one step, a repetition is drawn as a circle, and steps can be moved by hand.
@@ -57,6 +60,7 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Fixed
 
+- Studio drew an `if` that returns as if the flow went on from it, and hid a repetition's long title.
 - Names such as `constructor` or `toString` can be used for fields, flows and variables; they failed to parse.
   `__proto__` is now refused by name.
 - `sam fmt` no longer fails on an MCP tool call, whose arguments are named.

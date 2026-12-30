@@ -995,3 +995,8 @@ used-set = Texto listo para la próxima ejecución
 report-input = Lo que pediste
 used-before = Usados antes
 use-again = Usar este texto otra vez
+
+# the panel of a hand-written .sb
+sbp-turns = Turnos
+sbp-seconds = Tiempo máximo (segundos)
+sbp-tokens = Tokens por ejecución

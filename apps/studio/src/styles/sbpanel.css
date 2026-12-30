@@ -1,0 +1,18 @@
+/* The project editor's inspector on its own, filling the frame the drawing gives it. */
+html, body, #root { height: 100%; margin: 0; background: transparent; overflow: hidden; }
+/* the id, so that the order in which the sheets are bundled does not matter */
+#root .bench.bench--side { position: fixed; inset: 0; width: auto; height: auto; box-shadow: none; animation: none; }
+/* what the file does not let be changed is there to be read */
+.bench [inert] { opacity: .5; }
+.bench .sbp__notes { display: grid; gap: 4px; padding: 10px 16px; }
+.bench .sbp__notes p { margin: 0; }
+.sbp__rest { display: grid; gap: 8px; margin: 0; font-size: 12px; }
+.sbp__rest dt { color: var(--text-secondary); }
+.sbp__rest dd { margin: 0; overflow-wrap: anywhere; }
+.sbp__run pre { margin: 0; max-height: 140px; overflow: auto; padding: 8px 10px; border-radius: 10px; background: var(--surface-base); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.sbp__run p { margin: 0; }
+/* a long question gives way, so that the button to close stays */
+#root .bench__head .bench__title { display: flex; flex: 1 1 0; min-width: 0; }
+#root .bench__head .bench__title .bench__name { flex: 1 1 0; width: 0; min-width: 0; text-overflow: ellipsis; }
+#root .bench__head .bench__space { display: none; }
+#root .bench__head > button:last-child { flex: none; }

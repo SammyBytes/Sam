@@ -8,10 +8,10 @@ import { FieldGuide } from "./FieldGuide";
 import { change, now } from "../../../state/store";
 import { Shape } from "../../schema/Shape";
 import { ShapeCode } from "../../schema/ShapeCode";
-import { useStep } from "../shared";
+import { useStep, type Can } from "../shared";
 import { tr } from "../../../i18n";
 
-export function AnswerSection(props: { id: string }) {
+export function AnswerSection(props: { id: string; can?: Can }) {
   const { step, set } = useStep(() => props.id);
   /** Answers renamed in the text keep everything that reads them pointing at them. */
   const renamed = (pairs: [string, string][]) => {
@@ -22,7 +22,7 @@ export function AnswerSection(props: { id: string }) {
     change((f) => ({ ...f, steps: Object.fromEntries(Object.entries(f.steps).map(([key, s]) => [key, { ...s, prompt: text(s.prompt), list: ref(s.list), result: ref(s.result), cond: { ...s.cond, ref: ref(s.cond.ref) } }])) }), `${props.id}-fields`);
   };
   return (
-      <section class="answers-to">
+      <section class="answers-to" inert={Boolean(props.can)}>
         <h3>{tr("answers-what")}</h3>
         {/* where the answer comes from: the task of this very card */}
         <Show when={step().prompt.trim()} fallback={<button type="button" class="origin" data-empty="" onClick={() => setTab("task")}>{tr("origin-empty")}</button>}>

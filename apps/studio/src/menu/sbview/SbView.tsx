@@ -1,28 +1,33 @@
-// A hand-written `.sb`, drawn to be read and run: it is followed as it changes on disk and never written.
-// What a person changes here (group names, folds, places, arrow sides) is about the drawing and stays on this
-// computer.
+// A hand-written `.sb`, drawn to be read, run and edited: it is followed as it changes on disk, and written only when
+// a person saves a change. Group names, folds, places and arrow sides are about the drawing and stay on this computer.
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import { SHAPES, layout, type Cards, type Point, type Wire } from "../../core/sbview/layout";
 import { worst, type State } from "../../core/sbview/live";
 import { fits, shift } from "../../core/sbview/move";
 import { besides, next, path } from "../../core/sbview/path";
+import { insert, target, targetId, type Added } from "../../core/sbview/edit";
+import { sheetFor, type Ran, type Sheet } from "../../core/sbview/sheet";
+import { PROVIDERS } from "../../core/providers";
 import { route } from "../../core/sbview/route";
 import { toView, type Item, type SbView as View, type Step } from "../../core/sbview/translate";
 import { backend } from "../backend";
 import { t } from "../i18n";
 import { openSb } from "../state";
+import { AddStep } from "./AddStep";
+import { Changes } from "./Changes";
+import { editing as editingOf } from "./editing";
 import { cardsChoice, choicesFor } from "./choices";
 import { Finder } from "./Finder";
 import { GroupFrame, titled } from "./frames";
 import { GroupIndex } from "./Index";
 import { named } from "./marks";
 import { Minimap } from "./Minimap";
-import { RunBar } from "./RunBar";
+import { RunBar, lasted, money } from "./RunBar";
 import { RunDialog } from "./RunDialog";
 import { runOf } from "./runs";
 import { Sides } from "./Sides";
 import { GroupNode, StepNode } from "./StepNode";
-import { StepPanel } from "./StepPanel";
+import { StepSheet } from "./StepSheet";
 import "./sbview.css";
 
 const allSteps = (items: Item[]): Step[] => items.flatMap((i) => (i.type === "step" ? [i] : allSteps(i.type === "loop" ? i.body : [...i.yes, ...i.no])));
@@ -60,6 +65,8 @@ export function SbView(props: { file: string }) {
   const [asking, setAsking] = createSignal(false);
   const running = runOf(props.file);
 
+  const [seeing, setSeeing] = createSignal(false);
+  const edits = editingOf(props.file, () => look(props.file));
   const flow = createMemo(() => view()?.flows.find((f) => f.name === name()) ?? view()?.flows.find((f) => f.name === "main") ?? view()?.flows[0]);
   // rows as wide as the window can show at a readable size
   const laid = createMemo(() => (flow() ? layout(flow()!.items, Math.max(900, (board?.clientWidth ?? 1400) - 160), SHAPES[cards()], new Set(kept.choices().folded)) : null));
@@ -78,7 +85,6 @@ export function SbView(props: { file: string }) {
   }));
   const step = (key: string | undefined) => (key ? steps().get(key)?.step : undefined);
   const chosen = createMemo(() => step(picked() ?? undefined));
-  const near = (back: boolean) => (picked() && laid() ? next(laid()!.wires, picked()!, back).flatMap((k) => step(k) ?? []) : []);
   /** The way through the picked step: the rest steps back. */
   const lit = createMemo(() => (picked() && laid() && steps().has(picked()!) ? path(laid()!.wires, picked()!) : null));
   const dim = (key: string) => (lit() ? !lit()!.steps.has(key) : false);
@@ -94,7 +100,7 @@ export function SbView(props: { file: string }) {
     return group ? worst(group.keys.map((k) => said[k]?.state)) : said[key]?.state;
   };
   /** How much of the board the step's panel covers. */
-  const PANEL = 370;
+  const PANEL = 468;
   const pick = (s: Step | null) => {
     setPicked(s?.key ?? null);
     setArrow(null);
@@ -104,6 +110,38 @@ export function SbView(props: { file: string }) {
     const c = camera();
     const over = (n.x + drawing()!.shape.w) * c.z + c.x - (board.clientWidth - PANEL);
     if (over > 0) setCamera({ ...c, x: c.x - over });
+  };
+  /** Nothing is changed over a file that does not read, or while it runs. */
+  const editable = () => !problem() && running.run()?.until !== null;
+  /** What the picked step can change. `view` is read so it follows the file. */
+  const edited = createMemo(() => (view() && chosen() && edits.program() ? target(edits.program()!, chosen()!) : null));
+  const uses = () => allSteps(flow()?.items ?? []).filter((s) => targetId(s) === edited()?.id).length;
+  const sheet = (): Sheet => sheetFor(chosen()!, named(chosen()!), edited(), edits.program()!, edits.values(), uses(), editable(), {
+    locked: (name, how) => t("sb-locked", { name, how }), file: t("sb-locked-kind"), shared: (count) => t("sb-shared", { count }),
+    unknown: (runner) => t("sb-unknown-runner", { runner }), runners: PROVIDERS.map((p) => p.id),
+  });
+  const declared = (type: string): string[] => (view() ? (edits.program()?.body ?? []).filter((d: { type: string }) => d.type === type).map((d: { name: string }) => d.name) : []);
+  const addStep = async (what: Added) => {
+    const spot = chosen()?.spot;
+    // what is pending goes in the same save, so no change is lost to the new line
+    const text = edits.draft();
+    if (!spot || text === null) return;
+    if (edits.count() > 0 && !(await edits.save())) return;
+    const after = insert(edits.source(), edits.program()!, spot, what);
+    if (after === null) return edits.say(t("sb-add-nowhere"));
+    pick(null);
+    await edits.write(after);
+  };
+  /** What the run says of the picked step, for the top of its panel. */
+  const said = (): Ran | null => {
+    const step = chosen(), now = run();
+    if (!step || !now) return null;
+    const title = t("sb-this-run");
+    const is = now.live.steps[step.key];
+    if (!is) return { title, line: t(!["agent", "check", "approve"].includes(step.kind) ? "sb-run-silent" : now.until === null ? "sb-state-waiting" : "sb-run-not-reached") };
+    const more = [is.times > 1 ? t("sb-times", { count: is.times }) : "", is.ms ? lasted(is.ms) : "", is.cost ? money(is.cost) : ""].filter(Boolean);
+    const output = is.output === undefined ? undefined : typeof is.output === "string" ? is.output : JSON.stringify(is.output, null, 2);
+    return { title, state: is.state, line: [t(`sb-state-${is.state}`), ...more].join(" · "), error: is.error, output };
   };
   const turning = () => wires().find((w) => w.key && w.key === arrow());
   /** A step's name, or a folded group's. */
@@ -198,8 +236,10 @@ export function SbView(props: { file: string }) {
   const fit = () => {
     const d = drawing();
     if (!d || !board) return;
-    const z = Math.max(0.2, Math.min(1, (board.clientWidth - 48) / d.width, (board.clientHeight - 48) / d.height));
-    setCamera({ z, x: (board.clientWidth - d.width * z) / 2 - d.x * z, y: Math.max(24, (board.clientHeight - d.height * z) / 2) - d.y * z });
+    // the legend lies over the foot of the board
+    const room = board.clientHeight - 56;
+    const z = Math.max(0.2, Math.min(1, (board.clientWidth - 48) / d.width, (room - 48) / d.height));
+    setCamera({ z, x: (board.clientWidth - d.width * z) / 2 - d.x * z, y: Math.max(24, (room - d.height * z) / 2) - d.y * z });
   };
 
   const show = (next: Cards) => {
@@ -212,7 +252,7 @@ export function SbView(props: { file: string }) {
     const press = (e: KeyboardEvent) => {
       if ((e.target as Element).closest?.("input, textarea, select, [contenteditable]") || e.altKey) return;
       const key = e.key.toLowerCase();
-      if (key === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey) { e.preventDefault(); kept.undo(); return; }
+      if (key === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey) { e.preventDefault(); if (edits.count() > 0 || edits.previous() !== null) edits.undo(); else kept.undo(); return; }
       if (key !== "c" || e.ctrlKey || e.metaKey) return;
       show(cards() === "compact" ? "detailed" : "compact");
     };
@@ -237,7 +277,9 @@ export function SbView(props: { file: string }) {
       if (text === seen) return;
       seen = text;
       const first = !view();
-      setView(toView(JSON.parse(await backend.parseSb(path))));
+      const program = JSON.parse(await backend.parseSb(path));
+      edits.read(text, program);
+      setView(toView(program));
       setProblem("");
       if (first) requestAnimationFrame(fit);
     } catch (error) {
@@ -265,7 +307,7 @@ export function SbView(props: { file: string }) {
     else setCamera({ ...c, x: c.x - e.deltaX - (e.shiftKey ? e.deltaY : 0), y: c.y - (e.shiftKey ? 0 : e.deltaY) });
   };
   const drag = (e: PointerEvent) => {
-    if (e.button !== 0 || (e.target as Element).closest("button, input, .sb__hit, .sb-panel, .sb-turn, .sb-index, .sb-find, .sb-run, .sb-bar")) return;
+    if (e.button !== 0 || (e.target as Element).closest("button, input, .sb__hit, .sb-turn, .sb-index, .sb-find, .sb-run, .sb-bar, .sb-add, .sb-diff")) return;
     pick(null);
     const from = { x: e.clientX, y: e.clientY }, c = camera();
     const move = (m: PointerEvent) => setCamera({ ...c, x: c.x + m.clientX - from.x, y: c.y + m.clientY - from.y });
@@ -278,7 +320,7 @@ export function SbView(props: { file: string }) {
     <section class="sb" aria-label={t("sb-drawing")} onKeyDown={(e) => { if (e.key === "Escape" && (picked() || arrow())) { e.preventDefault(); e.stopPropagation(); pick(null); } }}>
       <header class="sb__head">
         <b title={props.file}>{props.file.split(/[\\/]/).pop()}</b>
-        <span>{t("sb-read-only")}</span>
+        <span>{t("sb-edit-note")}</span>
         <Show when={(view()?.flows.length ?? 0) > 1}>
           <label>{t("sb-flow")} <select onChange={(e) => { setName(e.currentTarget.value); pick(null); requestAnimationFrame(fit); }}><For each={view()!.flows}>{(f) => <option value={f.name} selected={f.name === flow()?.name}>{f.name}</option>}</For></select></label>
         </Show>
@@ -294,8 +336,22 @@ export function SbView(props: { file: string }) {
         <button type="button" class="button" onClick={() => zoom(1.25)} aria-label={t("sb-closer")}>+</button>
         <button type="button" class="button" onClick={fit}>{t("sb-fit")}</button>
         <button type="button" class="button" onClick={openSb}>{t("sb-open-other")}</button>
-        <button type="button" class="button button--primary" disabled={!flow() || Boolean(problem()) || running.run()?.until === null} onClick={() => setAsking(true)}>{t("sb-run")}</button>
+        <button type="button" class="button button--primary" disabled={!flow() || Boolean(problem()) || edits.count() > 0 || running.run()?.until === null} onClick={() => setAsking(true)}>{t("sb-run")}</button>
       </header>
+      <Show when={edits.count() > 0 || edits.saved() || edits.problem()}>
+        <div class="sb-save" role="status">
+          <Show when={edits.problem()} fallback={<span data-pending={edits.count() > 0 ? "" : undefined}>{edits.count() > 0 ? t("sb-edit-pending", { count: edits.count() }) : t("sb-edit-saved")}</span>}>
+            <span class="sb-save__problem">{edits.problem() === "sb-edit-moved" ? t("sb-edit-moved") : edits.problem()}</span>
+          </Show>
+          <span class="sb__space" />
+          <button type="button" class="button" onClick={() => setSeeing(true)}>{t("sb-edit-see")}</button>
+          <button type="button" class="button" title="Ctrl+Z" onClick={edits.undo}>{t("sb-undo")}</button>
+          <Show when={edits.count() > 0}>
+            <button type="button" class="button" onClick={edits.discard}>{t("sb-edit-discard")}</button>
+            <button type="button" class="button button--primary" onClick={() => void edits.save()}>{t("sb-edit-save")}</button>
+          </Show>
+        </div>
+      </Show>
       <Show when={problem()}><p class="sb__problem" role="alert"><b>{t(view() ? "sb-broken" : "sb-broken-first")}</b><span>{problem()}</span></p></Show>
       <div class="sb__body">
         <div class="sb__board" onKeyDown={nudge} ref={(el) => { board = el; el.addEventListener("wheel", wheel, { passive: false }); new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight })).observe(el); }} onPointerDown={drag}>
@@ -350,7 +406,15 @@ export function SbView(props: { file: string }) {
             <Sides from={called(step(w.from)!)} to={called(step(w.to)!)} sides={kept.choices().sides[w.key]} turn={(sides) => kept.turn(w.key, sides)} />
           </div>
         )}</Show>
-        <Show when={chosen()} keyed>{(s) => <StepPanel step={s} run={run() ? { said: run()!.live.steps[s.key], going: run()!.until === null } : undefined} before={near(true)} after={near(false)} pick={(s) => go(s, false)} close={() => pick(null)} />}</Show>
+        <Show when={chosen() && edits.program()}>
+          <StepSheet stamp={`${chosen()!.key} ${edited()?.id} ${edits.turn()} ${editable()}`} sheet={sheet} ran={said()} change={(name, value) => edited() && edits.change(edited()!.id, name, value, edited()!.fields.find((f) => f.name === name)?.value ?? null)} close={() => pick(null)} />
+        </Show>
+        <Show when={editable() && chosen()?.spot}>
+          <AddStep after={called(chosen()!)} agents={declared("AgentDeclaration")} checks={declared("CheckDeclaration")} add={(what) => void addStep(what)} />
+        </Show>
+        <Show when={seeing()}>
+          <Changes before={edits.count() > 0 ? edits.source() : edits.previous() ?? edits.source()} after={edits.count() > 0 ? edits.draft()! : edits.source()} close={() => setSeeing(false)} />
+        </Show>
       </div>
     </section>
   );

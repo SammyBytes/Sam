@@ -1,17 +1,9 @@
 // A check: the command that has to end well.
 
-import { useStep } from "./shared";
-import { tr } from "../../i18n";
+import { useStep, type Can } from "./shared";
+import { CommandSection } from "./fields";
 
-export function CheckPanel(props: { id: string }) {
+export function CheckPanel(props: { id: string; can?: Can }) {
   const { step, set } = useStep(() => props.id);
-  return (
-    <>
-      <section>
-        <h3>{tr("command")}</h3>
-        <input class="mono" value={step().command} onInput={(e) => set({ command: e.currentTarget.value }, "command")} />
-        <p class="help">{tr("command-note")}</p>
-      </section>
-    </>
-  );
+  return <CommandSection locked={Boolean(props.can && !props.can.has("command"))} value={step().command} onInput={(command) => set({ command }, "command")} />;
 }

@@ -1,6 +1,13 @@
 // The tree `sam ast` prints for a hand-written `.sb`, read into the steps to draw. Nothing here writes the file.
 // What has no drawing of its own is kept as text: in a "code" step, or in the file's other lines.
 
+/** Nothing after these runs: they end in a result, or every side of their last branch does. */
+export function leaves(items: Item[]): boolean {
+  const last = items.at(-1);
+  if (!last || last.when) return false;
+  return last.type === "step" ? last.kind === "end" : last.type === "branch" && leaves(last.yes) && leaves(last.no);
+}
+
 /** A node of the compiler's tree. Only the fields read here are trusted to be there. */
 type Ast = { type: string; [key: string]: any };
 
@@ -14,6 +21,8 @@ export type Step = {
   key: string;
   /** Where the call is written, `line:column`: what `sam` says a step by when it runs. */
   spot?: string;
+  /** The shape an agent's answer is checked against. */
+  schema?: string;
   /** The runner or provider of an agent, to draw its logo. */
   by?: string;
   /** It only runs when this is true. */
@@ -119,7 +128,8 @@ function flowView(flow: Ast, declared: Map<string, Ast>, flows: Set<string>): Fl
         const own = properties(declared.get(`AgentDeclaration:${e.agentName}`));
         const by = own.find((p) => p.label === "runner" || p.label === "provider")?.value;
         const answers = declared.get(`SchemaDeclaration:${e.schema}`)?.fields.map((f: Ast) => f.name).join(", ");
-        return step("agent", e.agentName, [{ label: "input", value: written(e.inputPrompt) }, ...(answers ? [{ label: "answers", value: answers }] : []), ...own], by);
+        const made = step("agent", e.agentName, [{ label: "input", value: written(e.inputPrompt) }, ...(answers ? [{ label: "answers", value: answers }] : []), ...own], by);
+        return e.schema ? { ...made, schema: e.schema } : made;
       }
       case "CheckExpression": {
         const check = declared.get(`CheckDeclaration:${e.checkName}`);
@@ -203,7 +213,8 @@ function flowView(flow: Ast, declared: Map<string, Ast>, flows: Set<string>): Fl
         const asked = callsIn(s.condition).map(called);
         items.push(...asked);
         if (!hasSteps(yes) && !hasSteps(no)) other.push(line(s));
-        else if (!hasSteps(no)) items.push(...conditional(yes, written(s.condition)));
+        // a side that returns does not go on: said as a condition on its steps, it would look as if it did
+        else if (!hasSteps(no) && !leaves(yes)) items.push(...conditional(yes, written(s.condition)));
         else items.push({ type: "branch", id: id(), on: written(s.condition), yes, no });
         continue;
       }

@@ -258,3 +258,12 @@ describe("a run, read onto the drawing", () => {
     expect([live.steps["A#1"]?.state, live.steps["A#1"]?.open]).toEqual(["running", 1]);
   });
 });
+
+test("a side that returns does not flow on to what comes after it", () => {
+  const step = (name: string, kind = "agent") => ({ type: "step" as const, id: name, key: name, kind: kind as "agent", name, details: [] });
+  const items = [step("a"), { type: "branch" as const, id: "b", on: "x", yes: [step("out"), step("return", "end")], no: [] }, step("z")];
+  const drawn = layout(items);
+  expect(drawn.wires.filter((w) => w.from === "return")).toEqual([]);
+  expect(path(drawn.wires, "z").steps.has("return")).toBe(false);
+  expect(path(drawn.wires, "z").steps.has("a")).toBe(true);
+});

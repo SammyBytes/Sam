@@ -995,3 +995,8 @@ used-set = Text ready for the next run
 report-input = What you asked
 used-before = Used before
 use-again = Use this text again
+
+# the panel of a hand-written .sb
+sbp-turns = Turns
+sbp-seconds = Time limit (seconds)
+sbp-tokens = Tokens in a run
