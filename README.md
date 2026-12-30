@@ -1286,7 +1286,7 @@ Both forms expose `ok`, `value`, and `error`, so flows can branch with `if (!res
 An `api` declares one request to another system, and `call` makes it from a flow, with no model. It uses `https`, or
 `http` on this machine, and follows no redirects. In `sam.toml`, `[api] allowed_hosts` limits where it may go.
 
-The values of a `sensitive` field, in `api` responses and agent answers that use the schema, never reach a model:
+The values of a `sensitive` field, in `api` responses, MCP tool results and agent answers that use the schema, never reach a model:
 prompts carry a placeholder, and `call` and the result get the real value back.
 
 `approve "question" (data)` asks a person. The question is fixed in the source, and with nobody to answer the result
