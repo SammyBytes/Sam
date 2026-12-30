@@ -4,14 +4,13 @@ edition "2026"
 //   sam run examples/store/once.sb T-1 "The export button does nothing"
 
 schema Ticket {
-  id: string,
+  id: string unique,
   text: string
 }
 
 store Handled {
   provider: sqlite,
   schema: Ticket,
-  unique: id,
   keep: 10000
 }
 

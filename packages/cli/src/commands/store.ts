@@ -137,8 +137,8 @@ function definitionOf(node: StoreNode, program: ProgramNode): StoreDefinition {
     if (type.name === "boolean") return z.boolean();
     return object(schemas.get(type.name)!);
   };
-  const { name, provider, keep, unique, path, keyEnv } = node;
-  return { name, provider, keep, unique, path, keyEnv, schema: object(schemas.get(node.schema)!) };
+  const { name, provider, keep, path, keyEnv } = node;
+  return { name, provider, keep, path, keyEnv, schema: object(schemas.get(node.schema)!) };
 }
 
 /** `field=value`, with the value read as the type of the field. */

@@ -1,3 +1,4 @@
+import { sam$unique } from "./index";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { linkSync, mkdtempSync, rmSync, statSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -37,7 +38,7 @@ describe.each(["memory", "sqlite"] as const)("%s store", (provider) => {
 
   test("keeps only the newest records and refuses a repeated unique value", () => {
     const stores = createStores({ workspace });
-    const two = define({ provider, keep: 2, unique: "id" });
+    const two = define({ provider, keep: 2, schema: z.object({ id: sam$unique(z.string()), ok: z.boolean() }) });
     for (const id of ["a", "b", "c"]) expect(stores.run(two, "append", { record: { id, ok: true } }).ok).toBe(true);
 
     expect(stores.run(two, "append", { record: { id: "c", ok: false } }).error?.code).toBe("STORE_DUPLICATE");

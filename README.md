@@ -650,6 +650,9 @@ is checked against the declared values. Flow parameters declared as enums
 accept only one of their values on the command line; any other value is
 rejected before the flow runs.
 
+A string, number, boolean or enum field can be marked `unique` (`id: string unique`). A `store` refuses a record
+that repeats it, and a list of that schema (`items: Item[]`) with a repeated value does not validate.
+
 ### Provider
 
 Providers describe an OpenAI-compatible HTTP endpoint. Declare the connection once and reference it from one or more agents.
@@ -1348,7 +1351,8 @@ flow main(branch: string) {
 }
 ```
 
-`sqlite` writes `.sam/store/<name>.db` and needs `keep`. `unique: field` refuses a repeated value.
+`sqlite` writes `.sam/store/<name>.db` and needs `keep`. A field marked `unique` in the schema cannot repeat
+among kept records: `id: string unique`.
 
 Fields marked `sensitive` are encrypted with the secret named by `encryption_key: env("STORE_KEY")`. A project can
 demand more in `sam.toml`, which a program cannot weaken:

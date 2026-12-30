@@ -201,7 +201,8 @@
         { "name": "keyword.control.call.sam", "match": "\\bcall\\b(?= +[A-Za-z_])" },
         { "name": "keyword.control.approve.sam", "match": "\\bapprove\\b(?= +\")" },
         { "name": "keyword.control.publish.sam", "match": "\\bpublish\\b(?= +[A-Za-z_])" },
-        { "name": "keyword.modifier.sensitive.sam", "match": "(?<=(?:string|\\]) +)sensitive\\b" }
+        { "name": "keyword.modifier.sensitive.sam", "match": "(?<=(?:string|\\]|unique) +)sensitive\\b" },
+        { "name": "keyword.modifier.unique.sam", "match": "(?<=(?:string|number|boolean|sensitive|\") +)unique\\b" }
       ]
     },
     "keyword-let": {

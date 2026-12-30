@@ -11,7 +11,6 @@ export interface StoreDefinition {
   schema: z.ZodTypeAny;
   /** Most records kept. Always set for `sqlite`. */
   keep?: number;
-  unique?: string;
   /** Inside the workspace. Default `.sam/store/<name>.db`. */
   path?: string;
   /** Name of the variable with the encryption key. Never the key. */

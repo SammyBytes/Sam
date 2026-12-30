@@ -6,7 +6,7 @@ import { spanFrom } from "../span";
 import type { IParserContext } from "../types";
 
 /** Every property name accepted inside a `store` declaration. */
-export const STORE_PROPERTIES = ["provider", "schema", "keep", "unique", "path", "encryption_key"] as const;
+export const STORE_PROPERTIES = ["provider", "schema", "keep", "path", "encryption_key"] as const;
 
 type Property = (typeof STORE_PROPERTIES)[number];
 
@@ -33,6 +33,7 @@ export function parseStore(context: IParserContext): StoreNode {
     // `schema` and `provider` are keywords, so the name is read as it stands
     const key = context.advance();
     const property = key.value as Property;
+    if (key.value === "unique") fail("'unique' goes on the field in the schema: `id: string unique`.");
     if (!STORE_PROPERTIES.includes(property)) fail(`Unknown property '${key.value}'. Expected one of: ${STORE_PROPERTIES.join(", ")}.`);
     if (values.has(property)) fail(`Duplicate property '${key.value}'.`);
     context.consume("COLON", `Expected ':' after '${key.value}'`);
@@ -82,7 +83,6 @@ export function parseStore(context: IParserContext): StoreNode {
     provider: provider as StoreProvider,
     schema: word("schema") ?? fail("'schema' is required."),
     ...(keep === undefined ? {} : { keep }),
-    ...(values.has("unique") ? { unique: word("unique") } : {}),
     ...(path ? { path: path.value } : {}),
     ...(key ? { keyEnv: key.value } : {}),
     span: spanFrom(start, end),

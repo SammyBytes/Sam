@@ -45,7 +45,6 @@ store History {
 | `schema` | yes | Shape of every record. |
 | `keep` | with `sqlite` | Most records kept; the oldest are dropped. |
 | `keep_for` | no | Longest age, such as `30d` (needs a new duration unit). |
-| `unique` | no | A field no two kept records may share. |
 | `path` | no | A `.db` file inside the project. Default `.sam/store/<name>.db`. |
 | `encryption_key` | if the schema has `sensitive` fields | `env()` only. |
 
@@ -70,7 +69,8 @@ Written like an MCP tool call, `Name.operation(...)`. Each returns `ok`, `value`
   because the language has no object literals.
 - `latest` exists because the language cannot index a list.
 - `n` is a literal from 1 to 1000, so memory is known before the run.
-- With `unique`, appending a repeated value fails with `STORE_DUPLICATE` and writes
+- A field marked `unique` in the schema (`id: string unique`) cannot repeat among
+  kept records: appending a repeated value fails with `STORE_DUPLICATE` and writes
   nothing. The test and the write are one step, so two runs cannot both win. A
   record dropped by `keep` no longer counts.
 - There is no `update` or `delete` in a flow. A new record replaces the old
@@ -97,7 +97,8 @@ flow main(branch: string) {
 Server, handle each event once:
 
 ```sb
-store Seen { provider: sqlite, schema: Ticket, unique: id, keep: 10000 }
+schema Ticket { id: string unique }
+store Seen { provider: sqlite, schema: Ticket, keep: 10000 }
 
 flow main(id: string) {
   let first = Seen.append(id: id)
@@ -129,7 +130,7 @@ let draft = use Writer<Reply>(member.value.note) reads [Members.email]
 - What is appended to a `sensitive` field is hidden from then on, wherever it
   came from.
 - The key variable is never passed to agent or check processes.
-- Filters and `unique` work on encrypted fields: Sam decrypts while it scans, and
+- Filters and `unique` fields work on encrypted fields: Sam decrypts while it scans, and
   keeps no index of them. Today only `string` fields can be sensitive, so
   aggregates never touch them.
 

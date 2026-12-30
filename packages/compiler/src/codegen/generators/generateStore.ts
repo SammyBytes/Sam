@@ -6,13 +6,12 @@ export function storeVariableName(name: string): string {
 }
 
 export function generateStore(node: StoreNode): string {
-  const { name, provider, schema, keep, unique, path, keyEnv } = node;
+  const { name, provider, schema, keep, path, keyEnv } = node;
   const fields = [
     `name: ${JSON.stringify(name)}`,
     `provider: ${JSON.stringify(provider)}`,
     `schema: ${schema}Schema`,
     ...(keep === undefined ? [] : [`keep: ${keep}`]),
-    ...(unique === undefined ? [] : [`unique: ${JSON.stringify(unique)}`]),
     ...(path === undefined ? [] : [`path: ${JSON.stringify(path)}`]),
     ...(keyEnv === undefined ? [] : [`keyEnv: ${JSON.stringify(keyEnv)}`]),
   ];

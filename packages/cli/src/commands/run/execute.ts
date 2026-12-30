@@ -11,6 +11,8 @@ import {
   openAuditFile,
   createRuntime,
   sensitive,
+  sam$distinct,
+  sam$unique,
   type ApiCallRecord,
   type Approver,
   type ProtectorTarget,
@@ -212,6 +214,8 @@ export async function executeProgram(
       defineMcp,
       defineStore,
       sensitive,
+      sam$distinct,
+      sam$unique,
       runCheck: recordedCheck,
     });
     await Bun.write(tempFile, tsCode);
