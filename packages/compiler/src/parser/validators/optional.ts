@@ -29,10 +29,13 @@ export function validateOptionalReads(program: ProgramNode): void {
 
   const returns = new Map(program.body.flatMap((node) => (node.type === "ApiDeclaration" && node.returns ? [[node.name, node.returns] as const] : [])));
   const stores = new Map(program.body.flatMap((node) => (node.type === "StoreDeclaration" ? [[node.name, node.schema] as const] : [])));
+  const flows = new Map(
+    program.body.flatMap((node) => (node.type === "FlowDeclaration" ? [[node.name, node.params.map((param) => annotated(param.type, schemas))] as const] : [])),
+  );
   for (const node of program.body) {
     if (node.type !== "FlowDeclaration") continue;
     const names: Names = new Map(node.params.map((param) => [param.name, annotated(param.type, schemas)]));
-    new Reader(schemas, optional, returns, stores).block(node.body, names, { yielded: [], stopped: [] });
+    new Reader(schemas, optional, returns, stores, flows).block(node.body, names, { yielded: [], stopped: [] });
   }
 }
 
@@ -53,6 +56,7 @@ class Reader {
     private readonly optional: ReadonlySet<string>,
     private readonly returns: ReadonlyMap<string, string>,
     private readonly stores: ReadonlyMap<string, string>,
+    private readonly flows: ReadonlyMap<string, Type[]>,
   ) {}
 
   block(statements: StatementNode[], outer: Names, given: Given): void {
@@ -122,9 +126,12 @@ class Reader {
         return PLAIN;
       case "ArrayExpression":
         return { kind: "list", item: same(expr.elements.map(read)) };
-      case "CallExpression":
-        expr.arguments.forEach(read);
+      case "CallExpression": {
+        const given = expr.arguments.map(read);
+        const flow = expr.callee.type === "Identifier" ? this.flows.get(expr.callee.name) : undefined;
+        flow?.forEach((wanted, index) => this.argument(expr.callee as { name: string }, wanted, given[index] ?? UNKNOWN));
         return UNKNOWN;
+      }
       case "UseExpression":
         read(expr.inputPrompt);
         return { kind: "result", value: expr.schema ? { kind: "schema", name: expr.schema } : PLAIN };
@@ -164,6 +171,24 @@ class Reader {
       default:
         return UNKNOWN;
     }
+  }
+
+  /** A flow reads its parameters as their schema says: what may lack a field it requires cannot be passed. */
+  private argument(flow: { name: string }, wanted: Type, given: Type): void {
+    if (JSON.stringify(wanted) === JSON.stringify(given) || !this.requiresAny(wanted)) return;
+    throw semanticError(
+      `SemanticError: '${flow.name}' takes a record whose fields are optional elsewhere, and what is passed is not surely that record. Pass a value of the parameter's schema.`,
+    );
+  }
+
+  /** Whether a type requires a field whose name is optional somewhere, however deeply. */
+  private requiresAny(type: Type, seen = new Set<string>()): boolean {
+    if (type.kind === "list") return this.requiresAny(type.item, seen);
+    if (type.kind !== "schema" || seen.has(type.name)) return false;
+    seen.add(type.name);
+    return (this.schemas.get(type.name)?.fields ?? []).some(
+      (field) => !field.optional && (this.optional.has(field.name) || this.requiresAny(annotated(field.fieldType, this.schemas), seen)),
+    );
   }
 
   private member(expr: Extract<ExpressionNode, { type: "MemberExpression" }>, object: Type, defaulted: boolean): Type {

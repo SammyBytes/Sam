@@ -13,6 +13,8 @@ export interface ProtectionMeta {
   store?: string;
   /** The private fields its records were written with. */
   fields?: string[];
+  /** The `unique` fields the index was built for. */
+  unique?: string[];
   salt?: string;
   /** A known text, sealed: it opens only with the same key. */
   check?: string;
@@ -22,6 +24,8 @@ export interface Codec {
   encode(record: unknown): string;
   /** The record as written. Throws when it was not protected as it must be, or was altered. */
   decode(data: string): unknown;
+  /** What the index of a `unique` field holds: never the value itself when encrypted. */
+  key(text: string): string;
 }
 
 export class ProtectionError extends Error {}
@@ -30,7 +34,7 @@ const CHECK = "sam-store";
 const SEALED = "s1:";
 const SIGNED = "m1:";
 
-export const clearCodec: Codec = { encode: (record) => JSON.stringify(record), decode: (data) => JSON.parse(data) };
+export const clearCodec: Codec = { encode: (record) => JSON.stringify(record), decode: (data) => JSON.parse(data), key: (text) => text };
 
 /**
  * Settles the protection of a file. One with records keeps the level it was
@@ -87,6 +91,7 @@ const listed = (fields: string[] | undefined): string => (fields?.length ? field
 
 function wholeCodec(seal: Seal): Codec {
   return {
+    key: seal.tag,
     encode: (record) => SEALED + seal.seal(JSON.stringify(record), ""),
     decode(data) {
       // anything in clear was not written here
@@ -105,6 +110,7 @@ function fieldCodec(seal: Seal, schema: z.ZodTypeAny): Codec {
     throw new ProtectionError("a record was altered; it is not as this store wrote it.");
   };
   return {
+    key: seal.tag,
     encode(record) {
       const body = JSON.stringify(mapSensitive(schema, record, (text, at) => SEALED + seal.seal(String(text), at)));
       // nothing to encrypt: the tag over the body is the signature

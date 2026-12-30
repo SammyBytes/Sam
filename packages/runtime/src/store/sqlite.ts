@@ -13,6 +13,38 @@ function openDatabase(file: string): SqliteDatabase {
   return new Database(file);
 }
 
+/** "Sam1", so another program's database is not taken for a store. */
+const APPLICATION = 0x53616d31;
+
+/** Refuses a database Sam did not write, before anything in it, or its permissions, is changed. */
+function refuseForeign(db: SqliteDatabase): void {
+  const { application_id: application } = db.query("PRAGMA application_id").get() as { application_id: number };
+  if (application === APPLICATION) return;
+  const tables = db.query<{ name: string }, []>("SELECT name FROM sqlite_master WHERE type IN ('table', 'view', 'trigger')").all();
+  // stores written before the mark hold these and nothing else
+  if (application !== 0 || tables.some(({ name }) => !["records", "meta", "sqlite_sequence"].includes(name))) {
+    throw new Error("the file is another program's database");
+  }
+}
+
+const BUSY_TRIES = 20;
+
+/**
+ * SQLite answers "locked" at once, without waiting, to some steps of several processes starting together.
+ * Nothing was written when it does, so the step is run again.
+ */
+function patiently<T>(work: () => T): T {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return work();
+    } catch (error) {
+      const busy = String((error as { code?: unknown }).code).startsWith("SQLITE_BUSY") || /database is locked/.test(String(error));
+      if (!busy || attempt >= BUSY_TRIES) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.min(10 * attempt, 100) * (0.5 + Math.random()));
+    }
+  }
+}
+
 /** Layout of the file. Raise it, and convert, when the tables change. */
 const FORMAT = 1;
 
@@ -72,14 +104,27 @@ function storeFile(definition: StoreDefinition, workspace: string, directory: st
 }
 
 export function sqliteBackend(definition: StoreDefinition, workspace: string, directory?: string): Backend {
+  return patiently(() => openBackend(definition, workspace, directory));
+}
+
+function openBackend(definition: StoreDefinition, workspace: string, directory?: string): Backend {
   const file = storeFile(definition, workspace, directory);
   // created empty and private first: SQLite gives its journals the same permissions
   if (!existsSync(file)) writeFileSync(file, "", { mode: 0o600, flag: "a" });
-  chmodSync(file, 0o600);
-
   const db = openDatabase(file);
-  // the order matters: waiting first, and vacuum is set before the first table
+  try {
+    return prepare(db, file);
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+}
+
+function prepare(db: SqliteDatabase, file: string): Backend {
   db.exec("PRAGMA busy_timeout = 5000");
+  refuseForeign(db);
+  chmodSync(file, 0o600);
+  // the order matters: waiting first, and vacuum is set before the first table
   db.exec("PRAGMA auto_vacuum = INCREMENTAL");
   db.exec("PRAGMA journal_mode = WAL");
   db.exec("PRAGMA secure_delete = ON");
@@ -91,8 +136,16 @@ export function sqliteBackend(definition: StoreDefinition, workspace: string, di
   db.exec(`CREATE TABLE IF NOT EXISTS records (seq INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL); PRAGMA user_version = ${FORMAT}`);
   db.exec("CREATE TABLE IF NOT EXISTS meta (id INTEGER PRIMARY KEY CHECK (id = 1), value TEXT NOT NULL)");
 
+  // one row for each value of a `unique` field, so appending does not read every record
+  db.exec("CREATE TABLE IF NOT EXISTS keys (key TEXT PRIMARY KEY, seq INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS keys_seq ON keys (seq)");
+  db.exec(`PRAGMA application_id = ${APPLICATION}`);
+
+  const index = db.query("INSERT OR IGNORE INTO keys (key, seq) VALUES (?, ?)");
+  const found = db.query("SELECT 1 FROM keys WHERE key = ?");
+  const oldest = db.query<{ seq: number }, [number]>("SELECT seq FROM records ORDER BY seq DESC LIMIT 1 OFFSET ?");
   const insert = db.query("INSERT INTO records (data) VALUES (?)");
-  const trim = db.query("DELETE FROM records WHERE seq <= (SELECT seq FROM records ORDER BY seq DESC LIMIT 1 OFFSET ?)");
+  const trim = db.query("DELETE FROM records WHERE seq <= ?");
+  const unindex = db.query("DELETE FROM keys WHERE seq <= ?");
 
   return {
     *newestFirst() {
@@ -104,16 +157,35 @@ export function sqliteBackend(definition: StoreDefinition, workspace: string, di
         select.finalize();
       }
     },
-    append(data, keep) {
-      insert.run(data);
-      if (keep !== undefined && trim.run(keep).changes > 0) db.exec("PRAGMA incremental_vacuum");
+    append(data, keep, keys = []) {
+      const { lastInsertRowid } = insert.run(data);
+      for (const key of keys) index.run(key, lastInsertRowid);
+      const over = keep === undefined ? undefined : oldest.get(keep);
+      if (!over) return;
+      trim.run(over.seq);
+      unindex.run(over.seq);
+      db.exec("PRAGMA incremental_vacuum");
+    },
+    has: (key) => found.get(key) !== null,
+    reindex(keys) {
+      db.exec("DELETE FROM keys");
+      const select = db.prepare<{ seq: number; data: string }, []>("SELECT seq, data FROM records");
+      try {
+        for (const row of select.all()) for (const key of keys(row.data)) index.run(key, row.seq);
+      } finally {
+        select.finalize();
+      }
     },
     remove(matches) {
       const select = db.prepare<{ seq: number; data: string }, []>("SELECT seq, data FROM records");
       const drop = db.query("DELETE FROM records WHERE seq = ?");
       let removed = 0;
       try {
-        for (const row of select.all()) if (matches(row.data)) removed += drop.run(row.seq).changes;
+        for (const row of select.all()) {
+          if (!matches(row.data)) continue;
+          removed += drop.run(row.seq).changes;
+          db.query("DELETE FROM keys WHERE seq = ?").run(row.seq);
+        }
       } finally {
         select.finalize();
       }
@@ -128,7 +200,7 @@ export function sqliteBackend(definition: StoreDefinition, workspace: string, di
         db.query("INSERT OR REPLACE INTO meta (id, value) VALUES (1, ?)").run(JSON.stringify(meta));
       },
     },
-    exclusive: <T>(work: () => T): T => db.transaction(work).immediate(),
+    exclusive: <T>(work: () => T): T => patiently(() => db.transaction(work).immediate()),
     close() {
       // the journal may still hold what was deleted or written
       db.exec("PRAGMA incremental_vacuum; PRAGMA wal_checkpoint(TRUNCATE)");

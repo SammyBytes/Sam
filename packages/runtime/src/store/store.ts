@@ -66,8 +66,13 @@ export function createStores(host: StoreHost): Stores {
     const file = records.protection;
     return records.exclusive(() => {
       const [newest] = records.newestFirst();
-      const settled = protect(definition, wanted, secret, file.read(), newest === undefined);
-      file.write(settled.meta);
+      const kept = file.read();
+      const settled = protect(definition, wanted, secret, kept, newest === undefined);
+      const unique = uniqueFields(definition.schema);
+      if (unique.length > 0 && JSON.stringify(kept?.unique) !== JSON.stringify(unique)) {
+        records.reindex((data) => keysOf(definition, settled.codec, parse(definition, settled.codec, data)));
+      }
+      file.write({ ...settled.meta, unique });
       return settled.codec;
     });
   };
@@ -157,16 +162,23 @@ function append(definition: StoreDefinition, store: Opened, value: unknown): nul
   if (!record.success) throw new Failure("STORE_RECORD_INVALID", "the record does not match its schema; nothing was saved.");
   if (Buffer.byteLength(JSON.stringify(record.data)) > STORE_LIMITS.recordBytes) throw new Failure("STORE_TOO_LARGE", "the record is over 64 KiB; nothing was saved.");
 
-  const keys = uniqueFields(definition.schema);
-  // the newest record shows whether the schema still fits what is kept; a unique field looks at all
-  for (const kept of parsed(definition, store)) {
-    if (keys.length === 0) break;
-    // absent values repeat nothing
-    const repeated = keys.find((field) => kept[field] != null && kept[field] === (record.data as Record_)[field]);
-    if (repeated) throw new Failure("STORE_DUPLICATE", `a record with this '${repeated}' is already kept.`);
+  // the newest record shows whether the schema still fits what is kept
+  for (const _ of parsed(definition, store)) break;
+  const keys = keysOf(definition, store.codec, record.data as Record_);
+  const repeated = keys.findIndex((key) => store.records.has(key));
+  if (repeated >= 0) {
+    const field = uniqueFields(definition.schema).filter((name) => (record.data as Record_)[name] != null)[repeated];
+    throw new Failure("STORE_DUPLICATE", `a record with this '${field}' is already kept.`);
   }
-  store.records.append(store.codec.encode(record.data), definition.keep);
+  store.records.append(store.codec.encode(record.data), definition.keep, keys);
   return null;
+}
+
+/** One entry for each `unique` field a record has a value in; absent values repeat nothing. */
+function keysOf(definition: StoreDefinition, codec: Codec, record: Record_): string[] {
+  return uniqueFields(definition.schema)
+    .filter((field) => record[field] != null)
+    .map((field) => codec.key(JSON.stringify([field, record[field]])));
 }
 
 function read(definition: StoreDefinition, store: Opened, operation: Exclude<StoreOperation, "append">, { where = {}, limit }: StoreRequest): unknown {
@@ -192,11 +204,13 @@ function read(definition: StoreDefinition, store: Opened, operation: Exclude<Sto
   return found[0];
 }
 
-/** Kept records as the program's schema sees them today. */
+/** A kept record as the program's schema sees it today. */
+function parse(definition: StoreDefinition, codec: Codec, data: string): Record_ {
+  const record = definition.schema.safeParse(codec.decode(data));
+  if (!record.success) throw new Failure("STORE_SCHEMA_MISMATCH", "a kept record does not match the schema; nothing was changed.");
+  return record.data as Record_;
+}
+
 function* parsed(definition: StoreDefinition, { records, codec }: Opened): Generator<Record_> {
-  for (const data of records.newestFirst()) {
-    const record = definition.schema.safeParse(codec.decode(data));
-    if (!record.success) throw new Failure("STORE_SCHEMA_MISMATCH", "a kept record does not match the schema; nothing was changed.");
-    yield record.data as Record_;
-  }
+  for (const data of records.newestFirst()) yield parse(definition, codec, data);
 }

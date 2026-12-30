@@ -1,7 +1,7 @@
 /** Encryption of what a store writes: AES-256-GCM, with a key derived from the operator's secret. */
 
 import { unwrap } from "../privacy/unwrap";
-import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, scryptSync } from "node:crypto";
 import type z from "zod";
 import { isSensitive } from "../privacy/sensitive";
 
@@ -16,6 +16,8 @@ export interface Seal {
   seal(text: string, at: string): string;
   /** Throws when the text was changed, moved to another field or store, or sealed with another key. */
   open(sealed: string, at: string): string;
+  /** The same text always gives the same tag, and only the key can tell which. */
+  tag(text: string): string;
 }
 
 export const newSalt = (): string => randomBytes(16).toString("base64");
@@ -25,6 +27,7 @@ export function createSeal(secret: string, salt: string, store: string): Seal {
   const bound = (at: string) => new TextEncoder().encode(JSON.stringify(["sam-store", store, at]));
 
   return {
+    tag: (text) => createHmac("sha256", key).update(JSON.stringify(["sam-store-key", store, text])).digest("base64"),
     seal(text, at) {
       const iv = new Uint8Array(randomBytes(IV_BYTES));
       const cipher = createCipheriv("aes-256-gcm", key, iv).setAAD(bound(at));
