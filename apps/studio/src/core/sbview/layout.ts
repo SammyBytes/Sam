@@ -2,7 +2,14 @@
 // sometimes run, one after another, share a numbered frame; a branch has a lane for each side. Pure: no screen here.
 import { type Item, type Step } from "./translate";
 
-export const CELL = { w: 128, h: 96, /** Half the drawn square, and where wires meet it. */ half: 32 };
+/** The room a step takes and the part of it that is drawn solid: from `inset` to `w - inset`, `box` tall. */
+export type Shape = { w: number; h: number; inset: number; box: number; /** Where wires meet its sides. */ port: number; /** Its name goes under the drawn part. */ named: boolean };
+/** A square with its name under it, or a card with what the step is told. */
+export const SHAPES = {
+  compact: { w: 128, h: 96, inset: 32, box: 64, port: 32, named: true },
+  detailed: { w: 232, h: 112, inset: 0, box: 112, port: 56, named: false },
+} satisfies Record<string, Shape>;
+export type Cards = keyof typeof SHAPES;
 const GAP = 40, ROW = 56, HEAD = 44, PAD = 16, PER_ROW = 5, LANE = 72, SEQUENCE = 4;
 
 export type Point = [number, number];
@@ -12,7 +19,7 @@ export type Frame = { id: string; kind: FrameKind; x: number; y: number; w: numb
 export type Label = { x: number; y: number; yes: boolean };
 /** `from` and `to` are the steps it joins; the wires that split and join a branch have none. */
 export type Wire = { from?: string; to?: string; points: Point[] };
-export type Drawing = { width: number; height: number; nodes: Placed[]; frames: Frame[]; wires: Wire[]; labels: Label[] };
+export type Drawing = { shape: Shape; width: number; height: number; nodes: Placed[]; frames: Frame[]; wires: Wire[]; labels: Label[] };
 
 /** Where a wire reaches a part of the drawing or leaves it: at its first step and at its last one, wherever those are. */
 type End = { x: number; y: number; step?: string };
@@ -32,18 +39,16 @@ const at = (e: End): Point => [e.x, e.y];
 const join = (from: End, to: End, points: Point[]): Wire => ({ ...(from.step && to.step ? { from: from.step, to: to.step } : {}), points });
 
 /** The same box read from right to left: for the rows that go back. */
-const mirror = (b: Box): Box => ({
+const mirror = (shape: Shape, b: Box): Box => ({
   w: b.w, h: b.h, in: { ...b.in, x: b.w - b.in.x }, out: { ...b.out, x: b.w - b.out.x },
-  nodes: b.nodes.map((n) => ({ ...n, x: b.w - n.x - CELL.w })),
+  nodes: b.nodes.map((n) => ({ ...n, x: b.w - n.x - shape.w })),
   frames: b.frames.map((f) => ({ ...f, x: b.w - f.x - f.w })),
   labels: b.labels.map((l) => ({ ...l, x: b.w - l.x })),
   wires: b.wires.map((w) => ({ ...w, points: w.points.map(([x, y]) => [b.w - x, y]) })),
 });
 
-const middle = CELL.w / 2;
-
-function cell(step: Step, order?: number): Box {
-  const box = empty(CELL.w, CELL.h, CELL.half, middle - CELL.half, middle + CELL.half);
+function cell(shape: Shape, step: Step, order?: number): Box {
+  const box = empty(shape.w, shape.h, shape.port, shape.inset, shape.w - shape.inset);
   box.in.step = box.out.step = step.key;
   box.nodes.push({ step, x: 0, y: 0, ...(order ? { order } : {}) });
   return box;
@@ -77,9 +82,9 @@ function row(boxes: Box[]): Box {
 }
 
 /** Steps that run one after another, numbered, five to a line; the wire back to the start of the next line is drawn. */
-function sequence(steps: Step[]): Box {
+function sequence(shape: Shape, steps: Step[]): Box {
   const lines: Box[] = [];
-  for (let from = 0; from < steps.length; from += PER_ROW) lines.push(row(steps.slice(from, from + PER_ROW).map((s, i) => cell(s, from + i + 1))));
+  for (let from = 0; from < steps.length; from += PER_ROW) lines.push(row(steps.slice(from, from + PER_ROW).map((s, i) => cell(shape, s, from + i + 1))));
   const width = Math.max(...lines.map((l) => l.w));
   const out = empty(width + PAD * 4, 0, 0);
   let y = HEAD + PAD;
@@ -114,9 +119,9 @@ function framed(inner: Box, frame: Omit<Frame, "x" | "y" | "w" | "h">): Box {
 }
 
 /** Yes on top, no below; both leave from one wire and come back to one. */
-function branch(item: Extract<Item, { type: "branch" }>): Box {
+function branch(shape: Shape, item: Extract<Item, { type: "branch" }>): Box {
   // a side with nothing to run is still a way through
-  const lanes = [item.yes, item.no].map((items) => (items.length ? row(boxesOf(items)) : empty(CELL.w, CELL.half * 2, CELL.half, middle, middle)));
+  const lanes = [item.yes, item.no].map((items) => (items.length ? row(boxesOf(shape, items)) : empty(shape.w, shape.port * 2, shape.port, shape.w / 2, shape.w / 2)));
   const width = Math.max(...lanes.map((l) => l.w));
   const port = HEAD + lanes[0]!.in.y;
   const out = empty(width + LANE * 2, 0, port);
@@ -134,35 +139,35 @@ function branch(item: Extract<Item, { type: "branch" }>): Box {
   return out;
 }
 
-function boxOf(item: Item): Box {
-  if (item.type === "step") return cell(item);
-  if (item.type === "branch") return branch(item);
-  const body = row(boxesOf(item.body));
+function boxOf(shape: Shape, item: Item): Box {
+  if (item.type === "step") return cell(shape, item);
+  if (item.type === "branch") return branch(shape, item);
+  const body = row(boxesOf(shape, item.body));
   return framed(body, { id: `${item.loop}:${body.nodes[0]?.step.key ?? item.id}`, kind: item.loop, over: item.over, at: item.at, when: item.when });
 }
 
 /** The boxes of a list of items, with each long run of optional steps gathered into one. */
-function boxesOf(items: Item[]): Box[] {
+function boxesOf(shape: Shape, items: Item[]): Box[] {
   const boxes: Box[] = [];
   let run: Step[] = [];
   const flush = () => {
-    if (run.length >= SEQUENCE) boxes.push(sequence(run));
-    else boxes.push(...run.map((s) => cell(s)));
+    if (run.length >= SEQUENCE) boxes.push(sequence(shape, run));
+    else boxes.push(...run.map((s) => cell(shape, s)));
     run = [];
   };
   for (const item of items) {
     if (item.type === "step" && item.when) run.push(item);
-    else { flush(); boxes.push(boxOf(item)); }
+    else { flush(); boxes.push(boxOf(shape, item)); }
   }
   flush();
   return boxes;
 }
 
 /** The whole flow, in rows no wider than `width` unless one part alone is. */
-export function layout(items: Item[], width = 1400): Drawing {
+export function layout(items: Item[], width = 1400, shape: Shape = SHAPES.compact): Drawing {
   const rows: Box[][] = [[]];
   let used = 0;
-  for (const box of boxesOf(items)) {
+  for (const box of boxesOf(shape, items)) {
     if (rows.at(-1)!.length && used + GAP + box.w > width) { rows.push([]); used = 0; }
     used += (rows.at(-1)!.length ? GAP : 0) + box.w;
     rows.at(-1)!.push(box);
@@ -175,7 +180,7 @@ export function layout(items: Item[], width = 1400): Drawing {
   rows.forEach((boxes, i) => {
     const back = i % 2 === 1;
     // a row that goes back is built like the others and then turned over
-    const line = back ? mirror(row(boxes)) : row(boxes);
+    const line = back ? mirror(shape, row(boxes)) : row(boxes);
     const x = back ? right - line.w : left;
     put(all, line, x, y);
     const first = moved(line.in, x, y);
@@ -189,17 +194,17 @@ export function layout(items: Item[], width = 1400): Drawing {
     right = x + line.w;
     y += line.h + ROW;
   });
-  return normalised(all);
+  return normalised(shape, all);
 }
 
 /** Moves everything so the drawing starts at 0, 0. */
-function normalised(b: Box): Drawing {
+function normalised(shape: Shape, b: Box): Drawing {
   const points = b.wires.flatMap((w) => w.points);
   const dx = -Math.min(0, ...b.nodes.map((n) => n.x), ...b.frames.map((f) => f.x), ...points.map((p) => p[0]));
   const dy = -Math.min(0, ...b.nodes.map((n) => n.y), ...b.frames.map((f) => f.y));
   const out = empty(0, 0, 0);
   put(out, b, dx, dy);
-  const width = Math.max(0, ...out.nodes.map((n) => n.x + CELL.w), ...out.frames.map((f) => f.x + f.w), ...out.wires.flatMap((w) => w.points.map((p) => p[0])));
-  const height = Math.max(0, ...out.nodes.map((n) => n.y + CELL.h), ...out.frames.map((f) => f.y + f.h));
-  return { width, height, nodes: out.nodes, frames: out.frames, wires: out.wires, labels: out.labels };
+  const width = Math.max(0, ...out.nodes.map((n) => n.x + shape.w), ...out.frames.map((f) => f.x + f.w), ...out.wires.flatMap((w) => w.points.map((p) => p[0])));
+  const height = Math.max(0, ...out.nodes.map((n) => n.y + shape.h), ...out.frames.map((f) => f.y + f.h));
+  return { shape, width, height, nodes: out.nodes, frames: out.frames, wires: out.wires, labels: out.labels };
 }

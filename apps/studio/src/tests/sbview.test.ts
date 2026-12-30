@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Parser, tokenize } from "../../../../packages/compiler/src";
-import { CELL, layout, type Drawing, type Point } from "../core/sbview/layout";
+import { SHAPES, layout, type Cards, type Drawing, type Point } from "../core/sbview/layout";
 import { SIDES, route } from "../core/sbview/route";
 import { toView, type Item, type Step } from "../core/sbview/translate";
 
@@ -13,14 +13,15 @@ const steps = (items: Item[]): Step[] => items.flatMap((i) => (i.type === "step"
 
 type Rect = [number, number, number, number];
 /** What a wire may not cross: each step's square and its title. */
-const solid = (d: Drawing): Rect[] => d.nodes.flatMap(({ x, y }) => [
-  [x + CELL.w / 2 - CELL.half, y, x + CELL.w / 2 + CELL.half, y + CELL.half * 2] as Rect,
-  [x + 4, y + CELL.half * 2 + 4, x + CELL.w - 4, y + CELL.h - 8] as Rect,
+const solid = ({ shape, nodes }: Drawing): Rect[] => nodes.flatMap(({ x, y }) => [
+  [x + shape.inset, y, x + shape.w - shape.inset, y + shape.box] as Rect,
+  ...(shape.named ? [[x + 4, y + shape.box + 4, x + shape.w - 4, y + shape.h - 8] as Rect] : []),
 ]);
+const CARDS = Object.keys(SHAPES) as Cards[];
 const crosses = ([ax, ay]: Point, [bx, by]: Point, [l, t, r, b]: Rect) => Math.max(ax, bx) > l + 1 && Math.min(ax, bx) < r - 1 && Math.max(ay, by) > t + 1 && Math.min(ay, by) < b - 1;
 
 function legible(d: Drawing): void {
-  for (const [i, a] of d.nodes.entries()) for (const b of d.nodes.slice(i + 1)) expect(Math.abs(a.x - b.x) >= CELL.w || Math.abs(a.y - b.y) >= CELL.h, `${a.step.name} over ${b.step.name}`).toBe(true);
+  for (const [i, a] of d.nodes.entries()) for (const b of d.nodes.slice(i + 1)) expect(Math.abs(a.x - b.x) >= d.shape.w || Math.abs(a.y - b.y) >= d.shape.h, `${a.step.name} over ${b.step.name}`).toBe(true);
   for (const { points: wire } of d.wires) for (let i = 1; i < wire.length; i++) {
     // every piece is level or upright
     expect(wire[i - 1]![0] === wire[i]![0] || wire[i - 1]![1] === wire[i]![1]).toBe(true);
@@ -66,14 +67,14 @@ describe("what is easy to lose", () => {
   });
 
   test("a side with nothing to run is still drawn through", () => {
-    legible(layout(odd.items));
+    for (const cards of CARDS) legible(layout(odd.items, 1400, SHAPES[cards]));
   });
 });
 
 describe("the drawing of a large flow", () => {
-  for (const width of [800, 1400, 3000]) {
-    test(`has nothing on top of anything at ${width} wide`, () => {
-      const drawing = layout(fixture.flows[0]!.items, width);
+  for (const cards of CARDS) for (const width of [800, 1400, 3000]) {
+    test(`has nothing on top of anything at ${width} wide, ${cards}`, () => {
+      const drawing = layout(fixture.flows[0]!.items, width, SHAPES[cards]);
       expect(drawing.nodes.length).toBe(steps(fixture.flows[0]!.items).length);
       legible(drawing);
     });
@@ -92,14 +93,16 @@ describe("the drawing of a large flow", () => {
   });
 
   test("can take any side the person picks, still over nothing", () => {
-    const drawing = layout(fixture.flows[0]!.items);
+    for (const cards of CARDS) {
+    const drawing = layout(fixture.flows[0]!.items, 1400, SHAPES[cards]);
     const node = (key: string) => drawing.nodes.find((n) => n.step.key === key)!;
     for (const [from, to] of [["Tester#1", "Verifier#1"], ["Architect#1", "Dependencies#1"], ["Security#1", "Design#1"]] as const) {
       for (const out of SIDES) for (const into of SIDES) {
-        const points = route(drawing.nodes, node(from), out, node(to), into);
+        const points = route(drawing.shape, drawing.nodes, node(from), out, node(to), into);
         expect(points, `${from} ${out} to ${to} ${into}`).not.toBeNull();
         legible({ ...drawing, wires: [{ points: points! }] });
       }
+    }
     }
   });
 
@@ -109,7 +112,7 @@ describe("the drawing of a large flow", () => {
 
   test("draws every example of the repository", () => {
     for (const file of readdirSync(EXAMPLES).filter((f) => f.endsWith(".sb"))) {
-      for (const flow of view(readFileSync(join(EXAMPLES, file), "utf8")).flows) legible(layout(flow.items));
+      for (const flow of view(readFileSync(join(EXAMPLES, file), "utf8")).flows) for (const cards of CARDS) legible(layout(flow.items, 1400, SHAPES[cards]));
     }
   });
 });

@@ -269,3 +269,6 @@ sb-kind-flow = Another flow
 sb-kind-code = Code
 sb-kind-end = Result
 sb-hint = Press a step, an arrow or a group name
+sb-cards = How steps are drawn
+sb-cards-compact = Compact
+sb-cards-detailed = Detailed
