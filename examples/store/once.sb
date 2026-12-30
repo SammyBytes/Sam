@@ -1,0 +1,31 @@
+edition "2026"
+
+// Never handle the same ticket twice, even if the event arrives again.
+//   sam run examples/store/once.sb T-1 "The export button does nothing"
+schema Ticket {
+  id: string,
+  text: string
+}
+
+store Handled {
+  provider: sqlite,
+  schema: Ticket,
+  unique: id,
+  keep: 10000
+}
+
+agent Triage {
+  runner: mock,
+  workspace: "."
+}
+
+flow main(id: string, text: string) {
+  // the append claims the ticket: of two runs at once, only one gets past it
+  let claimed = Handled.append(id: id, text: text)
+  if (!claimed.ok) {
+    return `${id}: not handled (${claimed.error.code})`
+  }
+
+  let answer = use unsafe Triage(`Which team should take this ticket? ${text}`)?
+  return `${id}: ${answer}`
+}
