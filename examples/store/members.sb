@@ -4,7 +4,7 @@ edition "2026"
 //   export STORE_KEY="$(openssl rand -hex 32)"    keep it: without it the data cannot be read
 //   sam run examples/store/members.sb M-1 ada@example.com "Prefers mornings"
 schema Member {
-  id: string,
+  id: string unique,
   email: string sensitive,
   note: string sensitive
 }
@@ -12,7 +12,6 @@ schema Member {
 store Members {
   provider: sqlite,
   schema: Member,
-  unique: id,
   keep: 1000,
   encryption_key: env("STORE_KEY")
 }

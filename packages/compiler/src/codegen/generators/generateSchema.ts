@@ -6,9 +6,11 @@ const TYPE_MAPPING: Record<string, string> = {
   boolean: "z.boolean()",
 };
 
-function emitZodType(type: TypeAnnotation): string {
+function emitZodType(type: TypeAnnotation, keyed: ReadonlySet<string>): string {
   if (type.kind === "ArrayType") {
-    return `z.array(${emitZodType(type.elementType)})`;
+    const list = `z.array(${emitZodType(type.elementType, keyed)})`;
+    // the items of a list cannot repeat a field their schema declares unique
+    return type.elementType.kind === "BaseType" && keyed.has(type.elementType.name) ? `sam$distinct(${list})` : list;
   }
 
   if (type.kind === "EnumType") {
@@ -18,10 +20,12 @@ function emitZodType(type: TypeAnnotation): string {
   return Object.hasOwn(TYPE_MAPPING, type.name) ? TYPE_MAPPING[type.name]! : `${type.name}Schema`;
 }
 
-export function generateSchema(schemaNode: SchemaNode): string {
+export function generateSchema(schemaNode: SchemaNode, keyed: ReadonlySet<string> = new Set()): string {
   const fieldsCode = schemaNode.fields
     .map((field) => {
-      const zodType = field.sensitive ? `sensitive(${emitZodType(field.fieldType)})` : emitZodType(field.fieldType);
+      let zodType = emitZodType(field.fieldType, keyed);
+      if (field.unique) zodType = `sam$unique(${zodType})`;
+      if (field.sensitive) zodType = `sensitive(${zodType})`;
       return `  ${field.name}: ${zodType},`;
     })
     .join("\n");

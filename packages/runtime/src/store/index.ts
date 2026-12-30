@@ -16,3 +16,4 @@ export function defineStore(definition: StoreDefinition): StoreDefinition {
   }
   return definition;
 }
+export { distinct as sam$distinct, unique as sam$unique } from "./unique";

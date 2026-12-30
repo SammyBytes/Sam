@@ -1671,17 +1671,17 @@ exports[`golden programs examples/store/members.sb 1`] = `
 {
   "code": 
 "import { z } from "zod";
-import { createRuntime, chunk, defineStore, sensitive } from "@sam-lang/runtime";
+import { createRuntime, chunk, defineStore, sensitive, sam$unique } from "@sam-lang/runtime";
 
 export const MemberSchema = z.object({
-  id: z.string(),
+  id: sam$unique(z.string()),
   email: sensitive(z.string()),
   note: sensitive(z.string()),
 });
 
 export type Member = z.infer<typeof MemberSchema>;
 
-const store$Members = defineStore({ name: "Members", provider: "sqlite", schema: MemberSchema, keep: 1000, unique: "id", keyEnv: "STORE_KEY" });
+const store$Members = defineStore({ name: "Members", provider: "sqlite", schema: MemberSchema, keep: 1000, keyEnv: "STORE_KEY" });
 
 const sam = createRuntime([
   { name: "Writer", runner: "mock", workspace: "." }
@@ -1697,7 +1697,7 @@ export async function main(id: string, email: string, note: string) {
     return __try_2;
   }
   const member = __try_2.value;
-  const __try_3 = await sam.useUnsafe("Writer", \`Write a short reminder to \${typeof (member.email) === "object" && (member.email) !== null ? JSON.stringify(member.email) : (member.email)}. About them: \${typeof (member.note) === "object" && (member.note) !== null ? JSON.stringify(member.note) : (member.note)}\`, { reads: ["Members.note"], node: "main:34:15" });
+  const __try_3 = await sam.useUnsafe("Writer", \`Write a short reminder to \${typeof (member.email) === "object" && (member.email) !== null ? JSON.stringify(member.email) : (member.email)}. About them: \${typeof (member.note) === "object" && (member.note) !== null ? JSON.stringify(member.note) : (member.note)}\`, { reads: ["Members.note"], node: "main:33:15" });
   if (!__try_3.ok) {
     return __try_3;
   }
@@ -1713,18 +1713,18 @@ export async function main(id: string, email: string, note: string) {
       "span": {
         "end": {
           "column": 126,
-          "line": 34,
+          "line": 33,
         },
         "start": {
           "column": 15,
-          "line": 34,
+          "line": 33,
         },
       },
     },
   ],
-  "model": "a740331e0ab6df31523cb4acf62ed4b193443e809e8e063211e3a03c93120744",
-  "plain": "a8facda526da9b18defe084b6ffbf0056a0b02f5df4b72ff533fc1584f8695cf",
-  "tree": "80d097baca19b08c170904e91c86753915d0d5005773ff86e26a197fda28c8d3",
+  "model": "90c3a600467e00e58beda90b9cbe576245f0dbe96ba36c127765b2ca71eb53f4",
+  "plain": "a276d8e83030645fc8522ddf3e83783aae987cd1b07fb391c2ea0eb9087e60f2",
+  "tree": "ea47d64cdc150001a1041a2e9c7c3305f75e63d97553e33b1c6f112949b1e7c8",
 }
 `;
 
@@ -1781,16 +1781,16 @@ exports[`golden programs examples/store/once.sb 1`] = `
 {
   "code": 
 "import { z } from "zod";
-import { createRuntime, chunk, defineStore } from "@sam-lang/runtime";
+import { createRuntime, chunk, defineStore, sam$unique } from "@sam-lang/runtime";
 
 export const TicketSchema = z.object({
-  id: z.string(),
+  id: sam$unique(z.string()),
   text: z.string(),
 });
 
 export type Ticket = z.infer<typeof TicketSchema>;
 
-const store$Handled = defineStore({ name: "Handled", provider: "sqlite", schema: TicketSchema, keep: 10000, unique: "id" });
+const store$Handled = defineStore({ name: "Handled", provider: "sqlite", schema: TicketSchema, keep: 10000 });
 
 const sam = createRuntime([
   { name: "Triage", runner: "mock", workspace: "." }
@@ -1799,12 +1799,12 @@ const sam = createRuntime([
 export async function main(id: string, text: string) {
   const claimed = await sam.store(store$Handled, "append", { record: { "id": id, "text": text } });
   if (!claimed.ok) {
-    sam.mark("main:25:3", "then");
+    sam.mark("main:24:3", "then");
     return \`\${typeof (id) === "object" && (id) !== null ? JSON.stringify(id) : (id)}: not handled (\${typeof (claimed.error.code) === "object" && (claimed.error.code) !== null ? JSON.stringify(claimed.error.code) : (claimed.error.code)})\`;
   } else {
-    sam.mark("main:25:3", "else");
+    sam.mark("main:24:3", "else");
   }
-  const __try = await sam.useUnsafe("Triage", \`Which team should take this ticket? \${typeof (text) === "object" && (text) !== null ? JSON.stringify(text) : (text)}\`, { node: "main:29:16" });
+  const __try = await sam.useUnsafe("Triage", \`Which team should take this ticket? \${typeof (text) === "object" && (text) !== null ? JSON.stringify(text) : (text)}\`, { node: "main:28:16" });
   if (!__try.ok) {
     return __try;
   }
@@ -1813,9 +1813,9 @@ export async function main(id: string, text: string) {
 }"
 ,
   "diagnostics": [],
-  "model": "4d3463c20c8810e5bdb7bad99d308d56d0b0222d528361b943e8a34c4a5059f8",
-  "plain": "2523bdec5492911e968591d84e778c0368cca2e4df5078957f0b72f8248e9af1",
-  "tree": "bbc54e44251da78fb5e3e9ce2f321ba9a8f424f8c5a7eabafc9997a4da9fe401",
+  "model": "ad0240020f223f60a79b0b0d47ad9722de01c7387d7f17937cff6aab0f719fc6",
+  "plain": "dbb94179553381dc3c949448e5ac9a3a6db5792d064349053776169d6bc7dfe7",
+  "tree": "3aeb3e98cbe1cb5dd58ea36a026dc3e62c197f79c900f367ad71d8aa1aad696e",
 }
 `;
 

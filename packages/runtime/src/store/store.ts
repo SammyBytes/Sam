@@ -1,3 +1,4 @@
+import { uniqueFields } from "./unique";
 import { STORE_LIMITS } from "@sam-lang/spec";
 import { err, ok, type Result } from "../result";
 import { protectSecrets } from "../engine/secrets";
@@ -156,11 +157,12 @@ function append(definition: StoreDefinition, store: Opened, value: unknown): nul
   if (!record.success) throw new Failure("STORE_RECORD_INVALID", "the record does not match its schema; nothing was saved.");
   if (Buffer.byteLength(JSON.stringify(record.data)) > STORE_LIMITS.recordBytes) throw new Failure("STORE_TOO_LARGE", "the record is over 64 KiB; nothing was saved.");
 
-  const { unique } = definition;
-  // the newest record shows whether the schema still fits what is kept; `unique` looks at all
+  const keys = uniqueFields(definition.schema);
+  // the newest record shows whether the schema still fits what is kept; a unique field looks at all
   for (const kept of parsed(definition, store)) {
-    if (unique === undefined) break;
-    if (kept[unique] === (record.data as Record_)[unique]) throw new Failure("STORE_DUPLICATE", `a record with this '${unique}' is already kept.`);
+    if (keys.length === 0) break;
+    const repeated = keys.find((field) => kept[field] === (record.data as Record_)[field]);
+    if (repeated) throw new Failure("STORE_DUPLICATE", `a record with this '${repeated}' is already kept.`);
   }
   store.records.append(store.codec.encode(record.data), definition.keep);
   return null;

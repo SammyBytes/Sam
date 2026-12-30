@@ -16,7 +16,7 @@ All notable changes to Sam are documented in this file. The format follows
 ### Added
 
 - `store`: a flow can keep records between runs with `append`, `latest`, `last` and `count`, in `memory` or `sqlite`,
-  with `keep` and `unique`. Fields marked `sensitive` are encrypted, and `[store]` in `sam.toml` can demand full
+  with `keep`; a schema field marked `unique` cannot repeat. Fields marked `sensitive` are encrypted, and `[store]` in `sam.toml` can demand full
   encryption and a folder of its own. `use ... reads [Store.field]` gives one step the real value.
   `sam store list|show|export|delete` lets a person see and remove what is kept.
 - Sam Studio: duplicate a flow from its tab, the cost of the last run next to the history, and menus with icons.

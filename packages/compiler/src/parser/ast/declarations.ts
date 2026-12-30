@@ -14,6 +14,8 @@ export interface FieldNode {
   fieldType: TypeAnnotation; // e.g., "string", "number", "boolean"
   /** Its values are never shown to a model. */
   sensitive?: boolean;
+  /** No two records of a store, or items of a list, may share its value. */
+  unique?: boolean;
   /** Source range from the field name through its type annotation. */
   span?: SourceSpan;
 }
@@ -143,7 +145,6 @@ export interface StoreNode {
   schema: string;
   keep?: number;
   /** A field no two kept records may share. */
-  unique?: string;
   /** Where `sqlite` writes, inside the project. */
   path?: string;
   /** `encryption_key: env("...")`: the variable, never the key. */

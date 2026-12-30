@@ -1,3 +1,4 @@
+import { sam$unique } from "./index";
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
 import type { AuditEntry, AuditLog } from "../audit/log";
@@ -41,7 +42,7 @@ test("values given to an operation that fails are hidden all the same", async ()
   const entries: AuditEntry[] = [];
   const audit = { content: true, path: "", head: () => "", record: async (entry: AuditEntry) => void entries.push(entry) } as unknown as AuditLog;
   const runtime = createRuntime([{ name: "Writer", runner: "mock", workspace: "." } as never], [], { audit });
-  const once = { ...members, unique: "id" };
+  const once = { ...members, schema: member.extend({ id: sam$unique(z.string()) }) };
   await runtime.store(once, "append", { record: { id: "a", email: "first@example.com" } });
   expect((await runtime.store(once, "append", { record: { id: "a", email: "refused@example.com" } })).ok).toBe(false);
   expect((await runtime.store(once, "latest", { where: { email: "unmatched@example.com" } })).ok).toBe(false);

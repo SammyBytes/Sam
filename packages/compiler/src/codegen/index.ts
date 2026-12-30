@@ -13,10 +13,11 @@ export const generateCode = (program: ProgramNode, options?: CodegenOptions): st
   const usesSensitive = program.body.some(
     (node) => node.type === "SchemaDeclaration" && node.fields.some((field) => field.sensitive),
   );
-  const needsRuntime = usesSensitive || Object.entries(parts).some(([group, code]) => group !== "schemas" && code.length > 0);
+  const marks = ["sam$unique", "sam$distinct"].filter((name) => parts.schemas.some((code) => code.includes(`${name}(`)));
+  const needsRuntime = usesSensitive || marks.length > 0 || Object.entries(parts).some(([group, code]) => group !== "schemas" && code.length > 0);
   if (!needsRuntime && parts.schemas.length === 0) return "";
 
-  const symbols = needsRuntime ? runtimeSymbols(parts, usesSensitive) : [];
+  const symbols = needsRuntime ? [...runtimeSymbols(parts, usesSensitive), ...marks] : [];
   return [
     generateImports(parts.schemas.length > 0, symbols, options).join("\n"),
     parts.schemas.join("\n\n"),

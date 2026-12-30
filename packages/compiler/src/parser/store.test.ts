@@ -43,8 +43,7 @@ describe("store", () => {
     ["provider: memory, schema: Missing", /undeclared schema/],
     ["provider: memory", /'schema' is required/],
     ['provider: sqlite, schema: Result, keep: 1, path: "../x.db"', /inside the project/],
-    ["provider: memory, schema: Result, unique: tags", /only string, number and boolean/],
-    ["provider: memory, schema: Result, unique: nope", /does not have/],
+    ["provider: memory, schema: Result, unique: passed", /goes on the field in the schema/],
   ])("refuses the declaration %s", (store, message) => {
     expect(() => parse(program("", store))).toThrow(message);
   });

@@ -6,7 +6,7 @@ model. Run every command from the repository root.
 | File | What it shows | Run |
 | --- | --- | --- |
 | `ci-history.sb` | `count` with filters, a `check` result saved | `bun run sam run examples/store/ci-history.sb main` |
-| `once.sb` | `unique`, so an event is handled once | `bun run sam run examples/store/once.sb T-1 "Export is broken"` |
+| `once.sb` | a `unique` field, so an event is handled once | `bun run sam run examples/store/once.sb T-1 "Export is broken"` |
 | `members.sb` | encrypted `sensitive` fields and `reads` | `bun run sam run examples/store/members.sb M-1 ada@example.com "Prefers mornings"` |
 | `memory.sb` | `last(n)` as an agent's short memory | `bun run sam run examples/store/memory.sb "What did we decide?"` |
 

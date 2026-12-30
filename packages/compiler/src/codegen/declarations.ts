@@ -31,6 +31,8 @@ interface Context {
   options?: CodegenOptions;
   flowNames: Set<string>;
   denyByDefault: boolean;
+  /** Schemas with a `unique` field. */
+  keyed: ReadonlySet<string>;
 }
 
 /**
@@ -40,7 +42,7 @@ interface Context {
 const EMITTERS: {
   [Kind in Declaration["type"]]: [keyof Parts, (node: Extract<Declaration, { type: Kind }>, context: Context) => string];
 } = {
-  SchemaDeclaration: ["schemas", (node) => generateSchema(node)],
+  SchemaDeclaration: ["schemas", (node, { keyed }) => generateSchema(node, keyed)],
   AgentDeclaration: ["agents", (node, { options, denyByDefault }) => generateAgent(node, { ...options, denyByDefault })],
   ProviderDeclaration: ["providers", (node) => generateProvider(node)],
   CapabilityDeclaration: ["capabilities", (node) => generateCapability(node)],
@@ -58,10 +60,14 @@ const UNIQUE: Partial<Record<Declaration["type"], string>> = {
   CapabilityDeclaration: "capability",
 };
 
+function keyedSchemas(program: ProgramNode): Set<string> {
+  return new Set(program.body.flatMap((node) => (node.type === "SchemaDeclaration" && node.fields.some((field) => field.unique) ? [node.name] : [])));
+}
+
 export function emitDeclarations(program: ProgramNode, options?: CodegenOptions): Parts {
   checkMcpCalls(program, options?.mcpLock);
   const parts: Parts = { schemas: [], agents: [], providers: [], capabilities: [], checks: [], apis: [], servers: [], stores: [], flows: [] };
-  const context: Context = { options, flowNames: uniqueNames(program), denyByDefault: deniesByDefault(program.edition) };
+  const context: Context = { options, flowNames: uniqueNames(program), denyByDefault: deniesByDefault(program.edition), keyed: keyedSchemas(program) };
 
   for (const node of program.body) {
     const emitter = EMITTERS[node.type] as [keyof Parts, (node: Declaration, context: Context) => string] | undefined;
