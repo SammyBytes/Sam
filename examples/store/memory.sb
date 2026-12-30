@@ -2,7 +2,6 @@ edition "2026"
 
 // Gives an agent a short memory: it sees the last answers before writing the next one.
 //   sam run examples/store/memory.sb "What did we decide about the logo?"
-
 schema Turn {
   question: string,
   answer: string
@@ -11,7 +10,7 @@ schema Turn {
 store Conversation {
   provider: sqlite,
   schema: Turn,
-  keep: 50            // older turns are dropped
+  keep: 50 // older turns are dropped
 }
 
 agent Assistant {

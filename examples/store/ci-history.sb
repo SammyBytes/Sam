@@ -2,7 +2,6 @@ edition "2026"
 
 // CI: remembers how each branch's tests went, and says when one keeps failing.
 //   sam run examples/store/ci-history.sb main
-
 schema Result {
   branch: string,
   passed: boolean
@@ -15,7 +14,7 @@ store History {
 }
 
 check Tests {
-  run: "test ! -f broken",   // stand-in for your test command
+  run: "test ! -f broken", // stand-in for your test command
   cwd: ".",
   timeout: 300s
 }
