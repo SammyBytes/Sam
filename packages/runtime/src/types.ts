@@ -57,6 +57,8 @@ export type Runtime = {
 
   /** A value inside a template string: objects as JSON, everything else as it is. */
   text: (value: unknown) => unknown;
+  /** `chunk(text, maxChars)`: a private value is never cut, so it stays recognisable. */
+  chunk: (text: string, maxChars: number) => string[];
   mapParallel: <TInput, TOutput>(
     iterable: Iterable<TInput>,
     options: {

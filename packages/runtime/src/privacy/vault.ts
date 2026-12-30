@@ -1,11 +1,16 @@
 /** Below this length a value is only replaced where it stands alone, so ordinary words survive. */
 const SHORT = 3;
 
+/** Levels of JSON escaping a value is still recognised through. */
+const ESCAPES = 4;
+
 /** The values one run keeps away from models, and the placeholders that stand for them. */
 export interface Vault {
   /** Registers a value under a placeholder, and returns the placeholder in use. */
   add(field: string, value: string, preferred?: string): string;
   hide(text: string): string;
+  /** Where the registered values sit in `text`, as `[start, end)`. */
+  spans(text: string): [number, number][];
   /** Puts the real values back in every string of `value`. */
   restore<T>(value: T): T;
 }
@@ -36,6 +41,11 @@ export function createVault(): Vault {
       return text.replace(pattern, (match) => (values.has(match) ? match : placeholders.get(found.values.get(match)!)!));
     },
 
+    spans(text) {
+      const found = matcher([...placeholders.keys()]);
+      return found ? [...text.matchAll(found.pattern)].map((match) => [match.index, match.index + match[0].length]) : [];
+    },
+
     restore<T>(value: T): T {
       return mapStrings(value, (text) => [...values].reduce((result, [placeholder, real]) => result.replaceAll(placeholder, () => real), text)) as T;
     },
@@ -46,8 +56,12 @@ export function createVault(): Vault {
 function matcher(secrets: string[]): { pattern: RegExp; values: Map<string, string> } | undefined {
   const values = new Map<string, string>();
   for (const value of secrets) {
-    // a value inside JSON.stringify output is escaped
-    for (const form of [value, JSON.stringify(value).slice(1, -1)]) values.set(form, value);
+    // a value inside JSON.stringify output is escaped, once for each time it went through
+    let form = value;
+    for (let depth = 0; depth < ESCAPES; depth++) {
+      values.set(form, value);
+      form = JSON.stringify(form).slice(1, -1);
+    }
   }
   if (values.size === 0) return undefined;
 

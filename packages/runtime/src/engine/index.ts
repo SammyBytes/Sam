@@ -1,3 +1,4 @@
+import { chunk } from "../builtins/chunk";
 import type z from "zod";
 import { createApiClient } from "../api/client";
 import { createMcpCaller } from "../mcp/caller";
@@ -120,6 +121,8 @@ export function createRuntime(
       await recorder.api(api, args, result);
       return result;
     },
+
+    chunk: (text, maxChars) => chunk(text, maxChars, guard.spans(text)),
 
     async mcp(server, tool, args, options) {
       const result = await tools.call(server, tool, args, options);
