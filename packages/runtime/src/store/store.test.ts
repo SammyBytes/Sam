@@ -186,6 +186,25 @@ describe("encrypted store", () => {
     expect(() => createSeal(env.STORE_KEY, salt, "Others").open(sealed, "email")).toThrow();
   });
 
+  test("does not open for a program that changed which fields are private", () => {
+    save();
+    const without = (email: z.ZodTypeAny, tags: z.ZodTypeAny) => ({ ...definition, schema: z.object({ id: z.string(), email, tags }) });
+    const policy = { encrypt: "all" as const };
+    rmSync(join(workspace, ".sam"), { recursive: true, force: true });
+    on((stores) => stores.run(definition, "append", { record: person }), policy);
+    for (const changed of [without(z.string(), sensitive(z.array(z.string()))), without(z.string(), z.array(z.string()))]) {
+      expect(on((stores) => stores.run(changed, "latest"), policy).error?.code).toBe("STORE_PROTECTION_ERROR");
+    }
+    edit(`UPDATE meta SET value = replace(value, '"email",', '')`);
+    expect(on((stores) => stores.run(without(z.string(), sensitive(z.array(z.string()))), "latest"), policy).error?.code).toBe("STORE_PROTECTION_ERROR");
+  });
+
+  test("does not open a file that belongs to another store", () => {
+    save();
+    const other = { ...definition, name: "Other", path: ".sam/store/People.db" };
+    expect(on((stores) => stores.run(other, "count")).error?.code).toBe("STORE_PROTECTION_ERROR");
+  });
+
   test.each([
     ["a field in clear", "UPDATE records SET data = replace(data, '\"id\":\"a\"', '\"id\":\"z\"')"],
     ["the private values of another record", "UPDATE records SET data = substr(data, 1, instr(data, '{') - 1) || (SELECT substr(data, instr(data, '{')) FROM records ORDER BY seq DESC LIMIT 1)"],
