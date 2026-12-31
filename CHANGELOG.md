@@ -6,6 +6,11 @@ All notable changes to Sam are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Studio
+
+- The panel of an agent has its sections in tabs down its side, each with an icon and a name, with the model in a tab of its own
+  and model, permissions and limit always in sight. A focus mode gives the whole window to the step being set up.
+
 ### Changed
 
 - On Linux, agents and checks can no longer read Sam's environment or memory, where its keys are.
