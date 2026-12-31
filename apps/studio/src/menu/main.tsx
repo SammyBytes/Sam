@@ -24,6 +24,13 @@ import { refresh, creating, sbFile, page, projects, rowMenu, setToast, toast, va
 window.addEventListener("keydown", shortcut);
 // the window's "save page" would keep a screen without its style: the editor saves runs itself
 window.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") e.preventDefault(); });
+// a panel inside a frame asks for the whole window: only its own frame is stretched over the menu
+window.addEventListener("message", (event) => {
+  if (event.origin !== window.location.origin || event.data?.type !== "sam-focus") return;
+  const frame = [...document.querySelectorAll("iframe")].find((f) => f.contentWindow === event.source);
+  frame?.toggleAttribute("data-focus", event.data.on === true);
+});
+
 function App() {
   return (
     <main class="shell" data-variant={variant()}>

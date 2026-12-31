@@ -72,8 +72,8 @@
 /* one slot on the right, always in the same place */
 .bench.bench--side { left: auto; right: 12px; top: 12px; bottom: 12px; width: 392px; height: auto; max-height: none; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); animation: slide var(--duration-base) var(--ease-enter); }
 .bench--side .bench__body { display: block; overflow: auto; }
-.bench--side .bench__body > section { max-width: none; overflow: visible; border: 0; padding: 14px 16px; }
-.bench--side .bench__body > section + section { border: 0; border-top: 1px solid var(--surface-overlay); }
+.bench--side .bench__body > section, .bench--side .pane__body > section { max-width: none; overflow: visible; border: 0; padding: 14px 16px; }
+.bench--side .bench__body > section + section, .bench--side .pane__body > section + section { border: 0; border-top: 1px solid var(--surface-overlay); }
 .bench--side .editor__box { min-height: 96px; max-height: 200px; }
 .bench--side .bench__body .sentence { grid-auto-flow: row; grid-auto-columns: auto; justify-content: stretch; }
 .bench--side .say__line { font-size: 15px; }
@@ -116,7 +116,7 @@
 .choose button[aria-checked="true"] { background: var(--text-primary); color: var(--surface-base); border-color: var(--text-primary); }
 /* who does a step */
 /* who does it */
-.bench--side .bench__body > section.who { grid-template-columns: 138px 1fr; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: color-mix(in srgb, var(--mark) 10%, transparent); padding-block: 9px; }
+.bench--side .pane__body > section.who { grid-template-columns: 138px 1fr; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: color-mix(in srgb, var(--mark) 10%, transparent); padding-block: 9px; }
 .bench .models input { width: 160px; padding: 3px 8px; font-size: 12px; }
 /* while the answer is being written: wide, with an example beside it */
 /* the key, last */
@@ -156,14 +156,30 @@
 
 
 /* one part of an agent at a time, so each has the room it needs */
-.bench .tabs { display: flex; gap: 4px; padding: 6px 12px; position: sticky; top: 0; z-index: 2; grid-column: 1 / -1; background: var(--surface-raised); border-block: 1px solid var(--surface-overlay); }
-.bench .tabs button { flex: 1; min-height: 34px; border-radius: 9px; font-size: 13px; color: var(--text-secondary); }
+.bench .summary { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--surface-overlay); }
+.bench .summary button { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border-radius: 99px; background: var(--surface-overlay); font-size: 12px; color: var(--text-secondary); }
+.bench .summary button:hover { background: var(--surface-hover); color: var(--text-primary); }
+.bench .summary .icon { width: 14px; height: 14px; }
+.bench .pane { display: grid; grid-template-columns: 82px minmax(0, 1fr); }
+.bench .pane__body { min-width: 0; border-left: 1px solid var(--surface-overlay); min-height: 320px; }
+.bench .tabs { display: flex; flex-direction: column; gap: 2px; padding: 8px 6px; position: sticky; top: 0; align-self: start; }
+.bench .tabs button { display: grid; justify-items: center; gap: 4px; padding: 9px 2px; border-radius: 12px; font-size: 11px; color: var(--text-secondary); }
 .bench .tabs button:hover { background: var(--surface-hover); color: var(--text-primary); }
 .bench .tabs button[aria-selected="true"] { background: var(--surface-active); color: var(--text-primary); font-weight: 600; }
-.bench .tabs[data-tab="task"] ~ :not(.does),
-.bench .tabs[data-tab="answer"] ~ :not(.answers-to, .preview),
-.bench .tabs[data-tab="rights"] ~ :not(.rights),
-.bench .tabs[data-tab="settings"] ~ :not(.limit, .more) { display: none; }
+.bench .tabs .icon { width: 20px; height: 20px; }
+.bench .tabs[data-tab="task"] ~ .pane__body > :not(.does),
+.bench .tabs[data-tab="answer"] ~ .pane__body > :not(.answers-to, .preview),
+.bench .tabs[data-tab="model"] ~ .pane__body > :not(.who),
+.bench .tabs[data-tab="rights"] ~ .pane__body > :not(.rights),
+.bench .tabs[data-tab="settings"] ~ .pane__body > :not(.limit, .more) { display: none; }
+/* focus mode: the panel is the window, its content in a column that is comfortable to read */
+.bench__focus { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 9px; color: var(--text-secondary); }
+.bench__focus:hover { background: var(--surface-hover); color: var(--text-primary); }
+#root .bench.bench--side[data-focus] { position: fixed; inset: 0; width: auto; height: auto; border-radius: 0; border: 0; z-index: var(--layer-panel); }
+#root .bench[data-focus] .bench__head, #root .bench[data-focus] .summary, #root .bench[data-focus] .bench__body, #root .bench[data-focus] .bench__key { width: min(1040px, 100%); margin-inline: auto; }
+#root .bench[data-focus] .pane { grid-template-columns: 112px minmax(0, 1fr); min-height: 100%; }
+#root .bench[data-focus] .does .editor__box { min-height: 260px; max-height: 50vh; }
+body:has(.bench[data-focus]) .top { display: none; }
 .bench--side .does .editor__box { min-height: 130px; }
 
 /* a capability and what it means, pressed as one */

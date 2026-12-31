@@ -1,6 +1,6 @@
 // The side panel of the selected step: its name at the top and, below, the panel of its kind.
 
-import { createSignal, Show } from "solid-js";
+import { createEffect, createSignal, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { rename as renameStep } from "../../core/graph";
 import { KIND } from "../../core/presets";
@@ -20,6 +20,8 @@ import { RepeatPanel } from "./RepeatPanel";
 import { useStep, type Can } from "./shared";
 import { StartPanel } from "./StartPanel";
 import { tr } from "../../i18n";
+import { focused, setFocused } from "../../state/tabs";
+import { askFocus } from "../../state/focus";
 
 export function Inspector(props: { id: string; onClose: () => void; onRemove: () => void;
   /** Set for a step of a hand-written `.sb`: what of it can be changed. Its name cannot, nor can it be removed. */
@@ -38,11 +40,12 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
     setClash("");
     change((f) => renameStep(f, props.id, clean), `${props.id}-name`);
   };
-  /** Writing the answer gets the room it needs. */
+  // the window around the panel is told, since the panel may be inside a frame
+  createEffect(() => focused(), (on) => { askFocus(on); return () => askFocus(false); });
 
   return (
     <Show when={flow().steps[props.id]}>
-      <aside class="bench bench--side" aria-label={tr("step-of", { name: step().name })} data-kind={step().kind}>
+      <aside class="bench bench--side" data-focus={focused() ? "" : undefined} aria-label={tr("step-of", { name: step().name })} data-kind={step().kind}>
         <header class="bench__head">
           <Show when={step().kind === "agent"} fallback={<span class="card__icon"><svg class="icon" viewBox="0 0 24 24"><path d={step().icon || KIND[step().kind].icon} /></svg></span>}><Mark id={step().provider} /></Show>
           <label class="bench__title">
@@ -52,7 +55,8 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
           <Show when={clash() && step().kind !== "agent"}><small>{tr("name-taken", { name: clash()! })}</small></Show>
           <span class="bench__space" />
           <Show when={step().kind !== "start" && !props.can}><button type="button" class="bench__remove" onClick={props.onRemove}>{tr("remove")}</button></Show>
-          <button type="button" class="bench__close" aria-label={tr("close")} onClick={props.onClose}>{tr("done")}</button>
+          <button type="button" class="bench__focus" aria-pressed={focused() ? "true" : "false"} aria-label={tr(focused() ? "focus-exit" : "focus-mode")} title={tr(focused() ? "focus-exit" : "focus-mode")} onClick={() => setFocused(!focused())}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={focused() ? "M19 10h-5V5M14 10l6-6M5 14h5v5M10 14l-6 6" : "M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"} /></svg></button>
+          <button type="button" class="bench__close" aria-label={tr("close")} onClick={() => { setFocused(false); props.onClose(); }}>{tr("done")}</button>
         </header>
         <div class="bench__body">
           <Show when={!props.can}><Advices list={advices().filter((a) => a.id === props.id)} /></Show>
