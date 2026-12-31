@@ -19,6 +19,7 @@ import { field } from "./core/schema";
 import type { Name } from "./core/sbview/edit";
 import type { Panel, Ran, Sheet } from "./core/sbview/sheet";
 import type { Flow, Step } from "./core/types";
+import { MessageSection } from "./features/inspector/agent/MessageSection";
 import { Inspector } from "./features/inspector/Inspector";
 import { tr } from "./i18n";
 import { runner } from "./state/runner";
@@ -29,6 +30,7 @@ declare global {
 }
 
 type Change = (name: Name, value: string | number | null) => void;
+const message = (sheet: Sheet, change: Change) => sheet.message && <MessageSection message={sheet.message} change={(blocks) => change("input", JSON.stringify(blocks))} />;
 type Given = { id: string; sheet: Sheet; change: Change; close: () => void };
 
 const [given, setGiven] = createSignal<Given | null>(null);
@@ -107,7 +109,7 @@ function One(props: { now: Given }) {
   const plain = !["agent", "check", "approve"].includes(sheet.kind);
   const also = () => <Show when={sheet.details.length}><Said rows={sheet.details} /></Show>;
   return (
-    <Inspector id={id} can={new Set(sheet.can)} plain={plain} onClose={close} onRemove={close}
+    <Inspector id={id} can={new Set(sheet.can)} plain={plain} onClose={close} onRemove={close} message={message(sheet, change)}
       top={<><Run /><Show when={sheet.notes.length}><div class="sbp__notes"><For each={sheet.notes}>{(n) => <p class="help">{n}</p>}</For></div></Show></>}
       limits={<><For each={turns}>{(n) => <Extra name={n.name} value={n.value} change={change} />}</For>{also()}</>}
       below={<Show when={sheet.kind !== "agent" && (time.length || sheet.details.length)}><section><For each={time}>{(n) => <Extra name={n.name} value={n.value} change={change} />}</For>{also()}</section></Show>} />

@@ -1,6 +1,7 @@
 // What a person has changed in the file and not saved yet. Nothing is written until they say so, and the last save
 // can be taken back. The changes are kept apart from the text, so they are applied to what is on disk now.
 import { createSignal } from "solid-js";
+import { describe, type Changed } from "../../core/sbview/describe";
 import { apply, type Changes, type Name } from "../../core/sbview/edit";
 import { backend } from "../backend";
 
@@ -12,6 +13,8 @@ export function editing(file: string, reload: () => Promise<void>) {
   let history: Changes[] = [];
   let disk: { source: string; program: Program } | null = null;
   let before: string | null = null;
+  /** What the last save changed, in words. */
+  let done: Changed[] = [];
   const [count, setCount] = createSignal(0);
   const [problem, setProblem] = createSignal("");
   const [saved, setSaved] = createSignal(false);
@@ -49,7 +52,8 @@ export function editing(file: string, reload: () => Promise<void>) {
   /** The text the changes would leave, or null before the file was read. */
   const draft = (): string | null => (disk ? apply(disk.source, disk.program, changes) : null);
 
-  async function write(after: string, undoing = false): Promise<boolean> {
+  async function write(after: string, undoing = false, also: Changed[] = []): Promise<boolean> {
+    const said = undoing || !disk ? [] : [...describe(disk.program, changes), ...also];
     const was = disk!.source;
     try {
       await backend.saveSb(file, was, after);
@@ -58,6 +62,7 @@ export function editing(file: string, reload: () => Promise<void>) {
       return false;
     }
     before = undoing ? null : was;
+    done = said;
     history = [];
     put({});
     setSaved(!undoing);
@@ -72,6 +77,8 @@ export function editing(file: string, reload: () => Promise<void>) {
     source: () => disk?.source ?? "",
     program: () => disk?.program ?? null,
     previous: () => before,
+    /** What is pending, or else what the last save did, in words. */
+    changed: (): Changed[] => (disk && Object.keys(changes).length ? describe(disk.program, changes) : done),
     values: () => changes,
     save: () => write(draft()!),
     /** Writes a text made elsewhere, as a new step, with what is pending in it. */

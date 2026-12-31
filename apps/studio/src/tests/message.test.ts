@@ -1,0 +1,47 @@
+import { describe, expect, test } from "bun:test";
+import { apply } from "../core/sbview/edit";
+import { callAt, messageAt, read, write, type Block } from "../core/sbview/message";
+import tree from "./fixtures/message.ast.json";
+
+const source = await Bun.file(new URL("./fixtures/message.sb", import.meta.url)).text();
+const program = tree as unknown as { type: string; [key: string]: any };
+const WHOLE = "21:10", TEMPLATE = "17:11", TEXT = "16:13";
+
+describe("the message of a step", () => {
+  test("a value passed alone is one block, and is written back as it was", () => {
+    const found = messageAt(program, WHOLE)!;
+    expect(found.blocks).toEqual([{ from: "evento", fields: null }]);
+    expect(write(found.blocks)).toBe("evento");
+  });
+  test("offers what is set before the call, with private fields marked and results inside `value`", () => {
+    const found = messageAt(program, WHOLE)!;
+    expect(found.sources.map((s) => s.from)).toEqual(["aviso", "evento", "raw.value", "r"]);
+    expect(found.sources[1]!.fields.map((f) => [f.name, f.private])).toEqual([["linea", false], ["hora", false], ["contacto", true]]);
+  });
+  test("reads labelled lines as chosen fields, and writes the same file back", () => {
+    const found = messageAt(program, TEMPLATE)!;
+    expect(found.blocks[1]).toEqual({ from: "evento", fields: ["linea", "hora"] });
+    expect(apply(source, program, { [`use:${TEMPLATE}|input`]: JSON.stringify(found.blocks) })).toBe(source);
+  });
+  test("changes only the argument of that call", () => {
+    const blocks: Block[] = [{ text: "Mira:\n" }, { from: "evento", fields: ["hora"] }];
+    const after = apply(source, program, { [`use:${WHOLE}|input`]: JSON.stringify(blocks) });
+    expect(after).toBe(source.replace("return use unsafe A(evento)", "return use unsafe A(`Mira:\nhora: ${evento.hora}`)"));
+    expect(apply(source, program, { [`use:${TEXT}|input`]: JSON.stringify([{ text: 'di "hola"' }]) })).toContain('A<Evento>(`di "hola"`)');
+  });
+  test("what a person types stays text", () => {
+    expect(write([{ text: "a ` b ${c} \\" }])).toBe("`a \\` b \\${c} \\\\`");
+  });
+  test("an argument it cannot say is left alone", () => {
+    expect(read({ type: "CallExpression" }, [])).toBeNull();
+    expect(callAt(program, "1:1")).toBeUndefined();
+  });
+});
+
+describe("what changed, in words", () => {
+  test("names the step and shows the message as a person reads it", async () => {
+    const { describe: said } = await import("../core/sbview/describe");
+    const [one] = said(program, { [`use:${WHOLE}|input`]: JSON.stringify([{ text: "Mira:\n" }, { from: "evento", fields: ["hora"] }]) });
+    expect(one).toEqual({ who: "A", what: "input", before: "‹evento›", after: "Mira:\nhora: ‹hora›" });
+  });
+});

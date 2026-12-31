@@ -5,7 +5,8 @@ import { SHAPES, layout, type Cards, type Point, type Way, type Wire } from "../
 import { worst, type State } from "../../core/sbview/live";
 import { fits, shift } from "../../core/sbview/move";
 import { besides, next, path } from "../../core/sbview/path";
-import { insert, target, targetId, type Added } from "../../core/sbview/edit";
+import { insert, target, targetId, type Added, type Name } from "../../core/sbview/edit";
+import { messageAt } from "../../core/sbview/message";
 import { sheetFor, type Ran, type Sheet } from "../../core/sbview/sheet";
 import { PROVIDERS } from "../../core/providers";
 import { route } from "../../core/sbview/route";
@@ -118,6 +119,18 @@ export function SbView(props: { file: string }) {
   /** What the picked step can change. `view` is read so it follows the file. */
   const edited = createMemo(() => (view() && chosen() && edits.program() ? target(edits.program()!, chosen()!) : null));
   const uses = () => allSteps(flow()?.items ?? []).filter((s) => targetId(s) === edited()?.id).length;
+  /** What the panel says was changed: the step's message belongs to its call, the rest to what the call names. */
+  const changed = (name: Name, value: string | number | null) => {
+    const spot = chosen()?.spot, program = edits.program();
+    if (name === "input") {
+      const was = spot && program ? messageAt(program, spot)?.blocks : undefined;
+      if (was) edits.change(`use:${spot}`, name, value, JSON.stringify(was));
+      return;
+    }
+    const target = edited();
+    if (target) edits.change(target.id, name, value, target.fields.find((f) => f.name === name)?.value ?? null);
+  };
+
   const sheet = (): Sheet => sheetFor(chosen()!, named(chosen()!), edited(), edits.program()!, edits.values(), uses(), editable(), {
     locked: (name, how) => t("sb-locked", { name, how }), file: t("sb-locked-kind"), shared: (count) => t("sb-shared", { count }),
     unknown: (runner) => t("sb-unknown-runner", { runner }), runners: PROVIDERS.map((p) => p.id),
@@ -132,7 +145,7 @@ export function SbView(props: { file: string }) {
     const after = insert(edits.source(), edits.program()!, spot, what);
     if (after === null) return edits.say(t("sb-add-nowhere"));
     pick(null);
-    await edits.write(after);
+    await edits.write(after, false, [{ who: what.kind === "approve" ? "" : what.name, what: "added", before: "", after: what.kind === "approve" ? what.question : what.name }]);
   };
   /** What the run says of the picked step, for the top of its panel. */
   const said = (): Ran | null => {
@@ -448,13 +461,13 @@ export function SbView(props: { file: string }) {
           </div>
         )}</Show>
         <Show when={chosen() && edits.program()}>
-          <StepSheet stamp={`${chosen()!.key} ${edited()?.id} ${edits.turn()} ${editable()}`} sheet={sheet} ran={said()} change={(name, value) => edited() && edits.change(edited()!.id, name, value, edited()!.fields.find((f) => f.name === name)?.value ?? null)} close={() => pick(null)} />
+          <StepSheet stamp={`${chosen()!.key} ${edited()?.id} ${edits.turn()} ${editable()}`} sheet={sheet} ran={said()} change={changed} close={() => pick(null)} />
         </Show>
         <Show when={editable() && chosen()?.spot}>
           <AddStep after={called(chosen()!)} agents={declared("AgentDeclaration")} checks={declared("CheckDeclaration")} add={(what) => void addStep(what)} />
         </Show>
         <Show when={seeing()}>
-          <Changes before={edits.count() > 0 ? edits.source() : edits.previous() ?? edits.source()} after={edits.count() > 0 ? edits.draft()! : edits.source()} close={() => setSeeing(false)} />
+          <Changes items={edits.changed()} before={edits.count() > 0 ? edits.source() : edits.previous() ?? edits.source()} after={edits.count() > 0 ? edits.draft()! : edits.source()} close={() => setSeeing(false)} />
         </Show>
       </div>
     </section>

@@ -15,7 +15,7 @@ import { LimitSection } from "./LimitSection";
 import { RightsSection, TaskSection } from "./TaskSection";
 import { WhoSection } from "./WhoSection";
 
-export function AgentPanel(props: { id: string; rename: (name: string) => void; can?: Can; limits?: JSX.Element }) {
+export function AgentPanel(props: { id: string; rename: (name: string) => void; can?: Can; limits?: JSX.Element; message?: JSX.Element }) {
   const { step } = useStep(() => props.id);
   return (
     <>
@@ -27,7 +27,7 @@ export function AgentPanel(props: { id: string; rename: (name: string) => void; 
         </nav>
         <div class="pane__body">
           <WhoSection id={props.id} can={props.can} />
-          <TaskSection id={props.id} rename={props.rename} can={props.can} />
+          <TaskSection id={props.id} rename={props.rename} can={props.can} message={props.message} />
           <AnswerSection id={props.id} can={props.can} />
           <RightsSection id={props.id} can={props.can} />
           <LimitSection id={props.id} can={props.can} more={props.limits} />

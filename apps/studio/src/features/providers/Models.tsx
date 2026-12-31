@@ -3,6 +3,13 @@ import { type Model, type ProviderId, parts, providerOf, repeated } from "../../
 import { tr } from "../../i18n";
 import { Layer } from "../../ui/layers";
 
+const TIER_ICON: Record<string, string> = {
+  balanced: "M12 4v16M7 20h10M5 8h14M5 8l-2 6h4zM19 8l-2 6h4z",
+  fast: "M13 3L5 14h6l-1 7 8-11h-6z",
+  best: "M6 4h12l3 5-9 11L3 9zM3 9h18",
+  strong: "M12 3l3 6 6 1-4.5 4 1 6L12 17l-5.5 3 1-6L3 10l6-1z",
+};
+
 /** Any model by its name, for the ones nobody listed. */
 export function OtherModel(props: { provider: ProviderId; onPick: (model: string) => void }) {
   const [typing, setTyping] = createSignal(false);
@@ -21,8 +28,8 @@ export function Models(props: { provider: ProviderId; model: string; onPick: (mo
   return (
     <Show when={p().models.length > 4 || repeated(p().models)} fallback={
       <div class="models models--row" role="radiogroup" aria-label={tr("model")}>
-        <For each={p().models}>{(m) => <button type="button" role="radio" aria-checked={props.model === m.id ? "true" : "false"} onClick={() => props.onPick(m.id)}><b><ModelName model={m} /></b><small>{m.label}</small></button>}</For>
-        <Show when={!known()}><button type="button" role="radio" aria-checked="true"><b>{tr("yours")}</b><small>{props.model}</small></button></Show>
+        <For each={p().models}>{(m) => <button type="button" role="radio" aria-checked={props.model === m.id ? "true" : "false"} onClick={() => props.onPick(m.id)}><svg class="icon models__tier" viewBox="0 0 24 24" aria-hidden="true"><path d={TIER_ICON[m.tier ?? "balanced"] ?? TIER_ICON.balanced} /></svg><b><ModelName model={m} /></b><small>{m.label}</small></button>}</For>
+        <Show when={!known() && props.model}><button type="button" role="radio" aria-checked="true"><b>{tr("yours")}</b><small>{props.model}</small></button></Show>
         <OtherModel provider={props.provider} onPick={props.onPick} />
       </div>
     }>

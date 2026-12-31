@@ -1,0 +1,615 @@
+{
+  "type": "Program",
+  "edition": "2027",
+  "body": [
+    {
+      "type": "SchemaDeclaration",
+      "name": "Evento",
+      "fields": [
+        {
+          "type": "FieldDefinition",
+          "name": "linea",
+          "fieldType": {
+            "kind": "BaseType",
+            "name": "string",
+            "span": {
+              "start": {
+                "line": 4,
+                "column": 10
+              },
+              "end": {
+                "line": 4,
+                "column": 16
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 4,
+              "column": 3
+            },
+            "end": {
+              "line": 4,
+              "column": 16
+            }
+          }
+        },
+        {
+          "type": "FieldDefinition",
+          "name": "hora",
+          "fieldType": {
+            "kind": "BaseType",
+            "name": "string",
+            "span": {
+              "start": {
+                "line": 5,
+                "column": 9
+              },
+              "end": {
+                "line": 5,
+                "column": 15
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 5,
+              "column": 3
+            },
+            "end": {
+              "line": 5,
+              "column": 15
+            }
+          }
+        },
+        {
+          "type": "FieldDefinition",
+          "name": "contacto",
+          "fieldType": {
+            "kind": "BaseType",
+            "name": "string",
+            "span": {
+              "start": {
+                "line": 6,
+                "column": 13
+              },
+              "end": {
+                "line": 6,
+                "column": 19
+              }
+            }
+          },
+          "sensitive": true,
+          "span": {
+            "start": {
+              "line": 6,
+              "column": 3
+            },
+            "end": {
+              "line": 6,
+              "column": 29
+            }
+          }
+        }
+      ],
+      "span": {
+        "start": {
+          "line": 3,
+          "column": 1
+        },
+        "end": {
+          "line": 7,
+          "column": 2
+        }
+      },
+      "nameSpan": {
+        "start": {
+          "line": 3,
+          "column": 8
+        },
+        "end": {
+          "line": 3,
+          "column": 14
+        }
+      }
+    },
+    {
+      "type": "AgentDeclaration",
+      "name": "A",
+      "properties": [
+        {
+          "type": "AgentProperty",
+          "name": "runner",
+          "value": {
+            "type": "Identifier",
+            "value": "mock"
+          },
+          "span": {
+            "start": {
+              "line": 10,
+              "column": 3
+            },
+            "end": {
+              "line": 10,
+              "column": 15
+            }
+          }
+        },
+        {
+          "type": "AgentProperty",
+          "name": "workspace",
+          "value": {
+            "type": "StringLiteral",
+            "value": "."
+          },
+          "span": {
+            "start": {
+              "line": 11,
+              "column": 3
+            },
+            "end": {
+              "line": 11,
+              "column": 17
+            }
+          }
+        }
+      ],
+      "span": {
+        "start": {
+          "line": 9,
+          "column": 1
+        },
+        "end": {
+          "line": 12,
+          "column": 2
+        }
+      },
+      "nameSpan": {
+        "start": {
+          "line": 9,
+          "column": 7
+        },
+        "end": {
+          "line": 9,
+          "column": 8
+        }
+      }
+    },
+    {
+      "type": "FlowDeclaration",
+      "name": "main",
+      "params": [
+        {
+          "name": "aviso",
+          "type": {
+            "kind": "BaseType",
+            "name": "string",
+            "span": {
+              "start": {
+                "line": 14,
+                "column": 18
+              },
+              "end": {
+                "line": 14,
+                "column": 24
+              }
+            }
+          },
+          "nameSpan": {
+            "start": {
+              "line": 14,
+              "column": 11
+            },
+            "end": {
+              "line": 14,
+              "column": 16
+            }
+          }
+        }
+      ],
+      "isPrivate": false,
+      "body": [
+        {
+          "type": "LetStatement",
+          "name": "evento",
+          "value": {
+            "type": "UseExpression",
+            "variant": "safe",
+            "agentName": "A",
+            "inputPrompt": {
+              "type": "Identifier",
+              "name": "aviso",
+              "span": {
+                "start": {
+                  "line": 15,
+                  "column": 30
+                },
+                "end": {
+                  "line": 15,
+                  "column": 35
+                }
+              }
+            },
+            "schema": "Evento",
+            "span": {
+              "start": {
+                "line": 15,
+                "column": 16
+              },
+              "end": {
+                "line": 15,
+                "column": 36
+              }
+            },
+            "agentSpan": {
+              "start": {
+                "line": 15,
+                "column": 20
+              },
+              "end": {
+                "line": 15,
+                "column": 21
+              }
+            },
+            "schemaSpan": {
+              "start": {
+                "line": 15,
+                "column": 22
+              },
+              "end": {
+                "line": 15,
+                "column": 28
+              }
+            }
+          },
+          "nameSpan": {
+            "start": {
+              "line": 15,
+              "column": 7
+            },
+            "end": {
+              "line": 15,
+              "column": 13
+            }
+          },
+          "propagate": true,
+          "span": {
+            "start": {
+              "line": 15,
+              "column": 3
+            },
+            "end": {
+              "line": 15,
+              "column": 37
+            }
+          }
+        },
+        {
+          "type": "LetStatement",
+          "name": "raw",
+          "value": {
+            "type": "UseExpression",
+            "variant": "safe",
+            "agentName": "A",
+            "inputPrompt": {
+              "type": "Literal",
+              "value": "fijo"
+            },
+            "schema": "Evento",
+            "span": {
+              "start": {
+                "line": 16,
+                "column": 13
+              },
+              "end": {
+                "line": 16,
+                "column": 34
+              }
+            },
+            "agentSpan": {
+              "start": {
+                "line": 16,
+                "column": 17
+              },
+              "end": {
+                "line": 16,
+                "column": 18
+              }
+            },
+            "schemaSpan": {
+              "start": {
+                "line": 16,
+                "column": 19
+              },
+              "end": {
+                "line": 16,
+                "column": 25
+              }
+            }
+          },
+          "nameSpan": {
+            "start": {
+              "line": 16,
+              "column": 7
+            },
+            "end": {
+              "line": 16,
+              "column": 10
+            }
+          },
+          "span": {
+            "start": {
+              "line": 16,
+              "column": 3
+            },
+            "end": {
+              "line": 16,
+              "column": 34
+            }
+          }
+        },
+        {
+          "type": "LetStatement",
+          "name": "r",
+          "value": {
+            "type": "UseExpression",
+            "variant": "unsafe",
+            "agentName": "A",
+            "inputPrompt": {
+              "type": "TemplateLiteral",
+              "quasis": [
+                {
+                  "type": "TemplateElement",
+                  "value": "Clasifica.\nlinea: "
+                },
+                {
+                  "type": "TemplateElement",
+                  "value": "\nhora: "
+                },
+                {
+                  "type": "TemplateElement",
+                  "value": "\nAviso ` y ${no}: "
+                },
+                {
+                  "type": "TemplateElement",
+                  "value": " "
+                },
+                {
+                  "type": "TemplateElement",
+                  "value": ""
+                }
+              ],
+              "expressions": [
+                {
+                  "type": "MemberExpression",
+                  "object": {
+                    "type": "Identifier",
+                    "name": "evento",
+                    "span": {
+                      "start": {
+                        "line": 18,
+                        "column": 10
+                      },
+                      "end": {
+                        "line": 18,
+                        "column": 16
+                      }
+                    }
+                  },
+                  "property": "linea",
+                  "propertySpan": {
+                    "start": {
+                      "line": 18,
+                      "column": 17
+                    },
+                    "end": {
+                      "line": 18,
+                      "column": 22
+                    }
+                  }
+                },
+                {
+                  "type": "MemberExpression",
+                  "object": {
+                    "type": "Identifier",
+                    "name": "evento",
+                    "span": {
+                      "start": {
+                        "line": 19,
+                        "column": 9
+                      },
+                      "end": {
+                        "line": 19,
+                        "column": 15
+                      }
+                    }
+                  },
+                  "property": "hora",
+                  "propertySpan": {
+                    "start": {
+                      "line": 19,
+                      "column": 16
+                    },
+                    "end": {
+                      "line": 19,
+                      "column": 20
+                    }
+                  }
+                },
+                {
+                  "type": "Identifier",
+                  "name": "aviso",
+                  "span": {
+                    "start": {
+                      "line": 20,
+                      "column": 22
+                    },
+                    "end": {
+                      "line": 20,
+                      "column": 27
+                    }
+                  }
+                },
+                {
+                  "type": "MemberExpression",
+                  "object": {
+                    "type": "MemberExpression",
+                    "object": {
+                      "type": "Identifier",
+                      "name": "raw",
+                      "span": {
+                        "start": {
+                          "line": 20,
+                          "column": 31
+                        },
+                        "end": {
+                          "line": 20,
+                          "column": 34
+                        }
+                      }
+                    },
+                    "property": "value",
+                    "propertySpan": {
+                      "start": {
+                        "line": 20,
+                        "column": 35
+                      },
+                      "end": {
+                        "line": 20,
+                        "column": 40
+                      }
+                    }
+                  },
+                  "property": "linea",
+                  "propertySpan": {
+                    "start": {
+                      "line": 20,
+                      "column": 41
+                    },
+                    "end": {
+                      "line": 20,
+                      "column": 46
+                    }
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": {
+                "line": 17,
+                "column": 11
+              },
+              "end": {
+                "line": 20,
+                "column": 49
+              }
+            },
+            "agentSpan": {
+              "start": {
+                "line": 17,
+                "column": 22
+              },
+              "end": {
+                "line": 17,
+                "column": 23
+              }
+            }
+          },
+          "nameSpan": {
+            "start": {
+              "line": 17,
+              "column": 7
+            },
+            "end": {
+              "line": 17,
+              "column": 8
+            }
+          },
+          "propagate": true,
+          "span": {
+            "start": {
+              "line": 17,
+              "column": 3
+            },
+            "end": {
+              "line": 20,
+              "column": 50
+            }
+          }
+        },
+        {
+          "type": "ReturnStatement",
+          "value": {
+            "type": "UseExpression",
+            "variant": "unsafe",
+            "agentName": "A",
+            "inputPrompt": {
+              "type": "Identifier",
+              "name": "evento",
+              "span": {
+                "start": {
+                  "line": 21,
+                  "column": 23
+                },
+                "end": {
+                  "line": 21,
+                  "column": 29
+                }
+              }
+            },
+            "span": {
+              "start": {
+                "line": 21,
+                "column": 10
+              },
+              "end": {
+                "line": 21,
+                "column": 30
+              }
+            },
+            "agentSpan": {
+              "start": {
+                "line": 21,
+                "column": 21
+              },
+              "end": {
+                "line": 21,
+                "column": 22
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 21,
+              "column": 3
+            },
+            "end": {
+              "line": 21,
+              "column": 30
+            }
+          }
+        }
+      ],
+      "span": {
+        "start": {
+          "line": 14,
+          "column": 1
+        },
+        "end": {
+          "line": 22,
+          "column": 2
+        }
+      },
+      "nameSpan": {
+        "start": {
+          "line": 14,
+          "column": 6
+        },
+        "end": {
+          "line": 14,
+          "column": 10
+        }
+      }
+    }
+  ]
+}
