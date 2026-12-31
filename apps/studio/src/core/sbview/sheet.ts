@@ -1,5 +1,6 @@
 // What the drawing hands the panel about a step: the values the file says and which of them can be changed.
 import { answers, type Answer, type Changes, type Name, type Target } from "./edit";
+import { messageAt, type Block, type Message } from "./message";
 import { type Detail, type Step } from "./translate";
 
 export type Sheet = {
@@ -8,6 +9,8 @@ export type Sheet = {
   runner?: string;
   values: { prompt: string | null; model: string | null; budget: number | null; tokenLimit: number | null; command: string | null; writes: string; commands: boolean; web: boolean };
   answers: Answer[];
+  /** What this call sends its agent, when it can be changed here. */
+  message: Message | null;
   /** The names, as the editor's sections know them, of what may be changed. */
   can: ("prompt" | "model" | "budget" | "limit" | "command" | "question")[];
   numbers: { name: Name; value: number | null }[];
@@ -29,6 +32,14 @@ export type Panel = {
 const COVERED = ["system_prompt", "model", "runner", "provider", "max_turns", "max_budget_usd", "timeout", "token_limit", "run", "value", "on error", "answers"];
 
 export type Words = { locked: (name: string, how: string) => string; file: string; shared: (count: number) => string; unknown: (runner: string) => string; runners: readonly string[] };
+
+/** The message of the step, with what is pending in it. */
+function messageOf(program: { type: string; [key: string]: any }, step: Step, changes: Changes, editable: boolean): Message | null {
+  if (!editable || step.kind !== "agent" || !step.spot) return null;
+  const found = messageAt(program, step.spot);
+  const pending = changes[`use:${step.spot}|input`];
+  return found && pending !== undefined ? { ...found, blocks: JSON.parse(String(pending)) as Block[] } : found;
+}
 
 export function sheetFor(step: Step, name: string, target: Target | null, program: { type: string; [key: string]: any }, changes: Changes, uses: number, editable: boolean, words: Words): Sheet {
   const field = (n: Name) => target?.fields.find((f) => f.name === n);
@@ -63,7 +74,8 @@ export function sheetFor(step: Step, name: string, target: Target | null, progra
       writes, commands: permissions.includes("allow_commands: true"), web: permissions.includes("allow_web: true"),
     },
     answers: answers(program, step.schema),
+    message: messageOf(program, step, changes, editable),
     numbers: (["max_turns", "timeout"] as Name[]).filter((n) => open(n)).map((n) => ({ name: n, value: number(n) })),
-    details: [...(step.when ? [{ label: "if", value: step.when }] : []), ...step.details.filter((d) => !COVERED.includes(d.label) && d.value !== "")],
+    details: [...(step.when ? [{ label: "if", value: step.when }] : []), ...step.details.filter((d) => !COVERED.includes(d.label) && d.value !== "" && !(d.label === "input" && messageOf(program, step, changes, editable)))],
   };
 }

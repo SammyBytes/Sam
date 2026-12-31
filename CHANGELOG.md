@@ -10,6 +10,9 @@ All notable changes to Sam are documented in this file. The format follows
 
 - The panel of an agent has its sections in tabs down its side, each with an icon and a name, with the model in a tab of its own
   and model, permissions and limit always in sight. A focus mode gives the whole window to the step being set up.
+- In a `.sb`, a step's message is written as text with the data put in it: a value whole or by chosen fields, private
+  fields never. "See changes" says each change by step, before and after; the code is there only if asked.
+- The model tab names each provider and lists its models one under another.
 
 ### Changed
 

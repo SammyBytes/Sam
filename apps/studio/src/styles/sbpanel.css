@@ -16,3 +16,25 @@ html, body, #root { height: 100%; margin: 0; background: transparent; overflow: 
 #root .bench__head .bench__title .bench__name { flex: 1 1 0; width: 0; min-width: 0; text-overflow: ellipsis; }
 #root .bench__head .bench__space { display: none; }
 #root .bench__head > button:last-child { flex: none; }
+/* the step's message: text and data in the order they are sent */
+.message { display: grid; gap: 14px; margin-bottom: 18px; }
+.message__blocks { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--surface-active); border-radius: 14px; background: var(--surface-base); }
+.message__text { display: flex; align-items: flex-start; gap: 4px; }
+#root .message__text textarea { flex: 1; min-width: 0; border: 0; background: transparent; resize: none; field-sizing: content; }
+.message__text button, .message__data header button { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 8px; color: var(--text-secondary); }
+.message__text button:hover, .message__data header button:hover { background: var(--surface-hover); color: var(--text-primary); }
+.message__data { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--accent-from); border-radius: 12px; background: var(--surface-raised); }
+.message__data header { display: flex; align-items: center; gap: 8px; }
+.message__data header span { flex: 1; }
+.message__data .seg { justify-self: start; }
+#root .message__field { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+#root .message__field input { width: auto; flex: none; }
+.message__field b { font-weight: 500; }
+.message__field small { margin-left: auto; color: var(--text-secondary); }
+.message__add { display: flex; flex-wrap: wrap; gap: 6px; }
+.message__add button { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border-radius: 99px; background: var(--surface-overlay); font-size: 12px; }
+.message__add button:hover { background: var(--surface-hover); }
+.message .icon { width: 14px; height: 14px; flex: none; }
+.message__preview pre { margin: 8px 0 0; max-height: 260px; overflow: auto; padding: 10px 12px; border-radius: 10px; background: var(--surface-base); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+/* in focus mode the preview sits beside what is written */
+.bench[data-focus] .message { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }

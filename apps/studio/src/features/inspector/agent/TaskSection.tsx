@@ -1,6 +1,7 @@
 // What the step does: the instructions and what it may touch.
 
 import { For, Show, untrack } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { asRole } from "../../../core/compose";
 import { freeName } from "../../../core/graph";
 import { isDefaultName, providerOf } from "../../../core/providers";
@@ -13,12 +14,15 @@ import { ReceivesSection } from "./ReceivesSection";
 import { GrantsSection, Permission } from "./GrantsSection";
 import { tr } from "../../../i18n";
 
-export function TaskSection(props: { id: string; rename: (name: string) => void; can?: Can }) {
+export function TaskSection(props: { id: string; rename: (name: string) => void; can?: Can; /** What this call sends, shown before what the agent is told. */ message?: JSX.Element }) {
   const { step, data, set } = useStep(() => props.id);
   let insert = (_ref: string) => {};
   return (
-      <section class="does" inert={Boolean(props.can && !props.can.has("prompt"))} ref={(el) => setTimeout(() => { if (!untrack(() => step().prompt.trim())) el.querySelector<HTMLElement>(".editor__box")?.focus({ preventScroll: true }); }, 60)}>
-        <h3>{tr("prompt-label")}</h3>
+      <section class="does">
+        {props.message}
+        {/* a file may hold the instructions elsewhere, and still let the message be written here */}
+        <div class="does__told" inert={Boolean(props.can && !props.can.has("prompt"))} ref={(el) => setTimeout(() => { if (!untrack(() => step().prompt.trim())) el.querySelector<HTMLElement>(".editor__box")?.focus({ preventScroll: true }); }, 60)}>
+        <h3>{tr(props.message ? "msg-instructions" : "prompt-label")}</h3>
         <Show when={!step().prompt.trim() && !props.can}>
           <div class="roles"><span>{tr("start-as")}</span><For each={[["review", tr("role-reviewer")], ["summary", tr("role-summary")], ["plan", tr("role-planner")]]}>{(r) => <button type="button" onClick={() => change((f) => asRole(f, props.id, r[0]!))}>{r[1]}</button>}</For></div>
         </Show>
@@ -28,6 +32,7 @@ export function TaskSection(props: { id: string; rename: (name: string) => void;
         {/* right under the instructions: what arrives is the other half of them */}
         {/* a file says what arrives in the call itself, not here */}
         <Show when={!props.can}><ReceivesSection id={props.id} add={(ref) => insert(ref)} /></Show>
+        </div>
       </section>
   );
 }

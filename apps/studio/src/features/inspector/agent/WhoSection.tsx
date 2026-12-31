@@ -1,4 +1,4 @@
-// Who does the step: the model, and moving it to another provider.
+// Who does the step: the provider, each by its logo and name, and below the models it has.
 
 import { providerOf } from "../../../core/providers";
 import { Destinations } from "../../providers/Destinations";
@@ -12,8 +12,10 @@ export function WhoSection(props: { id: string; can?: Can }) {
   const provider = () => providerOf(step().provider);
   return (
       <section class="who" style={{ "--mark": provider().color }}>
+        <h3>{tr("who-title")}</h3>
+        <div class="who__move" inert={Boolean(props.can)}><Destinations named on={step().provider} onPick={(to) => { if (to !== step().provider) requestMove([props.id], to); }} /></div>
+        <h3>{tr("model")}</h3>
         <div inert={Boolean(props.can && !props.can.has("model"))}><Models provider={step().provider} model={step().model} onPick={(model) => set({ model })} /></div>
-        <div class="who__move" inert={Boolean(props.can)}><span>{tr("move-to")}</span><Destinations not={step().provider} onPick={(to) => requestMove([props.id], to)} /></div>
       </section>
   );
 }

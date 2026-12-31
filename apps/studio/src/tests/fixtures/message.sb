@@ -1,0 +1,22 @@
+edition "2027"
+
+schema Evento {
+  linea: string,
+  hora: string,
+  contacto: string sensitive
+}
+
+agent A {
+  runner: mock,
+  workspace: "."
+}
+
+flow main(aviso: string) {
+  let evento = use A<Evento>(aviso)?
+  let raw = use A<Evento>("fijo")
+  let r = use unsafe A(`Clasifica.
+linea: ${evento.linea}
+hora: ${evento.hora}
+Aviso \` y \${no}: ${aviso} ${raw.value.linea}`)?
+  return use unsafe A(evento)
+}
