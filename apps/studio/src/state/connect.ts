@@ -1,6 +1,6 @@
 // What the step panel of a `.sb` knows about reaching a model over HTTP, and what the person has chosen there.
 import { createSignal } from "solid-js";
-import { providerOf, type ProviderId } from "../core/providers";
+import { providerOf, type Model, type ProviderId } from "../core/providers";
 import type { Address, Block, Connection } from "../core/sbview/connect";
 
 export type Given = {
@@ -19,6 +19,19 @@ export type Choice = { url: Address; key: string | null; modelEnv: string | null
 export const [given, setGiven] = createSignal<(Given & { choices: Record<string, Choice> }) | null>(null);
 
 export const connect = (what: Given | null): void => void setGiven(what && { ...what, choices: {} });
+
+/** What each provider's service said it has, once asked. */
+const [listed, setListed] = createSignal<Partial<Record<ProviderId, string[]>>>({});
+export const list = (id: ProviderId, ids: string[]): void => void setListed((all) => ({ ...all, [id]: ids }));
+
+/** The models to offer: what the service listed, the known ones first with their names, or the known ones until asked. */
+export function modelsOf(id: ProviderId): Model[] {
+  // the stand-in for a server of one's own is not a model anybody has
+  const known = providerOf(id).models.filter((m) => !given() || m.id !== "mi-modelo"), found = listed()[id];
+  if (!found?.length) return known;
+  const named = known.filter((m) => found.includes(m.id));
+  return [...named, ...found.filter((name) => !named.some((m) => m.id === name)).map((name) => ({ id: name, short: name.split("/").pop()!, label: "" }))];
+}
 
 /** The block a provider is reached by: the agent's own while it stays there. */
 export const blockOf = (g: Given, id: ProviderId): string => (g.current && matches(g.current.block, id) ? g.current.block : providerOf(id).block);

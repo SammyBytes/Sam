@@ -7,7 +7,7 @@ import { envState, missingFor } from "../../../state/env";
 import { keychain } from "../../../state/keys";
 import { Mark } from "../../../ui/Mark";
 import { requestMove } from "../../providers/move";
-import { blockOf, choose, given } from "../../../state/connect";
+import { blockOf, choose, given, modelsOf } from "../../../state/connect";
 import { ConnectionSection } from "./ConnectionSection";
 import { useStep, type Can } from "../shared";
 import { tr } from "../../../i18n";
@@ -49,10 +49,10 @@ export function WhoSection(props: { id: string; can?: Can }) {
 
   const found = () => {
     const words = query().trim().toLowerCase();
-    return (words ? PROVIDERS.map((p) => p.id) : [list()]).flatMap((id) => oneEach(providerOf(id).models).map((m) => ({ id, m })))
+    return (words ? PROVIDERS.map((p) => p.id) : [list()]).flatMap((id) => oneEach(modelsOf(id)).map((m) => ({ id, m })))
       .filter(({ id, m }) => (!words || `${title(m)} ${m.id} ${providerOf(id).title}`.toLowerCase().includes(words)) && (!tier() || tierOf(m) === tier()));
   };
-  const chosen = () => provider().models.find((m) => m.id === step().model);
+  const chosen = () => modelsOf(step().provider).find((m) => m.id === step().model);
   const isOn = (id: ProviderId, m: Model) => id === step().provider && (m.id === step().model || Boolean(m.level && m.short === chosen()?.short));
   const pick = (id: ProviderId, model: string) => {
     if (fixed(id) || !open(id)) return;
@@ -62,7 +62,7 @@ export function WhoSection(props: { id: string; can?: Can }) {
     else if (file()) set({ provider: id, model });
     else requestMove([props.id], id, model);
   };
-  const levels = () => (chosen()?.level ? levelsOf(provider().models, chosen()!.short) : []);
+  const levels = () => (chosen()?.level ? levelsOf(modelsOf(step().provider), chosen()!.short) : []);
   /** Whether its key is saved; unknown outside the window that holds the keychain. */
   const keyed = (id: ProviderId): boolean | null => (keychain() && envState() && providerOf(id).env.some((v) => !v.optional) ? missingFor(id).length === 0 : null);
 
@@ -88,7 +88,7 @@ export function WhoSection(props: { id: string; can?: Can }) {
                   <Mark id={id} />
                   <b>{providerOf(id).title}</b>
                   <Show when={keyed(id) !== null}><i data-ok={keyed(id) ? "" : undefined} title={tr(keyed(id) ? "who-key-saved" : "missing-key")} /></Show>
-                  <small>{oneEach(providerOf(id).models).length}</small>
+                  <small>{oneEach(modelsOf(id)).length}</small>
                 </button>
               )}</For>
             </>
@@ -98,18 +98,21 @@ export function WhoSection(props: { id: string; can?: Can }) {
           <h4>{query().trim() ? tr("who-everywhere") : providerOf(list()).title} · {found().length}</h4>
           <div class="who__tiles" role="radiogroup" aria-label={tr("model")}>
             <For each={found().slice(0, shown())}>{({ id, m }) => (
-              <button type="button" role="radio" aria-checked={isOn(id, m) ? "true" : "false"} disabled={fixed(id) || !open(id)} title={m.id} onClick={() => pick(id, m.level ? atLevel(providerOf(id).models, m.short, chosen()?.level).id : m.id)}>
-                {icon(ICON[tierOf(m)]!)}<b>{title(m)}</b><small>{query().trim() ? providerOf(id).title : m.level ? providerOf(id).title : m.label}</small>
+              <button type="button" role="radio" aria-checked={isOn(id, m) ? "true" : "false"} disabled={fixed(id) || !open(id)} title={m.id} onClick={() => pick(id, m.level ? atLevel(modelsOf(id), m.short, chosen()?.level).id : m.id)}>
+                {icon(ICON[tierOf(m)]!)}<b>{title(m)}</b><small>{query().trim() ? providerOf(id).title : m.level || !m.label ? providerOf(id).title : m.label}</small>
               </button>
             )}</For>
           </div>
+          <Show when={file() && !query().trim() && !found().length && open(list()) && list() !== step().provider}>
+            <button type="button" class="who__more" onClick={() => pick(list(), "")}>{tr("conn-use")}</button>
+          </Show>
           <Show when={found().length > shown()}><button type="button" class="who__more" onClick={() => setShown(shown() + STEP)}>{tr("who-more", { n: found().length - shown() })}</button></Show>
-          <Show when={typed() && !fixed(open(list()) ? list() : step().provider) && !providerOf(list()).models.some((m) => m.id === typed())}>
+          <Show when={typed() && !fixed(open(list()) ? list() : step().provider) && !modelsOf(list()).some((m) => m.id === typed())}>
             <button type="button" class="who__more" onClick={() => { pick(open(list()) ? list() : step().provider, typed()); setQuery(""); }}>{tr("who-use-typed", { model: typed(), who: providerOf(open(list()) ? list() : step().provider).title })}</button>
           </Show>
         </div>
         <aside class="who__about" aria-label={tr("who-chosen")}>
-          <div><Mark id={step().provider} /><span><b>{fixed(step().provider) ? tr("who-from-file") : chosen() ? title(chosen()!) : step().model || tr("model-in-use")}</b><small>{provider().title}</small></span></div>
+          <div><Mark id={step().provider} /><span><b>{fixed(step().provider) ? tr("who-from-file") : chosen() ? title(chosen()!) : step().model || tr(http() ? "conn-no-model" : "model-in-use")}</b><small>{provider().title}</small></span></div>
           <dl>
             <div><dt>{tr("who-runs")}</dt><dd>{tr(`who-kind-${kindOf(step().provider)}`)}</dd></div>
             <div><dt>{tr("who-files")}</dt><dd>{tr(provider().canWrite ? "who-files-may" : "who-files-no")}</dd></div>

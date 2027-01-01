@@ -131,6 +131,12 @@ fn fill(vault: &impl Vault, wanted: &HashMap<String, String>) -> Result<HashMap<
     Ok(env)
 }
 
+/// A saved value, for Studio's own requests; no command hands it to the window.
+pub(crate) fn value(name: &str) -> Result<Option<String>, String> {
+    check(name)?;
+    Keychain(SERVICE).get(name).map_err(explain)
+}
+
 pub(crate) fn environment(wanted: &HashMap<String, String>) -> Result<HashMap<String, String>, String> {
     fill(&Keychain(SERVICE), wanted)
 }

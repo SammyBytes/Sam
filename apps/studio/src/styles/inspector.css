@@ -386,3 +386,4 @@ body:has(.bench[data-focus]) .top { display: none; }
 .bench .conn__new { display: grid; gap: 6px; padding: 8px; border: 1px dashed var(--surface-active); border-radius: 10px; }
 .bench .conn :is(.conn__row, .conn__new) button { min-height: 30px; padding: 0 10px; border-radius: 8px; background: var(--surface-overlay); font-size: 12px; white-space: nowrap; }
 .bench[data-focus] .who[data-http] .who__cols { grid-template-columns: 184px minmax(0, 1fr) 320px; }
+#root .bench .conn__ask { min-height: 30px; padding: 4px 10px; border-radius: 8px; background: var(--surface-overlay); font-size: 12px; overflow-wrap: anywhere; }
