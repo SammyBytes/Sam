@@ -18,6 +18,8 @@ All notable changes to Sam are documented in this file. The format follows
   agent can and cannot do. In a `.sb` of edition 2027 they can now be changed, adding the worktree writing needs.
 - The model tab lists the providers, shows their models as small squares and says what the chosen one means. One field
   searches every provider and takes a name none of them lists.
+- A permission `sam check` would refuse (a tool the file names needs it, or a stand-in would get more than the agent it
+  replaces) is switched off, with the reason.
 
 ### Changed
 
@@ -28,6 +30,8 @@ All notable changes to Sam are documented in this file. The format follows
 
 ### Added
 
+- `sam plan` lists under `needs` every variable a flow depends on, what reads it and whether it is required. It names them;
+  it never reads their values.
 - Studio can edit a `.sb`: instructions, model, limits, commands and approval questions in the project editor's
   own panel, and a step added after another. Only what changed is rewritten, after `sam check` accepts it; what the
   panel cannot change is read only.

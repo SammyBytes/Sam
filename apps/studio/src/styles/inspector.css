@@ -374,3 +374,5 @@ body:has(.bench[data-focus]) .top { display: none; }
 .bench .rights .may { justify-items: stretch; }
 .bench .rights__sum li span { display: inline-block; }
 .bench .rights__sum li span::first-letter { text-transform: uppercase; }
+
+.rights [data-held] { opacity: .5; }

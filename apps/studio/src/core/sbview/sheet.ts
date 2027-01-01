@@ -1,7 +1,7 @@
 // What the drawing hands the panel about a step: the values the file says and which of them can be changed.
 import { answers, type Answer, type Changes, type Name, type Target } from "./edit";
 import { messageAt, type Block, type Message } from "./message";
-import { rightsOf, type Rights } from "./rights";
+import { locksOf, rightsOf, type Locks, type Rights } from "./rights";
 import { readers, shapeOf } from "./shape";
 import type { Field } from "../schema";
 import { type Detail, type Step } from "./translate";
@@ -13,6 +13,8 @@ export type Sheet = {
   values: { prompt: string | null; model: string | null; budget: number | null; tokenLimit: number | null; command: string | null; writes: string; commands: boolean; web: boolean };
   answers: Answer[];
   /** The agent's schema as it may be changed here: its fields, which of them are read elsewhere, how many calls share it. */
+  /** What `sam check` would refuse to grant or take away. */
+  locks: Locks;
   shape: { fields: Field[]; used: Record<string, string[]>; shared: number } | null;
   /** What this call sends its agent, when it can be changed here. */
   message: Message | null;
@@ -94,6 +96,7 @@ export function sheetFor(step: Step, name: string, target: Target | null, progra
     },
     answers: answers(program, step.schema),
     message: messageOf(program, step, changes, editable),
+    locks: rights ? locksOf(program, target?.name ?? "") : {},
     shape: shapeFor(program, step, changes, editable),
     numbers: (["max_turns", "timeout"] as Name[]).filter((n) => open(n)).map((n) => ({ name: n, value: number(n) })),
     details: [...(step.when ? [{ label: "if", value: step.when }] : []), ...step.details.filter((d) => !COVERED.includes(d.label) && !(rights && ["permissions", "permission_mode", "capabilities"].includes(d.label)) && d.value !== "" && !(d.label === "input" && messageOf(program, step, changes, editable)))],

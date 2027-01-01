@@ -115,7 +115,7 @@ function One(props: { now: Given }) {
   const plain = !["agent", "check", "approve"].includes(sheet.kind);
   const also = () => <Show when={sheet.details.length}><Said rows={sheet.details} /></Show>;
   return (
-    <Inspector id={id} can={new Set(sheet.can)} plain={plain} onClose={close} onRemove={close} message={message(sheet, change)} shape={sheet.shape ?? undefined}
+    <Inspector id={id} can={new Set(sheet.can)} plain={plain} onClose={close} onRemove={close} message={message(sheet, change)} shape={sheet.shape ?? undefined} locks={sheet.locks}
       top={<><Run /><Show when={sheet.notes.length}><div class="sbp__notes"><For each={sheet.notes}>{(n) => <p class="help">{n}</p>}</For></div></Show></>}
       limits={<><For each={turns}>{(n) => <Extra name={n.name} value={n.value} change={change} />}</For>{also()}</>}
       below={<Show when={sheet.kind !== "agent" && (time.length || sheet.details.length)}><section><For each={time}>{(n) => <Extra name={n.name} value={n.value} change={change} />}</For>{also()}</section></Show>} />
