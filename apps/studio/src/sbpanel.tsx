@@ -23,6 +23,7 @@ import type { Flow, Step } from "./core/types";
 import { MessageSection } from "./features/inspector/agent/MessageSection";
 import { Inspector } from "./features/inspector/Inspector";
 import { tr } from "./i18n";
+import { loadEnv } from "./state/env";
 import { runner } from "./state/runner";
 import { flow, lend } from "./state/store";
 
@@ -41,7 +42,8 @@ let shows = 0;
 let lent: Flow = { ...emptyFlow(), name: "sb", links: [], edition: "2027" };
 
 const KINDS: Record<string, Step["kind"]> = { agent: "agent", check: "check", approve: "approve", api: "api", start: "start" };
-const known = (runner?: string): ProviderId => (PROVIDERS.some((p) => p.id === runner) ? (runner as ProviderId) : "claude");
+/** An agent names a `runner:` or a `provider` block. */
+const known = (runner?: string): ProviderId => PROVIDERS.find((p) => p.id === runner || (p.block && p.block === runner))?.id ?? "claude";
 
 /** The step as the editor keeps one, with what the file says of it. */
 function step(id: string, sheet: Sheet): Step {
@@ -120,6 +122,7 @@ function One(props: { now: Given }) {
 
 // the models really there, before anything offers one
 void runner()?.models().then(useInstalled);
+void loadEnv();
 render(() => <Show when={given()} keyed>{(now) => <One now={now} />}</Show>, document.getElementById("root")!);
 window.sbPanel = {
   show: (sheet, change, close) => {
