@@ -50,7 +50,7 @@ export function MoveSheet() {
               </Show>
               <footer>
                 <button type="button" class="top__button" onClick={() => setMove(null)}>{tr("cancel")}</button>
-                <button type="button" class="top__run" disabled={!m().to || !ids().length} onClick={() => apply(ids(), m().to!)}>{lost().length ? tr("change-anyway") : tr("change")}</button>
+                <button type="button" class="top__run" disabled={!m().to || !ids().length} onClick={() => apply(ids(), m().to!, m().model)}>{lost().length ? tr("change-anyway") : tr("change")}</button>
               </footer>
             </div>
           </div>

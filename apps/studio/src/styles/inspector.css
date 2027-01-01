@@ -117,17 +117,54 @@
 /* who does a step */
 /* who does it */
 .bench--side .pane__body > section.who { display: grid; gap: 10px; align-content: start; }
-.bench .who h3 { margin: 0; }
-.bench .who .who__move .dest { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
-.bench .who .dest button { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 10px 2px; border: 1px solid var(--surface-active); border-radius: 12px; font-size: 11px; color: var(--text-secondary); }
-.bench .who .dest button:hover { border-color: var(--text-tertiary); color: var(--text-primary); }
-.bench .who .dest button[aria-pressed="true"] { border-color: var(--accent-from); background: var(--surface-overlay); color: var(--text-primary); }
-.bench .who .models.models--row { display: flex; flex-direction: column; gap: 6px; }
-.bench .who .models--row > button:not(.other) { display: flex; align-items: center; justify-items: start; gap: 10px; min-height: 44px; padding: 8px 12px; border-radius: 12px; font-size: 14px; }
-.bench .who .models--row > button[aria-checked="true"] { background: var(--surface-overlay); border-color: var(--accent-from); color: var(--text-primary); }
-.bench .who .models--row small { margin-left: auto; font-size: 12px; color: var(--text-secondary); opacity: 1; }
-.bench .who .models--row .other { align-self: flex-end; }
-.bench .who .models__tier { display: block; width: 18px; height: 18px; }
+/* who does it: providers, their models as small squares, and what the chosen one means */
+.bench .who h3, .bench .who h4, .bench .who__note { margin: 0; }
+.bench .who h4 { font-size: 11px; color: var(--text-tertiary); }
+.bench .who__tools { display: flex; flex-wrap: wrap; gap: 6px; }
+#root .bench .who__find { flex: 1; min-width: 160px; height: 30px; padding: 0 10px; border-radius: 8px; font-size: 12.5px; }
+.bench .who__tiers { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--surface-active); border-radius: 9px; }
+.bench .who__tiers button { height: 24px; padding: 0 9px; border-radius: 7px; font-size: 11.5px; color: var(--text-secondary); }
+.bench .who__tiers button[aria-pressed="true"] { background: var(--surface-overlay); color: var(--text-primary); }
+.bench .who__cols, .bench .who__models, .bench .who__about { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.bench .who__cols { gap: 12px; }
+.bench .who__list { display: flex; flex-wrap: wrap; gap: 4px; align-content: start; }
+.bench .who__list h4 { display: none; }
+.bench .who__list button { display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 8px; border-radius: 7px; font-size: 12px; text-align: left; }
+.bench .who__list button:hover { background: var(--surface-hover); }
+.bench .who__list button[aria-pressed="true"] { background: var(--surface-overlay); }
+.bench .who__list button[data-off] { opacity: .5; }
+.bench .who__list .mark { width: 18px; height: 18px; border-radius: 5px; }
+.bench .who__list .mark svg { width: 11px; height: 11px; }
+.bench .who__list b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bench .who__list i { width: 7px; height: 7px; flex: none; margin-left: auto; border-radius: 50%; background: var(--status-warn); }
+.bench .who__list i[data-ok] { background: var(--status-success, var(--hue-ok)); }
+.bench .who__list small { font-size: 10.5px; color: var(--text-tertiary); }
+.bench .who__tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; }
+.bench .who__tiles button { display: grid; justify-items: center; align-content: center; gap: 4px; min-width: 0; height: 84px; padding: 6px; border: 1px solid var(--surface-active); border-radius: 10px; }
+.bench .who__tiles button:hover:enabled { border-color: var(--text-tertiary); background: var(--surface-hover); }
+.bench .who__tiles button[aria-checked="true"] { border-color: var(--accent-from); box-shadow: inset 0 0 0 1px var(--accent-from); background: var(--surface-overlay); }
+.bench .who__tiles button:disabled { cursor: default; }
+.bench .who__tiles button:disabled:not([aria-checked="true"]) { opacity: .55; }
+.bench .who__tiles b, .bench .who__tiles small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bench .who__tiles b { font-size: 12px; }
+.bench .who__tiles small { font-size: 10.5px; color: var(--text-tertiary); }
+.bench .who .icon { width: 17px; height: 17px; }
+.bench .who__more { min-height: 30px; border-radius: 8px; background: var(--surface-overlay); font-size: 12px; }
+.bench .who__about { padding-top: 10px; border-top: 1px solid var(--surface-active); }
+.bench .who__about > div:first-child { display: flex; align-items: center; gap: 9px; }
+.bench .who__about > div:first-child span:last-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.bench .who__about small { color: var(--text-secondary); font-size: 11.5px; }
+.bench .who__about dl { margin: 0; }
+.bench .who__about dl > div { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-top: 1px solid var(--surface-active); font-size: 12px; }
+.bench .who__about dt { color: var(--text-tertiary); }
+.bench .who__about dd { margin: 0; text-align: right; }
+/* with the window to itself: three columns, each scrolled on its own */
+#root .bench[data-focus]:has(.tabs[data-tab="model"]) :is(.bench__head, .summary, .bench__body, .bench__key) { width: 100%; }
+.bench[data-focus] .who__cols { grid-template-columns: 184px minmax(0, 1fr) 236px; }
+.bench[data-focus] .who__cols > * { max-height: calc(100vh - 250px); overflow: auto; }
+.bench[data-focus] .who__list { display: grid; gap: 1px; grid-auto-rows: max-content; }
+.bench[data-focus] .who__list h4 { display: block; padding: 8px 8px 3px; }
+.bench[data-focus] .who__about { padding: 0 0 0 12px; border-top: 0; border-left: 1px solid var(--surface-active); align-self: stretch; }
 .bench .models input { width: 160px; padding: 3px 8px; font-size: 12px; }
 /* while the answer is being written: wide, with an example beside it */
 /* the key, last */
@@ -310,3 +347,4 @@ body:has(.bench[data-focus]) .top { display: none; }
 .work__focus { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .work__focus li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--surface-overlay); font-size: 12.5px; overflow-wrap: anywhere; }
 .log__over { margin: 0; font-size: 13px; font-weight: 600; color: var(--hue-ok); }
+.bench .who__tiers button::first-letter { text-transform: uppercase; }

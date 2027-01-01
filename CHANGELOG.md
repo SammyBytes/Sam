@@ -14,7 +14,8 @@ All notable changes to Sam are documented in this file. The format follows
   dragged from a tray below, changed or removed with a press. No made-up examples; private fields never. "See changes" says each change by step, before and after; the code is there only if asked.
 - The answer tab is a list of rows, one for each value, opened to set its name and kind, dragged into order, with the shape
   of the answer beside it. In a `.sb` it now changes the `schema`; a value the file reads elsewhere keeps its name and kind.
-- The model tab names each provider and lists its models one under another.
+- The model tab lists the providers, shows their models as small squares and says what the chosen one means. One field
+  searches every provider and takes a name none of them lists.
 
 ### Changed
 

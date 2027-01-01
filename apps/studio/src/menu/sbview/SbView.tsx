@@ -142,7 +142,7 @@ export function SbView(props: { file: string }) {
 
   const sheet = (): Sheet => sheetFor(chosen()!, named(chosen()!), edited(), edits.program()!, edits.values(), uses(), editable(), {
     locked: (name, how) => t("sb-locked", { name, how }), file: t("sb-locked-kind"), shared: (count) => t("sb-shared", { count }),
-    unknown: (runner) => t("sb-unknown-runner", { runner }), runners: PROVIDERS.map((p) => p.id),
+    unknown: (runner) => t("sb-unknown-runner", { runner }), runners: PROVIDERS.flatMap((p) => (p.block ? [p.id, p.block] : [p.id])),
   });
   const declared = (type: string): string[] => (view() ? (edits.program()?.body ?? []).filter((d: { type: string }) => d.type === type).map((d: { name: string }) => d.name) : []);
   const addStep = async (what: Added) => {
