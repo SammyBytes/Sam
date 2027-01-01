@@ -13,7 +13,8 @@ import type { JSX } from "@solidjs/web";
 import { AdvancedSection } from "./AdvancedSection";
 import { AnswerSection } from "./AnswerSection";
 import { LimitSection } from "./LimitSection";
-import { RightsSection, TaskSection } from "./TaskSection";
+import { RightsSection } from "./RightsSection";
+import { TaskSection } from "./TaskSection";
 import { WhoSection } from "./WhoSection";
 
 export function AgentPanel(props: { id: string; rename: (name: string) => void; can?: Can; limits?: JSX.Element; message?: JSX.Element; shape?: Shaped }) {

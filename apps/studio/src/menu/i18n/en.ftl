@@ -355,3 +355,4 @@ sb-now = Now
 sb-nothing = nothing
 sb-see-code = See as code
 sb-what-answers = Answer
+sb-what-rights = Permissions

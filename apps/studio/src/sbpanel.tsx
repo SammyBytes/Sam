@@ -17,6 +17,7 @@ import { emptyFlow } from "./core/presets";
 import { PROVIDERS, useInstalled, type ProviderId } from "./core/providers";
 import { field } from "./core/schema";
 import type { Name } from "./core/sbview/edit";
+import { granted } from "./core/sbview/rights";
 import { said as shaped } from "./core/sbview/shape";
 import type { Panel, Ran, Sheet } from "./core/sbview/sheet";
 import type { Flow, Step } from "./core/types";
@@ -67,6 +68,7 @@ function watch(id: string, sheet: Sheet, change: Change): void {
     ["token_limit", s.tokenLimit ?? null],
     ["run", s.command || null],
     ["answers", sheet.shape ? shaped(s.fields) : null],
+    ["rights", sheet.can.includes("rights") ? granted({ writes: s.writes, commands: Boolean(s.commands), web: Boolean(s.web) }) : null],
   ];
   const said = new Map(now(step(id, sheet)));
   createEffect(() => { const s = flow().steps[id]; return s ? now(s) : []; }, (values) => {

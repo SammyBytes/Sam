@@ -364,3 +364,4 @@ sb-now = Ahora
 sb-nothing = nada
 sb-see-code = Ver como código
 sb-what-answers = Respuesta
+sb-what-rights = Permisos
