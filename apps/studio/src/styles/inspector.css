@@ -376,3 +376,13 @@ body:has(.bench[data-focus]) .top { display: none; }
 .bench .rights__sum li span::first-letter { text-transform: uppercase; }
 
 .rights [data-held] { opacity: .5; }
+
+/* how the step reaches a model over HTTP: under the models, or beside them in focus */
+.bench .conn { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--surface-active); }
+.bench .conn__field { display: grid; gap: 5px; min-width: 0; }
+.bench .conn__field > span:first-child { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 12.5px; }
+#root .bench .conn :is(input, select) { width: 100%; min-width: 0; height: 30px; padding: 0 9px; border-radius: 8px; font-size: 12.5px; }
+.bench .conn__row { display: flex; gap: 6px; }
+.bench .conn__new { display: grid; gap: 6px; padding: 8px; border: 1px dashed var(--surface-active); border-radius: 10px; }
+.bench .conn :is(.conn__row, .conn__new) button { min-height: 30px; padding: 0 10px; border-radius: 8px; background: var(--surface-overlay); font-size: 12px; white-space: nowrap; }
+.bench[data-focus] .who[data-http] .who__cols { grid-template-columns: 184px minmax(0, 1fr) 320px; }

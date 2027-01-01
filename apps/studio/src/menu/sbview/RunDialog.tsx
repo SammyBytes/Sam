@@ -1,13 +1,22 @@
 // What the flow is asked for, and the two ways to run it: a rehearsal that calls nothing, and for real.
-import { For, Show, createSignal, untrack } from "solid-js";
+import { For, Show, createEffect, createSignal, untrack } from "solid-js";
 import { type FlowView, type Input } from "../../core/sbview/translate";
+import { approve, folderOf, unapproved } from "../../core/projectVars";
 import { t } from "../i18n";
+import { wantedFor } from "./wanted";
 
 /** Kept while Studio is open, to run again without typing it all; never saved, as it may be private. */
 const last = new Map<string, Record<string, string>>();
 
-export function RunDialog(props: { file: string; flow: FlowView; go: (args: string[], dry: boolean) => void; close: () => void }) {
-  const folder = () => props.file.replace(/[\\/][^\\/]*$/, "");
+type Sent = { env: string; to: string; credential: boolean };
+
+export function RunDialog(props: { file: string; flow: FlowView; env: string[]; sends: Sent[]; go: (args: string[], dry: boolean, wanted: Record<string, string>) => void; close: () => void }) {
+  const folder = () => folderOf(props.file);
+  const [wanted, setWanted] = createSignal<Record<string, string> | null>(null);
+  createEffect(() => [folder(), props.env] as const, ([at, env]) => void wantedFor(at, env).then(setWanted));
+  /** Saved values going somewhere the person has not said yes to: a file can be written to send a key elsewhere. */
+  const [said, setSaid] = createSignal(0);
+  const news = () => (said(), unapproved(folder(), props.sends.filter((s) => wanted()?.[s.env])));
   const initial = (i: Input) => (i.kind === "boolean" ? "false" : i.kind === "choice" ? i.choices![0]! : i.kind === "list" ? "[]" : i.kind === "number" ? "0" : "");
   // what was typed starts from the flow as it is now, and is the person's from then on
   const start = untrack(() => {
@@ -27,9 +36,9 @@ export function RunDialog(props: { file: string; flow: FlowView; go: (args: stri
     }
   };
   const go = (dry: boolean) => {
-    if (props.flow.inputs.some(bad)) return;
+    if (props.flow.inputs.some(bad) || (!dry && (!wanted() || news().length))) return;
     last.set(`${props.file}:${props.flow.name}`, values());
-    props.go(props.flow.inputs.map((i) => values()[i.name]!), dry);
+    props.go(props.flow.inputs.map((i) => values()[i.name]!), dry, wanted() ?? {});
   };
   return (
     <div class="sb-run" role="dialog" aria-label={t("sb-run-title", { flow: props.flow.name })} onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); props.close(); } }}>
@@ -47,10 +56,17 @@ export function RunDialog(props: { file: string; flow: FlowView; go: (args: stri
         )}</For>
         <Show when={!props.flow.inputs.length}><p>{t("sb-run-nothing")}</p></Show>
       </div>
+      <Show when={news().length}>
+        <div class="sb-run__sends">
+          <b>{t("sb-sends-title")}</b>
+          <For each={news()}>{(s) => <p><code>{s.env}</code> → <span>{s.to}</span></p>}</For>
+          <button type="button" class="button" onClick={() => { approve(folder(), news()); setSaid(said() + 1); }}>{t("sb-sends-yes")}</button>
+        </div>
+      </Show>
       <p class="sb-run__warn">{t("sb-run-warning", { folder: folder() })}</p>
       <footer>
         <button type="button" class="button" disabled={props.flow.inputs.some(bad)} title={t("sb-rehearse-title")} onClick={() => go(true)}>{t("sb-rehearse")}</button>
-        <button type="button" class="button button--primary" disabled={props.flow.inputs.some(bad)} onClick={() => go(false)}>{t("sb-run-real")}</button>
+        <button type="button" class="button button--primary" disabled={props.flow.inputs.some(bad) || !wanted() || news().length > 0} onClick={() => go(false)}>{t("sb-run-real")}</button>
       </footer>
     </div>
   );

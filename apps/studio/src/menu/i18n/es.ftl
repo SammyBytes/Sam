@@ -365,3 +365,7 @@ sb-nothing = nada
 sb-see-code = Ver como código
 sb-what-answers = Respuesta
 sb-what-rights = Permisos
+sb-what-connection = Conexión
+
+sb-sends-title = Estos valores guardados irían ahí por primera vez:
+sb-sends-yes = Sí, enviarlos ahí

@@ -7,6 +7,8 @@ import { fits, shift } from "../../core/sbview/move";
 import { besides, next, path } from "../../core/sbview/path";
 import { insert, target, targetId, type Added, type Name } from "../../core/sbview/edit";
 import { fromText, messageAt, toText } from "../../core/sbview/message";
+import { connectionOf, destinations } from "../../core/sbview/connect";
+import { folderOf } from "../../core/projectVars";
 import { granted, rightsOf } from "../../core/sbview/rights";
 import { said as shaped, shapeOf } from "../../core/sbview/shape";
 import { sheetFor, type Ran, type Sheet } from "../../core/sbview/sheet";
@@ -138,6 +140,10 @@ export function SbView(props: { file: string }) {
       return;
     }
     const target = edited();
+    if (name === "connection") {
+      if (target && program) edits.change(target.id, name, value, connectionOf(program, target.name) ? JSON.stringify(connectionOf(program, target.name)) : null);
+      return;
+    }
     if (name === "rights") {
       const was = target && program ? rightsOf(program, target.name) : null;
       if (target && was) edits.change(target.id, name, value, granted(was));
@@ -146,10 +152,10 @@ export function SbView(props: { file: string }) {
     if (target) edits.change(target.id, name, value, target.fields.find((f) => f.name === name)?.value ?? null);
   };
 
-  const sheet = (): Sheet => sheetFor(chosen()!, named(chosen()!), edited(), edits.program()!, edits.values(), uses(), editable(), {
+  const sheet = (): Sheet => ({ folder: folderOf(props.file), ...sheetFor(chosen()!, named(chosen()!), edited(), edits.program()!, edits.values(), uses(), editable(), {
     locked: (name, how) => t("sb-locked", { name, how }), file: t("sb-locked-kind"), shared: (count) => t("sb-shared", { count }),
     unknown: (runner) => t("sb-unknown-runner", { runner }), runners: PROVIDERS.flatMap((p) => (p.block ? [p.id, p.block] : [p.id])),
-  });
+  }) });
   const declared = (type: string): string[] => (view() ? (edits.program()?.body ?? []).filter((d: { type: string }) => d.type === type).map((d: { name: string }) => d.name) : []);
   const addStep = async (what: Added) => {
     const spot = chosen()?.spot;
@@ -453,7 +459,7 @@ export function SbView(props: { file: string }) {
             </div>
           </Show>
           <Show when={asking() && flow()}>
-            <RunDialog file={props.file} flow={flow()!} close={() => setAsking(false)} go={(args, dry) => { setAsking(false); void running.start(flow()!.name, allSteps(flow()!.items), args, dry, view()!.env); }} />
+            <RunDialog file={props.file} flow={flow()!} env={view()!.env} sends={destinations(edits.program()!)} close={() => setAsking(false)} go={(args, dry, wanted) => { setAsking(false); void running.start(flow()!.name, allSteps(flow()!.items), args, dry, wanted); }} />
           </Show>
           <Show when={run()}><RunBar run={run()!} stop={running.stop} answer={running.answer} forget={running.forget} /></Show>
           <Show when={finding() && whole()}><Finder steps={allSteps(flow()!.items)} go={(s) => go(s)} close={() => setFinding(false)} /></Show>

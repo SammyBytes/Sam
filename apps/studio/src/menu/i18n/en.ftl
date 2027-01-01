@@ -356,3 +356,7 @@ sb-nothing = nothing
 sb-see-code = See as code
 sb-what-answers = Answer
 sb-what-rights = Permissions
+sb-what-connection = Connection
+
+sb-sends-title = Saved values would go here for the first time:
+sb-sends-yes = Yes, send them there
