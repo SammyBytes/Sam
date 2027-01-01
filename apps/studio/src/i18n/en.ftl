@@ -1094,3 +1094,5 @@ rights-warn-run = Commands are not kept to the copy: they can change your comput
 rights-warn-web = What it reads on the web may try to manipulate it.
 rights-only-in = It may only change: { $paths }
 rights-in-file = This step’s permissions are changed in the file.
+rights-held-tools = Some choices are off: the file names tools that need them.
+rights-held-fallback = Some choices are off: this step stands in for another, or another stands in for it, and a stand-in never gets more.

@@ -1,5 +1,9 @@
 /** The shape of `sam plan`'s output. */
 
+import type { PlanNeed } from "./needs";
+
+export type { PlanNeed, NeedField } from "./needs";
+
 /** A planned agent call. */
 export interface PlanAgentStep {
   /** Stable node id shared with `sam run --events`. */
@@ -149,5 +153,7 @@ export interface PlanReport {
   mcp?: PlanMcp[];
   /** Declared `store`s. Absent when the program has none. */
   stores?: PlanStore[];
+  /** Variables this flow depends on, by name. Absent when there are none. */
+  needs?: PlanNeed[];
   steps: PlanStep[];
 }

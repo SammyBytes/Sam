@@ -1094,3 +1094,5 @@ rights-warn-run = Los comandos no se limitan a la copia: pueden cambiar tu equip
 rights-warn-web = Lo que lea en la web puede intentar manipularlo.
 rights-only-in = Solo puede cambiar: { $paths }
 rights-in-file = Los permisos de este paso se cambian en el archivo.
+rights-held-tools = Hay opciones apagadas: el archivo nombra herramientas que las necesitan.
+rights-held-fallback = Hay opciones apagadas: este paso es el relevo de otro, o tiene relevo, y un relevo nunca puede más que a quien sustituye.

@@ -1,5 +1,6 @@
 import type { ApiNode, FlowNode, ProgramNode, StoreNode } from "@sam-lang/compiler";
 import { describeMcp } from "./mcp";
+import { needsOf } from "./needs";
 import type { PlanStore, PlanApi, PlanStep, PlanReport } from "./steps";
 import { type PlanContext, walkStatements } from "./walk";
 
@@ -42,11 +43,13 @@ export function planFlow(
   const apis = program.body.filter((node) => node.type === "ApiDeclaration").map(describeApi);
   const mcp = program.body.filter((node) => node.type === "McpDeclaration").map(describeMcp);
   const stores = program.body.filter((node) => node.type === "StoreDeclaration").map(describeStore);
+  const needs = needsOf(program, flow);
   return {
     flow: flow.name,
     ...(stores.length > 0 ? { stores } : {}),
     ...(apis.length > 0 ? { apis } : {}),
     ...(mcp.length > 0 ? { mcp } : {}),
+    ...(needs.length > 0 ? { needs } : {}),
     agents: countKind(steps, "agent"),
     checks: countKind(steps, "check"),
     steps,

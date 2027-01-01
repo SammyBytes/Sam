@@ -7,6 +7,7 @@ import { grantsOf } from "../../../core/grants";
 import { providerOf } from "../../../core/providers";
 import { flow } from "../../../state/store";
 import { shortTokens } from "../../../core/events";
+import type { Locks } from "../../../core/sbview/rights";
 import { tr } from "../../../i18n";
 import { useStep, type Can } from "../shared";
 import type { JSX } from "@solidjs/web";
@@ -17,7 +18,7 @@ import { RightsSection } from "./RightsSection";
 import { TaskSection } from "./TaskSection";
 import { WhoSection } from "./WhoSection";
 
-export function AgentPanel(props: { id: string; rename: (name: string) => void; can?: Can; limits?: JSX.Element; message?: JSX.Element; shape?: Shaped }) {
+export function AgentPanel(props: { id: string; rename: (name: string) => void; can?: Can; limits?: JSX.Element; message?: JSX.Element; shape?: Shaped; locks?: Locks }) {
   const { step } = useStep(() => props.id);
   return (
     <>
@@ -31,7 +32,7 @@ export function AgentPanel(props: { id: string; rename: (name: string) => void; 
           <WhoSection id={props.id} can={props.can} />
           <TaskSection id={props.id} rename={props.rename} can={props.can} message={props.message} />
           <AnswerSection id={props.id} can={props.can} shape={props.shape} />
-          <RightsSection id={props.id} can={props.can} />
+          <RightsSection id={props.id} can={props.can} locks={props.locks} />
           <LimitSection id={props.id} can={props.can} more={props.limits} />
           <Show when={step().provider === "claude"}>
             <AdvancedSection id={props.id} can={props.can} />

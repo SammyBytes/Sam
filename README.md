@@ -521,7 +521,12 @@ never calls a model, runs a check or touches a worktree.
 
 Prompts built only from literals are resolved; prompts that depend on flow
 parameters or results appear as `<dynamic>` in human output and as `prompt:
-null` in JSON. The JSON shape is `{ flow, agents, checks, steps }`, where counts
+null` in JSON.
+
+`needs` names every variable the flow depends on, flows it calls included, says what reads it and whether the run
+fails without it. Values are never read or printed.
+
+The JSON shape is `{ flow, agents, checks, steps }` plus `needs`, `apis`, `mcp` and `stores` when there are any; counts
 are call sites, not loop repetitions.
 
 Invalid source or an unresolvable entry flow exits `3`; a missing file exits

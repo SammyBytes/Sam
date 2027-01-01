@@ -6,6 +6,7 @@ import { providerOf } from "../../../core/providers";
 import { flow } from "../../../state/store";
 import { wantsToChange } from "../../../core/rules";
 import { useStep, type Can } from "../shared";
+import type { Locks } from "../../../core/sbview/rights";
 import { tr } from "../../../i18n";
 import { Permission } from "./GrantsSection";
 
@@ -16,7 +17,7 @@ const ICONS = [
 ];
 const LEVELS = ["read", "write", "run"] as const;
 
-export function RightsSection(props: { id: string; can?: Can }) {
+export function RightsSection(props: { id: string; can?: Can; locks?: Locks }) {
   const { step, set } = useStep(() => props.id);
   const provider = () => providerOf(step().provider);
   const writable = () => Boolean(provider().canWrite);
@@ -25,7 +26,9 @@ export function RightsSection(props: { id: string; can?: Can }) {
   const level = () => (granted().commands ? 2 : writes() ? 1 : 0);
   /** Commands and the web are switches of their own only for a local agent of a flow with an edition. */
   const switches = () => provider().local && Boolean(flow().edition);
-  const held = (i: number) => (i > 0 && !writable()) || (i === 2 && !switches());
+  const held = (i: number) => (i > 0 && !writable()) || (i === 2 && !switches()) || (level() !== i && Boolean(props.locks?.[LEVELS[i]!]));
+  const webLock = () => props.locks?.[granted().web ? "noweb" : "web"];
+  const why = () => [...new Set([...LEVELS.filter((_, i) => i !== level()).map((name) => props.locks?.[name]), webLock()])].filter(Boolean) as ("tools" | "fallback")[];
   const pick = (i: number) => set(i === 0 ? { writes: "", commands: false } : { writes: step().writes || "**", commands: i === 2 });
   const note = () => (!writable() ? tr("only-answers-note") : !flow().edition ? tr("grant-old-flow-note") : granted().commands ? tr("may-commands-note") : writes() ? tr("may-copy-note") : wantsToChange(step()) ? tr("may-choose-note") : tr("may-read-note"));
   const can = () => [tr("can-read"), writes() && tr("can-write"), granted().commands && tr("can-run"), granted().web && tr("can-web")].filter(Boolean) as string[];
@@ -50,9 +53,10 @@ export function RightsSection(props: { id: string; can?: Can }) {
         </div>
         </div>
         <p class="help">{note()}</p>
+        <For each={why()}>{(reason) => <p class="help">{tr(`rights-held-${reason}`)}</p>}</For>
         <Show when={writes() && step().writes !== "**"}><p class="help">{tr("rights-only-in", { paths: step().writes })}</p></Show>
         <Show when={switches()} fallback={<Show when={!provider().local}><p class="help">{tr("grant-online-note")}</p></Show>}>
-          <Permission title={tr("grant-use-web")} text={tr("grant-web-note")} on={granted().web} onChange={(web) => set({ web })} />
+          <div inert={Boolean(webLock())} data-held={webLock() ? "" : undefined}><Permission title={tr("grant-use-web")} text={tr("grant-web-note")} on={granted().web} onChange={(web) => set({ web })} /></div>
         </Show>
       </div>
       <aside class="rights__sum" aria-label={tr("rights-short")}>
