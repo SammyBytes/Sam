@@ -7,7 +7,7 @@ import { envState, missingFor } from "../../../state/env";
 import { keychain } from "../../../state/keys";
 import { Mark } from "../../../ui/Mark";
 import { requestMove } from "../../providers/move";
-import { blockOf, given } from "../../../state/connect";
+import { blockOf, choose, given } from "../../../state/connect";
 import { ConnectionSection } from "./ConnectionSection";
 import { useStep, type Can } from "../shared";
 import { tr } from "../../../i18n";
@@ -42,8 +42,8 @@ export function WhoSection(props: { id: string; can?: Can }) {
   const http = () => file() && Boolean(given()) && !provider().local;
   const decided = () => file() && !props.can!.has("model");
   const open = (id: ProviderId) => !file() || id === step().provider || (Boolean(given()) && !providerOf(id).local && Boolean(blockOf(given()!, id)));
-  /** A model the file takes from a variable stays with the agent that has it; a provider over HTTP may still be chosen. */
-  const fixed = (id: ProviderId) => decided() && (!given() || providerOf(id).local || (given()!.current?.model === null && blockOf(given()!, id) === given()!.current!.block));
+  /** A model a local agent takes from a variable stays; over HTTP it is chosen in the connection. */
+  const fixed = (id: ProviderId) => decided() && (!given() || providerOf(id).local);
   const list = () => (PROVIDERS.some((p) => p.id === view()) ? view() : step().provider);
   const typed = () => query().trim().replace(/["\\\s]/g, "");
 
@@ -56,6 +56,8 @@ export function WhoSection(props: { id: string; can?: Can }) {
   const isOn = (id: ProviderId, m: Model) => id === step().provider && (m.id === step().model || Boolean(m.level && m.short === chosen()?.short));
   const pick = (id: ProviderId, model: string) => {
     if (fixed(id) || !open(id)) return;
+    // what is picked is what is meant, not the variable that held the model
+    if (given() && !providerOf(id).local) choose(id, { modelEnv: null });
     if (id === step().provider) set({ model });
     else if (file()) set({ provider: id, model });
     else requestMove([props.id], id, model);
@@ -120,7 +122,7 @@ export function WhoSection(props: { id: string; can?: Can }) {
               <For each={levels()}>{(m) => <button type="button" aria-pressed={m.id === step().model ? "true" : "false"} disabled={decided()} onClick={() => set({ model: m.id })}>{m.level}</button>}</For>
             </div>
           </Show>
-          <Show when={http()}><ConnectionSection provider={step().provider} /></Show>
+          <Show when={http()}><ConnectionSection id={props.id} provider={step().provider} /></Show>
         </aside>
       </div>
     </section>

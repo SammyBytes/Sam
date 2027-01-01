@@ -66,6 +66,17 @@ describe("turning an agent to HTTP", () => {
     expect(connect(source, connectionOf(parse(source), "A")!)).toBe(source);
   }, 60000);
 
+  test("takes the model from a variable, and back to a name", async () => {
+    let source = connect(LOCAL, { ...ROUTER, model: { env: "MODEL" } });
+    expect(await check(source)).toBe("");
+    expect(connectionOf(parse(source), "A")!.model).toEqual({ env: "MODEL" });
+    source = connect(source, ROUTER);
+    expect(await check(source)).toBe("");
+    expect(connectionOf(parse(source), "A")!.model).toBe("openai/gpt-5");
+    expect(connect(source, { ...ROUTER, model: "" })).toBe(source);
+    expect(connect(source, { ...ROUTER, model: { env: "" } })).toBe(source);
+  }, 60000);
+
   test("every property a local agent has is one an HTTP agent is refused with", async () => {
     const base = connect(ONE_LINE, ROUTER);
     const value: Record<string, string> = { workspace: '"."', capabilities: "[X]", permission_mode: '"plan"', max_turns: "4", fallback_model: '"x"', allowed_tools: '"Read"', disallowed_tools: '"Read"', max_budget_usd: "1", bare: "true" };

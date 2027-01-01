@@ -17,7 +17,7 @@ const listed = (fields: Field[]): string => fields.map((f) => `${f.name}: ${TYPE
 
 const mayDo = (r: Rights | null): string => (!r ? "" : [tr("can-read"), r.writes && tr("can-write"), r.writes && r.commands && tr("can-run"), r.web && tr("can-web")].filter(Boolean).join("\n"));
 
-const reaches = (to: Connection | null): string => (!to ? "" : [to.block, "env" in to.url ? `env(${to.url.env})` : to.url.text, to.key ? `${tr("key")}: ${to.key}` : tr("conn-no-key"), to.model ?? ""].filter(Boolean).join("\n"));
+const reaches = (to: Connection | null): string => (!to ? "" : [to.block, "env" in to.url ? `env(${to.url.env})` : to.url.text, to.key ? `${tr("key")}: ${to.key}` : tr("conn-no-key"), typeof to.model === "string" ? to.model : to.model ? `env(${to.model.env})` : ""].filter(Boolean).join("\n"));
 
 const said = (value: unknown): string => (value === null || value === undefined ? "" : String(value));
 

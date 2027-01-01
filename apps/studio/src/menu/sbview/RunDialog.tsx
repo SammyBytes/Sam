@@ -1,7 +1,7 @@
 // What the flow is asked for, and the two ways to run it: a rehearsal that calls nothing, and for real.
 import { For, Show, createEffect, createSignal, untrack } from "solid-js";
 import { type FlowView, type Input } from "../../core/sbview/translate";
-import { approve, folderOf, unapproved } from "../../core/projectVars";
+import { approve, folderOf, unapproved, variables } from "../../core/projectVars";
 import { t } from "../i18n";
 import { wantedFor } from "./wanted";
 
@@ -16,7 +16,9 @@ export function RunDialog(props: { file: string; flow: FlowView; env: string[]; 
   createEffect(() => [folder(), props.env] as const, ([at, env]) => void wantedFor(at, env).then(setWanted));
   /** Saved values going somewhere the person has not said yes to: a file can be written to send a key elsewhere. */
   const [said, setSaid] = createSignal(0);
-  const news = () => (said(), unapproved(folder(), props.sends.filter((s) => wanted()?.[s.env])));
+  // only what is secret: a model's name going to its agent is nothing to ask about
+  const secret = (env: string) => props.sends.some((s) => s.env === env && s.credential) || variables(folder()).some((v) => v.name === env && v.secret);
+  const news = () => (said(), unapproved(folder(), props.sends.filter((s) => wanted()?.[s.env] && secret(s.env))));
   const initial = (i: Input) => (i.kind === "boolean" ? "false" : i.kind === "choice" ? i.choices![0]! : i.kind === "list" ? "[]" : i.kind === "number" ? "0" : "");
   // what was typed starts from the flow as it is now, and is the person's from then on
   const start = untrack(() => {

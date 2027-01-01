@@ -7,8 +7,8 @@ type Ast = { type: string; [key: string]: any };
 /** An address written in the file, or the name of the variable that holds it. */
 export type Address = { text: string } | { env: string };
 
-/** `model` null leaves it as the file says it. `key` is the name of a variable, never a key. */
-export type Connection = { block: string; url: Address; key: string | null; model: string | null; strict: boolean };
+/** `model` is an id, or the variable that holds it; null when the file says none. `key` is a variable, never a key. */
+export type Connection = { block: string; url: Address; key: string | null; model: string | { env: string } | null; strict: boolean };
 
 /** What only a local agent may say; an agent with a `provider` is refused with any of them. A test holds this to `sam check`. */
 export const LOCAL_ONLY = ["workspace", "capabilities", "permissions", "permission_mode", "max_turns", "fallback_model", "allowed_tools", "disallowed_tools", "max_budget_usd", "bare"];
@@ -36,7 +36,7 @@ export function connectionOf(program: Ast, name: string): Connection | null {
   const found = blocksOf(program)[block];
   if (!found) return null;
   const model = property(agent, "model")?.value;
-  return { block, url: found.url, key: found.key, model: model?.type === "StringLiteral" ? String(model.value) : null, strict: property(declared(program, "ProviderDeclaration", block), "strict_schema")?.value.value === true };
+  return { block, url: found.url, key: found.key, model: !model ? null : model.type === "EnvLiteral" ? { env: String(model.value) } : String(model.value), strict: property(declared(program, "ProviderDeclaration", block), "strict_schema")?.value.value === true };
 }
 
 /** What the agent gives up by answering over HTTP. */
@@ -45,7 +45,9 @@ export const givenUp = (program: Ast, name: string): string[] => LOCAL_ONLY.filt
 /** The cuts that make the agent use `want`, creating or rewriting its provider block. */
 export function rewriteConnection(source: string, program: Ast, name: string, want: Connection, at: At): Cut[] {
   const agent = declared(program, "AgentDeclaration", name);
-  if (!agent || !want.block || ("text" in want.url ? !want.url.text.trim() : !want.url.env)) return [];
+  const empty = (to: Address) => ("text" in to ? !to.text.trim() : !to.env);
+  // without an address or a model it would not run
+  if (!agent || !want.block || empty(want.url) || (want.model !== null && empty(typeof want.model === "string" ? { text: want.model } : want.model))) return [];
   const cuts: Cut[] = [];
   const key = want.key ? `api_key: env(${JSON.stringify(want.key)})` : "";
   const block = declared(program, "ProviderDeclaration", want.block);
@@ -66,7 +68,7 @@ export function rewriteConnection(source: string, program: Ast, name: string, wa
   }
 
   const model = property(agent, "model");
-  const text = want.model === null ? "" : `model: ${JSON.stringify(want.model)}`;
+  const text = want.model === null ? "" : `model: ${said(typeof want.model === "string" ? { text: want.model } : want.model)}`;
   const runner = property(agent, "runner"), provider = property(agent, "provider");
   const target = runner ?? provider;
   if (!target) return [];

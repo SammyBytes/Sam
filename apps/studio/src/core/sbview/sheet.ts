@@ -28,6 +28,8 @@ export type Sheet = {
   numbers: { name: Name; value: number | null }[];
   /** Why something cannot be changed. */
   notes: string[];
+  /** The note about the model, which stops being true once the agent answers over HTTP. */
+  modelNote?: string;
   /** What the file says that no control shows. */
   details: Detail[];
 };
@@ -90,16 +92,17 @@ export function sheetFor(step: Step, name: string, target: Target | null, progra
   if (rights) can.push("rights");
   const pendingRights = changes[`${target?.id}|rights`];
   const may: Rights = pendingRights !== undefined ? JSON.parse(String(pendingRights)) : rights ?? { writes, commands: permissions.includes("allow_commands: true"), web: permissions.includes("allow_web: true") };
-  const notes = (target?.fields ?? []).filter((f) => f.locked && !(f.name === "model" && to?.model)).map((f) => words.locked(f.name, f.locked!));
+  const notes = (target?.fields ?? []).filter((f) => f.locked).map((f) => words.locked(f.name, f.locked!));
   if (aside) notes.push(words.locked("system_prompt_file", detail("system_prompt_file")));
   if (!known) notes.push(words.unknown(runner!));
   if (uses > 1) notes.push(words.shared(uses));
   if (!target) notes.push(words.file);
   return {
     name, kind: step.kind, runner, can, notes,
+    modelNote: target?.fields.filter((f) => f.name === "model" && f.locked).map((f) => words.locked(f.name, f.locked!))[0],
     values: {
       prompt: step.kind === "approve" ? text("message") ?? step.name : text("system_prompt"),
-      model: to?.model ?? text("model"), budget: number("max_budget_usd"), tokenLimit: number("token_limit"), command: text("run") ?? (detail("run") || null),
+      model: typeof to?.model === "string" ? to.model : text("model"), budget: number("max_budget_usd"), tokenLimit: number("token_limit"), command: text("run") ?? (detail("run") || null),
       writes: may.writes, commands: may.commands, web: may.web,
     },
     answers: answers(program, step.schema),

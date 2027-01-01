@@ -13,7 +13,8 @@ export type Given = {
   /** What a local agent loses by answering over HTTP. */
   gives: string[];
 };
-export type Choice = { url: Address; key: string | null };
+/** `modelEnv` is set when the model comes from a variable rather than from what is picked or typed. */
+export type Choice = { url: Address; key: string | null; modelEnv: string | null };
 
 export const [given, setGiven] = createSignal<(Given & { choices: Record<string, Choice> }) | null>(null);
 
@@ -28,9 +29,12 @@ const BLOCKS = ["OpenAI", "OpenRouter", "Groq", "Ollama"];
 
 export function choiceOf(g: Given & { choices: Record<string, Choice> }, id: ProviderId): Choice {
   const block = blockOf(g, id), provider = providerOf(id), known = g.blocks[block];
-  return g.choices[block] ?? (known ? { url: known.url, key: known.key } : {
+  const model = g.current?.block === block ? g.current.model : null;
+  const modelEnv = model && typeof model !== "string" ? model.env : null;
+  return g.choices[block] ?? (known ? { url: known.url, key: known.key, modelEnv } : {
     url: provider.url ? { text: provider.url } : { text: "" },
     key: provider.env.find((v) => v.secret && !v.optional)?.name ?? null,
+    modelEnv,
   });
 }
 
@@ -41,7 +45,5 @@ export function wanted(id: ProviderId, model: string): Connection | null {
   const g = given();
   if (!g || providerOf(id).local) return null;
   const block = blockOf(g, id), choice = choiceOf(g, id);
-  const same = g.current?.block === block;
-  // a model the file takes from a variable stays as it is
-  return { block, url: choice.url, key: choice.key, model: same && g.current!.model === null ? null : model, strict: Boolean(providerOf(id).strict) };
+  return { block, url: choice.url, key: choice.key, model: choice.modelEnv === null ? model : { env: choice.modelEnv }, strict: Boolean(providerOf(id).strict) };
 }
