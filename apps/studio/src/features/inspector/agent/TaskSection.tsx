@@ -21,8 +21,16 @@ export function TaskSection(props: { id: string; rename: (name: string) => void;
       <section class="does">
         {props.message}
         {/* a file may hold the instructions elsewhere, and still let the message be written here */}
-        <div class="does__told" inert={Boolean(props.can && !props.can.has("prompt"))} ref={(el) => setTimeout(() => { if (!untrack(() => step().prompt.trim())) el.querySelector<HTMLElement>(".editor__box")?.focus({ preventScroll: true }); }, 60)}>
-        <h3>{tr(props.message ? "msg-instructions" : "prompt-label")}</h3>
+        {/* beside a message of its own, how the agent behaves is a second matter: shut until asked */}
+        <Show when={props.message} fallback={told()}>
+          <details class="does__aside"><summary>{tr("msg-instructions")}<small>{tr("msg-instructions-note")}</small></summary>{told()}</details>
+        </Show>
+      </section>
+  );
+  function told() {
+    return (
+        <div class="does__told" inert={Boolean(props.can && !props.can.has("prompt"))} ref={(el) => setTimeout(() => { if (!props.message && !untrack(() => step().prompt.trim())) el.querySelector<HTMLElement>(".editor__box")?.focus({ preventScroll: true }); }, 60)}>
+        <Show when={!props.message}><h3>{tr("prompt-label")}</h3></Show>
         <Show when={!step().prompt.trim() && !props.can}>
           <div class="roles"><span>{tr("start-as")}</span><For each={[["review", tr("role-reviewer")], ["summary", tr("role-summary")], ["plan", tr("role-planner")]]}>{(r) => <button type="button" onClick={() => change((f) => asRole(f, props.id, r[0]!))}>{r[1]}</button>}</For></div>
         </Show>
@@ -33,8 +41,8 @@ export function TaskSection(props: { id: string; rename: (name: string) => void;
         {/* a file says what arrives in the call itself, not here */}
         <Show when={!props.can}><ReceivesSection id={props.id} add={(ref) => insert(ref)} /></Show>
         </div>
-      </section>
-  );
+    );
+  }
 }
 
 /** What the step may do on this computer. */

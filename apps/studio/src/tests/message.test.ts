@@ -45,3 +45,18 @@ describe("what changed, in words", () => {
     expect(one).toEqual({ who: "A", what: "input", before: "‹evento›", after: "Mira:\nhora: ‹hora›" });
   });
 });
+
+describe("the message as one text", () => {
+  test("goes to text and back without changing what the file says", async () => {
+    const { fromText, toText } = await import("../core/sbview/message");
+    for (const spot of [WHOLE, TEMPLATE, TEXT]) {
+      const found = messageAt(program, spot)!;
+      expect(write(fromText(toText(found.blocks), found.sources))).toBe(write(found.blocks));
+    }
+  });
+  test("a value put between words is written as that field", async () => {
+    const { fromText, mark } = await import("../core/sbview/message");
+    const { sources } = messageAt(program, WHOLE)!;
+    expect(write(fromText(`Falló a las ${mark("evento.hora")}.`, sources))).toBe("`Falló a las ${evento.hora}.`");
+  });
+});

@@ -16,25 +16,32 @@ html, body, #root { height: 100%; margin: 0; background: transparent; overflow: 
 #root .bench__head .bench__title .bench__name { flex: 1 1 0; width: 0; min-width: 0; text-overflow: ellipsis; }
 #root .bench__head .bench__space { display: none; }
 #root .bench__head > button:last-child { flex: none; }
-/* the step's message: text and data in the order they are sent */
+/* the step's message: one box, the values under it, and how the model reads it */
 .message { display: grid; gap: 14px; margin-bottom: 18px; }
-.message__blocks { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--surface-active); border-radius: 14px; background: var(--surface-base); }
-.message__text { display: flex; align-items: flex-start; gap: 4px; }
-#root .message__text textarea { flex: 1; min-width: 0; border: 0; background: transparent; resize: none; field-sizing: content; }
-.message__text button, .message__data header button { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 8px; color: var(--text-secondary); }
-.message__text button:hover, .message__data header button:hover { background: var(--surface-hover); color: var(--text-primary); }
-.message__data { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--accent-from); border-radius: 12px; background: var(--surface-raised); }
-.message__data header { display: flex; align-items: center; gap: 8px; }
-.message__data header span { flex: 1; }
-.message__data .seg { justify-self: start; }
-#root .message__field { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-#root .message__field input { width: auto; flex: none; }
-.message__field b { font-weight: 500; }
-.message__field small { margin-left: auto; color: var(--text-secondary); }
-.message__add { display: flex; flex-wrap: wrap; gap: 6px; }
-.message__add button { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border-radius: 99px; background: var(--surface-overlay); font-size: 12px; }
-.message__add button:hover { background: var(--surface-hover); }
-.message .icon { width: 14px; height: 14px; flex: none; }
-.message__preview pre { margin: 8px 0 0; max-height: 260px; overflow: auto; padding: 10px 12px; border-radius: 10px; background: var(--surface-base); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.message__write { display: grid; gap: 6px; align-content: start; min-width: 0; }
+#root .message .editor { gap: 0; border: 1px solid var(--surface-active); border-radius: 14px; background: var(--surface-base); }
+#root .message .editor:focus-within { border-color: var(--accent-from); }
+#root .message .editor__box { border: 0; background: transparent; min-height: 130px; max-height: 40vh; font-size: 15px; line-height: 2.1; padding: 12px 14px; }
+.message .editor__box .token { font-family: inherit; font-size: 13px; font-weight: 600; cursor: grab; }
+.message .editor__menu small { display: block; font-size: 11px; color: var(--text-secondary); }
+.tray { display: grid; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--border-default); border-radius: 0 0 14px 14px; background: var(--surface-raised); }
+.tray p { margin: 0; font-size: 11px; color: var(--text-secondary); }
+.tray > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.tray > div > b { flex-basis: 100%; font-size: 11px; color: var(--text-secondary); }
+#root .tray button, .tray span { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px 0 6px; border: 1px solid var(--surface-active); border-radius: 9px; font-size: 13px; }
+#root .tray button { cursor: grab; touch-action: none; user-select: none; }
+#root .tray button:hover { border-color: var(--accent-from); background: var(--surface-overlay); }
+#root .tray button[data-used] { border-color: var(--accent-from); }
+.tray span { border-style: dashed; color: var(--text-secondary); padding-left: 10px; }
+.tray small { font-size: 11px; color: var(--text-secondary); }
+.tray svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.message summary, .does__aside > summary { cursor: pointer; font-size: 13px; font-weight: 600; padding: 4px 0; }
+.message summary small, .does__aside > summary small { margin-left: 8px; font-weight: 400; color: var(--text-secondary); }
+.message__see { min-width: 0; }
+.message__see pre { margin: 6px 0; max-height: 260px; overflow: auto; padding: 10px 12px; border-radius: 10px; background: var(--surface-base); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.message summary.message__code { font-weight: 400; font-size: 12px; color: var(--text-secondary); }
+.does__aside { border-top: 1px solid var(--border-default); padding-top: 8px; }
+.does__aside[open] > summary { margin-bottom: 8px; }
 /* in focus mode the preview sits beside what is written */
-.bench[data-focus] .message { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
+.bench[data-focus] .message { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
+.bench[data-focus] .message .editor__box { min-height: 220px; }

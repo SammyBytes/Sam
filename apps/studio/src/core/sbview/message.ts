@@ -7,7 +7,7 @@ type Ast = { type: string; [key: string]: any };
 /** `fields` null is the whole value. `bare` is a field written on its own, without its name before it. */
 export type Block = { text: string } | { from: string; fields: string[] | null; bare?: boolean };
 
-export type Source = { from: string; name: string; fields: { name: string; type: string; private: boolean }[] };
+export type Source = { from: string; name: string; /** Something the flow is given when it starts. */ input?: boolean; fields: { name: string; type: string; private: boolean }[] };
 
 export type Message = { blocks: Block[]; sources: Source[] };
 
@@ -57,6 +57,18 @@ export function read(argument: Ast, sources: Source[]): Block[] | null {
   return blocks;
 }
 
+const OPEN = "\u0001", CLOSE = "\u0002";
+export const mark = (ref: string): string => `${OPEN}${ref}${CLOSE}`;
+export const MARKED = /\u0001([^\u0002]*)\u0002/;
+
+/** The blocks as one text to write in, each value marked where it goes. */
+export const toText = (blocks: Block[]): string => blocks.map((b) => ("text" in b ? b.text : !b.fields ? mark(b.from) : b.fields.map((f) => (b.bare ? mark(`${b.from}.${f}`) : `${f}: ${mark(`${b.from}.${f}`)}`)).join("\n"))).join("");
+
+export function fromText(text: string, sources: Source[]): Block[] {
+  const blocks = text.split(MARKED).flatMap((part, i): Block[] => (i % 2 ? [reference(part, sources)] : part ? [{ text: part }] : []));
+  return blocks.length ? blocks : [{ text: "" }];
+}
+
 const inside = (text: string): string => text.replace(/\r/g, "").replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
 
 /** The argument as the file says it. */
@@ -79,7 +91,7 @@ export function write(blocks: Block[]): string {
 }
 
 /** The message as a person reads it, each value shown by the name it has. */
-export const plain = (blocks: Block[]): string => blocks.map((b) => ("text" in b ? b.text : b.fields ? b.fields.map((f) => (b.bare ? `‹${b.from}.${f}›` : `${f}: ‹${f}›`)).join("\n") : `‹${b.from}›`)).join("");
+export const plain = (blocks: Block[]): string => blocks.map((b) => ("text" in b ? b.text : b.fields ? b.fields.map((f) => (b.bare ? `‹${f}›` : `${f}: ‹${f}›`)).join("\n") : `‹${b.from}›`)).join("");
 
 /** Every node of a type, anywhere under one. */
 function all(node: unknown, type: string, found: Ast[] = []): Ast[] {
@@ -102,7 +114,7 @@ export function sources(program: Ast, spot: string): Source[] {
   if (!flow) return [];
   const declared = (type: string, name: string) => (program.body as Ast[]).find((d) => d.type === type && d.name === name);
   const shape = (schema: string | undefined) => answers(program, schema).map((a) => ({ name: a.name, type: a.type, private: a.private }));
-  const found: Source[] = (flow.params as { name: string; type?: any }[]).map((p) => ({ from: p.name, name: p.name, fields: shape(p.type?.name) }));
+  const found: Source[] = (flow.params as { name: string; type?: any }[]).map((p) => ({ from: p.name, name: p.name, input: true, fields: shape(p.type?.name) }));
   const add = (statement: Ast) => {
     const value = statement.value as Ast | undefined;
     const name = [statement.name].flat()[0];
