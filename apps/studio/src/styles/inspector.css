@@ -214,19 +214,52 @@ body:has(.bench[data-focus]) .top { display: none; }
 .bench .recipes span { font: 12px var(--font-mono, monospace); color: var(--color-violet-400); }
 .bench .recipes small { font-size: 12px; line-height: 1.4; color: var(--text-tertiary); }
 
-/* the task the answer comes from */
-.bench .origin { display: grid; gap: 4px; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 12px; border-left: 3px solid var(--color-violet-500); border-radius: 0 10px 10px 0; background: var(--surface-overlay); font-size: 12.5px; color: var(--text-tertiary); }
-.bench .origin q { font-size: 13px; color: var(--text-primary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.bench .origin[data-empty] { border-color: var(--status-warn); color: var(--status-warn); }
-/* one card for each field: its name, what goes in it, who reads it */
-.bench .answers-to > .fields > .fieldrow { padding: 10px; border: 1px solid var(--surface-active); border-radius: 12px; }
-.bench .guide { display: grid; gap: 4px; margin-top: 8px; }
-.bench .guide label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
-.bench .guide textarea { width: 100%; resize: vertical; font: inherit; font-weight: 400; font-size: 13px; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--surface-active); background: var(--surface-base); color: var(--text-primary); }
-.bench .guide p { margin: 0; font-size: 12px; color: var(--text-tertiary); }
-.bench .guide p[data-unused] { color: var(--status-warn); }
-.bench .guide__sample { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bench .guide__sample:empty { display: none; }
+/* what the step answers with: a row for each value, and the shape it makes */
+.bench .answers-to { display: grid; gap: 14px; align-content: start; }
+.bench .ans__main { display: grid; gap: 8px; min-width: 0; align-content: start; }
+.bench .ans__main > h3, .bench .ans__main > .help { margin: 0; }
+.bench .ans__field { border: 1px solid var(--surface-active); border-radius: 14px; }
+.bench .ans__field[data-open] { border-color: var(--accent-from); background: var(--surface-raised); }
+.bench .ans__row { display: flex; align-items: center; gap: 4px; padding-left: 6px; }
+.bench .ans__grip { display: grid; place-items: center; width: 22px; height: 34px; color: var(--text-tertiary); cursor: grab; touch-action: none; }
+.bench .ans__row > button { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px 10px 2px; text-align: left; }
+.bench .ans__row i { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 9px; background: var(--surface-overlay); }
+.bench .ans__row button > span { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
+.bench .ans__row small { font-size: 11.5px; color: var(--text-secondary); }
+.bench .answers-to .icon { width: 16px; height: 16px; flex: none; }
+.bench .ans__body { display: grid; gap: 10px; padding: 2px 12px 12px; }
+.bench .ans__body > label:not(.ans__switch) { display: grid; gap: 5px; font-size: 12px; font-weight: 600; }
+.bench .ans__body textarea { resize: vertical; font-weight: 400; }
+.bench .answers-to h4 { margin: 0; font-size: 12px; }
+.bench .ans__kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.bench .ans__kinds button { display: grid; justify-items: center; gap: 5px; padding: 9px 2px; border: 1px solid var(--surface-active); border-radius: 11px; font-size: 11.5px; }
+.bench .ans__kinds button[aria-checked="true"] { border-color: var(--accent-from); background: var(--surface-overlay); }
+.bench .ans__options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bench .ans__options button { padding: 4px 11px; border: 1px solid var(--surface-active); border-radius: 99px; font-size: 12px; }
+#root .bench .ans__options input { width: 190px; padding: 4px 11px; border-radius: 99px; font-size: 12px; }
+#root .bench .ans__switch { display: flex; align-items: center; gap: 10px; }
+#root .bench .ans__switch input { appearance: none; flex: none; width: 36px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 999px; background: var(--surface-active) radial-gradient(circle closest-side, var(--color-white) 75%, transparent 80%) left center / 20px 20px no-repeat; cursor: pointer; }
+#root .bench .ans__switch input:checked { background-color: var(--color-violet-500); background-position: right center; }
+.bench .ans__switch span { display: grid; line-height: 1.35; }
+.bench .ans__switch b { font-size: 13px; }
+.bench .ans__switch small { font-size: 11.5px; color: var(--text-secondary); }
+.bench .ans__body footer { display: flex; align-items: center; gap: 4px; padding-top: 8px; border-top: 1px solid var(--surface-active); }
+.bench .ans__body footer button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; min-height: 32px; padding: 0 8px; border-radius: 9px; }
+.bench .ans__body footer button:hover { background: var(--surface-hover); }
+.bench .ans__warn { flex: 1; margin-left: 6px; font-size: 11.5px; color: var(--status-warn); }
+.bench .ans__body footer .ans__remove { margin-left: auto; color: var(--status-error); }
+.bench .ans__add { display: grid; gap: 8px; padding: 10px; border: 1px dashed var(--surface-active); border-radius: 14px; }
+.bench .ans__add > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.bench .ans__add button { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border-radius: 99px; background: var(--surface-overlay); font-size: 12px; }
+.bench .ans__add button:hover { background: var(--surface-hover); }
+.bench .ans__see { min-width: 0; }
+.bench .ans__see dl { margin: 8px 0 0; border: 1px solid var(--surface-active); border-radius: 14px; overflow: hidden; }
+.bench .ans__see dl > div { padding: 10px 12px; background: var(--surface-base); }
+.bench .ans__see dl > div + div { border-top: 1px solid var(--surface-active); }
+.bench .ans__see dt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
+.bench .ans__see em { font-style: normal; font-weight: 400; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--surface-overlay); }
+.bench .ans__see dd { margin: 3px 0 0; font-size: 11.5px; color: var(--text-secondary); }
+.bench[data-focus] .answers-to { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
 
 /* the three steps of a call */
 .bench .api { display: grid; gap: 9px; align-content: start; }

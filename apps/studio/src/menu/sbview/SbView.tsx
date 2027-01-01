@@ -7,6 +7,7 @@ import { fits, shift } from "../../core/sbview/move";
 import { besides, next, path } from "../../core/sbview/path";
 import { insert, target, targetId, type Added, type Name } from "../../core/sbview/edit";
 import { fromText, messageAt, toText } from "../../core/sbview/message";
+import { said as shaped, shapeOf } from "../../core/sbview/shape";
 import { sheetFor, type Ran, type Sheet } from "../../core/sbview/sheet";
 import { PROVIDERS } from "../../core/providers";
 import { route } from "../../core/sbview/route";
@@ -126,6 +127,13 @@ export function SbView(props: { file: string }) {
       const was = spot && program ? messageAt(program, spot) : null;
       // compared in the form the panel gives it back, so that undoing by hand leaves nothing pending
       if (was) edits.change(`use:${spot}`, name, value, JSON.stringify(fromText(toText(was.blocks), was.sources)));
+      return;
+    }
+    if (name === "answers") {
+      // the fields belong to the schema, which other calls may share
+      const schema = chosen()?.schema;
+      const was = schema && program ? shapeOf(program, schema) : null;
+      if (was) edits.change(`schema:${schema}`, name, value, shaped(was));
       return;
     }
     const target = edited();

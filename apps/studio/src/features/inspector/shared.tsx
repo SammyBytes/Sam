@@ -36,3 +36,6 @@ export function Chips(props: { data: ReturnType<typeof dataFor>; pick: (ref: str
       </div>
   );
 }
+
+/** What a file lets be changed of a step's answer: the fields it reads elsewhere stay as they are. */
+export type Shaped = { used: Record<string, string[]>; shared: number };

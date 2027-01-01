@@ -17,6 +17,7 @@ import { emptyFlow } from "./core/presets";
 import { PROVIDERS, useInstalled, type ProviderId } from "./core/providers";
 import { field } from "./core/schema";
 import type { Name } from "./core/sbview/edit";
+import { said as shaped } from "./core/sbview/shape";
 import type { Panel, Ran, Sheet } from "./core/sbview/sheet";
 import type { Flow, Step } from "./core/types";
 import { MessageSection } from "./features/inspector/agent/MessageSection";
@@ -49,7 +50,7 @@ function step(id: string, sheet: Sheet): Step {
     id, kind: KINDS[sheet.kind] ?? "end", name: sheet.name, x: 0, y: 0,
     prompt: v.prompt ?? "", provider: known(sheet.runner), model: v.model ?? "", budget: v.budget ?? 0, tokenLimit: v.tokenLimit ?? undefined,
     command: v.command ?? "", writes: v.writes, commands: v.commands, web: v.web,
-    fields: sheet.answers.map((a) => field(a.name, a.type, { list: a.list, options: a.options, private: a.private })),
+    fields: sheet.shape?.fields ?? sheet.answers.map((a) => field(a.name, a.type, { list: a.list, options: a.options, private: a.private })),
     icon: "", memory: false, cond: { ref: "", op: "==", value: "" }, list: "", item: "", rounds: 1, result: "",
     ...(sheet.kind === "api" ? { api: { method: "GET", url: "" } } : {}),
   };
@@ -63,6 +64,7 @@ function watch(id: string, sheet: Sheet, change: Change): void {
     ["max_budget_usd", s.budget || null],
     ["token_limit", s.tokenLimit ?? null],
     ["run", s.command || null],
+    ["answers", sheet.shape ? shaped(s.fields) : null],
   ];
   const said = new Map(now(step(id, sheet)));
   createEffect(() => { const s = flow().steps[id]; return s ? now(s) : []; }, (values) => {
@@ -109,7 +111,7 @@ function One(props: { now: Given }) {
   const plain = !["agent", "check", "approve"].includes(sheet.kind);
   const also = () => <Show when={sheet.details.length}><Said rows={sheet.details} /></Show>;
   return (
-    <Inspector id={id} can={new Set(sheet.can)} plain={plain} onClose={close} onRemove={close} message={message(sheet, change)}
+    <Inspector id={id} can={new Set(sheet.can)} plain={plain} onClose={close} onRemove={close} message={message(sheet, change)} shape={sheet.shape ?? undefined}
       top={<><Run /><Show when={sheet.notes.length}><div class="sbp__notes"><For each={sheet.notes}>{(n) => <p class="help">{n}</p>}</For></div></Show></>}
       limits={<><For each={turns}>{(n) => <Extra name={n.name} value={n.value} change={change} />}</For>{also()}</>}
       below={<Show when={sheet.kind !== "agent" && (time.length || sheet.details.length)}><section><For each={time}>{(n) => <Extra name={n.name} value={n.value} change={change} />}</For>{also()}</section></Show>} />
