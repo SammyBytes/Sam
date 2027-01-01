@@ -1,9 +1,9 @@
 // What a `.sb` agent may do: read from its declaration and written back. Only the properties that grant something
 // are touched; whatever else the block says stays. Writing needs a copy to work in, so one is added if there is none.
 
+import { put, type At, type Cut } from "./props";
+
 type Ast = { type: string; [key: string]: any };
-type At = (p: { line: number; column: number }) => number;
-type Cut = { from: number; to: number; text: string };
 
 export type Rights = { writes: string; commands: boolean; web: boolean };
 
@@ -72,13 +72,7 @@ export function rewriteRights(source: string, program: Ast, name: string, want: 
   for (const [key, value] of set) {
     const found = property(declared, key);
     if (!found) { if (value) add.push(value); continue; }
-    let from = at(found.span.start), to = at(found.span.end);
-    if (!value) {
-      // gone with its line and comma
-      to += /^[ \t]*,?/.exec(source.slice(to))![0].length;
-      from = source.lastIndexOf("\n", from);
-    }
-    cuts.push({ from, to, text: value });
+    cuts.push(put(source, found.span, value, at));
   }
   if (add.length) {
     const from = at(declared.span.start), end = at(declared.span.end) - 1;

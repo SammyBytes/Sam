@@ -77,7 +77,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
           {props.below}
         </div>
         {/* what it takes to use it for real comes after what it does */}
-        <Show when={step().kind === "agent" && !props.plain}><footer class="bench__key"><Show when={!props.can}><ProfilePick id={props.id} /></Show><KeyPaste id={step().provider} /></footer></Show>
+        <Show when={step().kind === "agent" && !props.plain && !props.can}><footer class="bench__key"><ProfilePick id={props.id} /><KeyPaste id={step().provider} /></footer></Show>
       </aside>
     </Show>
   );

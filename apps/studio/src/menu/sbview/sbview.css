@@ -214,3 +214,6 @@
 .sb-diff__body dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-secondary); }
 .sb-diff__body dd[data-now] { color: var(--text-primary); }
 .sb-diff__body summary { cursor: pointer; font-size: 12px; color: var(--text-secondary); }
+
+.sb-run__sends { display: grid; gap: 4px; padding: 10px; border: 1px solid var(--status-warn); border-radius: 10px; font-size: 12px; }
+.sb-run__sends p { margin: 0; overflow-wrap: anywhere; }

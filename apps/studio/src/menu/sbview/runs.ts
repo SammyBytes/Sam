@@ -21,11 +21,9 @@ export function runOf(file: string) {
   let order: Step[] = [];
   return {
     run: at.run,
-    async start(flow: string, steps: Step[], args: string[], dry: boolean, env: string[]): Promise<void> {
+    async start(flow: string, steps: Step[], args: string[], dry: boolean, wanted: Record<string, string>): Promise<void> {
       if (at.get() && at.get()!.until === null) return;
       order = steps;
-      // only the keys that are saved are asked for; the rest come from the computer's own variables, if they are there
-      const saved = dry || !env.length ? [] : await backend.savedKeys(env).catch(() => []);
       let mine: Running | null = null;
       const change = (with_: (run: Run) => Run) => {
         const run = at.get();
@@ -39,7 +37,7 @@ export function runOf(file: string) {
           return { ...run, live, until: live.over ? (run.until ?? Date.now()) : run.until };
         });
       };
-      mine = backend.runSb({ path: file, flow, args, dry, wanted: Object.fromEntries(saved.map((n) => [n, n])) }, hear);
+      mine = backend.runSb({ path: file, flow, args, dry, wanted: dry ? {} : wanted }, hear);
       at.set({ flow, dry, from: Date.now(), until: null, stopped: false, live: begin(steps, dry), going: mine });
       lines.forEach(hear);
       mine.done.then(

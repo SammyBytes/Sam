@@ -30,6 +30,8 @@ export type Backend = {
   removeKey: (name: string) => Promise<void>;
   /** Which of these are in the keychain. Values are never given back. */
   savedKeys: (names: string[]) => Promise<string[]>;
+  /** The models a service lists. The address and key are named, never given. */
+  listModels: (url: string | null, urlFrom: string | null, key: string | null) => Promise<string[]>;
   /** The newer version there is to install, if any. */
   checkUpdate: () => Promise<string | null>;
   /** Downloads it and checks its signature. */
@@ -104,6 +106,7 @@ const native: Backend = {
   saveKey: (name, value) => invoke<void>("save_key", { name, value }),
   removeKey: (name) => invoke<void>("remove_key", { name }),
   savedKeys: (names) => invoke<string[]>("saved_keys", { names }),
+  listModels: (url, urlFrom, key) => invoke<string[]>("list_models", { url, urlFrom, key }),
   detectAgents: () => invoke<Agent[]>("detect_agents"),
   quota: () => invoke<string>("agy_quota"),
   antigravityModels: () => invoke<string[]>("agy_models"),
@@ -207,6 +210,7 @@ export function demoBackend(): Backend {
     saveKey: async (name) => void keychain.add(name),
     removeKey: async (name) => void keychain.delete(name),
     savedKeys: async (names) => names.filter((name) => keychain.has(name)),
+    listModels: async () => ["anthropic/claude-sonnet-5-5", "meta-llama/llama-4", "mistralai/mistral-large", "openai/gpt-5", "openai/gpt-5-mini", "qwen/qwen3-coder"],
     quota: async () => "Gemini Models\tWeekly Limit Remaining\t84%\t2026-12-30T18:42:10Z",
     antigravityModels: async () => ["helium", "4-hydrogen"].flatMap((name) => ["high", "xhigh", "medium", "low"].map((level) => `gemini-${name}-${level}`)),
     detectAgents: async () => [

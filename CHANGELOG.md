@@ -18,6 +18,10 @@ All notable changes to Sam are documented in this file. The format follows
   agent can and cannot do. In a `.sb` of edition 2027 they can now be changed, adding the worktree writing needs.
 - The model tab lists the providers, shows their models as small squares and says what the chosen one means. One field
   searches every provider and takes a name none of them lists.
+- In a `.sb`, choosing a model over HTTP asks there only for its key (a server of one's own also
+  for its address), brings the models the service lists, and the model is picked from them. The variables belong to the project (the
+  folder of the file) and their values stay in the system keychain. A local agent can be turned to HTTP, and the panel
+  says what it loses. Before a saved value goes somewhere new, the run asks.
 - A permission `sam check` would refuse (a tool the file names needs it, or a stand-in would get more than the agent it
   replaces) is switched off, with the reason.
 

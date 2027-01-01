@@ -1,4 +1,5 @@
 // What the drawing hands the panel about a step: the values the file says and which of them can be changed.
+import { blocksOf, connectionOf, givenUp, type Block as Provider, type Connection } from "./connect";
 import { answers, type Answer, type Changes, type Name, type Target } from "./edit";
 import { messageAt, type Block, type Message } from "./message";
 import { locksOf, rightsOf, type Locks, type Rights } from "./rights";
@@ -8,6 +9,8 @@ import { type Detail, type Step } from "./translate";
 
 export type Sheet = {
   name: string;
+  /** Where the file is: its project. */
+  folder?: string;
   kind: Step["kind"];
   runner?: string;
   values: { prompt: string | null; model: string | null; budget: number | null; tokenLimit: number | null; command: string | null; writes: string; commands: boolean; web: boolean };
@@ -15,6 +18,8 @@ export type Sheet = {
   /** The agent's schema as it may be changed here: its fields, which of them are read elsewhere, how many calls share it. */
   /** What `sam check` would refuse to grant or take away. */
   locks: Locks;
+  /** How the agent reaches a model over HTTP, when that may be changed here. */
+  connect: { current: Connection | null; blocks: Record<string, Provider>; gives: string[] } | null;
   shape: { fields: Field[]; used: Record<string, string[]>; shared: number } | null;
   /** What this call sends its agent, when it can be changed here. */
   message: Message | null;
@@ -23,6 +28,8 @@ export type Sheet = {
   numbers: { name: Name; value: number | null }[];
   /** Why something cannot be changed. */
   notes: string[];
+  /** The note about the model, which stops being true once the agent answers over HTTP. */
+  modelNote?: string;
   /** What the file says that no control shows. */
   details: Detail[];
 };
@@ -66,8 +73,11 @@ export function sheetFor(step: Step, name: string, target: Target | null, progra
   const detail = (label: string) => step.details.find((d) => d.label === label)?.value ?? "";
   const permissions = detail("permissions");
   const writes = /allow_paths: ([^,]+(?:, [^,:]+)*)/.exec(permissions)?.[1] ?? (permissions.includes("allow_writes: true") ? "**" : "");
-  const runner = target?.runner;
-  const known = !runner || words.runners.includes(runner);
+  const blocks = blocksOf(program);
+  const pendingConnection = changes[`${target?.id}|connection`];
+  const to: Connection | null = pendingConnection !== undefined ? JSON.parse(String(pendingConnection)) : null;
+  const runner = to?.block ?? target?.runner;
+  const known = !runner || words.runners.includes(runner) || runner in blocks;
   const open = (n: Name) => editable && Boolean(field(n)) && !field(n)!.locked;
   const can: Sheet["can"] = [];
   // instructions kept in a file of their own are changed there
@@ -89,13 +99,15 @@ export function sheetFor(step: Step, name: string, target: Target | null, progra
   if (!target) notes.push(words.file);
   return {
     name, kind: step.kind, runner, can, notes,
+    modelNote: target?.fields.filter((f) => f.name === "model" && f.locked).map((f) => words.locked(f.name, f.locked!))[0],
     values: {
       prompt: step.kind === "approve" ? text("message") ?? step.name : text("system_prompt"),
-      model: text("model"), budget: number("max_budget_usd"), tokenLimit: number("token_limit"), command: text("run") ?? (detail("run") || null),
+      model: typeof to?.model === "string" ? to.model : text("model"), budget: number("max_budget_usd"), tokenLimit: number("token_limit"), command: text("run") ?? (detail("run") || null),
       writes: may.writes, commands: may.commands, web: may.web,
     },
     answers: answers(program, step.schema),
     message: messageOf(program, step, changes, editable),
+    connect: editable && step.kind === "agent" && target ? { current: to ?? connectionOf(program, target.name), blocks, gives: givenUp(program, target.name) } : null,
     locks: rights ? locksOf(program, target?.name ?? "") : {},
     shape: shapeFor(program, step, changes, editable),
     numbers: (["max_turns", "timeout"] as Name[]).filter((n) => open(n)).map((n) => ({ name: n, value: number(n) })),

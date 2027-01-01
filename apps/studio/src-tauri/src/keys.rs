@@ -49,8 +49,23 @@ fn known(name: &str) -> bool {
     name.len() <= 80 && (of_card || BASES.iter().any(|base| name == *base || name.strip_prefix(base).and_then(|rest| rest.strip_prefix('_')).is_some_and(plain)))
 }
 
+/// Names that change how programs run or where they sign in. The window keeps the same list.
+const RESERVED: [&str; 35] = ["PATH", "PATHEXT", "HOME", "SHELL", "USER", "LOGNAME", "LANG", "TERM", "TMP", "TEMP", "TMPDIR", "PWD", "IFS", "ENV", "BASH_ENV", "ZDOTDIR", "PERL5LIB", "PERL5OPT", "RUBYOPT", "RUBYLIB", "SYSTEMROOT", "WINDIR", "COMSPEC", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "PSMODULEPATH", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "GH_TOKEN", "GITHUB_TOKEN", "CDPATH", "GLOBIGNORE"];
+const RESERVED_STARTS: [&str; 16] = ["LD_", "DYLD_", "NODE_", "BUN_", "GIT_", "SSH_", "SAM_", "STUDIO_", "XDG_", "PYTHON_", "JAVA_", "NPM_", "SSL_", "CURL_", "ANTHROPIC_", "CLAUDE_"];
+
+/// The variable a project's saved value goes in: `SB_<16 hex>_<NAME>` gives `NAME`.
+fn of_project(name: &str) -> Option<&str> {
+    let (mark, variable) = name.strip_prefix("SB_")?.split_once('_')?;
+    let hex = mark.len() == 16 && mark.chars().all(|c| c.is_ascii_digit() || ('A'..='F').contains(&c));
+    let plain = variable.len() <= 40
+        && variable.starts_with(|c: char| c.is_ascii_uppercase())
+        && variable.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
+    let reserved = RESERVED.contains(&variable) || RESERVED_STARTS.iter().any(|start| variable.starts_with(start)) || variable.starts_with("OPENCODE_");
+    (hex && plain && !reserved).then_some(variable)
+}
+
 fn check(name: &str) -> Result<(), String> {
-    if known(name) { Ok(()) } else { Err("That is not the name of a key.".to_owned()) }
+    if known(name) || of_project(name).is_some() { Ok(()) } else { Err("That is not the name of a key.".to_owned()) }
 }
 
 /// Some errors carry the secret's bytes inside: their message is ours, never theirs.
@@ -99,8 +114,14 @@ fn fill(vault: &impl Vault, wanted: &HashMap<String, String>) -> Result<HashMap<
     if wanted.len() > MOST_NAMES {
         return Err("Too many names at once.".to_owned());
     }
-    // both sides are checked first, so a run can never set `PATH` or `LD_PRELOAD`
-    wanted.iter().try_for_each(|(variable, name)| check(variable).and_then(|()| check(name)))?;
+    // both sides are checked first, so a run can never set `PATH` or `LD_PRELOAD`: a project's value only fills the
+    // variable it is named after, and any other only a key variable
+    wanted.iter().try_for_each(|(variable, name)| match of_project(name) {
+        Some(own) if own == variable => Ok(()),
+        Some(_) => Err("That value belongs to another variable.".to_owned()),
+        None if known(variable) && known(name) => Ok(()),
+        None => Err("That is not the name of a key.".to_owned()),
+    })?;
     let mut env = HashMap::new();
     for (variable, name) in wanted {
         if let Some(value) = vault.get(name).map_err(explain)? {
@@ -108,6 +129,12 @@ fn fill(vault: &impl Vault, wanted: &HashMap<String, String>) -> Result<HashMap<
         }
     }
     Ok(env)
+}
+
+/// A saved value, for Studio's own requests; no command hands it to the window.
+pub(crate) fn value(name: &str) -> Result<Option<String>, String> {
+    check(name)?;
+    Keychain(SERVICE).get(name).map_err(explain)
 }
 
 pub(crate) fn environment(wanted: &HashMap<String, String>) -> Result<HashMap<String, String>, String> {
@@ -237,6 +264,23 @@ mod tests {
             assert!(fill(&vault, &pair("OPENAI_API_KEY", bad)).is_err(), "{bad}");
         }
         assert_eq!(*vault.calls.borrow(), before);
+    }
+
+    #[test]
+    fn a_project_value_only_fills_its_own_variable() {
+        let vault = Fake::default();
+        let stored = "SB_0123456789ABCDEF_SCADA_TOKEN";
+        save(&vault, stored, "t-one").unwrap();
+        let pair = |a: &str, b: &str| HashMap::from([(a.to_owned(), b.to_owned())]);
+        assert_eq!(fill(&vault, &pair("SCADA_TOKEN", stored)).unwrap()["SCADA_TOKEN"], "t-one");
+        assert!(fill(&vault, &pair("OTHER", stored)).is_err());
+        assert!(fill(&vault, &pair("PATH", stored)).is_err());
+        for bad in ["PATH", "LD_PRELOAD", "NODE_OPTIONS", "ANTHROPIC_BASE_URL", "GIT_SSH_COMMAND", "lower", "1A", ""] {
+            assert!(save(&vault, &format!("SB_0123456789ABCDEF_{bad}"), "v").is_err(), "{bad}");
+        }
+        for bad in ["SB_0123_X", "SB_0123456789abcdef_X", "SB__X", "X_SB_0123456789ABCDEF_Y"] {
+            assert!(save(&vault, bad, "v").is_err(), "{bad}");
+        }
     }
 
     #[test]

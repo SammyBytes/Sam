@@ -14,6 +14,7 @@ window.studioKeys = {
     const list = found?.profiles.map((x) => x.name) ?? [];
     return { names: list, usual: list.includes(found?.main ?? "") ? found!.main : list[0] };
   },
+  models: (url, urlFrom, key) => backend.listModels(url, urlFrom, key),
   save: async (name, value) => {
     await backend.saveKey(name, value);
     await checkKeys();

@@ -14,10 +14,11 @@ import "./styles/sbpanel.css";
 import { render } from "@solidjs/web";
 import { For, Show, createEffect, createSignal, untrack } from "solid-js";
 import { emptyFlow } from "./core/presets";
-import { PROVIDERS, useInstalled, type ProviderId } from "./core/providers";
+import { PROVIDERS, providerOf, useInstalled, type ProviderId } from "./core/providers";
 import { field } from "./core/schema";
 import type { Name } from "./core/sbview/edit";
 import { granted } from "./core/sbview/rights";
+import { connect, wanted } from "./state/connect";
 import { said as shaped } from "./core/sbview/shape";
 import type { Panel, Ran, Sheet } from "./core/sbview/sheet";
 import type { Flow, Step } from "./core/types";
@@ -44,14 +45,14 @@ let lent: Flow = { ...emptyFlow(), name: "sb", links: [], edition: "2027" };
 
 const KINDS: Record<string, Step["kind"]> = { agent: "agent", check: "check", approve: "approve", api: "api", start: "start" };
 /** An agent names a `runner:` or a `provider` block. */
-const known = (runner?: string): ProviderId => PROVIDERS.find((p) => p.id === runner || (p.block && p.block === runner))?.id ?? "claude";
+const known = (runner?: string, http?: boolean): ProviderId => PROVIDERS.find((p) => p.id === runner || (p.block && p.block === runner))?.id ?? (http ? "custom" : "claude");
 
 /** The step as the editor keeps one, with what the file says of it. */
 function step(id: string, sheet: Sheet): Step {
   const v = sheet.values;
   return {
     id, kind: KINDS[sheet.kind] ?? "end", name: sheet.name, x: 0, y: 0,
-    prompt: v.prompt ?? "", provider: known(sheet.runner), model: v.model ?? "", budget: v.budget ?? 0, tokenLimit: v.tokenLimit ?? undefined,
+    prompt: v.prompt ?? "", provider: known(sheet.runner, Boolean(sheet.connect?.current)), model: v.model ?? "", budget: v.budget ?? 0, tokenLimit: v.tokenLimit ?? undefined,
     command: v.command ?? "", writes: v.writes, commands: v.commands, web: v.web,
     fields: sheet.shape?.fields ?? sheet.answers.map((a) => field(a.name, a.type, { list: a.list, options: a.options, private: a.private })),
     icon: "", memory: false, cond: { ref: "", op: "==", value: "" }, list: "", item: "", rounds: 1, result: "",
@@ -61,16 +62,21 @@ function step(id: string, sheet: Sheet): Step {
 
 /** What the person changes in the panel, said to the window as the file names it. */
 function watch(id: string, sheet: Sheet, change: Change): void {
+  const http = (s: Step) => { const to = sheet.connect && wanted(s.provider, s.model); return to ? JSON.stringify(to) : null; };
+  const first = step(id, sheet);
   const now = (s: Step): [Name, string | number | null][] => [
+    ["connection", http(s)],
     [sheet.kind === "approve" ? "message" : "system_prompt", s.prompt || (sheet.values.prompt === null ? null : "")],
-    ["model", s.model || null],
+    ["model", sheet.connect && http(s) ? first.model || null : s.model || null],
     ["max_budget_usd", s.budget || null],
     ["token_limit", s.tokenLimit ?? null],
     ["run", s.command || null],
     ["answers", sheet.shape ? shaped(s.fields) : null],
     ["rights", sheet.can.includes("rights") ? granted({ writes: s.writes, commands: Boolean(s.commands), web: Boolean(s.web) }) : null],
   ];
-  const said = new Map(now(step(id, sheet)));
+  const said = new Map(untrack(() => now(first)));
+  // an HTTP agent starts as its file has it, so only what is then chosen counts as a change
+  if (sheet.connect?.current) said.set("connection", JSON.stringify(sheet.connect.current));
   createEffect(() => { const s = flow().steps[id]; return s ? now(s) : []; }, (values) => {
     for (const [name, value] of values) {
       if (said.get(name) === value) continue;
@@ -113,10 +119,11 @@ function One(props: { now: Given }) {
   const turns = sheet.numbers.filter((n) => n.name === "max_turns" || (sheet.kind === "agent" && n.name === "timeout"));
   const time = sheet.numbers.filter((n) => sheet.kind === "check" && n.name === "timeout");
   const plain = !["agent", "check", "approve"].includes(sheet.kind);
+  const notes = () => sheet.notes.filter((n) => n !== sheet.modelNote || providerOf(flow().steps[id]?.provider ?? "claude").local);
   const also = () => <Show when={sheet.details.length}><Said rows={sheet.details} /></Show>;
   return (
     <Inspector id={id} can={new Set(sheet.can)} plain={plain} onClose={close} onRemove={close} message={message(sheet, change)} shape={sheet.shape ?? undefined} locks={sheet.locks}
-      top={<><Run /><Show when={sheet.notes.length}><div class="sbp__notes"><For each={sheet.notes}>{(n) => <p class="help">{n}</p>}</For></div></Show></>}
+      top={<><Run /><Show when={notes().length}><div class="sbp__notes"><For each={notes()}>{(n) => <p class="help">{n}</p>}</For></div></Show></>}
       limits={<><For each={turns}>{(n) => <Extra name={n.name} value={n.value} change={change} />}</For>{also()}</>}
       below={<Show when={sheet.kind !== "agent" && (time.length || sheet.details.length)}><section><For each={time}>{(n) => <Extra name={n.name} value={n.value} change={change} />}</For>{also()}</section></Show>} />
   );
@@ -128,6 +135,7 @@ void loadEnv();
 render(() => <Show when={given()} keyed>{(now) => <One now={now} />}</Show>, document.getElementById("root")!);
 window.sbPanel = {
   show: (sheet, change, close) => {
+    connect(sheet.connect && { ...sheet.connect, folder: sheet.folder ?? "", agent: sheet.name });
     const id = `sb${++shows}`;
     lent = { ...lent, steps: { ...lent.steps, [id]: step(id, sheet) } };
     lend(lent);
