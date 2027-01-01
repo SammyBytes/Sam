@@ -179,3 +179,84 @@ flow main() {
     });
   });
 });
+
+describe("sam plan needs", () => {
+  const program = `edition "2027"
+
+schema Answer {
+  text: string
+}
+
+provider Hosted {
+  protocol: "openai-compatible",
+  base_url: env("HOSTED_URL"),
+  api_key: env("HOSTED_KEY")
+}
+
+api Lookup(id: string) {
+  method: "GET",
+  base_url: "https://example.test",
+  path: "/{id}",
+  token: "literal-should-never-show",
+  returns: Answer
+}
+
+agent Remote {
+  provider: Hosted,
+  model: env("REMOTE_MODEL")
+}
+
+agent Local {
+  runner: claude,
+  model: env("LOCAL_MODEL"),
+  workspace: ".",
+  permissions {
+    auth: "api_key"
+  }
+}
+
+agent Unused {
+  runner: claude,
+  model: env("UNUSED_MODEL"),
+  workspace: "."
+}
+
+private flow inner(text: string) {
+  return use Remote<Answer>(text)
+}
+
+flow main(id: string) {
+  let found = call Lookup(id)?
+  let first = use Local<Answer>(found.text)?
+  return inner(first.text)
+}
+`;
+
+  test("names what the flow and the flows it calls depend on, and no value", async () => {
+    await withSource(program, async (file) => {
+      const result = await runPlan([file, "--json"]);
+      expect(result.exitCode).toBe(0);
+      const needs = JSON.parse(result.stdout).needs as { env: string; required: boolean; secret: boolean }[];
+      expect(Object.fromEntries(needs.map((need) => [need.env, [need.required, need.secret]]))).toEqual({
+        LOCAL_MODEL: [false, false],
+        ANTHROPIC_API_KEY: [true, true],
+        REMOTE_MODEL: [true, false],
+        HOSTED_URL: [true, false],
+        HOSTED_KEY: [true, true],
+      });
+      expect(result.stdout).not.toContain("literal-should-never-show");
+    });
+  });
+
+  test("does not depend on what the machine has set", async () => {
+    await withSource(program, async (file) => {
+      process.env.HOSTED_KEY = "value-that-must-not-appear";
+      try {
+        const result = await runPlan([file, "--json"]);
+        expect(result.stdout).not.toContain("value-that-must-not-appear");
+      } finally {
+        delete process.env.HOSTED_KEY;
+      }
+    });
+  });
+});

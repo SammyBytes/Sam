@@ -46,6 +46,20 @@ sam plan review.sb --full --json
   they hold no calls) and gives each an `id`, so hosts can draw and highlight
   control flow that makes no calls. Call counts (`agents`, `checks`) are the
   same with and without `--full`.
+## Needs
+
+`needs` lists every variable the entry flow depends on, following the flows it
+calls, so a host can ask for exactly what a run will use. Each entry has `env`
+(the name), `field`, `of` (the declaration), `agents` (those that depend on it),
+`required` and `secret`. Values are never read, and a literal written in the
+source is never repeated.
+
+`required` follows the runtime: `model` only for an HTTP `provider` (a local
+runner has its own), `workspace` always, `base_url`, `api_key` and `token`
+whenever they are declared, `encryption_key` only for a `sqlite` store with
+`sensitive` fields. An agent with `auth: "api_key"` needs `ANTHROPIC_API_KEY`
+although no `env()` names it. Settings in `sam.toml` are not read.
+
 ## What it does not do
 
 - It does not simulate values or estimate tokens; `sam run --dry-run` owns

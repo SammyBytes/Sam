@@ -23,6 +23,10 @@ export function formatPlan(report: PlanReport): string {
 
   for (const server of report.mcp ?? []) lines.push(...renderMcp(server));
 
+  for (const need of report.needs ?? []) {
+    lines.push(`  needs env(${need.env}): ${need.field} of ${need.of.kind} ${need.of.name}${need.required ? "" : " (optional)"}`);
+  }
+
   if (report.steps.length === 0) {
     lines.push("  no agent or check calls found.");
     return lines.join("\n");
