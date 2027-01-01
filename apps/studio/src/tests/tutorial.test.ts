@@ -8,7 +8,7 @@ const read = (file: string) => readFileSync(join(import.meta.dir, "..", file), "
 test("the marked parts are still on screen under those names", () => {
   expect(read("features/canvas/Outputs.tsx")).toContain("port--out");
   expect(read("features/topbar/TopBar.tsx")).toContain("top__run");
-  for (const [file, part] of [["TaskSection", "does"], ["TaskSection", "may"], ["WhoSection", "who"], ["AnswerSection", "answers-to"], ["LimitSection", "limit"], ["AdvancedSection", "more"]] as const) {
+  for (const [file, part] of [["TaskSection", "does"], ["RightsSection", "may"], ["WhoSection", "who"], ["AnswerSection", "answers-to"], ["LimitSection", "limit"], ["AdvancedSection", "more"]] as const) {
     expect(read(`features/inspector/agent/${file}.tsx`)).toContain(`class="${part}"`);
   }
 });

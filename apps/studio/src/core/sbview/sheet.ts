@@ -1,6 +1,7 @@
 // What the drawing hands the panel about a step: the values the file says and which of them can be changed.
 import { answers, type Answer, type Changes, type Name, type Target } from "./edit";
 import { messageAt, type Block, type Message } from "./message";
+import { rightsOf, type Rights } from "./rights";
 import { readers, shapeOf } from "./shape";
 import type { Field } from "../schema";
 import { type Detail, type Step } from "./translate";
@@ -16,7 +17,7 @@ export type Sheet = {
   /** What this call sends its agent, when it can be changed here. */
   message: Message | null;
   /** The names, as the editor's sections know them, of what may be changed. */
-  can: ("prompt" | "model" | "budget" | "limit" | "command" | "question")[];
+  can: ("prompt" | "model" | "budget" | "limit" | "command" | "question" | "rights")[];
   numbers: { name: Name; value: number | null }[];
   /** Why something cannot be changed. */
   notes: string[];
@@ -75,6 +76,10 @@ export function sheetFor(step: Step, name: string, target: Target | null, progra
   if (open("token_limit")) can.push("limit");
   if (open("run")) can.push("command");
   if (open("message")) can.push("question");
+  const rights = editable && step.kind === "agent" ? rightsOf(program, target?.name ?? "") : null;
+  if (rights) can.push("rights");
+  const pendingRights = changes[`${target?.id}|rights`];
+  const may: Rights = pendingRights !== undefined ? JSON.parse(String(pendingRights)) : rights ?? { writes, commands: permissions.includes("allow_commands: true"), web: permissions.includes("allow_web: true") };
   const notes = (target?.fields ?? []).filter((f) => f.locked).map((f) => words.locked(f.name, f.locked!));
   if (aside) notes.push(words.locked("system_prompt_file", detail("system_prompt_file")));
   if (!known) notes.push(words.unknown(runner!));
@@ -85,12 +90,12 @@ export function sheetFor(step: Step, name: string, target: Target | null, progra
     values: {
       prompt: step.kind === "approve" ? text("message") ?? step.name : text("system_prompt"),
       model: text("model"), budget: number("max_budget_usd"), tokenLimit: number("token_limit"), command: text("run") ?? (detail("run") || null),
-      writes, commands: permissions.includes("allow_commands: true"), web: permissions.includes("allow_web: true"),
+      writes: may.writes, commands: may.commands, web: may.web,
     },
     answers: answers(program, step.schema),
     message: messageOf(program, step, changes, editable),
     shape: shapeFor(program, step, changes, editable),
     numbers: (["max_turns", "timeout"] as Name[]).filter((n) => open(n)).map((n) => ({ name: n, value: number(n) })),
-    details: [...(step.when ? [{ label: "if", value: step.when }] : []), ...step.details.filter((d) => !COVERED.includes(d.label) && d.value !== "" && !(d.label === "input" && messageOf(program, step, changes, editable)))],
+    details: [...(step.when ? [{ label: "if", value: step.when }] : []), ...step.details.filter((d) => !COVERED.includes(d.label) && !(rights && ["permissions", "permission_mode", "capabilities"].includes(d.label)) && d.value !== "" && !(d.label === "input" && messageOf(program, step, changes, editable)))],
   };
 }

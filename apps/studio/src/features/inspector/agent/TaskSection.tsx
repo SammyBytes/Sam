@@ -4,14 +4,12 @@ import { For, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { asRole } from "../../../core/compose";
 import { freeName } from "../../../core/graph";
-import { isDefaultName, providerOf } from "../../../core/providers";
-import { roleFor, wantsToChange } from "../../../core/rules";
-import { grantsOf } from "../../../core/grants";
-import { change, flow, now } from "../../../state/store";
+import { isDefaultName } from "../../../core/providers";
+import { roleFor } from "../../../core/rules";
+import { change, now } from "../../../state/store";
 import { Editor } from "../../editor/PromptEditor";
 import { useStep, type Can } from "../shared";
 import { ReceivesSection } from "./ReceivesSection";
-import { GrantsSection, Permission } from "./GrantsSection";
 import { tr } from "../../../i18n";
 
 export function TaskSection(props: { id: string; rename: (name: string) => void; can?: Can; /** What this call sends, shown before what the agent is told. */ message?: JSX.Element }) {
@@ -46,26 +44,3 @@ export function TaskSection(props: { id: string; rename: (name: string) => void;
 }
 
 /** What the step may do on this computer. */
-export function RightsSection(props: { id: string; can?: Can }) {
-  const { step, set } = useStep(() => props.id);
-  const writable = () => Boolean(providerOf(step().provider).canWrite);
-  const writes = () => writable() && step().writes !== "";
-  const note = () => {
-    if (!writable()) return tr("only-answers-note");
-    if (grantsOf(flow(), step()).commands) return tr("may-commands-note");
-    if (writes()) return tr("may-copy-note");
-    return wantsToChange(step()) ? tr("may-choose-note") : tr("may-change-note");
-  };
-  const can = () => [tr("can-read"), writes() && tr("can-write"), grantsOf(flow(), step()).commands && tr("can-run"), grantsOf(flow(), step()).web && tr("can-web")].filter(Boolean).join(", ");
-  return (
-      <section class="rights" inert={Boolean(props.can)}>
-        <h3>{tr("may-do")}</h3>
-        <p class="rights__sum">{flow().edition ? tr("may-sum", { what: can() }) : tr("may-sum-old")}</p>
-        <Permission title={tr("permit-read")} text={tr("permit-read-note")} on disabled />
-        <div class="may" data-warn={wantsToChange(step()) ? "" : undefined}>
-          <Permission title={tr("changes-files")} text={note()} on={writes()} disabled={!writable()} onChange={(on) => (on ? set({ writes: "**" }) : set({ writes: "", commands: false }))} />
-        </div>
-        <GrantsSection id={props.id} />
-      </section>
-  );
-}

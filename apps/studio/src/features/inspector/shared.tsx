@@ -12,7 +12,7 @@ import { tr } from "../../i18n";
  * The parts of a panel that can be changed, when the step comes from a file that does not allow them all. Without it
  * everything can, as in a project.
  */
-export type Can = ReadonlySet<"prompt" | "model" | "budget" | "limit" | "command" | "question">;
+export type Can = ReadonlySet<"prompt" | "model" | "budget" | "limit" | "command" | "question" | "rights">;
 
 export function useStep(id: () => string) {
   const step = createMemo(() => flow().steps[id()]!);

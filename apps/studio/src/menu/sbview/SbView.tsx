@@ -7,6 +7,7 @@ import { fits, shift } from "../../core/sbview/move";
 import { besides, next, path } from "../../core/sbview/path";
 import { insert, target, targetId, type Added, type Name } from "../../core/sbview/edit";
 import { fromText, messageAt, toText } from "../../core/sbview/message";
+import { granted, rightsOf } from "../../core/sbview/rights";
 import { said as shaped, shapeOf } from "../../core/sbview/shape";
 import { sheetFor, type Ran, type Sheet } from "../../core/sbview/sheet";
 import { PROVIDERS } from "../../core/providers";
@@ -137,6 +138,11 @@ export function SbView(props: { file: string }) {
       return;
     }
     const target = edited();
+    if (name === "rights") {
+      const was = target && program ? rightsOf(program, target.name) : null;
+      if (target && was) edits.change(target.id, name, value, granted(was));
+      return;
+    }
     if (target) edits.change(target.id, name, value, target.fields.find((f) => f.name === name)?.value ?? null);
   };
 

@@ -79,3 +79,24 @@ describe("the answer of an agent, in its schema", async () => {
     expect(rewrite(source, program, "NoSuch", [], () => 0)).toBeNull();
   });
 });
+
+describe("what an agent may do, in its declaration", async () => {
+  const { rightsOf } = await import("../core/sbview/rights");
+  const name = (program.body as any[]).find((d) => d.type === "AgentDeclaration").name as string;
+  test("reads the switches and leaves the file alone when nothing changed", () => {
+    const was = rightsOf(program, name)!;
+    expect(was).toEqual({ writes: "", commands: false, web: false });
+    expect(apply(source, program, { [`agent:${name}|rights`]: JSON.stringify(was) })).toBe(source);
+  });
+  test("writing adds a copy to work in, the mode and the permissions", () => {
+    const after = apply(source, program, { [`agent:${name}|rights`]: JSON.stringify({ writes: "**", commands: true, web: false }) });
+    expect(after).toContain("vcs Worktree {\n  provider: git,\n  mode: worktree\n}");
+    expect(after).toContain("capabilities: [Worktree]");
+    expect(after).toContain('permissions { allow_writes: true, allow_paths: "**", allow_commands: true }');
+  });
+  test("commands never go without writing", () => {
+    const after = apply(source, program, { [`agent:${name}|rights`]: JSON.stringify({ writes: "", commands: true, web: true }) });
+    expect(after).toContain("permissions { allow_web: true }");
+    expect(after).not.toContain("allow_commands");
+  });
+});

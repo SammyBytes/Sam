@@ -348,3 +348,29 @@ body:has(.bench[data-focus]) .top { display: none; }
 .work__focus li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--surface-overlay); font-size: 12.5px; overflow-wrap: anywhere; }
 .log__over { margin: 0; font-size: 13px; font-weight: 600; color: var(--hue-ok); }
 .bench .who__tiers button::first-letter { text-transform: uppercase; }
+
+/* what the step may do: how far it is trusted, and in short what that means */
+.bench .rights { display: grid; gap: 12px; align-content: start; }
+.bench .rights__main, .bench .rights__sum { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.bench .rights h3, .bench .rights h4, .bench .rights .help, .bench .rights ul { margin: 0; }
+.bench .rights h4 { font-size: 11px; color: var(--text-tertiary); }
+.bench .rights__levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; justify-items: stretch; }
+.bench .rights__levels button { display: grid; justify-items: start; align-content: start; gap: 6px; padding: 12px; border: 1px solid var(--surface-active); border-radius: 12px; text-align: left; }
+.bench .rights__levels button:hover:enabled { border-color: var(--text-tertiary); }
+.bench .rights__levels button[aria-checked="true"] { border-color: var(--accent-from); box-shadow: inset 0 0 0 1px var(--accent-from); background: var(--surface-overlay); }
+.bench .rights__levels button:disabled { cursor: default; opacity: .5; border-style: dashed; }
+.bench .rights__levels .icon { width: 18px; height: 18px; }
+.bench .rights__levels em { font-style: normal; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--surface-active); }
+.bench .rights__levels em[data-risk="high"] { color: var(--status-warn); background: color-mix(in srgb, var(--status-warn) 16%, transparent); }
+.bench .rights__levels small { font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
+.bench .may[data-warn] button[aria-checked="true"] { border-color: var(--status-warn); box-shadow: none; }
+.bench .rights__sum { padding-top: 10px; border-top: 1px solid var(--surface-active); }
+.bench .rights__sum ul { padding: 0; list-style: none; display: grid; gap: 5px; font-size: 12.5px; }
+.bench .rights__sum li::before { content: "✕"; display: inline-block; width: 18px; color: var(--text-tertiary); }
+.bench .rights__sum ul[data-can] li::before { content: "✓"; color: var(--status-success, var(--hue-ok)); }
+.bench[data-focus] .rights { grid-template-columns: minmax(0, 1fr) 280px; }
+.bench[data-focus] .rights__sum { padding: 0 0 0 14px; border-top: 0; border-left: 1px solid var(--surface-active); align-self: stretch; }
+#root .bench[data-focus]:has(.tabs[data-tab="rights"]) :is(.bench__head, .summary, .bench__body, .bench__key) { width: 100%; }
+.bench .rights .may { justify-items: stretch; }
+.bench .rights__sum li span { display: inline-block; }
+.bench .rights__sum li span::first-letter { text-transform: uppercase; }
