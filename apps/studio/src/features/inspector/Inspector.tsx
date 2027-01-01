@@ -1,3 +1,4 @@
+import type { Shaped } from "./shared";
 // The side panel of the selected step: its name at the top and, below, the panel of its kind.
 
 import { createEffect, createSignal, Show } from "solid-js";
@@ -29,7 +30,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
   /** A step of the file this editor has no panel for: only what is passed in is shown. */
   plain?: boolean;
   /** Shown first, then below the step's own panel; `limits` goes with an agent's limits. */
-  top?: JSX.Element; below?: JSX.Element; limits?: JSX.Element; message?: JSX.Element }) {
+  top?: JSX.Element; below?: JSX.Element; limits?: JSX.Element; message?: JSX.Element; shape?: Shaped }) {
   const { step } = useStep(() => props.id);
   const [clash, setClash] = createSignal("");
   /** Renaming a step keeps everything that reads it pointing at it. */
@@ -63,7 +64,7 @@ export function Inspector(props: { id: string; onClose: () => void; onRemove: ()
           {props.top}
           <Show when={!props.plain}>
             <Show when={step().kind === "start"}><StartPanel /></Show>
-            <Show when={step().kind === "agent"}><AgentPanel id={props.id} rename={rename} can={props.can} limits={props.limits} message={props.message} /></Show>
+            <Show when={step().kind === "agent"}><AgentPanel id={props.id} rename={rename} can={props.can} limits={props.limits} message={props.message} shape={props.shape} /></Show>
             <Show when={step().kind === "api"}><ApiPanel id={props.id} /></Show>
             <Show when={step().kind === "check"}><CheckPanel id={props.id} can={props.can} /></Show>
             <Show when={step().kind === "if"}><DecisionPanel id={props.id} /></Show>

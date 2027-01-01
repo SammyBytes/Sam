@@ -1,6 +1,8 @@
 // What the drawing hands the panel about a step: the values the file says and which of them can be changed.
 import { answers, type Answer, type Changes, type Name, type Target } from "./edit";
 import { messageAt, type Block, type Message } from "./message";
+import { readers, shapeOf } from "./shape";
+import type { Field } from "../schema";
 import { type Detail, type Step } from "./translate";
 
 export type Sheet = {
@@ -9,6 +11,8 @@ export type Sheet = {
   runner?: string;
   values: { prompt: string | null; model: string | null; budget: number | null; tokenLimit: number | null; command: string | null; writes: string; commands: boolean; web: boolean };
   answers: Answer[];
+  /** The agent's schema as it may be changed here: its fields, which of them are read elsewhere, how many calls share it. */
+  shape: { fields: Field[]; used: Record<string, string[]>; shared: number } | null;
   /** What this call sends its agent, when it can be changed here. */
   message: Message | null;
   /** The names, as the editor's sections know them, of what may be changed. */
@@ -39,6 +43,16 @@ function messageOf(program: { type: string; [key: string]: any }, step: Step, ch
   const found = messageAt(program, step.spot);
   const pending = changes[`use:${step.spot}|input`];
   return found && pending !== undefined ? { ...found, blocks: JSON.parse(String(pending)) as Block[] } : found;
+}
+
+function shapeFor(program: { type: string; [key: string]: any }, step: Step, changes: Changes, editable: boolean): Sheet["shape"] {
+  if (!editable || step.kind !== "agent" || !step.schema) return null;
+  const fields = shapeOf(program, step.schema);
+  if (!fields) return null;
+  const pending = changes[`schema:${step.schema}|answers`];
+  const shown = pending === undefined ? fields : (JSON.parse(String(pending)) as Field[]).map((f) => ({ ...f, fields: [] }));
+  const shared = (JSON.stringify(program).match(new RegExp(`"schema":${JSON.stringify(step.schema)}[,}]`, "g")) ?? []).length;
+  return { fields: shown, used: readers(program, step.schema), shared };
 }
 
 export function sheetFor(step: Step, name: string, target: Target | null, program: { type: string; [key: string]: any }, changes: Changes, uses: number, editable: boolean, words: Words): Sheet {
@@ -75,6 +89,7 @@ export function sheetFor(step: Step, name: string, target: Target | null, progra
     },
     answers: answers(program, step.schema),
     message: messageOf(program, step, changes, editable),
+    shape: shapeFor(program, step, changes, editable),
     numbers: (["max_turns", "timeout"] as Name[]).filter((n) => open(n)).map((n) => ({ name: n, value: number(n) })),
     details: [...(step.when ? [{ label: "if", value: step.when }] : []), ...step.details.filter((d) => !COVERED.includes(d.label) && d.value !== "" && !(d.label === "input" && messageOf(program, step, changes, editable)))],
   };

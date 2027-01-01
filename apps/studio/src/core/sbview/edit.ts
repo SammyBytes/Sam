@@ -1,13 +1,14 @@
 // Changing a hand-written `.sb`: only the `key: value` a person touched is rewritten, so comments, order and layout
 // stay as they were written. What cannot be changed safely is left locked. Pure: the file is not touched here.
 import { callAt, write, type Block } from "./message";
+import { rewrite } from "./shape";
 import { type Step } from "./translate";
 
 /** A node of the compiler's tree. Only the fields read here are trusted to be there. */
 type Ast = { type: string; [key: string]: any };
 type Span = { start: { line: number; column: number }; end: { line: number; column: number } };
 
-export type Name = "model" | "system_prompt" | "max_turns" | "max_budget_usd" | "timeout" | "token_limit" | "run" | "message" | "input";
+export type Name = "model" | "system_prompt" | "max_turns" | "max_budget_usd" | "timeout" | "token_limit" | "run" | "message" | "input" | "answers";
 
 /** `value` is null when the file does not say it; `locked` when it says it in a way this cannot rewrite, as `env(…)`. */
 export type Field = { name: Name; value: string | number | null; locked?: string };
@@ -119,6 +120,11 @@ export function apply(source: string, program: Ast, changes: Changes): string {
   for (const [key, value] of Object.entries(changes)) {
     const [id, name] = key.split("|") as [string, Name];
     const [kind, ...rest] = id.split(":");
+    if (kind === "schema") {
+      const cut = rewrite(source, program, rest.join(":"), JSON.parse(String(value)), at);
+      if (cut) cuts.push(cut);
+      continue;
+    }
     // the blocks of a step's message, kept as text until they are written as the file says them
     if (kind === "use") {
       const call = callAt(program, rest.join(":"));

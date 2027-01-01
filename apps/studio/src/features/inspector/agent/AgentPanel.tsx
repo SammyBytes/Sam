@@ -1,3 +1,4 @@
+import type { Shaped } from "../shared";
 // The panel of an agent: who it is, what it does and what it answers.
 
 import { For, Show } from "solid-js";
@@ -15,7 +16,7 @@ import { LimitSection } from "./LimitSection";
 import { RightsSection, TaskSection } from "./TaskSection";
 import { WhoSection } from "./WhoSection";
 
-export function AgentPanel(props: { id: string; rename: (name: string) => void; can?: Can; limits?: JSX.Element; message?: JSX.Element }) {
+export function AgentPanel(props: { id: string; rename: (name: string) => void; can?: Can; limits?: JSX.Element; message?: JSX.Element; shape?: Shaped }) {
   const { step } = useStep(() => props.id);
   return (
     <>
@@ -28,7 +29,7 @@ export function AgentPanel(props: { id: string; rename: (name: string) => void; 
         <div class="pane__body">
           <WhoSection id={props.id} can={props.can} />
           <TaskSection id={props.id} rename={props.rename} can={props.can} message={props.message} />
-          <AnswerSection id={props.id} can={props.can} />
+          <AnswerSection id={props.id} can={props.can} shape={props.shape} />
           <RightsSection id={props.id} can={props.can} />
           <LimitSection id={props.id} can={props.can} more={props.limits} />
           <Show when={step().provider === "claude"}>

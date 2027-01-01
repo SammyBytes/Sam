@@ -60,3 +60,22 @@ describe("the message as one text", () => {
     expect(write(fromText(`Falló a las ${mark("evento.hora")}.`, sources))).toBe("`Falló a las ${evento.hora}.`");
   });
 });
+
+describe("the answer of an agent, in its schema", async () => {
+  const { readers, rewrite, said, shapeOf } = await import("../core/sbview/shape");
+  const { field } = await import("../core/schema");
+  const fields = () => shapeOf(program, "Evento")!;
+  test("reads the fields, and what the file uses of them", () => {
+    expect(fields().map((f) => [f.name, f.type, Boolean(f.private)])).toEqual([["linea", "string", false], ["hora", "string", false], ["contacto", "string", true]]);
+    expect(Object.keys(readers(program, "Evento")).sort()).toEqual(["hora", "linea"]);
+  });
+  test("leaves the file alone when nothing changed", () => {
+    expect(apply(source, program, { "schema:Evento|answers": said(fields()) })).toBe(source);
+  });
+  test("writes a new field and keeps the others as they were", () => {
+    const after = apply(source, program, { "schema:Evento|answers": JSON.stringify([...fields(), field("Nivel de daño", "choice", { options: ["leve", "grave"] })]) });
+    expect(after).toContain('  contacto: string sensitive,\n  Nivel_de_dano: "leve" | "grave"\n}');
+    expect(after.split("\n").length).toBe(source.split("\n").length + 1);
+    expect(rewrite(source, program, "NoSuch", [], () => 0)).toBeNull();
+  });
+});

@@ -12,6 +12,8 @@ All notable changes to Sam are documented in this file. The format follows
   and model, permissions and limit always in sight. A focus mode gives the whole window to the step being set up.
 - In a `.sb`, a step's message is written in one box, with data as chips: suggested as its name is typed or with `@`,
   dragged from a tray below, changed or removed with a press. No made-up examples; private fields never. "See changes" says each change by step, before and after; the code is there only if asked.
+- The answer tab is a list of rows, one for each value, opened to set its name and kind, dragged into order, with the shape
+  of the answer beside it. In a `.sb` it now changes the `schema`; a value the file reads elsewhere keeps its name and kind.
 - The model tab names each provider and lists its models one under another.
 
 ### Changed
